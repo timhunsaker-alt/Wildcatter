@@ -59,7 +59,7 @@ import net.minecraft.world.level.block.Blocks;
  * run, unfilmed).
  */
 public class Films010ClientGameTest extends PlcTrailerClientGameTest {
-	static final List<String> SCENES = List.of("chokeKill", "lostCirculation", "saltCavern", "frasch", "bess", "fuelPool", "scram", "blowout", "arcflash", "turbine", "cascade");
+	static final List<String> SCENES = List.of("chokeKill", "lostCirculation", "saltCavern", "frasch", "bess", "fuelPool", "scram", "blowout", "arcflash", "turbine", "cascade", "transformerLoop");
 	/** Late afternoon: the sun up, long light. */
 	private static final long WORLD_TIME = 10500;
 
@@ -140,6 +140,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 						case "arcflash" -> arcflash();
 						case "turbine" -> turbine();
 						case "cascade" -> cascade();
+						case "transformerLoop" -> transformerLoop();
 						default -> {
 						}
 					}
@@ -1567,6 +1568,187 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 			card();
 			close();
 			log("arcflash ok: " + read(cabinet) + " | " + state.get());
+		} finally {
+			FilmCard.narrow = false;
+			still = 0;
+		}
+	}
+
+	// ---- the transformer loop short (2026-11-29) ------------------------------------------------------------------------------------
+
+	/**
+	 * A 25 kVA pole transformer (Tuning.POLE_TRANSFORMER_VA) overloaded until it burns out, filmed for a Short whose last frame is its
+	 * first. As arcflash lays its line: a diesel set, a 480 V pad-mount run backward up to the distribution voltage, the line to the pole
+	 * transformer beside its pole, a lamp on each leg. Off leg A's terminal: a plain switch (BreakerBlock.isSwitch, no protection) and,
+	 * past it, a row of electric heaters (Tuning.HEATER_WATTS each) between the hot run and a neutral run under it, both 500 kcmil so
+	 * the wire carries what the transformer cannot. The switch closed puts about three times the leg's rating on the transformer; it
+	 * heats by its own rule (TransformerHeating, IEEE C57.109) and burns out (TransformerBlockEntity.tick: smoke, a bang, the block
+	 * gone), the lamps go dark. Then the switch is opened and a new transformer set in its place: the lamps light, the frame as the first
+	 * film's first. One camera, portrait (540 x 960 points). Films: 1 the switch closed and the readout's countdown; 2 the last seconds,
+	 * the burnout, the switch opened and the new transformer.
+	 */
+	void transformerLoop() {
+		context.getInput().resizeWindow(540, 960);
+		context.waitTicks(10);
+		guiWidth(400);   // gui scale 3, the most a 1080 px wide window takes
+		FilmCard.narrow = false;
+		still = 0;
+		try {
+			site(3800, -2200, new int[] {-14, 60, -16, 20}, 12, new int[] {-4, 54, -8, 12}, 3);
+			pad(-4, -10, 56, 14, "minecraft:grass_block");
+			BlockPos set = A(8, 1, 0);
+			genset(set, NORTH, false);
+			BlockPos out = inlineTransformer(WildcatterBlocks.PADMOUNT_480, set, Direction.EAST, true);
+			for (int x = out.getX() - ox; x <= 19; x++) {
+				put(x, 1, 0, "wildcatter:cable_dist");
+			}
+			placeBig(WildcatterBlocks.WOOD_POLE_40, A(20, 1, -1), NORTH);
+			String unit = "wildcatter:pole_transformer[facing=west]";
+			put(20, 1, 0, unit);
+			BlockPos tx = A(20, 1, 0);
+			put(20, 1, 1, "wildcatter:electric_lamp");          // leg B, on its side
+			// leg A: the hot run east from its back (k 1, z 0), the neutral from under it east along z 1 at the ground (k 0)
+			put(20, 0, 0, "wildcatter:wool_wire_neutral");
+			put(21, 0, 0, "wildcatter:wool_wire_neutral");
+			int heaters = 28, last = 22 + heaters;
+			for (int x = 21; x <= last; x++) {
+				put(x, 0, 1, "wildcatter:wool_wire_neutral");
+				if (x != 22) {
+					put(x, 1, 0, "wildcatter:wool_wire_hot");
+				}
+			}
+			// leg A's lamp, before the switch, on the pole's side of the run: a load's every face is both hot and neutral, so it must not
+			// touch leg B's lamp (the two legs would meet through them)
+			put(21, 0, -1, "wildcatter:wool_wire_neutral");
+			put(21, 1, -1, "wildcatter:electric_lamp");
+			put(22, 1, 0, "wildcatter:switch[facing=east,position=off]");
+			BlockPos sw = A(22, 1, 0);
+			for (int x = 23; x <= last; x++) {
+				put(x, 1, 1, "wildcatter:electric_heater");
+			}
+			on(level -> {
+				for (int x = 20; x <= last; x++) {
+					for (BlockPos c : new BlockPos[] {A(x, 1, 0), A(x, 0, 0), A(x, 0, 1), A(x, 0, -1)}) {
+						if (level.getBlockEntity(c) instanceof dev.wildcatter.block.WireBlockEntity w) {
+							w.setSize(dev.wildcatter.energy.ConductorSize.KCMIL_500);
+						}
+					}
+				}
+			});
+			startGenset(set, NORTH, 3000);
+			context.waitTicks(100);
+			server.runCommand("time set 12100");   // sunset: the lamps read as lit, the frame still light
+			context.runOnClient(client -> client.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF));   // clouds drift: the loop's ends would differ
+			java.util.function.Supplier<String> state = () -> getS(srv -> {
+				var level = srv.overworld();
+				int lamps = 0, warm = 0;
+				for (BlockPos l : new BlockPos[] {A(20, 1, 1), A(21, 1, -1)}) {
+					var st = level.getBlockState(l);
+					if (st.hasProperty(dev.wildcatter.block.LoadBlock.LIT) && st.getValue(dev.wildcatter.block.LoadBlock.LIT)) {
+						lamps++;
+					}
+				}
+				for (int x = 23; x <= last; x++) {
+					var st = level.getBlockState(A(x, 1, 1));
+					if (st.hasProperty(dev.wildcatter.block.LoadBlock.LIT) && st.getValue(dev.wildcatter.block.LoadBlock.LIT)) {
+						warm++;
+					}
+				}
+				var swState = level.getBlockState(sw);
+				String pos = swState.hasProperty(dev.wildcatter.block.BreakerBlock.POSITION) ? swState.getValue(dev.wildcatter.block.BreakerBlock.POSITION).getSerializedName() : "?";
+				return "switch " + pos + " | lamps lit " + lamps + " of 2 | heaters on " + warm + " of " + heaters + " | "
+						+ (level.getBlockState(tx).isAir() ? "TRANSFORMER GONE" : "present");
+			});
+			java.util.function.Consumer<Boolean> flip = closed -> onS(srv -> {
+				if (srv.overworld().getBlockEntity(sw) instanceof dev.wildcatter.block.BreakerBlockEntity b) {
+					b.setSwitch(closed);
+				}
+			});
+			java.util.regex.Pattern over = java.util.regex.Pattern.compile("OVERLOADED at (\\d+)%, heating (\\d+)%, fails in ([0-9]+ (?:s|min))");
+			java.util.function.Supplier<String[]> heat = () -> {
+				String r = read(tx);
+				var m = over.matcher(r);
+				return m.find() ? new String[] {m.group(1), m.group(2), m.group(3)} : null;
+			};
+			log("transformerLoop ready: " + read(tx) + " | " + state.get());
+			// 1: the quiet frame, the switch closed at 0.5 s, the heaters on, the readout's overload and countdown
+			Cam cam = new Cam(17.4, 1.9, 2.4, 20.6, 1.45, 0.4);
+			String[] last1 = {""};
+			// no card on screen: the frame sits under a phone app's top bar; the short draws the readout from the logged readings
+			film(1, "on", cam, cam, 280, t -> {
+				if (t == 10) {
+					flip.accept(true);
+					mark("switch closed");
+				}
+				String now = state.get();
+				if (!now.equals(last1[0])) {
+					mark(now);
+					last1[0] = now;
+				}
+				if (t >= 50) {
+					String[] h = heat.get();
+					if (t == 50) {
+						mark("readout: " + read(tx));
+					}
+					card("^POLE TRANSFORMER, 25 kVA", h == null ? "within its rating" : "!OVERLOADED " + h[0] + "%", h == null ? "" : "Fails in " + h[2]);
+				}
+				return true;
+			});
+			card();
+			log("after film 1: " + read(tx));
+			// unfilmed: the transformer heats until about 12 s are left
+			long heatStart = getS(srv -> srv.overworld().getGameTime());
+			for (int t = 0; t < 20 * 400; t += 20) {
+				String r = read(tx);
+				var m = java.util.regex.Pattern.compile("fails in (\\d+) s").matcher(r);
+				if (m.find() && Integer.parseInt(m.group(1)) <= 12) {
+					break;
+				}
+				if (getS(srv -> srv.overworld().getBlockState(tx).isAir())) {
+					log("the transformer burnt out before film 2");
+					break;
+				}
+				if (t % 400 == 0) {
+					log("heating: " + r);
+				}
+				context.waitTicks(20);
+			}
+			log(String.format(Locale.ROOT, "heated %.0f s of game time since film 1 ended: %s", (getS(srv -> srv.overworld().getGameTime()) - heatStart) / 20.0, read(tx)));
+			// 2: the last seconds, the burnout, dark; the switch opened, a new transformer: the lamps lit, the first frame again
+			int[] gone = {-1};
+			String[] last2 = {""};
+			film(2, "burn", cam, cam, 1200, t -> {
+				String now = state.get();
+				if (!now.equals(last2[0])) {
+					mark(now);
+					last2[0] = now;
+				}
+				boolean air = mc.overworld().getBlockState(tx).isAir();
+				if (gone[0] < 0) {
+					if (air) {
+						gone[0] = t;
+						card();
+						mark("BURNT OUT");
+					} else {
+						String[] h = heat.get();
+						card("^POLE TRANSFORMER, 25 kVA", h == null ? "" : "!OVERLOADED " + h[0] + "%", h == null ? "" : "Fails in " + h[2]);
+					}
+					return true;
+				}
+				if (t == gone[0] + 50) {
+					flip.accept(false);
+					mark("switch opened");
+				}
+				if (t == gone[0] + 70) {
+					mc.overworld().setBlock(tx, WildcatterBlocks.POLE_TRANSFORMER.defaultBlockState()
+							.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.WEST), 3);
+					mark("new transformer set");
+				}
+				return t < gone[0] + 150;
+			});
+			card();
+			close();
+			log("transformerLoop ok: " + read(tx) + " | " + state.get());
 		} finally {
 			FilmCard.narrow = false;
 			still = 0;
