@@ -376,10 +376,20 @@ public final class Filming {
 		long t0 = System.nanoTime();
 		// the copies' fences signal only once their commands are submitted (renderFrame submits at its end; a wait between frames must)
 		RenderSystem.getDevice().createCommandEncoder().submit();
+		int submits = 1;
 		while (!done.getAsBoolean() && System.nanoTime() - t0 < WAIT_LIMIT_NANOS) {
 			RenderSystem.executePendingTasks();
 			if (!done.getAsBoolean()) {
-				LockSupport.parkNanos(200_000);
+				// Vulkan (shorts-shaders, 2026-11-29): a copy's callback runs only when the device frees its submit's resources, two
+				// submits later (MAX_SUBMITS_IN_FLIGHT); after the take's last copy no frame is drawn, so nothing submitted and the end
+				// of every take waited out the whole limit and lost its last frame. At the end, submit again (each waits for the one
+				// two back) until the copies are handed on. Under OpenGL the first submit is enough and these never run.
+				if (stopping && submits < 8) {
+					RenderSystem.getDevice().createCommandEncoder().submit();
+					submits++;
+				} else {
+					LockSupport.parkNanos(200_000);
+				}
 			}
 		}
 		waitNanos += System.nanoTime() - t0;

@@ -24,6 +24,22 @@ dependencies {
 	include("teamreborn:energy:${tr_energy_version}") { transitive = false }
 }
 
+// Shorts filmed with shaders (Tim, 2026-11-29): SHORTS_SHADERS=<the shader kit folder> (videos/footage/shader-kit: Sodium, Vitrail,
+// Photon, the Vulkan backend line; its README has versions and checksums) copies the kit into the client test's run folder after
+// that folder is cleared, so the take runs Photon on the Vulkan renderer. Unset (episode takes), the run is unshaded as before.
+def shortsShaders = providers.environmentVariable("SHORTS_SHADERS")
+def installShaderKit = tasks.register("installShaderKit", Copy) {
+	onlyIf { shortsShaders.isPresent() }
+	outputs.upToDateWhen { false }
+	from(shortsShaders.orElse(layout.buildDirectory.dir("no-shader-kit").get().asFile.path))
+	exclude("README.md")
+	into(layout.buildDirectory.dir("run/clientGameTest"))
+	mustRunAfter("deleteGameTestRunDir")
+}
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	dependsOn(installShaderKit)
+}
+
 // Implement mcgradleconventions loader attribute
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 ['apiElements', 'runtimeElements', 'sourcesElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
