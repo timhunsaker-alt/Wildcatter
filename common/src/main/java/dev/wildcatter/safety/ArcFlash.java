@@ -17,7 +17,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
 
 /**
- * A power arc where fault current starts (grounding clamps closing onto a live line): its crack, a blue-white glare a few metres across,
+ * A power arc where fault current starts (grounding clamps closing onto a live line, or an overloaded pole transformer's cooked winding
+ * insulation breaking down into an internal fault as it burns out): its crack, a blue-white glare a few metres across,
  * a burst of sparks, a puff of the vaporised metal's smoke, and for a few ticks the light of it on everything round (a light block in the
  * nearest air, taken away again). Lasts the few cycles a bolted fault runs before it is cleared.
  */

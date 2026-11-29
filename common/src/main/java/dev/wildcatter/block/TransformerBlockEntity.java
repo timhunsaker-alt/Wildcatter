@@ -448,6 +448,10 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 			transformer.faceItsPole(level, pos, state);
 		}
 		if (transformer.failed && level instanceof net.minecraft.server.level.ServerLevel server) {
+			// As a real one fails: the sustained overload has cooked the winding insulation until it breaks down, turn to turn or to
+			// the tank, into an internal fault. That fault arcs inside the tank (the flash, the bang) and blows the cutout fuse,
+			// which drops the unit off the line. The arc flash first, then the smoke of the burnt-out unit.
+			dev.wildcatter.safety.ArcFlash.at(server, pos);
 			server.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 20, 0.3, 0.3, 0.3, 0.05);
 			server.playSound(null, pos, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.3F);
 			server.destroyBlock(pos, false);

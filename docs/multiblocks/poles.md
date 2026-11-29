@@ -76,6 +76,13 @@ The pole transformer hangs on any pole cell, old or new, its bracket toward the 
   (H1). The low side is the back, with leg A and the neutral, and the two sides carry leg B.
 - **It runs backward too.** A 120 V source on its low side gives 2.4 kV to neutral on its high side (the `transformerChain` scene).
 
+### A pole unit burning out (Tim, 2026-11-29)
+- An overloaded pole transformer (either voltage) fails by the IEEE C57.109 rule in ELECTRICAL_MODEL.md. As it fails it now gives
+  an **arc flash** (`dev.wildcatter.safety.ArcFlash`, the grounding clamps' arc: the crack, the blue-white glare, sparks, its light
+  for a few ticks), then the bang and smoke of the burnt-out unit, and it is gone.
+- **Why:** as a real one fails, the sustained overload has cooked the winding insulation until it breaks down into an internal fault.
+  The fault arcs inside the tank and blows the cutout fuse, which drops the unit off the line.
+
 ## The protection gap wave (2026-11-09, built while Tim was away; decisions in `docs/questions/protection-gaps.md`)
 ### Leads (jumpers)
 - **Counterpart:** the primary lead (a jumper of line conductor) from the line's insulator down to a cutout's top contact or a pole
@@ -131,7 +138,8 @@ facing named in the command is kept; a unit from an older save keeps its facing 
 ## Game test
 - NeoForge server scenes (protection gap wave): `span_burns` (a 12.47 kV span and a lead to a pole unit carry two heaters; the span
   heats and burns down at a shrunk ampacity; breaking the pole drops the unit and the insulator), `mv_span_flashover` (a 4.16 kV span
-  and lead light a 4.16 kV pole unit's lamp; a span to a 1 kV insulator flashes over and shatters it).
+  and lead light a 4.16 kV pole unit's lamp; a span to a 1 kV insulator flashes over and shatters it), `pole_unit_burnout_arc`
+  (a pole unit at a shrunk rating carries two heaters until it burns out; its arc flash's light shows beside it and it is gone).
 - `spans`, `conductorSizes`, `serviceDrop`, `overheadThreePhase` and `refining` are strung on the new poles.
 - `lineParts`: a pole placed by a click, an arm clicked on it snaps to the top, insulators on the arm, breaking the pole drops
   the pole, arm and insulators; an old stacked pole's span still carries current; an H-frame with its strings forms.

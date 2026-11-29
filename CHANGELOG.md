@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changes (Tim 2026-11-29)
+- **An overloaded pole transformer arcs as it burns out:** the arc flash (crack, glare, sparks, its light) fires as the unit fails,
+  before its bang and smoke. As a real one fails: the overload cooks the winding insulation until it breaks down into an internal
+  fault, which arcs and blows the cutout fuse. Proof `pole_unit_burnout_arc`.
+
 ### Changes (Built From Scratch ep 5, Tim 2026-11-27)
 - **The steam plant may be started on a small steam set through a dry-type, as well as on a genset:** the quest text and the Field
   Manual's steam plant page say so. The feed pump needs the industrial tier before the plant can start, and without three-phase cable
