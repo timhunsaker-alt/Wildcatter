@@ -1,0 +1,331 @@
+package dev.wildcatter.neoforge.gametest;
+
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.check;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.log;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.place;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.put;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.read;
+
+import dev.wildcatter.Tuning;
+import dev.wildcatter.WildcatterBlocks;
+import dev.wildcatter.WildcatterItems;
+import dev.wildcatter.block.GensetControlPanelBlockEntity;
+import dev.wildcatter.block.GensetPartBlockEntity;
+import dev.wildcatter.block.GensetSkid;
+import dev.wildcatter.quest.QuestData;
+import dev.wildcatter.quest.QuestTracker;
+import dev.wildcatter.well.Reservoir;
+import dev.wildcatter.well.ReservoirData;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+
+/**
+ * Built From Scratch, episode 6 "Crude to plastic" (refining and plastic, cables, then the land rig on the close deep field): the proof
+ * that what the episode films works in normal play.
+ * <ul>
+ * <li>{@code bfs06_plastic} (a long scene): the gas plant and the cracker before there is any cable. Three-phase cable needs plastic, so
+ * until the first sheets come off the pelletizer every motor is fed by busway (copper bar in a steel case, no plastic) at 480 V, and
+ * each 4.16 kV motor by a unit substation run backward with its medium-voltage end against the motor's box. The gas plant (compressor,
+ * dehydrator, chiller with its refrigeration compressor, stabilizer) runs on the diesel set from the Diesel quest; the cracker
+ * (furnace, quench tower, cracked-gas compressor, cold box with its refrigeration compressor, polyethylene reactor and pelletizer) on a
+ * second gas set running on the plant's own pipeline gas. The stabilizer's LPG goes to the cracker's bullet; the pipeline gas fires the
+ * furnace from the start and the cold box's fuel gas joins it; the excess goes to a flare. The furnace's water comes from a 120 V pump
+ * on a small steam set, as at the steam plant. Gas plant and Plastic finish in normal play.</li>
+ * </ul>
+ */
+final class Bfs06Scenes {
+	private Bfs06Scenes() {
+	}
+
+	static Map<String, Consumer<GameTestHelper>> longScenes() {
+		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
+		out.put("bfs06_plastic", Bfs06Scenes::plastic);
+		return out;
+	}
+
+	private static Item item(String id) {
+		return BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+	}
+
+	private static boolean done(MinecraftServer server, ServerPlayer player, String quest) {
+		return QuestData.get(server).of(player.getStringUUID()).done.contains("wildcatter:" + quest);
+	}
+
+	private static void earlier(MinecraftServer server, ServerPlayer player, String... quests) {
+		var p = QuestData.get(server).of(player.getStringUUID());
+		for (String q : quests) {
+			p.done.add("wildcatter:" + q);
+		}
+		QuestData.get(server).changed();
+	}
+
+	private static void carry(ServerPlayer player, String id, int n) {
+		player.getInventory().add(new ItemStack(item(id), n));
+		QuestTracker.check(player);
+	}
+
+	static final String[] EARLIER = {"wood", "stone", "campfire", "iron", "copper", "steel", "field_manual", "steam", "lamp", "protection", "firebox", "plugs",
+			"seismograph", "step_up", "rig", "gas_well", "oil_well", "lease", "crude", "engine_parts", "genset", "motor", "mcc", "plc", "poles", "pole_transformer", "padmount",
+			"steam_plant", "substation", "switchgear"};
+
+	private static void line(GameTestHelper helper, String id, int[][] cells) {
+		for (int[] c : cells) {
+			put(helper, id, c[0], c[1], c[2]);
+		}
+	}
+
+	private static void runX(GameTestHelper helper, String id, int x1, int x2, int y, int z) {
+		for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+			put(helper, id, x, y, z);
+		}
+	}
+
+	private static void runZ(GameTestHelper helper, String id, int x, int y, int z1, int z2) {
+		for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) {
+			put(helper, id, x, y, z);
+		}
+	}
+
+	private static void runY(GameTestHelper helper, String id, int x, int y1, int y2, int z) {
+		for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+			put(helper, id, x, y, z);
+		}
+	}
+
+	/** A seed whose shallow gas field lies under {@code at}. */
+	private static long gasSeed(BlockPos at) {
+		for (long s = 1; s < 3_000_000; s++) {
+			Reservoir f = Reservoir.at(s, at.getX(), at.getZ(), d -> false);
+			if (f != null && f.units() > 100_000 && f.kind() == Reservoir.Kind.GAS && !f.deep()) {
+				return s;
+			}
+		}
+		return -1;
+	}
+
+	// ---- the gas plant and the cracker on busway ------------------------------------------------------------------------------------
+	// The gas plant's row (as the client test's gasPlant, parts facing west, flowing east) at z ZG; the cracker's (as its cracker) at ZC.
+	static final int ZG = 14, ZC = 38;
+	/** The gas set's panel (the plant's, the cold box's refrigeration and the reactor's power) and the diesel set's (the two 4.16 kV motors of the cracker), both facing north, skids to the west. */
+	static final int[] GAS2 = {16, 1, ZG + 3}, DIESEL = {17, 1, ZC + 6}, GAS3 = {32, 1, ZC + 8};
+
+	static int pelletizerSheets(GameTestHelper helper) {
+		return helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 34, 0, ZC)) instanceof HopperBlockEntity h
+				? java.util.stream.IntStream.range(0, h.getContainerSize()).map(i -> h.getItem(i).is(WildcatterItems.PLASTIC_SHEET) ? h.getItem(i).getCount() : 0).sum() : -1;
+	}
+
+	static void plastic(GameTestHelper helper) {
+		String scene = "bfs06_plastic";
+		MinecraftServer server = helper.getLevel().getServer();
+		BlockPos treeAbs = GridSceneKit.abs(helper, 8, 1, ZG);
+		int dx = Math.floorDiv(treeAbs.getX(), Tuning.FIELD_CELL) * Tuning.FIELD_CELL + Tuning.FIELD_CELL / 2 - treeAbs.getX();
+		int dz = Math.floorDiv(treeAbs.getZ(), Tuning.FIELD_CELL) * Tuning.FIELD_CELL + Tuning.FIELD_CELL / 2 - treeAbs.getZ();
+		long seed = gasSeed(treeAbs.offset(dx, 0, dz));
+		check(helper, seed > 0, "no seed puts a gas field under the tree");
+		ReservoirData.TestRegion region = new ReservoirData.TestRegion(treeAbs.getX() - 2, treeAbs.getZ() - 5, treeAbs.getX() + 2, treeAbs.getZ() + 2, seed, dx, dz);
+		ReservoirData.TEST_REGIONS.add(region);
+		GridSceneKit.floor(helper, -2, -2, 52, ZC + 14);
+		// ---- the gas plant: the tree, the separator, compressor, dehydrator, chiller and its refrigeration compressor, stabilizer
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG, Direction.NORTH);
+		place(helper, WildcatterBlocks.SEPARATOR, 10, 1, ZG, Direction.WEST);                 // x 10-13, z-1..z
+		place(helper, WildcatterBlocks.GAS_COMPRESSOR, 18, 1, ZG, Direction.WEST);            // x 18-26, z-3..z; its 4.16 kV box under (22, z)
+		place(helper, WildcatterBlocks.TEG_DEHYDRATOR, 28, 1, ZG - 1, Direction.WEST);        // x 28-32
+		place(helper, WildcatterBlocks.NGL_CHILLER, 34, 1, ZG - 1, Direction.WEST);           // x 34-40, z-3..z-1
+		place(helper, WildcatterBlocks.REFRIGERATION_COMPRESSOR, 34, 1, ZG + 2, Direction.WEST);   // x 34-39, z..z+2; its box south of (34, z+2)
+		place(helper, WildcatterBlocks.STABILIZER, 43, 1, ZG - 3, Direction.NORTH);           // x 43-44, z-3..z-2
+		place(helper, WildcatterBlocks.STOCK_TANK, 43, 1, ZG + 2, Direction.NORTH);           // natural gasoline
+		put(helper, "gas_line", 9, 1, ZG);                                                     // the tree to the separator
+		// the second well on the same field (the episode-four rig's strike), on the same inlet: one well's 0.97 m3/s is not enough for
+		// the compressor and the set both
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG - 3, Direction.NORTH);
+		line(helper, "gas_line", new int[][] {{9, 1, ZG - 3}, {9, 1, ZG - 2}, {9, 1, ZG - 1}});
+		runX(helper, "gas_line", 13, 16, 3, ZG);                                               // separator gas off the top...
+		line(helper, "gas_line", new int[][] {{16, 2, ZG}, {16, 1, ZG}, {17, 1, ZG}});         // ...to the compressor's suction
+		put(helper, "gas_line", 27, 1, ZG - 1);                                                // compressor to dehydrator
+		put(helper, "gas_line", 33, 1, ZG - 1);                                                // dehydrator to chiller
+		line(helper, "gas_line", new int[][] {{41, 1, ZG - 2}, {41, 1, ZG - 3}, {41, 1, ZG - 4}, {42, 1, ZG - 4}, {43, 1, ZG - 4}});   // Y-grade
+		runZ(helper, "gas_line", 43, 1, ZG - 1, ZG + 1);                                       // natural gasoline to the tank
+		put(helper, "gas_line", 14, 2, ZG - 1);                                                // the separator's liquid: condensate, held
+		// the pipeline gas, out of the chiller's back upper layer: north to a flare, and south to the cracker (its furnace, the gas set)
+		line(helper, "gas_line", new int[][] {{41, 2, ZG - 1}, {41, 3, ZG - 1}});
+		runZ(helper, "gas_line", 41, 3, ZG - 8, ZG - 2);
+		line(helper, "gas_line", new int[][] {{41, 2, ZG - 8}, {41, 1, ZG - 8}});
+		place(helper, WildcatterBlocks.FLARE_STACK, 41, 1, ZG - 9, Direction.NORTH);
+		runZ(helper, "gas_line", 41, 2, ZG, ZC - 12);
+		runX(helper, "gas_line", 28, 40, 2, ZC - 12);
+		line(helper, "gas_line", new int[][] {{28, 3, ZC - 12}, {28, 4, ZC - 12}});
+		runZ(helper, "gas_line", 28, 4, ZC - 11, ZC - 5);
+		// the LPG off the stabilizer's east face, round the tank, south to the cracker's bullet
+		runX(helper, "gas_line", 45, 48, 1, ZG - 3);
+		runZ(helper, "gas_line", 48, 1, ZG - 2, ZC - 9);
+		runX(helper, "gas_line", 13, 47, 1, ZC - 9);
+		// the gas plant's power: the diesel set; busway from its terminals east along z+5; a unit substation run backward, its
+		// 4.16 kV end up against the compressor's box, its 480 V end on the busway; the busway on to the refrigeration compressor's box
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, GAS2[0], GAS2[1], GAS2[2]), Direction.NORTH, true);   // engine x 11-14
+		line(helper, "gas_line", new int[][] {{14, 3, ZG + 1}, {14, 3, ZG + 2}, {14, 2, ZG + 2}, {14, 1, ZG + 2}});   // separator gas to its engine
+		place(helper, WildcatterBlocks.UNIT_SUBSTATION, 22, 1, ZG + 1, Direction.EAST);      // x 21-22, z+1..z+4
+		runZ(helper, "busway_industrial", 17, 1, ZG + 3, ZG + 5);
+		runX(helper, "busway_industrial", 18, 34, 1, ZG + 5);
+		runZ(helper, "busway_industrial", 34, 1, ZG + 3, ZG + 4);
+
+		// ---- the cracker (as the client test's, facing west, flowing east)
+		place(helper, WildcatterBlocks.LPG_BULLET, 2, 1, ZC - 6, Direction.WEST);            // x 2-13, z-8..z-6
+		place(helper, WildcatterBlocks.CRACKING_FURNACE, 6, 1, ZC, Direction.WEST);          // x 6-11, z-3..z
+		place(helper, WildcatterBlocks.QUENCH_TOWER, 13, 1, ZC, Direction.WEST);
+		place(helper, WildcatterBlocks.CRACKED_GAS_COMPRESSOR, 16, 1, ZC, Direction.WEST);   // x 16-23; its box under (20, z)
+		place(helper, WildcatterBlocks.COLD_BOX, 25, 1, ZC, Direction.WEST);
+		place(helper, WildcatterBlocks.REFRIGERATION_COMPRESSOR, 25, 1, ZC + 3, Direction.WEST);   // x 25-30, z+1..z+3; box (25, z+4)
+		place(helper, WildcatterBlocks.POLYETHYLENE_REACTOR, 31, 1, ZC, Direction.WEST);     // box (31, z+1)
+		place(helper, WildcatterBlocks.PELLETIZER, 34, 1, ZC, Direction.WEST);               // x 34-39, z-1..z; box (34, z+1)
+		helper.setBlock(new BlockPos(34, 0, ZC), Blocks.HOPPER);                              // under the pelletizer's main cell, its bin
+		line(helper, "gas_line", new int[][] {{2, 1, ZC - 5}, {3, 1, ZC - 5}, {4, 1, ZC - 5}, {5, 1, ZC - 5}, {5, 1, ZC - 4}, {5, 1, ZC - 3}});   // LPG feed
+		put(helper, "gas_line", 12, 1, ZC);                                                   // furnace to quench
+		put(helper, "gas_line", 15, 1, ZC);                                                   // quench to compressor
+		put(helper, "gas_line", 24, 1, ZC);                                                   // compressor to cold box
+		runZ(helper, "gas_line", 28, 1, ZC - 6, ZC - 2);                                      // the cold box's LPG back to the bullet...
+		runX(helper, "gas_line", 14, 27, 1, ZC - 6);                                          // ...into its east end
+		line(helper, "gas_line", new int[][] {{28, 2, ZC - 1}, {29, 2, ZC - 1}, {30, 2, ZC - 1}, {30, 1, ZC - 1}});   // ethylene to the reactor
+		line(helper, "gas_line", new int[][] {{28, 3, ZC}, {28, 4, ZC}, {28, 4, ZC - 1}, {28, 4, ZC - 2}, {28, 4, ZC - 3}, {28, 4, ZC - 4}});   // fuel gas back over...
+		runX(helper, "gas_line", 10, 27, 4, ZC - 4);
+		line(helper, "gas_line", new int[][] {{10, 3, ZC - 4}, {10, 2, ZC - 4}, {10, 1, ZC - 4}});   // ...to the furnace's north side
+		// the furnace's water: a 120 V pump in water, on a small steam set (boiler on a firebox, the turbine against the pump)
+		put(helper, "pipe", 9, 1, ZC + 1);
+		helper.setBlock(new BlockPos(9, 0, ZC + 2), Blocks.WATER);
+		helper.setBlock(new BlockPos(9, 1, ZC + 2), WildcatterBlocks.PUMP);
+		helper.setBlock(new BlockPos(7, 0, ZC + 2), WildcatterBlocks.FIREBOX);
+		helper.setBlock(new BlockPos(7, 1, ZC + 2), WildcatterBlocks.BOILER);
+		helper.setBlock(new BlockPos(8, 1, ZC + 2), WildcatterBlocks.STEAM_TURBINE);
+		// the cracker's power: the gas set south of it; busway along z+5; unit substations run backward against the compressor's and the
+		// pelletizer's boxes; busway to the refrigeration compressor's and the reactor's boxes
+		place(helper, WildcatterBlocks.UNIT_SUBSTATION, 20, 1, ZC + 1, Direction.EAST);      // x 19-20, z+1..z+4: the cracked-gas compressor's
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, DIESEL[0], DIESEL[1], DIESEL[2]), Direction.NORTH, false);   // x 11-17, z+6..z+7
+		runX(helper, "busway_industrial", 18, 31, 1, ZC + 6);       // the diesel's: the cracked-gas compressor's unit substation and the reactor
+		put(helper, "busway_industrial", 20, 1, ZC + 5);
+		runZ(helper, "busway_industrial", 31, 1, ZC + 1, ZC + 5);
+		// a second gas set, on the plant's pipeline gas (a branch off the fuel-gas line over the cold box): the pelletizer's unit
+		// substation and, overhead, the cold box's refrigeration compressor
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, GAS3[0], GAS3[1], GAS3[2]), Direction.NORTH, true);   // x 26-32, z+8..z+9; engine x 27-30
+		runZ(helper, "gas_line", 28, 4, ZC + 1, ZC + 3);
+		runZ(helper, "gas_line", 28, 5, ZC + 3, ZC + 8);
+		line(helper, "gas_line", new int[][] {{28, 4, ZC + 8}, {28, 3, ZC + 8}});
+		line(helper, "busway_industrial", new int[][] {{33, 1, ZC + 8}, {33, 1, ZC + 7}, {33, 1, ZC + 6}, {34, 1, ZC + 6}, {34, 1, ZC + 5}});
+		runY(helper, "busway_industrial", 33, 2, 4, ZC + 6);
+		runX(helper, "busway_industrial", 25, 32, 4, ZC + 6);
+		put(helper, "busway_industrial", 25, 4, ZC + 5);
+		runY(helper, "busway_industrial", 25, 1, 4, ZC + 4);
+		ServerPlayer player = QuestScenes.player(helper, 26, 1, ZC - 14);
+		earlier(server, player, EARLIER);
+		earlier(server, player, "crude_unit", "diesel");
+		GensetPartBlockEntity diesel = (GensetPartBlockEntity) helper.getLevel().getBlockEntity(GensetSkid.base(GridSceneKit.abs(helper, DIESEL[0], DIESEL[1], DIESEL[2]), Direction.NORTH, false));
+		StringBuilder skid = new StringBuilder();
+		for (BlockPos c : BlockPos.betweenClosed(GridSceneKit.abs(helper, 14, 0, ZC + 3), GridSceneKit.abs(helper, 26, 2, ZC + 14))) {
+			if (helper.getLevel().getBlockEntity(c) instanceof GensetPartBlockEntity || helper.getLevel().getBlockEntity(c) instanceof GensetControlPanelBlockEntity) {
+				skid.append(helper.relativePos(c).toShortString()).append("; ");
+			}
+		}
+		log(scene, "diesel skid cells " + skid);
+		GensetControlPanelBlockEntity dieselPanel = GridSceneKit.gensetPanel(helper, DIESEL[0], DIESEL[1], DIESEL[2]);
+		GensetControlPanelBlockEntity gasPanel = GridSceneKit.gensetPanel(helper, GAS2[0], GAS2[1], GAS2[2]);
+		GensetControlPanelBlockEntity gas3Panel = GridSceneKit.gensetPanel(helper, GAS3[0], GAS3[1], GAS3[2]);
+		int[] step = {0};
+		long[] mark = {0};
+		helper.runAfterDelay(40, () -> {
+			gasPanel.setWantRun(true);
+			// the small steam set for the furnace's water: coal in the firebox, four buckets in the boiler
+			GridSceneKit.entity(helper, 7, 0, ZC + 2, dev.wildcatter.block.FireboxBlockEntity.class).setItem(0, new ItemStack(Items.COAL, 32));
+			GridSceneKit.entity(helper, 7, 1, ZC + 2, dev.wildcatter.block.BoilerBlockEntity.class).addWater(4000);
+			log(scene, "gas set started | " + read(helper, GAS2[0], GAS2[1], GAS2[2]));
+		});
+		for (int t = 700; t <= 700; t += 20) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> log(scene, "early " + at + " | gas set 3 " + read(helper, GAS3[0], GAS3[1], GAS3[2]) + " | bus " + read(helper, 33, 1, ZC + 7)
+					+ " | refr2 " + read(helper, 26, 1, ZC + 2) + " | pel " + read(helper, 34, 1, ZC) + " | subC " + read(helper, 34, 1, ZC + 1) + " | busup " + read(helper, 25, 2, ZC + 4)));
+		}
+		for (int t = 100; t <= 60000; t += 100) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> {
+				String comp = read(helper, 20, 1, ZG);
+				String chill = read(helper, 36, 1, ZG - 1);
+				if (at % 1000 == 0 || at <= 1200) {
+					log(scene, at + " | tree " + read(helper, 8, 1, ZG) + " | tree2 " + read(helper, 8, 1, ZG - 3) + " | sep " + read(helper, 11, 1, ZG) + " | diesel " + read(helper, DIESEL[0], DIESEL[1], DIESEL[2]) + " | comp " + comp + " | unit sub " + read(helper, 22, 1, ZG + 1)
+							+ " | dehy " + read(helper, 30, 1, ZG - 1) + " | chill " + chill + " | refr " + read(helper, 35, 1, ZG + 1) + " | stab " + read(helper, 43, 1, ZG - 3)
+							+ " | bullet " + read(helper, 3, 1, ZC - 7) + " | gas set " + read(helper, GAS2[0], GAS2[1], GAS2[2]) + " | gas set 3 " + read(helper, GAS3[0], GAS3[1], GAS3[2]) + " | furnace " + read(helper, 6, 1, ZC)
+							+ " | quench " + read(helper, 13, 1, ZC) + " | cgc " + read(helper, 18, 1, ZC) + " | cold " + read(helper, 25, 1, ZC)
+							+ " | refr2 " + read(helper, 26, 1, ZC + 2) + " | reactor " + read(helper, 31, 1, ZC) + " | pelletizer " + read(helper, 34, 1, ZC)
+							+ " | pump " + read(helper, 9, 1, ZC + 2) + " | sheets " + pelletizerSheets(helper));
+				}
+				switch (step[0]) {
+					case 0 -> {
+						if (chill.contains("chilling") && done(server, player, "gas_plant") == false) {
+							for (String id : new String[] {"gas_compressor", "teg_dehydrator", "ngl_chiller", "refrigeration_compressor", "stabilizer"}) {
+								carry(player, "wildcatter:" + id, 1);
+							}
+						}
+						if (done(server, player, "gas_plant")) {
+							log(scene, "Gas plant done at " + at + " | comp " + comp + " | chill " + chill);
+							step[0] = 1;
+						}
+					}
+					case 1 -> {
+						String bullet = read(helper, 3, 1, ZC - 7);
+						java.util.regex.Matcher lpg = java.util.regex.Pattern.compile("LPG (\\d+) L").matcher(bullet);
+						int litres = lpg.find() ? Integer.parseInt(lpg.group(1)) : 0;
+						if (mark[0] == 0 && litres >= 150) {   // the cracker waits for a start of LPG in its bullet
+							log(scene, "bullet at " + litres + " L at " + at);
+							diesel.setFuel(1000);   // the Diesel quest's bucket on its tank
+							dieselPanel.setWantRun(true);
+							gas3Panel.setWantRun(true);
+							mark[0] = 1;
+						}
+						if (read(helper, DIESEL[0], DIESEL[1], DIESEL[2]).contains("RUNNING")) {
+							log(scene, "diesel set running at " + at + " | bullet " + bullet);
+							mark[0] = at;
+							step[0] = 2;
+						}
+					}
+					case 2 -> {
+						if (mark[0] > 1 && at == mark[0] + 300) {
+							// the pelletizer's unit substation set last, the cracked-gas compressor up to speed first: one start at a time
+							place(helper, WildcatterBlocks.UNIT_SUBSTATION, 34, 1, ZC + 1, Direction.EAST);   // x 33-34, z+1..z+4
+							log(scene, "pelletizer's unit substation set at " + at + " | diesel " + read(helper, DIESEL[0], DIESEL[1], DIESEL[2]));
+						}
+						int sheets = pelletizerSheets(helper);
+						if (sheets >= 16) {
+							for (String id : new String[] {"cracking_furnace", "quench_tower", "cracked_gas_compressor", "cold_box", "polyethylene_reactor", "pelletizer"}) {
+								carry(player, "wildcatter:" + id, 1);
+							}
+							carry(player, "wildcatter:plastic_sheet", 16);
+							log(scene, "16 sheets at " + at + " (" + (at - mark[0]) + " ticks after the gas set) | quests " + QuestData.get(server).of(player.getStringUUID()).done);
+							check(helper, done(server, player, "plastic"), "the cracker's 16 sheets should finish Plastic");
+							carry(player, "wildcatter:cable_industrial", 4);
+							check(helper, done(server, player, "cables"), "four cables should finish Cables");
+							ReservoirData.TEST_REGIONS.remove(region);
+							QuestScenes.leave(helper, player);
+							step[0] = 99;
+							helper.succeed();
+						}
+					}
+					default -> {
+					}
+				}
+				if (at == 60000 && step[0] < 99) {
+					ReservoirData.TEST_REGIONS.remove(region);
+					check(helper, false, "step " + step[0] + ": the cracker should have made 16 sheets by now: " + read(helper, 34, 1, ZC));
+				}
+			});
+		}
+	}
+}
