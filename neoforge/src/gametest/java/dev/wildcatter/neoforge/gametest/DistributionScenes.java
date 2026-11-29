@@ -219,7 +219,9 @@ final class DistributionScenes {
 		start(helper, 10, U, 0, () -> helper.runAfterDelay(80, () -> {
 			check(helper, lit(helper, 15, U + 5, 1) && lit(helper, 14, U + 6, 1), "the heaters should run through the pole unit: " + read(helper, 15, U + 6, 1));
 			// the 25 kVA unit's rating shrunk to 300 VA: the heaters' 3 kW is about 10 x it, (I² - 1)·t reaches 1,250 pu²·s in about 13 s
-			TransformerBlockEntity.testRatedVa = 300.0;
+			// on this unit alone: the scenes run side by side, and the static hook would shrink span_burns' unit too
+			check(helper, helper.getLevel().getBlockEntity(unit) instanceof TransformerBlockEntity, "the pole unit should have its block entity");
+			((TransformerBlockEntity) helper.getLevel().getBlockEntity(unit)).rateForTest(300.0);
 			boolean[] arc = {false};
 			int[] gone = {-1};
 			watchBurnout(helper, unit, arc, gone, 0);
@@ -237,7 +239,6 @@ final class DistributionScenes {
 			gone[0] = t;
 		}
 		if (gone[0] >= 0 && t >= gone[0] + 20 || t > 1200) {
-			TransformerBlockEntity.testRatedVa = null;
 			log("pole_unit_burnout_arc", "burnt out at tick " + gone[0] + " after the overload, arc light seen: " + arc[0]);
 			check(helper, gone[0] >= 0, "the overloaded pole unit should have burnt out within a minute");
 			check(helper, arc[0], "its burnout should fire the arc flash (its light beside the unit)");

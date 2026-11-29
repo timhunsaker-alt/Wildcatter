@@ -70,7 +70,18 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 	/** The game test sets this to give a pole transformer a small rating. Null in play. */
 	public static volatile Double testRatedVa;
 
+	/** The game test sets this on one unit to give it a small rating (scenes run side by side: the static one reaches them all). Null in play. */
+	private Double testRating;
+
+	/** Test hook: this unit alone rated at {@code va}. */
+	public void rateForTest(double va) {
+		testRating = va;
+	}
+
 	private double ratedVa() {
+		if (testRating != null) {
+			return testRating;
+		}
 		return testRatedVa != null && block().poleMount() ? testRatedVa : block().ratedVa();
 	}
 
