@@ -49,6 +49,10 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
  * steam plant's starting set; each cut to its own stock tank. Crude unit ticks on its first output; once the diesel tank holds a
  * bucket's 1,000 L (about 35 minutes) the bucket is filled at the tank and poured into a diesel set's fuel tank, the set started:
  * Diesel.</li>
+ * <li>{@code bfs06_kiln}: the medium-voltage switchgear set to work with cable: a 4.16 kV source (a gas set's backward unit substation,
+ * standing in for the steam plant's generator) on cable_mv into the main's incoming terminal, the feeder's cable up out of its top to
+ * a unit substation, and 480 V cable to the lime kiln's blower and its bagging station. The kiln on pipeline gas and limestone by a
+ * hopper, the world's fastProduction on at 50:1: four quicklime bags in about 12 minutes, made into oilwell cement.</li>
  * <li>{@code bfs06_land_rig} (a very long scene, a new world's oilfield rules on): the land rig over a deep gas field, its drive house
  * on 4.16 kV cable from a unit substation run backward off a 500 kW set (the steam plant's switchgear in the film), its 480 V parts (the
  * mud hopper, the BOP accumulator) on cable from a diesel set; water by a 120 V pump on a small steam set; the choke manifold, the
@@ -74,6 +78,7 @@ final class Bfs06Scenes {
 		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
 		out.put("bfs06_plastic", Bfs06Scenes::plastic);
 		out.put("bfs06_crude_unit", Bfs06Scenes::crudeUnit);
+		out.put("bfs06_kiln", Bfs06Scenes::kiln);
 		return out;
 	}
 
@@ -241,6 +246,111 @@ final class Bfs06Scenes {
 				}
 			});
 		}
+	}
+
+	// ---- the switchgear, cable and the lime kiln ------------------------------------------------------------------------------------
+	static void kiln(GameTestHelper helper) {
+		String scene = "bfs06_kiln";
+		MinecraftServer server = helper.getLevel().getServer();
+		GridSceneKit.floor(helper, -30, -10, 8, 8);
+		// the 4.16 kV source: a gas set (on a test gas source) and its backward unit substation, cable_mv to the main's back
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, -25, 1, -3), Direction.NORTH, true);   // engine x -30..-27
+		TestGasSource.SourceEntity fuel = OilfieldFollowOnScenes.source(helper, -28, 1, -5, dev.wildcatter.fluid.Product.PIPELINE_GAS, 1.0);
+		put(helper, "gas_line", -28, 1, -4);
+		place(helper, WildcatterBlocks.UNIT_SUBSTATION, -21, 1, -2, Direction.SOUTH);        // x -24..-21, z -3..-2: 480 V west against the panel
+		runX(helper, "cable_mv", -20, -12, 1, -2);
+		put(helper, "cable_mv", -12, 1, -3);
+		// the lineup facing north: the main at x -12, a feeder at x -11 (z -6..-4); the main's incoming terminal the back of its bottom back cell
+		place(helper, WildcatterBlocks.MV_SWITCHGEAR_MAIN, -12, 1, -6, Direction.NORTH);
+		place(helper, WildcatterBlocks.MV_SWITCHGEAR_FEEDER, -11, 1, -6, Direction.NORTH);
+		// the feeder's cable out of the top of its top back cell, over and down to a unit substation's 4.16 kV end
+		runZ(helper, "cable_mv", -11, 4, -4, 0);
+		put(helper, "cable_mv", -10, 4, 0);
+		runY(helper, "cable_mv", -10, 1, 3, 0);
+		place(helper, WildcatterBlocks.UNIT_SUBSTATION, -9, 1, 0, Direction.NORTH);          // x -9..-6, z 0..1: 4.16 kV west, 480 V east of (-6, 0)
+		runX(helper, "cable_industrial", -5, -1, 1, 0);
+		runZ(helper, "cable_industrial", -1, 1, 1, 3);
+		// the kiln (x 0-2, z 0-2, 14 high), its blower's box west of its main cell; the bagging station against its south face
+		place(helper, WildcatterBlocks.LIME_KILN, 0, 1, 0, Direction.NORTH);
+		place(helper, WildcatterBlocks.BAGGING_STATION, 0, 1, 3, Direction.NORTH);
+		helper.setBlock(new BlockPos(0, 0, 3), Blocks.HOPPER);   // the full bags drop into it
+		helper.setBlock(new BlockPos(0, 5, 3), Blocks.HOPPER);   // empty bulk bags on top
+		helper.setBlock(new BlockPos(1, 15, 1), Blocks.HOPPER);  // limestone on top of the kiln
+		TestGasSource.SourceEntity gas = OilfieldFollowOnScenes.source(helper, 4, 1, 1, dev.wildcatter.fluid.Product.PIPELINE_GAS, 1.0);
+		put(helper, "gas_line", 3, 1, 1);
+		ServerPlayer player = QuestScenes.player(helper, -3, 1, 6);
+		earlier(server, player, EARLIER);
+		int[] step = {0};
+		long[] mark = {0};
+		helper.runAfterDelay(20, () -> {
+			GridSceneKit.gensetPanel(helper, -25, 1, -3).setWantRun(true);
+			((HopperBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 0, 5, 3))).setItem(0, new ItemStack(WildcatterItems.EMPTY_BULK_BAG, 4));
+			HopperBlockEntity lime = (HopperBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 1, 15, 1));
+			for (int i = 0; i < 5; i++) {
+				lime.setItem(i, new ItemStack(dev.wildcatter.ore.OreBlocks.MINERALS.get(dev.wildcatter.ore.Ore.LIMESTONE), 64));
+			}
+		});
+		for (int t = 100; t <= 40000; t += 20) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> {
+				// the main and the feeder closed, as a player racks them in and closes them on their fronts
+				String main = read(helper, -12, 1, -6), feeder = read(helper, -11, 1, -6);
+				int bags = helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 0, 0, 3)) instanceof HopperBlockEntity h
+						? java.util.stream.IntStream.range(0, h.getContainerSize()).map(i -> h.getItem(i).is(WildcatterItems.EMPTY_BULK_BAG) ? 0 : h.getItem(i).getCount()).sum() : -1;
+				if (at % 2000 == 0 || at <= 400 && at % 100 == 0) {
+					log(scene, at + " | step " + step[0] + " | set " + read(helper, -25, 1, -3) + " | main " + main + " | feeder " + feeder + " | sub " + read(helper, -9, 1, 0)
+							+ " | kiln " + read(helper, 0, 1, 0) + " | bagging " + read(helper, 0, 1, 3) + " | bags " + bags);
+				}
+				switch (step[0]) {
+					case 0 -> {
+						if (at == 400) {
+							closeSwitchgear(helper, -12, 1, -6);
+							closeSwitchgear(helper, -11, 1, -6);
+							step[0] = 1;
+						}
+					}
+					case 1 -> {
+						if (read(helper, 0, 1, 0).toLowerCase(java.util.Locale.ROOT).contains("burning") || read(helper, 0, 1, 0).contains("kg/h")) {
+							dev.wildcatter.Rules.set(dev.wildcatter.Rules.Rule.FAST_PRODUCTION, true);
+							dev.wildcatter.TimeScale.set(50);
+							log(scene, "kiln running; fastProduction on at 50:1 at " + at + " | " + read(helper, 0, 1, 0));
+							mark[0] = at;
+							step[0] = 2;
+						}
+					}
+					case 2 -> {
+						if (bags >= 4) {
+							log(scene, "4 quicklime bags after " + (at - mark[0]) + " ticks (" + String.format(java.util.Locale.ROOT, "%.1f", (at - mark[0]) / 1200.0) + " min) | " + read(helper, 0, 1, 0));
+							dev.wildcatter.Rules.set(dev.wildcatter.Rules.Rule.FAST_PRODUCTION, false);
+							dev.wildcatter.TimeScale.set(1);
+							QuestScenes.leave(helper, player);
+							step[0] = 99;
+							helper.succeed();
+						}
+					}
+					default -> {
+					}
+				}
+				if (at == 40000 && step[0] < 99) {
+					dev.wildcatter.Rules.set(dev.wildcatter.Rules.Rule.FAST_PRODUCTION, false);
+					dev.wildcatter.TimeScale.set(1);
+					check(helper, false, "step " + step[0] + ": kiln " + read(helper, 0, 1, 0) + " | feeder " + feeder + " | main " + main);
+				}
+			});
+		}
+	}
+
+	/** A switchgear section racked in and closed, as a player works its front (right-clicks until it reads CLOSED). */
+	static void closeSwitchgear(GameTestHelper helper, int x, int y, int z) {
+		BlockPos at = GridSceneKit.abs(helper, x, y, z);
+		var state = helper.getLevel().getBlockState(at);
+		net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+		ServerPlayer p = helper.makeMockServerPlayerInLevel();
+		for (int i = 0; i < 6 && !read(helper, x, y, z).contains("CLOSED"); i++) {
+			state.useWithoutItem(helper.getLevel(), p, hit);
+		}
+		log("bfs06_kiln", "switchgear " + x + " | " + read(helper, x, y, z));
+		QuestScenes.leave(helper, p);
 	}
 
 	// ---- the land rig -----------------------------------------------------------------------------------------------------------
