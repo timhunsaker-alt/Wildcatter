@@ -49,10 +49,25 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
  * steam plant's starting set; each cut to its own stock tank. Crude unit ticks on its first output; once the diesel tank holds a
  * bucket's 1,000 L (about 35 minutes) the bucket is filled at the tank and poured into a diesel set's fuel tank, the set started:
  * Diesel.</li>
+ * <li>{@code bfs06_land_rig} (a very long scene, a new world's oilfield rules on): the land rig over a deep gas field, its drive house
+ * on 4.16 kV cable from a unit substation run backward off a 500 kW set (the steam plant's switchgear in the film), its 480 V parts (the
+ * mud hopper, the BOP accumulator) on cable from a diesel set; water by a 120 V pump on a small steam set; the choke manifold, the
+ * mud-gas separator, the flare and the remote choke panel (no 120 V on it: its choke moves by hand at 2 % a second). Everything as a
+ * player does it: the top drive clicked in, the console clicked to drill and to stop 8 m above the field's top (from the seismograph's
+ * DEEP ECHO), the joints and cement racked, SET CASING (Casing point), 3 m more and the LOT (Leak-off test), the mud weighted to
+ * 12.8 ppg by barite bags through the hopper, drilled into the field: a KICK, shut in at the console, weighted to the kill weight, then
+ * the kill on the panel, the pump brought up and the choke worked by its lever to hold the schedule: WELL DEAD (Choke kill).</li>
  * </ul>
  */
 final class Bfs06Scenes {
 	private Bfs06Scenes() {
+	}
+
+	/** The land rig's scene: in a batch whose world has a new world's oilfield rules on (OilfieldFollowOnScenes.RULES). */
+	static Map<String, Consumer<GameTestHelper>> rigScenes() {
+		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
+		out.put("bfs06_land_rig", Bfs06Scenes::landRig);
+		return out;
 	}
 
 	static Map<String, Consumer<GameTestHelper>> longScenes() {
@@ -225,6 +240,273 @@ final class Bfs06Scenes {
 					check(helper, false, "step " + step[0] + ": " + unit + " | diesel " + dieselTank);
 				}
 			});
+		}
+	}
+
+	// ---- the land rig -----------------------------------------------------------------------------------------------------------
+	/** A seed that puts a deep gas field under the middle of the hole's deep cell, and its test region. */
+	static ReservoirData.TestRegion deepGas(GameTestHelper helper, BlockPos hole, Reservoir[] field) {
+		BlockPos o = GridSceneKit.abs(helper, 0, 0, 0);
+		int dx = Math.floorDiv(hole.getX(), Tuning.DEEP_FIELD_CELL) * Tuning.DEEP_FIELD_CELL + Tuning.DEEP_FIELD_CELL / 2 - hole.getX();
+		int dz = Math.floorDiv(hole.getZ(), Tuning.DEEP_FIELD_CELL) * Tuning.DEEP_FIELD_CELL + Tuning.DEEP_FIELD_CELL / 2 - hole.getZ();
+		long seed = -1;
+		for (long s = 1; s < 3_000_000 && seed < 0; s++) {
+			Reservoir f = Reservoir.at(s, hole.getX() + dx, hole.getZ() + dz);
+			if (f != null && f.deep() && f.kind() == Reservoir.Kind.GAS) {
+				seed = s;
+			}
+		}
+		check(helper, seed >= 0, "no seed puts a deep gas field under the rig");
+		ReservoirData.TestRegion region = new ReservoirData.TestRegion(o.getX() - 20, o.getZ() - 30, o.getX() + 70, o.getZ() + 30, seed, dx, dz);
+		ReservoirData.TEST_REGIONS.add(region);
+		field[0] = Reservoir.at(seed, hole.getX() + dx, hole.getZ() + dz);
+		return region;
+	}
+
+	/** Holds the choke where the schedule wants it by its lever (jog), as a player at the panel does: the target as OilfieldFollowOnScenes.operate. */
+	static void handChoke(dev.wildcatter.block.RigSubstructureBlockEntity rig, boolean pumpUp) {
+		var panel = rig.panel();
+		var well = rig.well();
+		if (panel == null || well == null) {
+			return;
+		}
+		double spm = (panel.readMa(5) - 4) / 16 * 60;
+		double choke = (panel.readMa(1) - 4) / 16;
+		double next;
+		if (!panel.pumpOn()) {
+			next = rig.killNote().startsWith("kill mud all round") || rig.killNote().startsWith("FLOW CHECK") ? 1.0 : 0.0;
+		} else if (pumpUp || spm < Tuning.SCR_SPM - 1e-6) {
+			double r = Math.min(1, (spm + Tuning.PUMP_SPM_PER_S * 3 / 20) / Tuning.SCR_SPM);
+			next = r * Math.sqrt(Tuning.CHOKE_K_PSI / Math.max(1, rig.killSheet().sicp()));
+		} else {
+			double dpp = (panel.readMa(2) - 4) / 16 * 1000;
+			double err = dpp - rig.schedulePsi();
+			next = choke * Math.max(1 / 1.03, Math.min(1.03, Math.exp(0.02 * err * 0.15)));
+		}
+		panel.jog(next > choke + 0.004 ? 1 : next < choke - 0.004 ? -1 : 0);
+	}
+
+	static void landRig(GameTestHelper helper) {
+		String scene = "bfs06_land_rig";
+		MinecraftServer server = helper.getLevel().getServer();
+		int y = 1;
+		BlockPos hole = GridSceneKit.abs(helper, 30, y, 0);
+		Reservoir[] field = new Reservoir[1];
+		ReservoirData.TestRegion region = deepGas(helper, hole, field);
+		GridSceneKit.floor(helper, -4, -16, 52, 18);
+		// the rig (OilfieldScenes.landRig's layout, hole at (30, 0)): its drive house on 4.16 kV cable from a gas set's backward unit substation
+		dev.wildcatter.block.RigSubstructureBlockEntity rig = OilfieldScenes.landRig(helper, y);
+		place(helper, WildcatterBlocks.BOP_ACCUMULATOR, 18, y, -12, Direction.NORTH);
+		place(helper, WildcatterBlocks.BOP_STACK, 30, y + 1, 0, Direction.NORTH);
+		OilfieldFollowOnScenes.chokeSystem(helper, y, true);
+		// the mud hopper against the tanks' east face, facing south (x 39-40, z 3-5), its box east of its main cell; a hopper on top
+		place(helper, WildcatterBlocks.MUD_HOPPER, 40, y, 5, Direction.SOUTH);
+		helper.setBlock(new BlockPos(40, 4, 5), Blocks.HOPPER);
+		// the 480 V parts on cable from a diesel set east of the pumps: the hopper's box (41, 5), the accumulator's (17, -12)
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, 46, y, 7), Direction.NORTH, false);   // x 40-46, z 7..8; terminal x 47
+		line(helper, "cable_industrial", new int[][] {{47, 1, 7}, {47, 1, 6}, {47, 1, 5}});
+		runX(helper, "cable_industrial", 41, 46, 1, 5);
+		runZ(helper, "cable_industrial", 47, 1, -14, 4);
+		runX(helper, "cable_industrial", 17, 46, 1, -14);
+		runZ(helper, "cable_industrial", 17, 1, -13, -12);
+		// the tanks' water: a 120 V pump in water south of the tanks, on a small steam set
+		helper.setBlock(new BlockPos(37, 0, 8), Blocks.WATER);
+		helper.setBlock(new BlockPos(37, 1, 8), WildcatterBlocks.PUMP);
+		put(helper, "pipe", 37, 1, 7);
+		helper.setBlock(new BlockPos(38, 1, 8), WildcatterBlocks.STEAM_TURBINE);
+		helper.setBlock(new BlockPos(39, 0, 8), WildcatterBlocks.FIREBOX);
+		helper.setBlock(new BlockPos(39, 1, 8), WildcatterBlocks.BOILER);
+		ServerPlayer player = QuestScenes.player(helper, 20, 1, 12);
+		earlier(server, player, EARLIER);
+		earlier(server, player, "crude_unit", "diesel", "gas_plant", "plastic", "cables");
+		int target = hole.getY() - field[0].topY() - 8;   // 8 m above the field's top: the casing point
+		log(scene, "deep gas field top y " + field[0].topY() + " under the hole at y " + hole.getY() + ": casing point at " + target + " m");
+		int[] step = {0};
+		long[] mark = {0};
+		boolean[] pumpUp = {true};
+		helper.runAfterDelay(20, () -> {
+			GridSceneKit.entity(helper, 39, 0, 8, dev.wildcatter.block.FireboxBlockEntity.class).setItem(0, new ItemStack(Items.COAL, 64));
+			GridSceneKit.entity(helper, 39, 1, 8, dev.wildcatter.block.BoilerBlockEntity.class).addWater(4000);
+			((GensetPartBlockEntity) helper.getLevel().getBlockEntity(GensetSkid.base(GridSceneKit.abs(helper, 46, y, 7), Direction.NORTH, false))).setFuel(1000);
+			GridSceneKit.gensetPanel(helper, 46, y, 7).setWantRun(true);
+			((GensetPartBlockEntity) helper.getLevel().getBlockEntity(GensetSkid.base(GridSceneKit.abs(helper, 10, y, 7), Direction.NORTH, false))).setFuel(2000);
+			GridSceneKit.gensetPanel(helper, 10, y, 7).setWantRun(true);
+		});
+		helper.runAfterDelay(400, () -> {
+			// the top drive clicked into the mast; the rig's parts carried for the quest
+			check(helper, rig.formed() && rig.installTopDrive(), "the rig should be built: " + read(helper, 26, y, -4));
+			carry(player, "wildcatter:rig_substructure", 1);
+			carry(player, "wildcatter:lime_kiln", 1);
+			carry(player, "wildcatter:casing_joint", 16);   // a stack: the quest asks for 4, the casing run takes the rack's
+			log(scene, "rig formed | " + read(helper, 26, y, -4) + " | set " + read(helper, 10, y, 7) + " | diesel " + read(helper, 46, y, 7) + " | tanks " + read(helper, 36, y, -5));
+			rig.toggle();   // the console: drill
+		});
+		for (int t = 420; t <= 160000; t++) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> {
+				if (step[0] >= 7 && step[0] < 99) {
+					handChoke(rig, pumpUp[0]);
+				}
+				if (at % 20 != 0) {
+					return;
+				}
+				String now = read(helper, 26, y, -4);
+				for (int[] set : new int[][] {{10, y, 7}, {46, y, 7}}) {   // a set tripped (a load thrown off it): the player resets and starts it, as its readout asks
+					if (read(helper, set[0], set[1], set[2]).contains("TRIPPED")) {
+						log(scene, "set tripped at " + at + ", reset | " + read(helper, set[0], set[1], set[2]));
+						GridSceneKit.gensetPanel(helper, set[0], set[1], set[2]).pushButton();
+					} else if (read(helper, set[0], set[1], set[2]).contains("STOPPED")) {
+						GridSceneKit.gensetPanel(helper, set[0], set[1], set[2]).pushButton();
+					}
+				}
+				if (at % 2000 == 0) {   // the sets topped up with diesel, as a player keeps them going
+					for (int[] set : new int[][] {{10, y, 7}, {46, y, 7}}) {
+						((GensetPartBlockEntity) helper.getLevel().getBlockEntity(GensetSkid.base(GridSceneKit.abs(helper, set[0], set[1], set[2]), Direction.NORTH, false))).setFuel(2000);
+					}
+				}
+				java.util.regex.Matcher water = java.util.regex.Pattern.compile("mud water (\\d+) of 60").matcher(now);
+				if (water.find() && Integer.parseInt(water.group(1)) >= 45 && helper.getBlockState(new BlockPos(37, 1, 7)).getBlock() != Blocks.AIR) {
+					// tanks at 45 m3: the pipe from the water pump taken out, so the drilling draws them down and the barite has room
+					helper.setBlock(new BlockPos(37, 1, 7), Blocks.AIR);
+					log(scene, "water pump's pipe out at " + at + " | " + now);
+				}
+				if (at % 2000 == 0) {
+					log(scene, at + " | step " + step[0] + " | depth " + rig.depthNow() + " | " + now + " | panel " + read(helper, 33, y + 6, -3) + " | hopper " + read(helper, 40, y, 5)
+							+ " | accumulator " + read(helper, 18, y, -12) + " | set " + read(helper, 10, y, 7));
+				}
+				switch (step[0]) {
+					case 0 -> {   // drilling to the casing point, then stop
+						if (rig.depthNow() >= target) {
+							log(scene, "at the casing point " + rig.depthNow() + " m at " + at + " | " + rig.toggle().getString());
+							step[0] = 1;
+						}
+					}
+					case 1 -> {   // the joints and cement racked by hand, SET CASING
+						if (rig.phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE) {
+							int joints = rig.jointsNeeded();
+							rig.rackUp(new ItemStack(WildcatterItems.CASING_JOINT, joints));
+							rig.rackUp(new ItemStack(WildcatterItems.OILWELL_CEMENT, Tuning.CASING_CEMENT_BAGS));
+							log(scene, "racked " + joints + " joints, 4 bags | " + rig.consoleCasing(helper.getLevel()).getString());
+							mark[0] = at;
+							step[0] = 2;
+						}
+					}
+					case 2 -> {
+						if (rig.shoeDepth() > 0 && rig.phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE) {
+							log(scene, "casing set after " + (at - mark[0]) + " ticks | " + now + " | casing_point " + done(server, player, "casing_point"));
+							rig.toggle();
+							step[0] = 3;
+						}
+					}
+					case 3 -> {   // 3 m of new hole, stop, the LOT
+						if (rig.depthNow() >= rig.shoeDepth() + Tuning.LOT_NEW_HOLE_M) {
+							rig.toggle();
+							step[0] = 4;
+						}
+					}
+					case 4 -> {
+						if (rig.phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE) {
+							log(scene, "LOT | " + rig.consoleCasing(helper.getLevel()).getString() + " | leak_off_test " + done(server, player, "leak_off_test"));
+							// the mud weighted to 12.8 ppg before drilling in: barite bags through the hopper, a bag a minute
+							carry(player, "wildcatter:barite_mill", 1);
+							mark[0] = at;
+							step[0] = 5;
+						}
+					}
+					case 5 -> {   // keep the hopper fed until 12.8 ppg, then drill in
+						feedBarite(helper);
+						if (rig.mudPpg() >= 12.8) {
+							clearBarite(helper);
+							log(scene, "weighted to " + String.format("%.2f", rig.mudPpg()) + " ppg in " + (at - mark[0]) + " ticks | " + now);
+							rig.toggle();
+							step[0] = 6;
+						}
+					}
+					case 6 -> {   // the kick, shut in at the console
+						if (rig.phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.KICK) {
+							log(scene, "KICK at " + at + " | " + now);
+							String shut = rig.shutIn(helper.getLevel()).getString();
+							var sheet = rig.killSheet();
+							log(scene, "shut in | " + shut + (sheet == null ? "" : String.format(" | kill sheet SIDPP %.1f SICP %.1f KMW %.2f ICP %.1f FCP %.1f, MAASP %.1f",
+									sheet.sidpp(), sheet.sicp(), sheet.kmw(), sheet.icp(), sheet.fcp(), rig.maasp())));
+							mark[0] = at;
+							step[0] = 65;
+						}
+					}
+					case 65 -> {   // weighted to the kill weight, then the pump up on the panel
+						feedBarite(helper);
+						var sheet = rig.killSheet();
+						if (sheet != null && rig.mudPpg() >= sheet.kmw() - 1e-6) {
+							clearBarite(helper);
+							log(scene, "kill weight " + String.format("%.2f", rig.mudPpg()) + " after " + (at - mark[0]) + " ticks shut in | " + now);
+							carry(player, "wildcatter:choke_manifold", 1);
+							carry(player, "wildcatter:remote_choke_panel", 1);
+							log(scene, rig.panel().pump(true));
+							pumpUp[0] = true;
+							mark[0] = at;
+							step[0] = 7;
+						}
+					}
+					case 7 -> {
+						var well = rig.well();
+						if (well == null) {
+							log(scene, "WELL DEAD at " + at + " (" + (at - mark[0]) + " ticks of kill) | " + now);
+							step[0] = 8;
+						} else {
+							if (rig.panel() != null && rig.panel().pumpOn() && well.spm() >= Tuning.SCR_SPM - 1e-6) {
+								pumpUp[0] = false;
+							}
+							if (rig.panel() != null && !rig.panel().pumpOn() && well.strokes() < 1) {   // a second kick: start again
+								log(scene, "second kick, starting again | " + now);
+								rig.panel().pump(true);
+								pumpUp[0] = true;
+							}
+							var s = rig.killSheet();
+							if (rig.panel().pumpOn() && s != null && well.strokes() > s.strokesCirculation() + 5 && !well.gasInHole() && well.lightestPpg() + 0.05 >= rig.killWeight() - 1e-6) {
+								log(scene, "kill mud round | " + rig.panel().pump(false));
+							}
+							if (at % 600 == 0) {
+								log(scene, "killing | " + rig.killNote() + " | DPP " + String.format("%.0f", well.dppGauge()) + " schedule " + String.format("%.0f", rig.schedulePsi())
+										+ " casing " + String.format("%.0f", well.casingPsi()) + " choke " + String.format("%.2f", well.choke()) + " spm " + String.format("%.0f", well.spm()));
+							}
+						}
+					}
+					case 8 -> {
+						if (done(server, player, "choke_kill") && done(server, player, "casing_point") && done(server, player, "leak_off_test")) {
+							log(scene, "ok: quests " + QuestData.get(server).of(player.getStringUUID()).done);
+							ReservoirData.TEST_REGIONS.remove(region);
+							QuestScenes.leave(helper, player);
+							step[0] = 99;
+							helper.succeed();
+						}
+					}
+					default -> {
+					}
+				}
+				if (at == 160000 && step[0] < 99) {
+					ReservoirData.TEST_REGIONS.remove(region);
+					var pr = QuestData.get(server).of(player.getStringUUID());
+					log(scene, "done " + pr.done + " | milestones " + pr.milestones);
+					check(helper, false, "step " + step[0] + ": " + now);
+				}
+			});
+		}
+	}
+
+	/** The bags left in the hopper and the mud hopper taken back out, the weight reached. */
+	static void clearBarite(GameTestHelper helper) {
+		if (helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 40, 4, 5)) instanceof HopperBlockEntity h) {
+			h.clearContent();
+		}
+		if (dev.wildcatter.multiblock.BigParts.entity(helper.getLevel(), GridSceneKit.abs(helper, 40, 1, 5)) instanceof dev.wildcatter.block.MudHopperBlockEntity m) {
+			m.slots().clear();
+		}
+	}
+
+	/** Keeps a stack of barite bags in the hopper on the mud hopper, as a player tops it up. */
+	static void feedBarite(GameTestHelper helper) {
+		if (helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 40, 4, 5)) instanceof HopperBlockEntity h && h.getItem(0).isEmpty()) {
+			h.setItem(0, new ItemStack(WildcatterItems.BARITE_BAG, 16));
 		}
 	}
 
