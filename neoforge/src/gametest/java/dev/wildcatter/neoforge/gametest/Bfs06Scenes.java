@@ -44,6 +44,11 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
  * second gas set running on the plant's own pipeline gas. The stabilizer's LPG goes to the cracker's bullet; the pipeline gas fires the
  * furnace from the start and the cold box's fuel gas joins it; the excess goes to a flare. The furnace's water comes from a 120 V pump
  * on a small steam set, as at the steam plant. Gas plant and Plastic finish in normal play.</li>
+ * <li>{@code bfs06_crude_unit} (a long scene): the topping unit at the oil lease (as the client test's toppingUnit) fed from the lease's
+ * stock tank, its skid's 480 V box against a dry-type's industrial side, a small steam set behind it, as episode three's rig and the
+ * steam plant's starting set; each cut to its own stock tank. Crude unit ticks on its first output; once the diesel tank holds a
+ * bucket's 1,000 L (about 35 minutes) the bucket is filled at the tank and poured into a diesel set's fuel tank, the set started:
+ * Diesel.</li>
  * </ul>
  */
 final class Bfs06Scenes {
@@ -53,6 +58,7 @@ final class Bfs06Scenes {
 	static Map<String, Consumer<GameTestHelper>> longScenes() {
 		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
 		out.put("bfs06_plastic", Bfs06Scenes::plastic);
+		out.put("bfs06_crude_unit", Bfs06Scenes::crudeUnit);
 		return out;
 	}
 
@@ -114,6 +120,112 @@ final class Bfs06Scenes {
 			}
 		}
 		return -1;
+	}
+
+	// ---- the crude unit at the lease ---------------------------------------------------------------------------------------------
+	static final int[] DSET = {4, 1, 16};   // the Diesel quest's set, facing north
+
+	static int litres(String readout) {
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:diesel|LPG|gasoline|crude) ([\\d,]+) L").matcher(readout);
+		return m.find() ? Integer.parseInt(m.group(1).replace(",", "")) : 0;
+	}
+
+	static void crudeUnit(GameTestHelper helper) {
+		String scene = "bfs06_crude_unit";
+		MinecraftServer server = helper.getLevel().getServer();
+		GridSceneKit.floor(helper, -2, -8, 24, 20);
+		place(helper, WildcatterBlocks.STOCK_TANK, 12, 1, -5, Direction.NORTH);                // the lease's crude tank, x 12-15, z-5..-2
+		place(helper, WildcatterBlocks.TOPPING_SKID, 12, 1, 1, Direction.NORTH);               // x 12-14, z 1..4; its box west of (12, 1)
+		place(helper, WildcatterBlocks.TOPPING_COLUMN, 14, 1, 5, Direction.NORTH);             // x 14-15, z 5..6
+		place(helper, WildcatterBlocks.TOPPING_HEATER, 16, 1, 6, Direction.NORTH);             // x 16-17, z 6..7
+		int[][] tanks = {{6, 1, 5}, {19, 1, 2}, {14, 1, 10}, {10, 1, 10}};                       // gasoline, kerosene, diesel, residue
+		for (int[] t : tanks) {
+			place(helper, WildcatterBlocks.STOCK_TANK, t[0], t[1], t[2], Direction.NORTH);
+		}
+		line(helper, "gas_line", new int[][] {{13, 1, -1}, {13, 1, 0}});                          // crude to the skid's suction
+		line(helper, "gas_line", new int[][] {{12, 1, 5}, {11, 1, 5}, {10, 1, 5}});              // gasoline off the skid
+		line(helper, "gas_line", new int[][] {{16, 1, 5}, {17, 1, 5}, {18, 1, 5}});              // kerosene off the column's east
+		line(helper, "gas_line", new int[][] {{15, 1, 7}, {15, 1, 8}, {15, 1, 9}});              // diesel off its south
+		line(helper, "gas_line", new int[][] {{13, 1, 6}, {13, 1, 7}, {13, 1, 8}, {13, 1, 9}});  // residue off its west
+		// the skid's power: a dry-type, its industrial side (front) east against the skid's box; the small set's turbine behind it
+		helper.setBlock(new BlockPos(11, 1, 1), WildcatterBlocks.DRY_TYPE_TRANSFORMER.defaultBlockState().setValue(dev.wildcatter.block.TransformerBlock.FACING, Direction.EAST));
+		helper.setBlock(new BlockPos(9, 0, 1), WildcatterBlocks.FIREBOX);
+		helper.setBlock(new BlockPos(9, 1, 1), WildcatterBlocks.BOILER);
+		helper.setBlock(new BlockPos(10, 1, 1), WildcatterBlocks.STEAM_TURBINE);
+		helper.setBlock(new BlockPos(11, 0, 2), WildcatterBlocks.GROUND_ROD);
+		// the set's makeup water: a 120 V pump against the turbine, in a hole of water, piped to the boiler (as at the steam plant)
+		helper.setBlock(new BlockPos(10, 0, 0), Blocks.WATER);
+		helper.setBlock(new BlockPos(10, 1, 0), WildcatterBlocks.PUMP);
+		put(helper, "pipe", 9, 1, 0);
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, DSET[0], DSET[1], DSET[2]), Direction.NORTH, false);
+		ServerPlayer player = QuestScenes.player(helper, 8, 1, 14);
+		earlier(server, player, EARLIER);
+		BlockPos crudeTank = GridSceneKit.abs(helper, 12, 1, -5);
+		int[] step = {0};
+		helper.runAfterDelay(20, () -> {
+			// the lease's tank, filled by its pumpjack since episode three (about 2 L/s)
+			((dev.wildcatter.block.StorageTankBlockEntity) helper.getLevel().getBlockEntity(crudeTank)).testFill(dev.wildcatter.fluid.Product.CRUDE, 20_000);
+			GridSceneKit.entity(helper, 9, 0, 1, dev.wildcatter.block.FireboxBlockEntity.class).setItem(0, new ItemStack(Items.COAL, 64));
+			GridSceneKit.entity(helper, 9, 1, 1, dev.wildcatter.block.BoilerBlockEntity.class).addWater(4000);
+		});
+		for (int t = 100; t <= 60000; t += 100) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> {
+				String unit = read(helper, 14, 1, 5);
+				String dieselTank = read(helper, 14, 1, 10);
+				if (at % 2000 == 0 || at <= 600) {
+					log(scene, at + " | column " + unit + " | skid " + read(helper, 12, 1, 1) + " | heater " + read(helper, 16, 1, 6) + " | dry-type " + read(helper, 11, 1, 1)
+							+ " | turbine " + read(helper, 10, 1, 1) + " | pump " + read(helper, 10, 1, 0) + " | boiler " + read(helper, 9, 1, 1) + " | firebox " + read(helper, 9, 0, 1) + " | gasoline " + read(helper, 6, 1, 5) + " | kerosene " + read(helper, 19, 1, 2) + " | diesel " + dieselTank
+							+ " | residue " + read(helper, 10, 1, 10) + " | crude " + read(helper, 12, 1, -5));
+				}
+				switch (step[0]) {
+					case 0 -> {
+						if (unit.contains("refining")) {
+							carry(player, "wildcatter:topping_column", 1);
+							log(scene, "refining at " + at + " | " + unit);
+							check(helper, done(server, player, "crude_unit"), "the column carried and its first output should finish Crude unit");
+							step[0] = 1;
+						}
+					}
+					case 1 -> {
+						if (litres(dieselTank) >= Tuning.DIESEL_BUCKET_UNITS) {
+							log(scene, "a bucket's diesel at " + at + " (" + String.format(java.util.Locale.ROOT, "%.1f", at / 1200.0) + " min) | " + dieselTank);
+							ItemStack bucket = new ItemStack(Items.BUCKET);
+							player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, bucket);
+							((dev.wildcatter.block.StorageTankBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 14, 1, 10))).bucket(bucket, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+							ItemStack held = player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
+							log(scene, "in hand " + held + " | inventory diesel buckets " + player.getInventory().countItem(WildcatterItems.DIESEL_BUCKET));
+							QuestTracker.check(player);
+							carry(player, "wildcatter:genset_diesel_engine", 1);
+							// the bucket poured into the set's fuel tank (its base cell), and the set started
+							BlockPos base = GensetSkid.base(GridSceneKit.abs(helper, DSET[0], DSET[1], DSET[2]), Direction.NORTH, false);
+							check(helper, held.is(WildcatterItems.DIESEL_BUCKET), "the bucket should fill with diesel at the tank: " + held);
+							ItemStack full = held;
+							player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, full);
+							net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(base), Direction.UP, base, false);
+							helper.getLevel().getBlockState(base).useItemOn(full, helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+							log(scene, "set after the bucket | " + read(helper, DSET[0], DSET[1], DSET[2]));
+							GridSceneKit.gensetPanel(helper, DSET[0], DSET[1], DSET[2]).setWantRun(true);
+							step[0] = 2;
+						}
+					}
+					case 2 -> {
+						String set = read(helper, DSET[0], DSET[1], DSET[2]);
+						if (set.contains("RUNNING") && done(server, player, "diesel")) {
+							log(scene, "diesel set running at " + at + ", Diesel done | " + set);
+							QuestScenes.leave(helper, player);
+							step[0] = 99;
+							helper.succeed();
+						}
+					}
+					default -> {
+					}
+				}
+				if (at == 60000 && step[0] < 99) {
+					check(helper, false, "step " + step[0] + ": " + unit + " | diesel " + dieselTank);
+				}
+			});
+		}
 	}
 
 	// ---- the gas plant and the cracker on busway ------------------------------------------------------------------------------------
