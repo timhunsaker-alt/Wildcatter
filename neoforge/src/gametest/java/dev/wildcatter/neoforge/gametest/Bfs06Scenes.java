@@ -71,6 +71,7 @@ final class Bfs06Scenes {
 	static Map<String, Consumer<GameTestHelper>> rigScenes() {
 		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
 		out.put("bfs06_land_rig", Bfs06Scenes::landRig);
+		out.put("bfs06_plant_rig", Bfs06Scenes::plantRig);
 		return out;
 	}
 
@@ -371,6 +372,202 @@ final class Bfs06Scenes {
 		ReservoirData.TEST_REGIONS.add(region);
 		field[0] = Reservoir.at(seed, hole.getX() + dx, hole.getZ() + dz);
 		return region;
+	}
+
+	// ---- the steam plant carrying the rig, then a gas set beside it (Tim, 2026-11-30, option 1) -------------------------------------------
+
+	/**
+	 * {@code bfs06_plant_rig}: the film's own layout (world x + 490, y - 63, z - 958). Episode five's steam plant (its starting set lit)
+	 * on the lineup (main and feeder facing west, the main's incoming terminal on the generator), its feeder's cable over the plant to
+	 * the land rig's drive house over a deep gas field. Drilling on the plant alone trips it: the rig asks more than its 750 kW
+	 * (uncooled). Then a 1 MW gas set beside the plant, its unit substation run backward, its 4.16 kV cable joined onto the feeder's
+	 * cable; the feeder's 51 pickup raised to 200 A and the main's to 400 A (above the feeder's); the plant reset, lit and closed in again:
+	 * the rig drills to its casing point and runs casing with no trip.
+	 */
+	static void plantRig(GameTestHelper helper) {
+		String scene = "bfs06_plant_rig";
+		MinecraftServer server = helper.getLevel().getServer();
+		GridSceneKit.floor(helper, 0, 0, 60, 40);
+		for (int x = 0; x <= 60; x++) {
+			for (int z = 0; z <= 40; z++) {
+				for (int y = 1; y <= 14; y++) {
+					helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+				}
+			}
+		}
+		final int gx = 10, gz = 10;
+		BlockPos gen = GridSceneKit.abs(helper, gx, 1, gz);
+		dev.wildcatter.block.SteamPlantLayout.layout().build(helper.getLevel(), gen, Direction.NORTH, 0);
+		var plant = (dev.wildcatter.block.TurbineGeneratorBlockEntity) helper.getLevel().getBlockEntity(gen);
+		// the starting set south of the feed pump, as episode five built it
+		int fz = gz + 3;
+		helper.setBlock(new BlockPos(gx, 1, fz), WildcatterBlocks.DRY_TYPE_TRANSFORMER.defaultBlockState().setValue(dev.wildcatter.block.TransformerBlock.FACING, Direction.NORTH));
+		helper.setBlock(new BlockPos(gx - 1, 0, fz + 1), WildcatterBlocks.FIREBOX);
+		helper.setBlock(new BlockPos(gx - 1, 1, fz + 1), WildcatterBlocks.BOILER);
+		helper.setBlock(new BlockPos(gx + 1, 0, fz + 1), Blocks.WATER);
+		helper.setBlock(new BlockPos(gx + 1, 1, fz + 1), WildcatterBlocks.PUMP);
+		put(helper, "pipe", gx + 1, 1, fz);
+		helper.setBlock(new BlockPos(gx, 1, fz + 1), WildcatterBlocks.STEAM_TURBINE);
+		// the lineup facing west: the main against the generator's terminal, the feeder south of it; the feeder's cable up out of its top
+		place(helper, WildcatterBlocks.MV_SWITCHGEAR_MAIN, 7, 1, 10, Direction.WEST);
+		place(helper, WildcatterBlocks.MV_SWITCHGEAR_FEEDER, 7, 1, 11, Direction.WEST);
+		runX(helper, "cable_mv", 9, 35, 4, 11);
+		runZ(helper, "cable_mv", 35, 4, 12, 32);
+		put(helper, "cable_mv", 36, 4, 32);
+		runY(helper, "cable_mv", 36, 1, 3, 32);
+		// the land rig over the hole at (43, 25), its drive house at (37, 32) against the cable's end
+		BlockPos hole = GridSceneKit.abs(helper, 43, 1, 25);
+		Reservoir[] field = new Reservoir[1];
+		ReservoirData.TestRegion region = deepGas(helper, hole, field);
+		place(helper, WildcatterBlocks.RIG_SUBSTRUCTURE, 39, 1, 21, Direction.NORTH);
+		place(helper, WildcatterBlocks.RIG_MAST, 42, 7, 24, Direction.NORTH);
+		place(helper, WildcatterBlocks.RIG_DRAWWORKS, 40, 7, 27, Direction.NORTH);
+		place(helper, WildcatterBlocks.MUD_TANKS, 49, 1, 20, Direction.NORTH);
+		place(helper, WildcatterBlocks.MUD_PUMP, 53, 1, 21, Direction.NORTH);
+		place(helper, WildcatterBlocks.MUD_PUMP, 53, 1, 25, Direction.NORTH);
+		place(helper, WildcatterBlocks.RIG_DRIVE_HOUSE, 37, 1, 32, Direction.NORTH);
+		place(helper, WildcatterBlocks.BOP_ACCUMULATOR, 31, 1, 13, Direction.NORTH);
+		place(helper, WildcatterBlocks.BOP_STACK, 43, 2, 25, Direction.NORTH);
+		var rig = GridSceneKit.entity(helper, 39, 1, 21, dev.wildcatter.block.RigSubstructureBlockEntity.class);
+		ServerPlayer player = QuestScenes.player(helper, 20, 1, 30);
+		earlier(server, player, EARLIER);
+		earlier(server, player, "crude_unit", "diesel", "gas_plant", "plastic", "cables");
+		int target = hole.getY() - field[0].topY() - 8;
+		log(scene, "deep field top y " + field[0].topY() + ": casing point at " + target + " m");
+		int[] step = {0};
+		int[] trips = {0};
+		long[] mark = {0};
+		double[] peak = {0, 0};
+		Runnable care = () -> {   // the plant kept in coal and its starting set in coal and water, as a player keeps them through the waits
+			var fb = GridSceneKit.entity(helper, gx - 1, 0, fz + 1, dev.wildcatter.block.FireboxBlockEntity.class);
+			if (fb.getItem(0).getCount() < 32) {
+				fb.setItem(0, new ItemStack(Items.COAL, 64));
+			}
+			GridSceneKit.entity(helper, gx - 1, 1, fz + 1, dev.wildcatter.block.BoilerBlockEntity.class).addWater(4000);
+			((dev.wildcatter.block.SteamPlantPartBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, gx - 1, 1, gz - 3))).insertFuel(new ItemStack(Items.COAL, 16));
+		};
+		helper.runAfterDelay(20, () -> {
+			care.run();
+			plant.pushButton();
+		});
+		for (int t = 40; t <= 160000; t += 20) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> {
+				String g = read(helper, gx, 1, gz), main = read(helper, 7, 1, 10), feeder = read(helper, 7, 1, 11), now = read(helper, 39, 1, 21);
+				java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+) kW of (\\d+) kW wanted").matcher(now);
+				if (m.find()) {
+					peak[0] = Math.max(peak[0], Double.parseDouble(m.group(1)));
+					peak[1] = Math.max(peak[1], Double.parseDouble(m.group(2)));
+				}
+				if (at % 2000 == 0) {
+					care.run();
+					log(scene, at + " | step " + step[0] + " | depth " + rig.depthNow() + " | plant " + g + " | main " + main + " | feeder " + feeder + " | rig " + now
+							+ (step[0] >= 3 ? " | set " + read(helper, 18, 1, 15) : "") + " | peak " + peak[0] + " of " + peak[1] + " kW");
+				}
+				switch (step[0]) {
+					case 0 -> {   // the plant up, the lineup closed, drilling on the plant alone
+						if (g.contains("RUNNING")) {
+							closeSwitchgear(helper, 7, 1, 10);
+							closeSwitchgear(helper, 7, 1, 11);
+							check(helper, rig.formed() && rig.installTopDrive(), "the rig should be built: " + now);
+							rig.testWater(45_000);
+							rig.toggle();
+							log(scene, "drilling on the plant alone at " + at + " | " + rig.inspect().getString());
+							mark[0] = at;
+							step[0] = 1;
+						}
+					}
+					case 1 -> {   // the mistake: the rig trips the plant (or the lineup)
+						if (g.contains("TRIPPED") || main.contains("TRIPPED") || feeder.contains("TRIPPED") || now.contains("UNDERVOLTAGE")) {
+							log(scene, "the mistake after " + (at - mark[0]) + " ticks at " + rig.depthNow() + " m, peak " + peak[0] + " of " + peak[1] + " kW | plant " + g
+									+ " | main " + main + " | feeder " + feeder + " | rig " + now);
+							step[0] = 2;
+						} else if (at - mark[0] > 60000) {
+							check(helper, false, "the plant alone should not carry the drilling rig: " + g + " | " + now);
+						}
+					}
+					case 2 -> {   // the fix: a 1 MW gas set beside the plant, its unit substation backward, its cable onto the feeder's
+						GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, 18, 1, 15), Direction.NORTH, true);   // x 12..18, z 15..16
+						OilfieldFollowOnScenes.source(helper, 14, 1, 18, dev.wildcatter.fluid.Product.GAS, 1.0);        // the separator's gas, in the film
+						put(helper, "gas_line", 14, 1, 17);
+						place(helper, WildcatterBlocks.UNIT_SUBSTATION, 22, 1, 16, Direction.SOUTH);                     // x 19..22, z 15..16: 480 V west on the panel
+						runY(helper, "cable_mv", 23, 1, 4, 16);
+						runZ(helper, "cable_mv", 23, 4, 12, 15);                                                       // onto the feeder's cable at (23, 4, 11)
+						((dev.wildcatter.block.SwitchgearSectionBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 7, 1, 11))).setPickup(200);
+						((dev.wildcatter.block.SwitchgearSectionBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 7, 1, 10))).setPickup(400);
+						GridSceneKit.gensetPanel(helper, 18, 1, 15).setWantRun(true);
+						dev.wildcatter.circuit.CircuitManager.markDirty(helper.getLevel());
+						log(scene, "the gas set beside the plant at " + at + " | set " + read(helper, 18, 1, 15) + " | sub " + read(helper, 22, 1, 16) + " | main " + read(helper, 7, 1, 10)
+								+ " | feeder " + read(helper, 7, 1, 11));
+						mark[0] = at;
+						step[0] = 3;
+					}
+					case 3 -> {   // the starting set restarted, the plant reset and lit again, the set started, the lineup closed again
+						String small = read(helper, gx, 1, fz + 1);
+						if (small.contains("TRIPPED")) {
+							GridSceneKit.entity(helper, gx, 1, fz + 1, dev.wildcatter.block.SteamTurbineBlockEntity.class).resetTrip();
+							log(scene, "the starting set restarted at " + at + " | " + small);
+						}
+						if (g.contains("TRIPPED")) {
+							plant.pushButton();
+						} else if (g.contains("COLD")) {
+							plant.pushButton();
+						}
+						if (read(helper, 18, 1, 15).contains("STOPPED: right-click to start")) {
+							GridSceneKit.gensetPanel(helper, 18, 1, 15).setWantRun(true);
+						}
+						if (g.contains("RUNNING") && read(helper, 18, 1, 15).contains("RUNNING")) {
+							closeSwitchgear(helper, 7, 1, 10);
+							closeSwitchgear(helper, 7, 1, 11);
+							peak[0] = 0;
+							peak[1] = 0;
+							log(scene, "both up at " + at + " | plant " + g + " | set " + read(helper, 18, 1, 15) + " | rig " + read(helper, 39, 1, 21));
+							mark[0] = at;
+							step[0] = 4;
+						}
+					}
+					case 4 -> {   // drilling on to the casing point: no trip allowed now
+						if (g.contains("TRIPPED") || main.contains("TRIPPED") || feeder.contains("TRIPPED") || read(helper, 18, 1, 15).contains("TRIPPED")) {
+							trips[0]++;
+							check(helper, false, "with the gas set beside it nothing should trip: plant " + g + " | main " + main + " | feeder " + feeder + " | set "
+									+ read(helper, 18, 1, 15) + " | rig " + now + " | peak " + peak[0] + " of " + peak[1]);
+						}
+						if (rig.depthNow() >= target) {
+							log(scene, "casing point " + rig.depthNow() + " m after " + (at - mark[0]) + " ticks | " + rig.toggle().getString() + " | peak " + peak[0] + " of " + peak[1]);
+							step[0] = 5;
+						}
+					}
+					case 5 -> {   // casing run: its load steps (the casing's weight on and off the hook) must not trip anything either
+						if (rig.phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE) {
+							rig.rackUp(new ItemStack(WildcatterItems.CASING_JOINT, rig.jointsNeeded()));
+							rig.rackUp(new ItemStack(WildcatterItems.OILWELL_CEMENT, Tuning.CASING_CEMENT_BAGS));
+							log(scene, "casing | " + rig.consoleCasing(helper.getLevel()).getString());
+							mark[0] = at;
+							step[0] = 6;
+						}
+					}
+					case 6 -> {
+						if (g.contains("TRIPPED") || main.contains("TRIPPED") || feeder.contains("TRIPPED") || read(helper, 18, 1, 15).contains("TRIPPED")) {
+							check(helper, false, "running casing nothing should trip: plant " + g + " | main " + main + " | feeder " + feeder + " | set " + read(helper, 18, 1, 15)
+									+ " | rig " + now);
+						}
+						if (rig.shoeDepth() > 0 && rig.phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE) {
+							log(scene, "ok: casing set after " + (at - mark[0]) + " ticks | peak " + peak[0] + " of " + peak[1] + " kW | plant " + g + " | set " + read(helper, 18, 1, 15)
+									+ " | casing_point " + done(server, player, "casing_point"));
+							step[0] = 99;
+							ReservoirData.TEST_REGIONS.remove(region);
+							QuestScenes.leave(helper, player);
+							helper.succeed();
+						}
+					}
+					default -> {
+					}
+				}
+				if (at == 160000 && step[0] < 99) {
+					check(helper, false, "the scene should be done: step " + step[0] + " | plant " + g + " | rig " + now);
+				}
+			});
+		}
 	}
 
 	/** Holds the choke where the schedule wants it by its lever (jog), as a player at the panel does: the target as OilfieldFollowOnScenes.operate. */

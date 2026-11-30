@@ -229,6 +229,12 @@ final class Bfs06Episode {
 	static final BlockPos SUB = R(-4, 0, -4), MAST = R(-1, 6, -1), DRAWWORKS = R(-3, 6, 2), TANKS = R(6, 0, -5), PUMP1 = R(10, 0, -4), PUMP2 = R(10, 0, 0),
 			HOUSE = R(-6, 0, 7), ACCUM = R(-12, 0, -12), BOP = R(0, 1, 0), MANIFOLD = R(0, 0, -9), MGS = R(2, 0, -8), RFLARE = R(4, 0, -8), CPANEL = R(3, 6, -3),
 			MHOPPER = R(10, 0, 5), RIG_TABLE = R(-8, 0, -6);
+	// the second source beside the plant (Tim, 2026-11-30, option 1; Bfs06Scenes.plantRig on this layout): a 1 MW gas set (panel, facing
+	// north, skid x -478..-472, z 973..974), its unit substation backward (facing south, x -471..-468, 480 V west on the panel), its cable
+	// up and onto the feeder's cable at (-467, 67, 969), and separator gas from the separator's gas line to the engine's south face
+	static final BlockPos GAS4 = new BlockPos(-472, S, 973), U5 = new BlockPos(-468, S, 974);
+	static final List<BlockPos> MV_TIE = path(new BlockPos(-467, S, 974), new BlockPos(-467, 67, 974), new BlockPos(-467, 67, 970));
+	static final List<BlockPos> SET_GAS = path(new BlockPos(-474, 67, 981), new BlockPos(-474, 67, 976), new BlockPos(-474, S, 976), new BlockPos(-474, S, 975));
 	/** The driller's console: a cell of the drill floor (the substructure's y 5) beside where the player stands on the floor, H (-3, 6, 3). */
 	static final BlockPos CONSOLE = R(-2, 5, 2);
 	/** The unit substation for the rig's industrial-tier parts, facing north (4.16 kV west, 480 V east of its front east cell). */
@@ -1904,9 +1910,26 @@ final class Bfs06Episode {
 	private boolean fuelPlant;
 	private int plantCoal;
 
+	private int careCalls;
+	private double peakWanted, peakDelivered;
+
 	private void plantCare() {
 		if (!fuelPlant) {
 			return;
+		}
+		// the load the rig puts on the plant, logged for sizing a second source (the coordinator's option 1)
+		String rigNow = reading(SUB), gen = reading(GEN);
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+) kW of (\\d+) kW wanted").matcher(rigNow);
+		if (m.find()) {
+			peakDelivered = Math.max(peakDelivered, Double.parseDouble(m.group(1)));
+			peakWanted = Math.max(peakWanted, Double.parseDouble(m.group(2)));
+		}
+		if (careCalls++ % 5 == 0) {
+			java.util.regex.Matcher g = java.util.regex.Pattern.compile("([\\d.]+) Hz, \\d+ V, (\\d+) kW").matcher(gen);
+			String rigPart = rigNow.contains("drive house") ? rigNow.substring(rigNow.indexOf("drive house")) : rigNow;
+			log(String.format(Locale.ROOT, "load: rig %s | plant %s | depth %d | peak delivered %.0f kW, wanted %.0f kW",
+					rigPart.length() > 160 ? rigPart.substring(0, 160) : rigPart, g.find() ? g.group(2) + " kW at " + g.group(1) + " Hz" : gen.substring(0, Math.min(90, gen.length())),
+					rig() == null ? -1 : rig().depthNow(), peakDelivered, peakWanted));
 		}
 		plantCoal += server.computeOnServer(srv -> {
 			var level = srv.overworld();
@@ -1931,34 +1954,17 @@ final class Bfs06Episode {
 			return added;
 		});
 		// a trip (the rig's load steps pulling the plant's frequency down): reset as its readout asks, as the proof resets its sets
-		String now = reading(GEN);
-		String why = null;
-		if (now.contains("COLD: right-click to light")) {   // after a reset: lit again, as its readout asks
-			server.computeOnServer(srv -> {
-				if (srv.overworld().getBlockEntity(GEN) instanceof dev.wildcatter.block.TurbineGeneratorBlockEntity g) {
-					g.pushButton();
+		// no trip is reset off camera (Tim, 2026-11-30): after the fix (the gas set beside the plant), a trip stops the run
+		if (fixed) {
+			for (BlockPos at : new BlockPos[] {GEN, GAS4, MAIN, FEEDER, Bfs05Episode.SMALL}) {
+				if (reading(at).contains("TRIPPED")) {
+					throw new IllegalStateException("a trip after the fix: " + at.toShortString() + " " + reading(at) + " | rig " + reading(SUB) + " | " + plantState());
 				}
-				return null;
-			});
-		}
-		if (now.contains("TRIPPED")) {
-			why = now;
-			server.computeOnServer(srv -> {
-				if (srv.overworld().getBlockEntity(GEN) instanceof dev.wildcatter.block.TurbineGeneratorBlockEntity g) {
-					g.pushButton();
-				}
-				return null;
-			});
-		}
-		if (why != null) {
-			plantTrips++;
-			if (plantTrips <= 5 || plantTrips % 20 == 0) {
-				log("off camera: the steam plant reset after a trip (" + plantTrips + "): " + why);
 			}
 		}
 	}
 
-	private int plantTrips;
+	private int plantTrips, smallTrips, recloses;
 
 	private String plantState() {
 		return "plant: gen " + reading(GEN) + " | drum " + reading(Bfs05Episode.DRUM) + " | burner " + reading(Bfs05Episode.BURNER) + " | feed " + reading(Bfs05Episode.FEED)
@@ -2215,6 +2221,19 @@ final class Bfs06Episode {
 	// ---- 1: setup ------------------------------------------------------------------------------------------------------------------------
 
 	private void setup() {
+		// the oilfield rules this episode's narration relies on, as a new world has them (the film's world starts with them off)
+		String rules = server.computeOnServer(srv -> {
+			StringBuilder b = new StringBuilder();
+			for (dev.wildcatter.Rules.Rule r : dev.wildcatter.Rules.Rule.values()) {
+				b.append(r.key).append('=').append(dev.wildcatter.Rules.on(r)).append(' ');
+			}
+			for (dev.wildcatter.Rules.Rule r : new dev.wildcatter.Rules.Rule[] {dev.wildcatter.Rules.Rule.MUD_GEL, dev.wildcatter.Rules.Rule.WELL_CONTROL,
+					dev.wildcatter.Rules.Rule.CHOKE_KILL}) {
+				dev.wildcatter.Rules.set(r, true);
+			}
+			return b.toString();
+		});
+		log("world rules at the start: " + rules + "; off camera: mudGel, wellControl and chokeKill on, as in a new world");
 		server.runCommand("forceload add -705 850 -660 890");
 		server.runCommand("forceload add -500 955 -420 1045");
 		server.runCommand("time set 1000");
@@ -2237,6 +2256,7 @@ final class Bfs06Episode {
 		levelSite(-697, 870, -679, 886, LG, 4);
 		levelSite(-488, 990, -440, 1040, G, 4);
 		levelSite(-462, 966, -430, 997, G, 4);
+		levelSite(-473, 971, -464, 977, G, 0);   // the plant's gas set and its unit substation (episode 6, the rig's fix)
 		log("the gas well: plant " + reading(GEN) + " | set " + reading(PANEL) + " | GSU " + reading(GSU) + " | main " + reading(MAIN5) + " | separator line "
 				+ state(SEP_TOP) + "; pocket " + inventory());
 	}
@@ -2768,6 +2788,24 @@ final class Bfs06Episode {
 		if (mvNeed > 0) {
 			give("wildcatter:cable_mv", mvNeed, "the rest of the MV cable, made off camera");
 		}
+		// the hopper's run is 4/0 all the way: the quest's small (12 AWG) lengths put away first, so none of them goes into it
+		String small = server.computeOnServer(srv -> {
+			var inv = sp(srv).getInventory();
+			int big = 0, put = 0;
+			for (int i = 0; i < inv.getContainerSize(); i++) {
+				ItemStack st = inv.getItem(i);
+				if (st.is(item("wildcatter:cable_industrial"))) {
+					if (st.getDisplayName().getString().contains("4/0") || String.valueOf(st.getComponentsPatch()).toLowerCase(Locale.ROOT).replace("/", "_").contains("4_0")) {
+						big += st.getCount();
+					} else {
+						put += st.getCount();
+						inv.setItem(i, ItemStack.EMPTY);
+					}
+				}
+			}
+			return put + " small put away, " + big + " 4/0 carried";
+		});
+		log("off camera: cable sorted: " + small);
 		int lvNeed = LV_HOPPER.size() - carried("wildcatter:cable_industrial");
 		if (lvNeed > 0) {
 			give("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", lvNeed, "the rest of the 4/0 cable, made off camera");
@@ -2876,6 +2914,12 @@ final class Bfs06Episode {
 		});
 		target = H.getY() - 1 - top - 8;
 		log("deep field top y " + top + ": the casing point at " + target + " m");
+		log(server.computeOnServer(srv -> {
+			var f = dev.wildcatter.block.Drilling.field(srv.overworld(), H);
+			return f == null ? "no field under the hole" : String.format(Locale.ROOT, "field: deep %s, pore %.2f ppg, wellControl %s, kicks at 12.8 ppg %s, at 8.34 %s", f.deep(),
+					dev.wildcatter.block.RigSubstructureBlockEntity.porePpg(f), dev.wildcatter.Rules.wellControl(),
+					dev.wildcatter.block.RigSubstructureBlockEntity.kicks(f, 12.8), dev.wildcatter.block.RigSubstructureBlockEntity.kicks(f, 8.34));
+		}));
 		// the tanks to 45 m3, then the pump's pipe taken out, as the proof does (room for the barite later)
 		sprint(() -> {
 			java.util.regex.Matcher m = java.util.regex.Pattern.compile("mud water (\\d+) of 60").matcher(reading(SUB));
@@ -2902,6 +2946,7 @@ final class Bfs06Episode {
 		mark("drilling: " + reading(SUB));
 		settle();
 		stopFilm();
+		tripAndFix(n);
 		sprint(() -> rig() != null && rig().depthNow() >= target - 2, 100000, "drilling to two metres above the casing point");
 		if (rig().depthNow() < target - 2) {
 			throw new IllegalStateException("drilling stopped short at " + rig().depthNow() + " m of " + target + ": " + reading(SUB) + " | " + plantState());
@@ -2918,6 +2963,113 @@ final class Bfs06Episode {
 		settle();
 		context.setScreen(() -> null);
 		stopFilm();
+	}
+
+	// ---- 24b: what goes wrong: the rig trips the plant (P50); the gas set beside it (P51); the relays (P52); the restart (P53) --------------
+
+	private boolean fixed;
+
+	private void tripAndFix(int n) {
+		// P50: at the plant while the rig drills, until it trips; P50b the trip read with the meter
+		BlockPos ps = standFor(GEN, GEN.offset(-1, 0, 4), 4.2);
+		standAt(ps != null ? ps : GEN.offset(-1, 0, 4), Vec3.atCenterOf(GEN));
+		startFilm(n, "plant_trip");
+		cue("P50");
+		mark("drilling on the plant: " + reading(GEN) + " | rig " + reading(SUB));
+		int waited = 0;
+		for (; waited < 9000 && !reading(GEN).contains("TRIPPED"); waited += 10) {
+			context.waitTicks(10);
+		}
+		if (!reading(GEN).contains("TRIPPED")) {
+			throw new IllegalStateException("the plant should trip under the rig: " + reading(GEN) + " | rig " + reading(SUB));
+		}
+		log(String.format(Locale.ROOT, "the plant tripped after %.0f s of drilling at %d m: %s | rig %s", waited / 20.0, rig().depthNow(), reading(GEN), reading(SUB)));
+		cue("P50b");
+		at(0.05);
+		meter(GEN);
+		settle();
+		stopFilm();
+		// P51: the gas set beside the plant, its unit substation, its cable onto the feeder's, and gas from the separator
+		for (String part : new String[] {"genset_base_frame", "radiator", "genset_gas_engine", "alternator", "genset_control_panel", "exhaust_silencer_large"}) {
+			give("wildcatter:" + part, 1, "the plant's gas set's part, made off camera");
+		}
+		give("wildcatter:unit_substation", 1, "made off camera");
+		give("wildcatter:cable_mv", MV_TIE.size(), "made off camera");
+		give("wildcatter:gas_line", SET_GAS.size(), "steel pipe, made off camera");
+		standAt(GAS4.offset(2, 0, 4), Vec3.atCenterOf(GAS4));
+		context.waitTicks(wanted(n, "gas_set") ? 40 : 3);
+		startFilm(n, "gas_set");
+		cue("P51");
+		at(0.02);
+		assembleSet(GAS4, Direction.NORTH, true);
+		at(0.55);
+		placeBig("wildcatter:unit_substation", U5, Direction.SOUTH);
+		lay("wildcatter:cable_mv", MV_TIE);
+		lay("wildcatter:gas_line", SET_GAS);
+		mark("gas set " + reading(GAS4) + " | unit substation " + reading(U5));
+		settle();
+		stopFilm();
+		// P52: the relays' pickups stepped with the Power Meter: the feeder once (200 A), the main twice (400 A)
+		standAt(FEEDER.offset(-3, 0, 0), Vec3.atCenterOf(FEEDER));
+		startFilm(n, "pickup");
+		cue("P52");
+		at(0.30);
+		stepPickup(FEEDER, 1);
+		at(0.65);
+		stepPickup(MAIN, 2);
+		settle();
+		stopFilm();
+		if (!reading(FEEDER).contains("pickup 200 A") || !reading(MAIN).contains("pickup 400 A")) {
+			throw new IllegalStateException("pickups not raised: feeder " + reading(FEEDER) + " | main " + reading(MAIN));
+		}
+		// P53: the restart the readouts ask for: the starting set, the plant reset and lit, the gas set, the breakers; P53b drilling again
+		startFilm(n, "restart");
+		cue("P53");
+		at(0.02);
+		if (reading(Bfs05Episode.SMALL).contains("TRIPPED")) {
+			click(Bfs05Episode.SMALL);
+		}
+		for (int i = 0; i < 3 && (reading(GEN).contains("TRIPPED") || reading(GEN).contains("COLD")); i++) {
+			click(GEN);
+			context.waitTicks(10);
+		}
+		mark("plant: " + reading(GEN) + " | starting set " + reading(Bfs05Episode.SMALL));
+		startSet(GAS4);
+		for (int i = 0; i < 2400 && !reading(GEN).contains("RUNNING"); i += 10) {
+			context.waitTicks(10);
+		}
+		for (BlockPos b : new BlockPos[] {MAIN, FEEDER}) {
+			for (int i = 0; i < 6 && !reading(b).contains("CLOSED"); i++) {
+				click(b);
+			}
+		}
+		mark("restarted: plant " + reading(GEN) + " | set " + reading(GAS4) + " | main " + reading(MAIN) + " | feeder " + reading(FEEDER));
+		settle();
+		stopFilm();
+		if (!reading(GEN).contains("RUNNING") || !reading(GAS4).contains("RUNNING")) {
+			throw new IllegalStateException("not back up: plant " + reading(GEN) + " | set " + reading(GAS4));
+		}
+		fixed = true;
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		startFilm(n, "drilling_on");
+		cue("P53b");
+		mark("drilling on: " + reading(SUB));
+		settle();
+		stopFilm();
+	}
+
+	/** Sneak-clicks a section's lower cell with the Power Meter {@code times} times: each steps its relay's selected setting, the 51 pickup. */
+	private void stepPickup(BlockPos section, int times) {
+		reach(section);
+		hold(WildcatterItems.POWER_METER);
+		for (int i = 0; i < times; i++) {
+			context.getInput().holdKey(o -> o.keyShift);
+			context.waitTicks(4);
+			useOn(section, faceToward(section));
+			context.getInput().releaseKey(o -> o.keyShift);
+			context.waitTicks(16);
+		}
+		mark("pickup stepped " + times + "x on " + section.toShortString() + ": " + reading(section) + " | " + overlay());
 	}
 
 	// ---- 25: the lime kiln, fast production (P37, P38) ------------------------------------------------------------------------------------
@@ -3055,7 +3207,16 @@ final class Bfs06Episode {
 		lay("wildcatter:gas_line", CHOKE_LINE);
 		placeBig("wildcatter:choke_manifold", MANIFOLD, Direction.NORTH);
 		placeBig("wildcatter:mud_gas_separator", MGS, Direction.NORTH);
-		lay("wildcatter:gas_line", List.of(R(2, 6, -8), R(3, 6, -8)));
+		// the separator's vent line on its top, 6 m up: laid from the drill floor's north edge, the nearest place in reach
+		standAt(R(3, 6, -4), Vec3.atCenterOf(R(2, 6, -8)));
+		for (BlockPos c : List.of(R(2, 6, -8), R(3, 6, -8))) {
+			Direction from = state(c.below()).isAir() ? Direction.WEST : Direction.DOWN;
+			quickSneakPut(item("wildcatter:gas_line"), c.relative(from), from.getOpposite());
+			if (!state(c).is(block("wildcatter:gas_line"))) {
+				throw new IllegalStateException("vent line not laid at " + c.toShortString() + " from the floor: " + state(c) + " | " + overlay());
+			}
+		}
+		mark("vent line laid from the floor");
 		placeBig("wildcatter:flare_stack", RFLARE, Direction.NORTH);
 		at(0.70);
 		standAt(H.offset(-2, 6, 2), Vec3.atCenterOf(CPANEL));
@@ -3075,7 +3236,17 @@ final class Bfs06Episode {
 		// the barite bags milled off camera (ore mined off camera), fed through the mud hopper a bag a minute until the mud is at 12.8 ppg
 		long t0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
 		bariteBags = 0;
+		log("barite start: hopper " + reading(MHOPPER) + " | unit substation " + reading(U4) + " | rig " + reading(SUB));
+		for (BlockPos c : LV_HOPPER) {
+			log("  cable " + c.toShortString() + ": " + state(c) + " | " + reading(c));
+		}
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			log("  beside the hopper's main cell " + d + ": " + state(MHOPPER.relative(d)));
+		}
 		for (int round = 0; round < 60 && rig().mudPpg() < 12.8; round++) {
+			if (round == 4 && rig().mudPpg() < 8.6) {
+				throw new IllegalStateException("barite not mixing: hopper " + reading(MHOPPER) + " | unit substation " + reading(U4) + " | rig " + reading(SUB));
+			}
 			int added = server.computeOnServer(srv -> {
 				if (srv.overworld().getBlockEntity(MHOPPER.above(3)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h && h.getItem(0).isEmpty()) {
 					h.setItem(0, new ItemStack(WildcatterItems.BARITE_BAG, 16));
