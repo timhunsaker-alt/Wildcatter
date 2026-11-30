@@ -70,6 +70,13 @@ voltage transformers (wye-grounded, 1 MΩ a phase) give the 13.8 kV bus its grou
   their rating.
 - Under-frequency load shedding: relays trip feeders in stages when frequency drops too far.
 - Over/under-frequency protection trips generators outside safe limits.
+  - **Under-frequency:** below 57 Hz (47.5 Hz on IEC worlds) for `GENERATOR_TRIP_SECONDS` (1 s).
+  - **Over-frequency (Tim, 2026-11-30):** IEEE 1547-2018's default over-frequency trip settings for a distributed generator:
+    OF1, at or above 61.2 Hz for 300 s; OF2, at or above 62.0 Hz for 0.16 s (definite time, each timer reset below its setting; a
+    50 Hz world scales them: 51.0 Hz, 51.67 Hz). Chosen over NERC PRC-024's curve (instant at 61.8 Hz), which is for bulk-system
+    units: here a governor's 4 % droop alone lifts a set past 61.8 Hz when it throws off most of its load, before secondary control
+    brings it back. It replaces 61.5 Hz for 1 s, an assumed delay that tripped every set on an island when a big load was thrown
+    off. `dev.wildcatter.solver.FrequencyRideThrough`, `CircuitManager`.
 - Generators must synchronize (voltage, frequency, phase angle) before closing onto a live island.
   Closing out of sync causes a fault.
 - Exact thresholds and inertia constants: propose with real-world values, then confirm with Tim.

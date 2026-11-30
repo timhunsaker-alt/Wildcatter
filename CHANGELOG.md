@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changes (Built From Scratch ep 6, Tim 2026-11-30)
+- **Generators ride through over-frequency at IEEE 1547's default settings:** an island trips its generators at or above 61.2 Hz for
+  5 minutes, or at or above 62.0 Hz for 0.16 s (51.0 and 51.67 Hz on a 50 Hz world). It was 61.5 Hz for 1 s, an assumed delay, so the
+  overshoot when a big load drops off (a land rig stopping, a casing run's load coming off) tripped every set on the island.
+  Under-frequency is unchanged. Proof `overfrequency_ride_through`; `bfs06_land_rig` no longer resets its sets by hand.
+
 ### Fixes (Built From Scratch ep 6)
 - **The Power Meter's sneak-click settings reach their block again:** sneaking with an item in hand, the game skips a block's own use,
   so the switchgear's pickup and frame, a relay cabinet's, an MCC bucket's, a soft starter's and a transfer switch's settings could not

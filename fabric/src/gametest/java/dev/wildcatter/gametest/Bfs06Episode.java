@@ -2006,7 +2006,7 @@ final class Bfs06Episode {
 		// no trip is reset off camera (Tim, 2026-11-30): after the fix (the gas set beside the plant), a trip stops the run
 		if (fixed) {
 			for (BlockPos at : new BlockPos[] {GEN, GAS4, MAIN, FEEDER, Bfs05Episode.SMALL}) {
-				if (reading(at).contains("TRIPPED")) {
+				if (reading(at).contains("TRIPPED") || (at == MAIN || at == FEEDER) && reading(at).contains("OPEN")) {
 					throw new IllegalStateException("a trip after the fix: " + at.toShortString() + " " + reading(at) + " | rig " + reading(SUB) + " | " + plantState());
 				}
 			}
@@ -2018,7 +2018,7 @@ final class Bfs06Episode {
 	private String plantState() {
 		return "plant: gen " + reading(GEN) + " | drum " + reading(Bfs05Episode.DRUM) + " | burner " + reading(Bfs05Episode.BURNER) + " | feed " + reading(Bfs05Episode.FEED)
 				+ " | firebox " + reading(Bfs05Episode.FIREBOX) + " | small boiler " + reading(Bfs05Episode.BOILER) + " | small turbine " + reading(Bfs05Episode.SMALL)
-				+ " | dry-type " + reading(Bfs05Episode.DRY2);
+				+ " | dry-type " + reading(Bfs05Episode.DRY2) + " | gas set " + reading(GAS4) + " | main " + reading(MAIN) + " | feeder " + reading(FEEDER);
 	}
 
 	private double sprint(java.util.function.BooleanSupplier done, int maxTicks, String what) {
@@ -3230,6 +3230,12 @@ final class Bfs06Episode {
 		click(CONSOLE);
 		for (int i = 0; i < 2400 && rig().depthNow() < rig().shoeDepth() + dev.wildcatter.Tuning.LOT_NEW_HOLE_M; i += 2) {
 			context.waitTicks(2);
+			if (i % 200 == 0) {
+				plantCare();
+			}
+		}
+		if (rig().depthNow() < rig().shoeDepth() + dev.wildcatter.Tuning.LOT_NEW_HOLE_M) {
+			throw new IllegalStateException("the new hole for the LOT stopped short: " + reading(SUB) + " | " + plantState());
 		}
 		click(CONSOLE);
 		for (int i = 0; i < 200 && rig().phase() != dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE; i += 5) {
@@ -3342,6 +3348,9 @@ final class Bfs06Episode {
 		click(CONSOLE);
 		for (int i = 0; i < 6000 && rig().phase() != dev.wildcatter.block.RigSubstructureBlockEntity.Phase.KICK; i += 2) {
 			context.waitTicks(2);
+			if (i % 200 == 0) {
+				plantCare();
+			}
 		}
 		mark("KICK: " + reading(SUB));
 		settle();
