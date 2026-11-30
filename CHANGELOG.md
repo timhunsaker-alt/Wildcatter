@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixes (Built From Scratch ep 6)
+- **The Power Meter's sneak-click settings reach their block again:** sneaking with an item in hand, the game skips a block's own use,
+  so the switchgear's pickup and frame, a relay cabinet's, an MCC bucket's, a soft starter's and a transfer switch's settings could not
+  be stepped in play. The meter now hands a sneak-click to the block first and reads only if the block takes nothing. Proof
+  `power_meter_sneak_pickup`. The episode's rig on the steam plant, then a gas set beside it: `bfs06_plant_rig`.
+
 ### Changes (Built From Scratch ep 5, Tim 2026-11-27)
 - **The steam plant may be started on a small steam set through a dry-type, as well as on a genset:** the quest text and the Field
   Manual's steam plant page say so. The feed pump needs the industrial tier before the plant can start, and without three-phase cable

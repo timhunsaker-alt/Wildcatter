@@ -137,6 +137,9 @@ public class WildcatterNeoForgeGameTests {
 	static {
 		BFS_LONG_SCENES.putAll(Bfs07Scenes.longScenes());   // Built From Scratch ep 7: the grid, the combined cycle and the cavern
 	}
+	/** Built From Scratch ep 6's plant scenes (Bfs06Scenes.longScenes): the gas plant and cracker before cable, the crude unit's diesel. */
+	private static final java.util.Map<String, Consumer<GameTestHelper>> BFS06_SCENES = Bfs06Scenes.longScenes();
+	private static final java.util.Map<String, Consumer<GameTestHelper>> BFS06_RIG_SCENES = Bfs06Scenes.rigScenes();
 
 	/** The residence holds' scene (ResidenceScenes): in a batch whose world has realResidenceTimes on. */
 	private static final java.util.Map<String, Consumer<GameTestHelper>> RESIDENCE_SCENES = ResidenceScenes.scenes();
@@ -197,6 +200,8 @@ public class WildcatterNeoForgeGameTests {
 			QUEST_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 			QUEST_MACHINE_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 			BFS_LONG_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
+			BFS06_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
+			BFS06_RIG_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 		}));
 		modBus.addListener(RegisterCapabilitiesEvent.class, event -> event.registerBlock(Capabilities.Energy.BLOCK, (level, pos, state, entity, side) -> STORAGE, Blocks.GOLD_BLOCK));
 		modBus.addListener(RegisterGameTestsEvent.class, event -> {
@@ -256,6 +261,16 @@ public class WildcatterNeoForgeGameTests {
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
 						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), 1200, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 140)));
+			}
+			for (String scene : BFS06_RIG_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
+				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
+						new TestData<>(event.registerEnvironment(id("rules_" + scene), new RuleScenes.RulesOn(OilfieldFollowOnScenes.RULES)), net.minecraft.world.level.Level.OVERWORLD,
+								Identifier.withDefaultNamespace("empty"), 164000, 1, true, net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 120)));
+			}
+			for (String scene : BFS06_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
+				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
+						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), 64000, 1, true,
+								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 90)));   // padding: the plant scenes are 55 blocks across
 			}
 			for (String scene : BFS_LONG_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
