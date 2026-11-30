@@ -572,6 +572,24 @@ final class Bfs06Episode {
 	}
 
 	/** Breaks a block as holding the attack button does: the client's destroy loop each tick, the arm swinging. */
+	/** Walks within reach of a part first (as a player does), then takes it up with the held tool; a part that stays is an error. */
+	private void digInReach(BlockPos pos) {
+		if (air(pos)) {
+			return;
+		}
+		Vec3 eye = context.computeOnClient(c -> c.player.getEyePosition());
+		if (eye.distanceTo(Vec3.atCenterOf(pos)) > 4.0) {
+			BlockPos st = standFor(pos, pos.offset(-2, 0, 2), 4.0);
+			if (st != null) {
+				goTo(st, Vec3.atCenterOf(pos));
+			}
+		}
+		hold(Items.IRON_PICKAXE);
+		if (!dig(pos, 400)) {
+			throw new IllegalStateException("could not take up " + state(pos) + " at " + pos.toShortString());
+		}
+	}
+
 	private boolean dig(BlockPos pos, int max) {
 		Direction side = faceToward(pos);
 		face(Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(side.getUnitVec3i()).scale(0.45)), 8);
@@ -1016,8 +1034,8 @@ final class Bfs06Episode {
 				if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !hit.getBlockPos().equals(target)) {
 					continue;
 				}
-				if (p.equals(target.above())) {
-					continue;   // never on top of it, looking down
+				if (p.equals(target.above()) || nearRiser(p)) {
+					continue;   // never on top of it, looking down; never by the live riser
 				}
 				// the same level as the block, so its drop falls where the player picks it up
 				double d = p.distSqr(near) + Math.abs(p.getY() - target.getY()) * 40;
@@ -1669,6 +1687,7 @@ final class Bfs06Episode {
 	/** Walks to {@code stand} (feet); where parts block the way and the walk ends short, the player is set there (a cut). */
 	private void goTo(BlockPos stand, Vec3 look) {
 		walkGround(stand.getX(), stand.getZ());
+		context.waitTicks(4);   // the server may put the player back (a walk through a part); look after it has
 		Vec3 me = context.computeOnClient(c -> c.player.position());
 		if (Math.hypot(me.x - (stand.getX() + 0.5), me.z - (stand.getZ() + 0.5)) > 1.0 || Math.abs(me.y - stand.getY()) > 1.1) {
 			standAt(stand, look);
@@ -1762,17 +1781,38 @@ final class Bfs06Episode {
 		if (stand != null && Vec3.atCenterOf(stand).distanceTo(context.computeOnClient(c -> c.player.position())) > 3.5) {
 			goTo(stand, Vec3.atCenterOf(at));
 		}
-		quickPut(item(id), at.below(), Direction.UP);
+		quickSneakPut(item(id), at.below(), Direction.UP);   // sneaking: a click on a machine's top would open or read it
 		mark(id + " at " + at.toShortString() + ": " + state(at));
+		if (state(at).isAir()) {
+			BlockPos s2 = standFor(at.below(), at.offset(-2, 0, -2), 4.2);
+			if (s2 != null) {
+				standAt(s2, Vec3.atCenterOf(at));
+			}
+			quickSneakPut(item(id), at.below(), Direction.UP);
+			mark(id + " at " + at.toShortString() + " (retry): " + state(at));
+		}
+		if (state(at).isAir()) {
+			throw new IllegalStateException(id + " not put at " + at.toShortString());
+		}
 	}
 
 	/** A cell two or three blocks from {@code p} (level with it, give or take two) where the player can stand clear of it. */
+	/** Episode five's medium-voltage riser on the ground at the gas well is live: no stand within reach of it (it bites at 2 blocks). */
+	static boolean nearRiser(BlockPos feet) {
+		for (BlockPos r : Bfs05Episode.RISER) {
+			if (r.getY() <= 67 && Math.hypot(r.getX() - feet.getX(), r.getZ() - feet.getZ()) < 3.2 && Math.abs(r.getY() - feet.getY()) < 4) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private BlockPos besideRun(BlockPos p) {
 		for (int d = 2; d <= 3; d++) {
 			for (Direction dir : new Direction[] {Direction.SOUTH, Direction.EAST, Direction.NORTH, Direction.WEST}) {
 				BlockPos q = p.relative(dir, d);
 				BlockPos f = feet(q.getX(), q.getZ());
-				if (Math.abs(f.getY() - p.getY()) <= 2 && clear(f) && clear(f.above()) && !f.equals(p)) {
+				if (Math.abs(f.getY() - p.getY()) <= 2 && clear(f) && clear(f.above()) && !f.equals(p) && !nearRiser(f)) {
 					return f;
 				}
 			}
@@ -1916,6 +1956,32 @@ final class Bfs06Episode {
 		return count(item(id));
 	}
 
+	/** A set started by hand from in front of its panel (in reach), waited on until it runs; a set that will not start stops the take. */
+	private void startSet(BlockPos panel) {
+		BlockPos front = frontOf(panel, F(Direction.NORTH));
+		BlockPos stand = standFor(panel, front, 4.4);
+		mark("start " + panel.toShortString() + ": front " + front.toShortString() + ", stand " + (stand == null ? "none" : stand.toShortString()));
+		goTo(stand != null ? stand : front, Vec3.atCenterOf(panel));
+		context.waitTicks(4);
+		if (context.computeOnClient(c -> c.player.getEyePosition()).distanceTo(Vec3.atCenterOf(panel)) > 4.4) {
+			standAt(stand != null ? stand : front, Vec3.atCenterOf(panel));
+			context.waitTicks(6);
+		}
+		for (int tries = 0; tries < 2 && !reading(panel).contains("RUNNING") && !reading(panel).contains("cranking"); tries++) {
+			emptyHand();
+			useOn(panel, faceToward(panel));
+			context.waitTicks(20);
+			mark("start click from " + context.computeOnClient(c -> c.player.getEyePosition()) + ": " + reading(panel) + " | " + overlay());
+		}
+		for (int i = 0; i < 600 && !reading(panel).contains("RUNNING"); i += 10) {
+			context.waitTicks(10);
+		}
+		mark("set " + panel.toShortString() + ": " + reading(panel));
+		if (!reading(panel).contains("RUNNING")) {
+			throw new IllegalStateException("set at " + panel.toShortString() + " did not start: " + reading(panel));
+		}
+	}
+
 	private void setSet(BlockPos panel, boolean run) {
 		server.computeOnServer(srv -> {
 			if (srv.overworld().getBlockEntity(panel) instanceof dev.wildcatter.block.GensetControlPanelBlockEntity p) {
@@ -1943,7 +2009,20 @@ final class Bfs06Episode {
 		goTo(st != null ? st : feet(turb.getX() + 2, turb.getZ() + 2), Vec3.atCenterOf(turb));
 		put(item("wildcatter:steam_turbine"), turb.below(), Direction.UP);
 		put(item("wildcatter:firebox"), fire.below(), Direction.UP);
+		mark("firebox placed: " + state(fire) + " from " + context.computeOnClient(c -> c.player.getEyePosition()));
+		if (state(fire).isAir()) {
+			BlockPos s2 = standFor(fire.below(), fire.offset(1, 1, 1), 4.2);
+			if (s2 != null) {
+				goTo(s2, Vec3.atCenterOf(fire));
+			}
+			put(item("wildcatter:firebox"), fire.below(), Direction.UP);
+			mark("firebox placed (retry): " + state(fire));
+		}
 		emptyHand();
+		BlockPos s3 = standFor(fire, fire.offset(1, 1, 1), 4.2);
+		if (s3 != null && context.computeOnClient(c -> c.player.getEyePosition()).distanceTo(Vec3.atCenterOf(fire)) > 3.8) {
+			goTo(s3, Vec3.atCenterOf(fire));
+		}
 		openBlock(fire);
 		shift(slotOf(Items.COAL, 1));
 		closeScreen();
@@ -2020,8 +2099,45 @@ final class Bfs06Episode {
 			mark(ids[i] + ": " + state(slot));
 		}
 		BlockPos top = skidCell(base, facing, gas ? 2 : 1, 1, 2);
+		String exId = gas ? "wildcatter:exhaust_silencer_large" : "wildcatter:exhaust_stack";
+		BlockPos exStand = standFor(top, top.relative(facing, 2).above(), 4.2);
+		if (exStand != null) {
+			goTo(exStand, Vec3.atCenterOf(top));
+		}
 		sneakPut(item(gas ? "wildcatter:exhaust_silencer_large" : "wildcatter:exhaust_stack"), top, Direction.UP);
+		// the panel looks over its skid every STRUCTURE_CHECK_TICKS: give it time to see the last part before calling it missing
+		for (int i = 0; i < dev.wildcatter.Tuning.STRUCTURE_CHECK_TICKS + 10 && reading(panel).contains("NOT BUILT"); i += 5) {
+			context.waitTicks(5);
+		}
+		for (int tries = 0; tries < 2 && reading(panel).contains("NOT BUILT"); tries++) {
+			BlockPos s2 = standFor(top, top.relative(facing, 2 + tries).above(), 4.2);
+			mark("exhaust retry from " + (s2 == null ? "here" : s2.toShortString()) + ": " + reading(panel) + " | " + overlay());
+			Block exBlock = BuiltInRegistries.BLOCK.getValue(Identifier.parse(exId));
+			BlockPos stray = server.computeOnServer(srv -> {
+				for (BlockPos q : BlockPos.betweenClosed(top.offset(-5, -3, -5), top.offset(5, 4, 5))) {
+					if (srv.overworld().getBlockState(q).is(exBlock)) {
+						return q.immutable();
+					}
+				}
+				return null;
+			});
+			if (stray != null) {
+				server.computeOnServer(srv -> srv.overworld().destroyBlock(stray, false));
+				log("off camera: the exhaust set in the wrong place at " + stray.toShortString() + " taken off");
+			}
+			if (carried(exId) == 0) {
+				give(exId, 1, "the exhaust again (the first went in the wrong place)");
+			}
+			if (s2 != null) {
+				goTo(s2, Vec3.atCenterOf(top));
+			}
+			sneakPut(item(exId), top, Direction.UP);
+			context.waitTicks(5);
+		}
 		mark("set: " + reading(panel) + " | " + overlay());
+		if (reading(panel).contains("NOT BUILT")) {
+			throw new IllegalStateException("set at " + panel.toShortString() + " not built: " + reading(panel));
+		}
 	}
 
 	// ---- 1: setup ------------------------------------------------------------------------------------------------------------------------
@@ -2281,7 +2397,7 @@ final class Bfs06Episode {
 		}
 		give("wildcatter:unit_substation", 1, "made off camera");
 		give("wildcatter:busway_industrial", 64, "made off camera");
-		standAt(new BlockPos(-470, S, 984), Vec3.atCenterOf(SEP_TOP));
+		standAt(feet(-466, 980), Vec3.atCenterOf(SEP_TOP));   // clear of episode five's live riser
 		context.waitTicks(wanted(n, "gas_power") ? 40 : 3);
 		startFilm(n, "gas_power");
 		cue("P18");
@@ -2311,7 +2427,8 @@ final class Bfs06Episode {
 		startFilm(n, "gas_mistake");
 		cue("P19");
 		at(0.03);
-		click(GAS2);
+		startSet(GAS2);
+		goTo(CHILLER.offset(4, 0, -2), Vec3.atCenterOf(COMP));
 		for (int i = 0; i < 600 && !reading(COMP).contains("compressing"); i += 10) {
 			context.waitTicks(10);
 		}
@@ -2437,10 +2554,7 @@ final class Bfs06Episode {
 		startFilm(n, "plastic_run");
 		cue("P26");
 		at(0.03);
-		click(GAS3);
-		for (int i = 0; i < 400 && !reading(GAS3).contains("RUNNING"); i += 10) {
-			context.waitTicks(10);
-		}
+		startSet(GAS3);
 		at(0.35);
 		placeBig("wildcatter:unit_substation", SUBC, F(Direction.EAST));
 		lay("wildcatter:busway_industrial", BUS_G3_C);
@@ -2548,6 +2662,9 @@ final class Bfs06Episode {
 	// ---- 21: the switchgear against the generator (P32, 2x) ---------------------------------------------------------------------------------
 
 	private void switchgear(int n) {
+		if (carried("minecraft:iron_pickaxe") == 0) {
+			give("minecraft:iron_pickaxe", 1, "episode five's iron pickaxe (its world is set up without one)");
+		}
 		standAt(GSU.offset(-4, 0, 1), Vec3.atCenterOf(GSU));
 		context.waitTicks(wanted(n, "switchgear") ? 40 : 3);
 		startFilm(n, "switchgear");
@@ -2555,10 +2672,9 @@ final class Bfs06Episode {
 		at(0.03);
 		// the GSU and episode five's lineup taken up (an iron pickaxe), and the lineup set down against the generator's terminal
 		hold(Items.IRON_PICKAXE);
-		dig(GSU, 400);
-		dig(ROD5, 200);
-		dig(FEEDER5, 400);
-		dig(MAIN5, 400);
+		for (BlockPos part : new BlockPos[] {GSU, ROD5, FEEDER5, MAIN5}) {
+			digInReach(part);
+		}
 		collect();
 		mark("taken up: GSU " + carried("wildcatter:gsu_transformer") + ", main " + carried("wildcatter:mv_switchgear_main") + ", feeder " + carried("wildcatter:mv_switchgear_feeder"));
 		at(0.55);
@@ -2573,6 +2689,14 @@ final class Bfs06Episode {
 
 	private void cableRun(int n) {
 		give("wildcatter:unit_substation", 1, "made off camera");
+		int mvNeed = MV_RUN.size() + MV_BRANCH.size() - carried("wildcatter:cable_mv");
+		if (mvNeed > 0) {
+			give("wildcatter:cable_mv", mvNeed, "the rest of the MV cable, made off camera");
+		}
+		int lvNeed = LV_HOPPER.size() - carried("wildcatter:cable_industrial");
+		if (lvNeed > 0) {
+			give("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", lvNeed, "the rest of the 4/0 cable, made off camera");
+		}
 		standAt(FEEDER.offset(0, 0, 3), Vec3.atCenterOf(FEEDER).add(0, 2, 0));
 		context.waitTicks(wanted(n, "cable_run") ? 40 : 3);
 		startFilm(n, "cable_run");
@@ -2591,6 +2715,9 @@ final class Bfs06Episode {
 	// ---- 23: the rig set up, the top drive, water (P34, 2x) --------------------------------------------------------------------------------
 
 	private void rig(int n) {
+		// the pocket is full of the plants' leftovers: put away off camera before the rig's parts are handed over
+		stashJunk(Items.BUCKET, item("wildcatter:busway_industrial"), item("wildcatter:gsu_transformer"),
+				item("wildcatter:pole_transformer_mv"), item("wildcatter:mv_wire_hot"), item("wildcatter:seismograph"), item("wildcatter:unit_substation"));
 		for (String part : new String[] {"rig_substructure", "rig_mast", "rig_drawworks", "mud_tanks", "mud_pump", "mud_pump", "rig_drive_house", "top_drive",
 				"bop_stack", "bop_accumulator", "mud_hopper"}) {
 			give("wildcatter:" + part, 1, "the land rig's part, made off camera");
@@ -2607,12 +2734,15 @@ final class Bfs06Episode {
 		cue("P34");
 		at(0.02);
 		placeBig("wildcatter:rig_substructure", SUB, Direction.NORTH);
-		for (String part : new String[] {"rig_mast", "rig_drawworks"}) {
-			sneakPut(item("wildcatter:" + part), SUB.above(5), Direction.UP);
-		}
-		for (String part : new String[] {"mud_tanks", "mud_pump", "mud_pump", "rig_drive_house"}) {
-			sneakPut(item("wildcatter:" + part), feet(H.getX() + 8, H.getZ() + 8).below(), Direction.UP);
-		}
+		// each part clicked onto the ground near the rig snaps into its place (LandRig.snap): the mast and drawworks from in front
+		// of the substructure, the tanks, pumps and drive house each at its own place
+		BlockPos front = R(1, 0, 6);
+		rigPart("wildcatter:rig_mast", front, MAST);
+		rigPart("wildcatter:rig_drawworks", front, DRAWWORKS);
+		rigPart("wildcatter:mud_tanks", TANKS, TANKS);
+		rigPart("wildcatter:mud_pump", PUMP1, PUMP1);
+		rigPart("wildcatter:mud_pump", PUMP2, PUMP2);
+		rigPart("wildcatter:rig_drive_house", HOUSE, HOUSE);
 		placeBig("wildcatter:bop_accumulator", ACCUM, Direction.NORTH);
 		placeBig("wildcatter:mud_hopper", MHOPPER, Direction.SOUTH);
 		putBlock("minecraft:hopper", MHOPPER.above(3));
@@ -2620,12 +2750,49 @@ final class Bfs06Episode {
 		at(0.50);
 		smallSet(RFIRE, RBOIL, RTURB, RPUMP, Direction.WEST, RWATER, RPIPE);
 		at(0.80);
-		// the top drive clicked into the mast (from the floor), the BOP stack on the hole
-		sneakPut(item("wildcatter:top_drive"), SUB.above(5), Direction.UP);
-		sneakPut(item("wildcatter:bop_stack"), H, Direction.UP);
+		// the top drive clicked into the mast (a click on any part of the rig), the BOP stack on the hole
+		BlockPos sub = TANKS;   // any part of a built rig takes it (RigPartBlock.useItemOn); the tanks are at the player's height
+		BlockPos st = standFor(sub, sub.offset(0, 0, 3), 4.2);
+		if (st != null) {
+			goTo(st, Vec3.atCenterOf(sub));
+		}
+		hold(item("wildcatter:top_drive"));
+		useOn(sub, faceToward(sub));
+		context.waitTicks(6);
+		mark("top drive: " + overlay());
+		BlockPos bopAt = BOP;
+		BlockPos sb = standFor(bopAt.below(), bopAt.offset(0, 0, 3), 4.2);
+		if (sb != null) {
+			goTo(sb, Vec3.atCenterOf(bopAt));
+		}
+		sneakPut(item("wildcatter:bop_stack"), bopAt.below(), Direction.UP);
 		mark("rig: " + reading(SUB));
+		if (reading(SUB).contains("NOT BUILT") || reading(SUB).contains("top drive MISSING") || reading(SUB).contains("NO BOP")) {
+			throw new IllegalStateException("rig not ready: " + reading(SUB));
+		}
 		settle();
 		stopFilm();
+	}
+
+	/** A rig part: the player walks within reach of {@code click} and sneak-clicks the ground there; it must snap into {@code place}. */
+	private void rigPart(String id, BlockPos click, BlockPos place) {
+		BlockPos st = standFor(click.below(), click.offset(0, 0, 3), 4.2);
+		if (st != null) {
+			goTo(st, Vec3.atCenterOf(click));
+		}
+		sneakPut(item(id), click.below(), Direction.UP);
+		if (!state(place).is(block(id))) {
+			BlockPos s2 = standFor(click.below(), click.offset(3, 0, 0), 4.0);
+			log("rig part retry " + id + " from " + (s2 == null ? "here" : s2.toShortString()) + ": " + overlay());
+			if (s2 != null) {
+				standAt(s2, Vec3.atCenterOf(click));
+			}
+			sneakPut(item(id), click.below(), Direction.UP);
+		}
+		mark(id + " at " + place.toShortString() + ": " + state(place) + " | " + overlay());
+		if (!state(place).is(block(id))) {
+			throw new IllegalStateException(id + " did not go into its place at " + place.toShortString() + ": " + state(place) + " | " + overlay());
+		}
 	}
 
 	// ---- 24: drilling to the casing point (P35, P36) ----------------------------------------------------------------------------------------
@@ -2753,6 +2920,10 @@ final class Bfs06Episode {
 			return null;
 		});
 		give("minecraft:clay_ball", 16, "dug off camera");
+		if (!state(RIG_TABLE).is(Blocks.CRAFTING_TABLE)) {
+			set(RIG_TABLE, Blocks.CRAFTING_TABLE.defaultBlockState());
+			log("off camera: a crafting table set by the rig at " + RIG_TABLE.toShortString());
+		}
 		int joints = rig().jointsNeeded();
 		give("wildcatter:casing_joint", joints, "made off camera: " + joints + " joints for " + target + " m");
 		atTable(n, "cement", 3000, RIG_TABLE);
