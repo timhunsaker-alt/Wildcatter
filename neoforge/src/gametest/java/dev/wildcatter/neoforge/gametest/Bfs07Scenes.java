@@ -59,6 +59,7 @@ import net.minecraft.world.level.levelgen.RandomState;
  * and the terrain's base height over the ground round the gas well, and the grid salt domes near it with the biome at each centre (a dome
  * is drawn only where its centre is plains, swamp, mangrove or beach: ReservoirData.domeBiome). It logs a map; it checks that a dome with
  * no caprock pool stands within a cable's reach of the gas well.</li>
+ * <li>{@code bfs07_recipes}: every grid the narration describes crafts what it says.</li>
  * <li>{@code bfs07_grid} (a long scene): the episode's whole build in normal play, laid out on flat ground. Episode six's steam plant
  * runs (its start skipped by hook: episode five filmed it) with its switchgear against the generator; its feeder's cable gets a branch to
  * episode five's GSU, which now steps its medium voltage up to distribution. The 138 kV yard is built without its relay panel (the
@@ -82,6 +83,12 @@ final class Bfs07Scenes {
 	static Map<String, Consumer<GameTestHelper>> machineScenes() {
 		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
 		out.put("bfs07_scout", Bfs07Scenes::scout);
+		return out;
+	}
+
+	static Map<String, Consumer<GameTestHelper>> scenes() {
+		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
+		out.put("bfs07_recipes", Bfs07Scenes::recipes);
 		return out;
 	}
 
@@ -481,5 +488,39 @@ final class Bfs07Scenes {
 				}
 			});
 		}
+	}
+
+	// ---- recipes --------------------------------------------------------------------------------------------------------------------
+
+	static void recipes(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		String st = "wildcatter:steel_ingot", tc = "wildcatter:turbine_casing", cs = "wildcatter:crankshaft", gl = "wildcatter:gas_line";
+		Object[][] cases = {
+				{"wildcatter:dist_wire_hot", Bfs04Scenes.grid(new String[] {"iic", "ccg", "r  "}, 'i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'g', Items.GOLD_INGOT, 'r', "minecraft:red_dye")},
+				{"wildcatter:hv_wire_hot", Bfs04Scenes.grid(new String[] {"iii", "icc", "r  "}, 'i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'r', "minecraft:red_dye")},
+				{"wildcatter:cable_dist", Bfs04Scenes.grid(new String[] {"php", "hnh", "pgp"}, 'p', "wildcatter:plastic_sheet", 'h', "wildcatter:dist_wire_hot",
+						'n', "wildcatter:dist_wire_neutral", 'g', "wildcatter:ground_wire")},
+				{"wildcatter:cable_hv", Bfs04Scenes.grid(new String[] {"php", "hnh", "pgp"}, 'p', "wildcatter:plastic_sheet", 'h', "wildcatter:hv_wire_hot",
+						'n', "wildcatter:hv_wire_neutral", 'g', "wildcatter:ground_wire")},
+				{"wildcatter:power_transformer", Bfs04Scenes.grid(new String[] {"sds", "tct", "sds"}, 's', st, 'd', Items.DIAMOND_BLOCK, 't', "wildcatter:substation_transformer_10",
+						'c', Items.COPPER_BLOCK)},
+				{"wildcatter:gas_turbine", Bfs04Scenes.grid(new String[] {"bcb", "xtx", "bpb"}, 'b', Items.IRON_BLOCK, 'c', Items.COPPER_BLOCK, 'x', cs, 't', tc, 'p', gl)},
+				{"wildcatter:hrsg", Bfs04Scenes.grid(new String[] {"bpb", "bwb", "bfb"}, 'b', Items.IRON_BLOCK, 'p', "wildcatter:pipe", 'w', Items.WATER_BUCKET, 'f', Items.BLAST_FURNACE)},
+				{"wildcatter:steam_turbine_5", Bfs04Scenes.grid(new String[] {"scs", "xtx", "sss"}, 's', st, 'c', Items.COPPER_BLOCK, 'x', cs, 't', tc)},
+				{"wildcatter:aero_turbine", Bfs04Scenes.grid(new String[] {"btb", "xgx", "bpb"}, 'b', Items.IRON_BLOCK, 't', tc, 'x', cs, 'g', "wildcatter:gas_turbine", 'p', gl)},
+				{"wildcatter:aero_generator", Bfs04Scenes.grid(new String[] {"bcb", "cgc", "bcb"}, 'b', Items.IRON_BLOCK, 'c', Items.COPPER_BLOCK, 'g', "wildcatter:gt_generator")},
+				{"wildcatter:sonar_tool", Bfs04Scenes.grid(new String[] {" g ", "srs", " s "}, 'g', Items.GLASS_PANE, 's', st, 'r', Items.NOTE_BLOCK)},
+				{"wildcatter:storage_compressor", Bfs04Scenes.grid(new String[] {"sps", "xmx", "sis"}, 's', st, 'p', gl, 'x', Items.PISTON, 'm', Items.COPPER_BLOCK, 'i', Items.IRON_BLOCK)},
+		};
+		StringBuilder ok = new StringBuilder();
+		for (Object[] c : cases) {
+			var input = (net.minecraft.world.item.crafting.CraftingInput) c[1];
+			var recipe = server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, helper.getLevel());
+			ItemStack out = recipe.map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
+			check(helper, out.is(BuiltInRegistries.ITEM.getValue(Identifier.parse((String) c[0]))), "the episode's grid for " + c[0] + " should craft it, not " + out);
+			ok.append(c[0].toString().substring(11)).append(" x").append(out.getCount()).append(' ');
+		}
+		log("bfs07_recipes", "ok: " + ok);
+		helper.succeed();
 	}
 }
