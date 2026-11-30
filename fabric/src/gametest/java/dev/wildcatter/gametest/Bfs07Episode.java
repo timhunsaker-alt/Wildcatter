@@ -1,5 +1,6 @@
 package dev.wildcatter.gametest;
 
+import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.WildcatterItems;
 import dev.wildcatter.client.quest.QuestScreen;
 import dev.wildcatter.energy.Inspectable;
@@ -123,6 +124,31 @@ final class Bfs07Episode {
 				switch (steps[i]) {
 					case "setup" -> setup7();
 					case "survey" -> survey();
+					case "hvBook" -> book(n, "hv_book", "high_voltage", "P04", T7);
+					case "hvCraft" -> hvCraft(n);
+					case "ccBook" -> book(n, "cc_book", "combined_cycle", "P12", T7);
+					case "ccCraft" -> ccCraft(n);
+					case "peaker" -> peaker(n);
+					case "yard" -> yard(n);
+					case "yardMistake" -> yardMistake(n);
+					case "yardFix" -> yardFix(n);
+					case "gsu5" -> gsu5(n);
+					case "ccPlace" -> ccPlace(n);
+					case "ccBus" -> ccBus(n);
+					case "ccAux" -> ccAux(n);
+					case "ccGas" -> ccGas(n);
+					case "ccStart" -> ccStart(n);
+					case "cavernBook" -> cavernBook(n);
+					case "thumps" -> thumps(n);
+					case "line" -> line(n);
+					case "drill" -> drill(n);
+					case "brine" -> brine(n);
+					case "leach" -> leach(n);
+					case "sonar" -> sonar(n);
+					case "debrine" -> debrine(n);
+					case "views" -> views(n);
+					case "finish" -> finish(n);
+					case "well6" -> well6(n);
 					default -> {
 					}
 				}
@@ -1499,11 +1525,17 @@ final class Bfs07Episode {
 
 	private void loadTargets() {
 		String path = System.getenv("BFS_TARGETS");
-		if (path == null) {
-			path = "/Users/timhunsaker/minecraft-mods/videos/longform/built-from-scratch/ep07/targets.json";
-		}
 		try {
-			var json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of(path))).getAsJsonObject();
+			String text;
+			if (path != null) {
+				text = java.nio.file.Files.readString(java.nio.file.Path.of(path));
+			} else {
+				path = "classpath bfs07-targets.json (a copy of ep07/targets.json)";
+				try (var in = Bfs07Episode.class.getClassLoader().getResourceAsStream("bfs07-targets.json")) {
+					text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+				}
+			}
+			var json = com.google.gson.JsonParser.parseString(text).getAsJsonObject();
 			for (var e : json.entrySet()) {
 				targets.put(e.getKey(), e.getValue().getAsDouble());
 			}
@@ -1512,6 +1544,7 @@ final class Bfs07Episode {
 			log("no targets (" + e + "): every cue 6 s");
 		}
 	}
+
 
 	private void cue(String name) {
 		if (!filming) {
@@ -2201,667 +2234,78 @@ final class Bfs07Episode {
 
 	// ---- 1: setup ------------------------------------------------------------------------------------------------------------------------
 
-	private void setup() {
-		// the oilfield rules this episode's narration relies on, as a new world has them (the film's world starts with them off)
-		String rules = server.computeOnServer(srv -> {
-			StringBuilder b = new StringBuilder();
-			for (dev.wildcatter.Rules.Rule r : dev.wildcatter.Rules.Rule.values()) {
-				b.append(r.key).append('=').append(dev.wildcatter.Rules.on(r)).append(' ');
-			}
-			for (dev.wildcatter.Rules.Rule r : new dev.wildcatter.Rules.Rule[] {dev.wildcatter.Rules.Rule.MUD_GEL, dev.wildcatter.Rules.Rule.WELL_CONTROL,
-					dev.wildcatter.Rules.Rule.CHOKE_KILL}) {
-				dev.wildcatter.Rules.set(r, true);
-			}
-			return b.toString();
-		});
-		log("world rules at the start: " + rules + "; off camera: mudGel, wellControl and chokeKill on, as in a new world");
-		server.runCommand("forceload add -705 850 -660 890");
-		server.runCommand("forceload add -500 955 -420 1045");
-		server.runCommand("time set 1000");
-		survival();
-		standAt(new BlockPos(-484, S, 977), Vec3.atCenterOf(GEN));
-		context.waitTicks(120);
-		stashJunk(item("wildcatter:seismograph"), Items.BUCKET, Items.WATER_BUCKET, item("minecraft:leaf_litter"));
-		if (System.getenv("BFS_QUICK4") != null) {
-			// working runs only: episode 3's lease, which the quick world does not have: its ground, table and crude tank (filled by command)
-			levelSite(-692, 852, -662, 873, LG, 4);
-			set(LEASE_TABLE, Blocks.CRAFTING_TABLE.defaultBlockState());
-			bigPart(CRUDE_TANK, block("wildcatter:stock_tank").defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-			server.computeOnServer(srv -> {
-				((dev.wildcatter.block.StorageTankBlockEntity) srv.overworld().getBlockEntity(CRUDE_TANK)).testFill(dev.wildcatter.fluid.Product.CRUDE, 20_000);
-				return null;
-			});
-			log("QUICK: the lease's table and a crude tank set by command");
-		}
-		// the ground for the lease's crude unit, the plants' pad south of the well and the rig east of it, levelled off camera
-		levelSite(-697, 870, -679, 886, LG, 4);
-		levelSite(-488, 990, -440, 1040, G, 4);
-		levelSite(-462, 966, -430, 997, G, 4);
-		levelSite(-473, 971, -464, 977, G, 0);   // the plant's gas set and its unit substation (episode 6, the rig's fix)
-		log("the gas well: plant " + reading(GEN) + " | set " + reading(PANEL) + " | GSU " + reading(GSU) + " | main " + reading(MAIN5) + " | separator line "
-				+ state(SEP_TOP) + "; pocket " + inventory());
-	}
 
 	// ---- 2: where episode 5 left off (P03) ------------------------------------------------------------------------------------------------
 
-	private void well5(int n) {
-		spectator();
-		server.runCommand("time set 6000");
-		droneAt(n, "well5", GEN, cam(-14.0, 14.0, -10.0, 4.0, 0.0, 6.0), cam(-6.0, 12.0, 20.0, 6.0, 0.0, 8.0), "P03");
-		survival();
-	}
 
 	// ---- 3: the crude unit's parts crafted at the lease's table (P05, 3x) ----------------------------------------------------------------
 
-	private void crudeCraft(int n) {
-		give("wildcatter:steel_ingot", 24, "the topping unit's steel, made off camera");
-		give("wildcatter:gas_line", 8, "steel pipe, made off camera");
-		give("minecraft:blast_furnace", 1, "made off camera");
-		give("minecraft:copper_ingot", 1, "smelted off camera");
-		give("minecraft:piston", 1, "made off camera");
-		atTable(n, "crude_craft", 3000, LEASE_TABLE);
-		openBlock(LEASE_TABLE);
-		cue("P05");
-		Item st = item("wildcatter:steel_ingot"), pi = item("wildcatter:gas_line");
-		tableCraftBy(by(0.33), 3, new String[] {"sps", "s s", "sps"}, keys('s', st, 'p', pi), 1, "topping column");
-		tableCraftBy(by(0.66), 3, new String[] {"sss", "sfs", "sps"}, keys('s', st, 'f', Items.BLAST_FURNACE, 'p', pi), 1, "topping heater");
-		tableCraftBy(by(0.95), 3, new String[] {"scs", "pxp", "sss"}, keys('s', st, 'c', Items.COPPER_INGOT, 'p', pi, 'x', Items.PISTON), 1, "topping skid");
-		settle();
-		closeScreen();
-		stopFilm();
-		log("topping parts: column " + carried("wildcatter:topping_column") + ", heater " + carried("wildcatter:topping_heater") + ", skid " + carried("wildcatter:topping_skid"));
-	}
 
 	// ---- 4: the unit set down at the tank (P06, 2x) --------------------------------------------------------------------------------------
 
-	private void crudePlace(int n) {
-		standAt(SKID.offset(0, 0, 8), Vec3.atCenterOf(SKID));
-		server.runCommand("time set 3500");
-		context.waitTicks(wanted(n, "crude_place") ? 40 : 3);
-		startFilm(n, "crude_place");
-		cue("P06");
-		at(0.05);
-		placeBig("wildcatter:topping_skid", SKID, Direction.NORTH);
-		at(0.40);
-		placeBig("wildcatter:topping_column", COLUMN, Direction.NORTH);
-		at(0.70);
-		placeBig("wildcatter:topping_heater", HEATER, Direction.NORTH);
-		mark("column: " + reading(COLUMN));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 5: the four tanks and the pipes (P07, 2x) ---------------------------------------------------------------------------------------
 
-	private void crudeTanks(int n) {
-		give("wildcatter:stock_tank", 4, "the four cuts' tanks, made off camera");
-		give("wildcatter:gas_line", 64, "steel pipe, made off camera");
-		standAt(GASOLINE.offset(-3, 0, -3), Vec3.atCenterOf(COLUMN));
-		context.waitTicks(wanted(n, "crude_tanks") ? 40 : 3);
-		startFilm(n, "crude_tanks");
-		cue("P07");
-		at(0.03);
-		placeBig("wildcatter:stock_tank", GASOLINE, Direction.NORTH);
-		placeBig("wildcatter:stock_tank", KEROSENE, Direction.NORTH);
-		placeBig("wildcatter:stock_tank", DIESEL_TANK, Direction.NORTH);
-		placeBig("wildcatter:stock_tank", RESIDUE, Direction.NORTH);
-		at(0.55);
-		lay("wildcatter:gas_line", L_CRUDE);
-		lay("wildcatter:gas_line", L_PRODUCTS);
-		mark("column: " + reading(COLUMN));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 6: the skid's power: a small steam set and a dry-type (P08, 2x) -------------------------------------------------------------------
 
-	private void crudePower(int n) {
-		give("wildcatter:dry_type_transformer", 1, "made off camera");
-		give("wildcatter:steam_turbine", 1, "made off camera");
-		give("wildcatter:boiler", 1, "made off camera");
-		give("wildcatter:firebox", 1, "made off camera");
-		give("wildcatter:pump", 1, "makeup water pump, made off camera");
-		give("wildcatter:pipe", 1, "water pipe, made off camera");
-		standAt(LDRY.offset(-2, 0, 4), Vec3.atCenterOf(LDRY));
-		context.waitTicks(wanted(n, "crude_power") ? 40 : 3);
-		startFilm(n, "crude_power");
-		cue("P08");
-		at(0.03);
-		placeLooking("wildcatter:dry_type_transformer", LDRY, Direction.EAST);
-		smallSet(LFIRE, LBOIL, LTURB, LPUMP, Direction.NORTH, LWATER, LPIPE);
-		mark("set: dry-type " + reading(LDRY) + " | turbine " + reading(LTURB));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 7: the unit running (P09) -------------------------------------------------------------------------------------------------------
 
-	private void crudeRun(int n) {
-		standAt(COLUMN.offset(-4, 0, 4), Vec3.atCenterOf(COLUMN).add(0, 2, 0));
-		for (int i = 0; i < 1200 && !reading(COLUMN).contains("refining"); i += 20) {
-			context.waitTicks(20);
-		}
-		startFilm(n, "crude_run");
-		cue("P09");
-		at(0.05);
-		meter(COLUMN);
-		at(0.55);
-		meter(HEATER);
-		settle();
-		stopFilm();
-		log("crude unit: " + reading(COLUMN) + " | quest " + questDone("crude_unit"));
-		if (!reading(COLUMN).contains("refining")) {
-			throw new IllegalStateException("the crude unit is not refining: " + reading(COLUMN) + " | skid " + reading(SKID) + " | dry-type " + reading(LDRY) + " | turbine " + reading(LTURB));
-		}
-	}
 
 	// ---- 8: a bucket of diesel, 36 minutes later (P11) ------------------------------------------------------------------------------------
 
-	private void dieselBucket(int n) {
-		sprint(() -> litres(DIESEL_TANK) >= dev.wildcatter.Tuning.DIESEL_BUCKET_UNITS, 60000, "the topping unit's first 1,000 L of diesel");
-		give("minecraft:bucket", 1, "an empty bucket");
-		standAt(DIESEL_TANK.offset(-2, 0, 5), Vec3.atCenterOf(DIESEL_TANK));
-		context.waitTicks(wanted(n, "diesel_bucket") ? 40 : 3);
-		startFilm(n, "diesel_bucket");
-		cue("P11");
-		at(0.10);
-		meter(DIESEL_TANK);
-		at(0.55);
-		hold(Items.BUCKET);
-		useOn(DIESEL_TANK, faceToward(DIESEL_TANK));
-		mark("bucket: diesel buckets " + carried("wildcatter:diesel_bucket") + " | " + reading(DIESEL_TANK));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 9: the diesel engine, the set at the pad, run on the bucket (P12, P13) ---------------------------------------------------------
 
-	private void dieselSet(int n) {
-		give("wildcatter:fuel_injector", 2, "engine parts, made off camera as in episode four");
-		give("wildcatter:cylinder_head", 1, "made off camera");
-		give("wildcatter:piston", 4, "made off camera");
-		give("wildcatter:crankshaft", 1, "made off camera");
-		give("wildcatter:engine_block_casting", 1, "made off camera");
-		atTable(n, "diesel_engine", 3000, LEASE_TABLE);
-		openBlock(LEASE_TABLE);
-		cue("P12");
-		tableCraftBy(by(0.55), 3, new String[] {"ihi", "pcp", "pbp"}, keys('i', item("wildcatter:fuel_injector"), 'h', item("wildcatter:cylinder_head"), 'p',
-				item("wildcatter:piston"), 'c', item("wildcatter:crankshaft"), 'b', item("wildcatter:engine_block_casting")), 1, "diesel engine");
-		settle();
-		closeScreen();
-		stopFilm();
-		// the rest of the set, made off camera; the pad's table
-		for (String part : new String[] {"fuel_tank", "radiator", "alternator", "genset_control_panel", "exhaust_stack"}) {
-			give("wildcatter:" + part, 1, "the diesel set's part, made off camera");
-		}
-		give("minecraft:crafting_table", 1, "the pad's table");
-		standAt(PAD_TABLE.offset(2, 0, 2), Vec3.atCenterOf(PAD_TABLE));
-		quickPut(Items.CRAFTING_TABLE, PAD_TABLE.below(), Direction.UP);
-		standAt(DIESEL.offset(3, 0, 3), Vec3.atCenterOf(DIESEL));
-		context.waitTicks(wanted(n, "diesel_set") ? 40 : 3);
-		startFilm(n, "diesel_set");
-		cue("P13");
-		at(0.02);
-		assembleSet(DIESEL, F(Direction.NORTH), false);
-		BlockPos base = skidCell(dev.wildcatter.block.GensetSkid.base(DIESEL, F(Direction.NORTH), false), F(Direction.NORTH), 2, 0, 0);   // the tank's top between the engine and the alternator
-		at(0.45);
-		BlockPos tank0 = dev.wildcatter.block.GensetSkid.base(DIESEL, F(Direction.NORTH), false);
-		// the set's parts cover the tank's top: the bucket goes in at its back side, where the pit is open beside it
-		BlockPos tankBack = skidCell(tank0, F(Direction.NORTH), 2, 1, 0);
-		set(tankBack.relative(F(Direction.NORTH).getOpposite()), Blocks.AIR.defaultBlockState());
-		goTo(feet(tankBack.relative(F(Direction.NORTH).getOpposite(), 2).getX(), tankBack.relative(F(Direction.NORTH).getOpposite(), 2).getZ()), Vec3.atCenterOf(tankBack));
-		put(item("wildcatter:diesel_bucket"), tankBack, F(Direction.NORTH).getOpposite());   // not sneaking: sneaking with an item in hand skips the block
-		mark("bucket in the tank: " + reading(DIESEL));
-		at(0.60);
-		click(DIESEL);
-		for (int i = 0; i < 400 && !reading(DIESEL).contains("RUNNING"); i += 10) {
-			context.waitTicks(10);
-		}
-		meter(DIESEL);
-		settle();
-		stopFilm();
-		log("diesel set: " + reading(DIESEL) + " | quest " + questDone("diesel"));
-	}
 
 	// ---- 10: the pad, before cable (P14, P15) --------------------------------------------------------------------------------------------
 
-	private void pad(int n) {
-		spectator();
-		server.runCommand("time set 4000");
-		droneAt(n, "pad", W(20, 0, 26), cam(-10.0, 16.0, -26.0, 0.0, 0.0, 0.0), cam(12.0, 14.0, -24.0, 0.0, 0.0, 4.0), "P14");
-		// the busway and a unit substation, close: what carries the plants until there is cable
-		droneAt(n, "busway", DIESEL, cam(-3.0, 3.0, -4.0, 0.0, 0.5, 2.0), cam(2.0, 3.0, -5.0, 0.0, 0.5, 2.0), "P15");
-		survival();
-	}
 
 	// ---- 11: the gas plant set down (P17, 2x) --------------------------------------------------------------------------------------------
 
-	private void gasPlace(int n) {
-		for (String part : new String[] {"gas_compressor", "teg_dehydrator", "ngl_chiller", "refrigeration_compressor", "stabilizer"}) {
-			give("wildcatter:" + part, 1, "the gas plant's part, made off camera");
-		}
-		give("wildcatter:stock_tank", 1, "the natural gasoline's tank, made off camera");
-		give("wildcatter:flare_stack", 1, "made off camera");
-		standAt(COMP.offset(6, 0, -3), Vec3.atCenterOf(COMP));
-		server.runCommand("time set 4500");
-		context.waitTicks(wanted(n, "gas_place") ? 40 : 3);
-		startFilm(n, "gas_place");
-		cue("P17");
-		at(0.02);
-		placeBig("wildcatter:gas_compressor", COMP, F(Direction.WEST));
-		placeBig("wildcatter:teg_dehydrator", TEG, F(Direction.WEST));
-		at(0.40);
-		placeBig("wildcatter:ngl_chiller", CHILLER, F(Direction.WEST));
-		placeBig("wildcatter:refrigeration_compressor", REFR, F(Direction.WEST));
-		at(0.70);
-		placeBig("wildcatter:stabilizer", STAB, F(Direction.NORTH));
-		placeBig("wildcatter:stock_tank", NGT, F(Direction.NORTH));
-		placeBig("wildcatter:flare_stack", FLARE, F(Direction.NORTH));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 12: separator gas over, the second gas set, the busway (P18, 3x) ------------------------------------------------------------------
 
-	private void gasPower(int n) {
-		give("wildcatter:gas_line", 128, "steel pipe, made off camera");
-		for (String part : new String[] {"genset_base_frame", "radiator", "genset_gas_engine", "alternator", "genset_control_panel", "exhaust_silencer_large"}) {
-			give("wildcatter:" + part, 1, "the second gas set's part, made off camera");
-		}
-		give("wildcatter:unit_substation", 1, "made off camera");
-		give("wildcatter:busway_industrial", 64, "made off camera");
-		standAt(feet(-466, 980), Vec3.atCenterOf(SEP_TOP));   // clear of episode five's live riser
-		context.waitTicks(wanted(n, "gas_power") ? 40 : 3);
-		startFilm(n, "gas_power");
-		cue("P18");
-		at(0.02);
-		lay("wildcatter:gas_line", SEP_LINE);
-		lay("wildcatter:gas_line", SUCTION);
-		lay("wildcatter:gas_line", GAS_TRAIN);
-		lay("wildcatter:gas_line", YGRADE);
-		lay("wildcatter:gas_line", NATGAS);
-		lay("wildcatter:gas_line", PIPELINE_N);
-		at(0.40);
-		assembleSet(GAS2, F(Direction.NORTH), true);
-		at(0.65);
-		placeBig("wildcatter:unit_substation", SUBA, F(Direction.EAST));
-		lay("wildcatter:busway_industrial", BUS_A);
-		lay("wildcatter:busway_industrial", BUS_A_LAST.subList(0, 1));   // one short of the refrigeration compressor's box
-		mark("set: " + reading(GAS2));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 13: what goes wrong: no refrigeration (P19), fixed (P20) ------------------------------------------------------------------------
 
-	private void gasMistake(int n) {
-		standAt(CHILLER.offset(4, 0, -2), Vec3.atCenterOf(CHILLER));
-		context.waitTicks(wanted(n, "gas_mistake") ? 40 : 3);
-		startFilm(n, "gas_mistake");
-		cue("P19");
-		at(0.03);
-		startSet(GAS2);
-		goTo(CHILLER.offset(4, 0, -2), Vec3.atCenterOf(COMP));
-		for (int i = 0; i < 600 && !reading(COMP).contains("compressing"); i += 10) {
-			context.waitTicks(10);
-		}
-		meter(COMP);
-		for (int i = 0; i < 400 && !reading(CHILLER).contains("REFRIGERATION"); i += 10) {
-			context.waitTicks(10);
-		}
-		at(0.70);
-		meter(CHILLER);
-		settle();
-		cue("P20");
-		at(0.15);
-		lay("wildcatter:busway_industrial", BUS_A_LAST.subList(1, 2));
-		for (int i = 0; i < 400 && !reading(REFR).contains("cooling"); i += 10) {
-			context.waitTicks(10);
-		}
-		at(0.60);
-		meter(REFR);
-		settle();
-		stopFilm();
-	}
 
 	// ---- 14: the plant running (P21) ---------------------------------------------------------------------------------------------------------
 
-	private void gasRun(int n) {
-		for (int i = 0; i < 1200 && !reading(STAB).contains("splitting"); i += 20) {
-			context.waitTicks(20);
-		}
-		standAt(STAB.offset(4, 0, 3), Vec3.atCenterOf(STAB).add(0, 2, 0));
-		startFilm(n, "gas_run");
-		cue("P21");
-		at(0.05);
-		meter(CHILLER);
-		at(0.45);
-		meter(STAB);
-		settle();
-		stopFilm();
-		log("gas plant: " + reading(COMP) + " | " + reading(CHILLER) + " | quest " + questDone("gas_plant"));
-	}
 
 	// ---- 15: the cracker set down, its pipes and water (P23, 2x) --------------------------------------------------------------------------
 
-	private void plasticPlace(int n) {
-		for (String part : new String[] {"lpg_bullet", "cracking_furnace", "quench_tower", "cracked_gas_compressor", "cold_box", "refrigeration_compressor",
-				"polyethylene_reactor", "pelletizer"}) {
-			give("wildcatter:" + part, 1, "the cracker's part, made off camera");
-		}
-		give("minecraft:hopper", 1, "made off camera");
-		give("wildcatter:gas_line", 128, "steel pipe, made off camera");
-		give("wildcatter:steam_turbine", 1, "made off camera");
-		give("wildcatter:boiler", 1, "made off camera");
-		give("wildcatter:firebox", 1, "made off camera");
-		give("wildcatter:pump", 1, "made off camera");
-		give("wildcatter:pipe", 1, "water pipe, made off camera");
-		set(PHOPPER, Blocks.AIR.defaultBlockState());
-		standAt(BULLET.offset(4, 0, -2), Vec3.atCenterOf(FURNACE));
-		server.runCommand("time set 5000");
-		context.waitTicks(wanted(n, "plastic_place") ? 40 : 3);
-		startFilm(n, "plastic_place");
-		cue("P23");
-		at(0.02);
-		placeBig("wildcatter:lpg_bullet", BULLET, F(Direction.WEST));
-		placeBig("wildcatter:cracking_furnace", FURNACE, F(Direction.WEST));
-		placeBig("wildcatter:quench_tower", QUENCH, F(Direction.WEST));
-		placeBig("wildcatter:cracked_gas_compressor", CGC, F(Direction.WEST));
-		placeBig("wildcatter:cold_box", COLD, F(Direction.WEST));
-		placeBig("wildcatter:refrigeration_compressor", REFR2, F(Direction.WEST));
-		placeBig("wildcatter:polyethylene_reactor", REACTOR, F(Direction.WEST));
-		putBlock("minecraft:hopper", PHOPPER);
-		placeBig("wildcatter:pelletizer", PELLET, F(Direction.WEST));
-		at(0.55);
-		lay("wildcatter:gas_line", LPG_LINE);
-		lay("wildcatter:gas_line", LPG_FEED);
-		lay("wildcatter:gas_line", CRACK_TRAIN);
-		lay("wildcatter:gas_line", LPG_BACK);
-		lay("wildcatter:gas_line", ETHYLENE);
-		lay("wildcatter:gas_line", FUEL_BACK);
-		lay("wildcatter:gas_line", PIPELINE_S);
-		at(0.85);
-		smallSet(CFIRE, CBOIL, CTURB, CPUMP, F(Direction.EAST), CWATER, CPIPE);
-		settle();
-		stopFilm();
-	}
 
 	// ---- 16: the cracker's power (P24, 2x) -----------------------------------------------------------------------------------------------
 
-	private void plasticPower(int n) {
-		give("wildcatter:unit_substation", 2, "made off camera");
-		give("wildcatter:busway_industrial", 64, "made off camera");
-		for (String part : new String[] {"genset_base_frame", "radiator", "genset_gas_engine", "alternator", "genset_control_panel", "exhaust_silencer_large"}) {
-			give("wildcatter:" + part, 1, "the third gas set's part, made off camera");
-		}
-		standAt(SUBB.offset(-4, 0, 2), Vec3.atCenterOf(SUBB));
-		context.waitTicks(wanted(n, "plastic_power") ? 40 : 3);
-		startFilm(n, "plastic_power");
-		cue("P24");
-		at(0.02);
-		placeBig("wildcatter:unit_substation", SUBB, F(Direction.EAST));
-		lay("wildcatter:busway_industrial", BUS_D);
-		at(0.45);
-		assembleSet(GAS3, F(Direction.NORTH), true);
-		lay("wildcatter:gas_line", GAS3_FUEL);
-		lay("wildcatter:busway_industrial", BUS_G3);
-		mark("cracker: cgc " + reading(CGC) + " | reactor " + reading(REACTOR));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 17: the bullet fills (P25, a time skip) -------------------------------------------------------------------------------------------
 
-	private void plasticWait(int n) {
-		sprint(() -> litres(BULLET) >= 150, 60000, "the bullet filling to 150 L of LPG");
-		spectator();
-		droneAt(n, "bullet", BULLET, cam(-6.0, 6.0, -8.0, 1.0, 1.0, 6.0), cam(-8.0, 6.0, 4.0, 1.0, 1.0, 6.0), "P25");
-		survival();
-	}
 
 	// ---- 18: one start at a time; the cracker running; sixteen sheets (P26, P27) --------------------------------------------------------------
 
-	private void plasticRun(int n) {
-		standAt(GAS3.offset(-3, 0, -3), Vec3.atCenterOf(GAS3));
-		context.waitTicks(wanted(n, "plastic_run") ? 40 : 3);
-		startFilm(n, "plastic_run");
-		cue("P26");
-		at(0.03);
-		startSet(GAS3);
-		at(0.35);
-		placeBig("wildcatter:unit_substation", SUBC, F(Direction.EAST));
-		lay("wildcatter:busway_industrial", BUS_G3_C);
-		for (int i = 0; i < 1200 && !reading(FURNACE).contains("cracking"); i += 10) {
-			context.waitTicks(10);
-		}
-		at(0.75);
-		meter(FURNACE);
-		settle();
-		cue("P27");
-		for (int i = 0; i < 2400 && pelletSheets() < 16; i += 10) {
-			context.waitTicks(10);
-		}
-		meter(PELLET);
-		at(0.60);
-		// the sixteen sheets out of the hopper under the pelletizer
-		openBlock(PHOPPER);
-		context.waitTicks(10);
-		closeScreen();
-		take16();
-		settle();
-		stopFilm();
-		log("plastic: " + reading(PELLET) + " | sheets carried " + carried("wildcatter:plastic_sheet") + " | quest " + questDone("plastic"));
-	}
 
 	private int pelletSheets() {
 		return server.computeOnServer(srv -> srv.overworld().getBlockEntity(PHOPPER) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h
 				? java.util.stream.IntStream.range(0, h.getContainerSize()).map(i -> h.getItem(i).is(WildcatterItems.PLASTIC_SHEET) ? h.getItem(i).getCount() : 0).sum() : 0);
 	}
 
-	/** The hopper's sheets into the pocket, moved directly (the screen not shown). */
-	private void take16() {
-		int got = server.computeOnServer(srv -> {
-			int n = 0;
-			if (srv.overworld().getBlockEntity(PHOPPER) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
-				for (int i = 0; i < h.getContainerSize(); i++) {
-					ItemStack s = h.getItem(i);
-					if (s.is(WildcatterItems.PLASTIC_SHEET)) {
-						n += s.getCount();
-						sp(srv).getInventory().add(s.copy());
-						h.setItem(i, ItemStack.EMPTY);
-					}
-				}
-			}
-			return n;
-		});
-		mark("took " + got + " plastic sheets");
-	}
 
 	// ---- 19: cables (P28, 3x; P29) -------------------------------------------------------------------------------------------------------
 
-	private void cables(int n) {
-		give("wildcatter:industrial_wire_hot[wildcatter:conductor_size=\"awg_12\"]", 3, "made off camera");
-		give("wildcatter:industrial_wire_neutral[wildcatter:conductor_size=\"awg_12\"]", 1, "made off camera");
-		give("wildcatter:ground_wire", 1, "made off camera");
-		atTable(n, "cables", 3000, PAD_TABLE);
-		openBlock(PAD_TABLE);
-		cue("P28");
-		Item ps = WildcatterItems.PLASTIC_SHEET;
-		tableCraftBy(by(0.75), 3, new String[] {"php", "hnh", "pgp"}, keys('p', ps, 'h', item("wildcatter:industrial_wire_hot"), 'n', item("wildcatter:industrial_wire_neutral"),
-				'g', item("wildcatter:ground_wire")), 1, "industrial cable");
-		settle();
-		// the medium-voltage cable, the same way (P29)
-		give("wildcatter:mv_wire_hot", 3, "made off camera");
-		give("wildcatter:mv_wire_neutral", 1, "made off camera");
-		give("wildcatter:ground_wire", 1, "made off camera");
-		cue("P29");
-		tableCraftBy(by(0.55), 3, new String[] {"php", "hnh", "pgp"}, keys('p', ps, 'h', item("wildcatter:mv_wire_hot"), 'n', item("wildcatter:mv_wire_neutral"),
-				'g', item("wildcatter:ground_wire")), 1, "MV cable");
-		settle();
-		closeScreen();
-		stopFilm();
-		log("cables: industrial " + carried("wildcatter:cable_industrial") + ", MV " + carried("wildcatter:cable_mv") + " | quest " + questDone("cables"));
-		// the long runs' cable, made off camera
-		give("wildcatter:cable_mv", 64, "made off camera");
-		give("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", 24, "4/0 cable for the rig's 480 V parts, made off camera");
-	}
 
 	// ---- 20: the seismograph: two deep fields (P30, P31) ---------------------------------------------------------------------------------
 
-	private void seismograph(int n) {
-		BlockPos at = new BlockPos(-458, S, 978);
-		standAt(at, Vec3.atCenterOf(H));
-		if (carried("wildcatter:seismograph") == 0) {
-			give("wildcatter:seismograph", 1, "out of the chest");
-		}
-		hold(item("wildcatter:seismograph"));
-		context.waitTicks(wanted(n, "seismograph") ? 40 : 3);
-		startFilm(n, "seismograph");
-		cue("P30");
-		at(0.10);
-		useHeld();
-		mark("seismograph: " + overlay());
-		at(0.60);
-		walkGround(H.getX() - 4, H.getZ() - 6, 60);
-		settle();
-		cue("P31");
-		at(0.10);
-		useHeld();
-		mark("seismograph at the rig: " + overlay());
-		settle();
-		stopFilm();
-	}
 
 	// ---- 21: the switchgear against the generator (P32, 2x) ---------------------------------------------------------------------------------
 
-	private void switchgear(int n) {
-		fuelPlant = true;
-		plantCare();
-		log("off camera: the steam plant kept in coal from here on; " + plantState());
-		if (carried("minecraft:iron_pickaxe") == 0) {
-			give("minecraft:iron_pickaxe", 1, "episode five's iron pickaxe (its world is set up without one)");
-		}
-		standAt(GSU.offset(-4, 0, 1), Vec3.atCenterOf(GSU));
-		context.waitTicks(wanted(n, "switchgear") ? 40 : 3);
-		startFilm(n, "switchgear");
-		cue("P32");
-		at(0.03);
-		// the GSU and episode five's lineup taken up (an iron pickaxe), and the lineup set down against the generator's terminal
-		hold(Items.IRON_PICKAXE);
-		for (BlockPos part : new BlockPos[] {GSU, ROD5, FEEDER5, MAIN5}) {
-			digInReach(part);
-		}
-		collect();
-		mark("taken up: GSU " + carried("wildcatter:gsu_transformer") + ", main " + carried("wildcatter:mv_switchgear_main") + ", feeder " + carried("wildcatter:mv_switchgear_feeder"));
-		at(0.55);
-		placeBig("wildcatter:mv_switchgear_main", MAIN, Direction.WEST);
-		placeBig("wildcatter:mv_switchgear_feeder", FEEDER, Direction.WEST);
-		mark("main " + reading(MAIN) + " | feeder " + reading(FEEDER));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 22: cable to the rig and its unit substation (P33, 6x) ---------------------------------------------------------------------------------
 
-	private void cableRun(int n) {
-		give("wildcatter:unit_substation", 1, "made off camera");
-		int mvNeed = MV_RUN.size() + MV_BRANCH.size() - carried("wildcatter:cable_mv");
-		if (mvNeed > 0) {
-			give("wildcatter:cable_mv", mvNeed, "the rest of the MV cable, made off camera");
-		}
-		// the hopper's run is 4/0 all the way: the quest's small (12 AWG) lengths put away first, so none of them goes into it
-		String small = server.computeOnServer(srv -> {
-			var inv = sp(srv).getInventory();
-			int big = 0, put = 0;
-			for (int i = 0; i < inv.getContainerSize(); i++) {
-				ItemStack st = inv.getItem(i);
-				if (st.is(item("wildcatter:cable_industrial"))) {
-					if (st.getDisplayName().getString().contains("4/0") || String.valueOf(st.getComponentsPatch()).toLowerCase(Locale.ROOT).replace("/", "_").contains("4_0")) {
-						big += st.getCount();
-					} else {
-						put += st.getCount();
-						inv.setItem(i, ItemStack.EMPTY);
-					}
-				}
-			}
-			return put + " small put away, " + big + " 4/0 carried";
-		});
-		log("off camera: cable sorted: " + small);
-		int lvNeed = LV_HOPPER.size() - carried("wildcatter:cable_industrial");
-		if (lvNeed > 0) {
-			give("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", lvNeed, "the rest of the 4/0 cable, made off camera");
-		}
-		standAt(FEEDER.offset(0, 0, 3), Vec3.atCenterOf(FEEDER).add(0, 2, 0));
-		context.waitTicks(wanted(n, "cable_run") ? 40 : 3);
-		startFilm(n, "cable_run");
-		cue("P33");
-		at(0.02);
-		lay("wildcatter:cable_mv", MV_RUN);
-		at(0.55);
-		lay("wildcatter:cable_mv", MV_BRANCH);
-		placeBig("wildcatter:unit_substation", U4, Direction.NORTH);
-		lay("wildcatter:cable_industrial", LV_HOPPER);
-		mark("unit substation " + reading(U4));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 23: the rig set up, the top drive, water (P34, 2x) --------------------------------------------------------------------------------
 
-	private void rig(int n) {
-		// the pocket is full of the plants' leftovers: put away off camera before the rig's parts are handed over
-		stashJunk(Items.BUCKET, item("wildcatter:busway_industrial"), item("wildcatter:gsu_transformer"),
-				item("wildcatter:pole_transformer_mv"), item("wildcatter:mv_wire_hot"), item("wildcatter:seismograph"), item("wildcatter:unit_substation"));
-		for (String part : new String[] {"rig_substructure", "rig_mast", "rig_drawworks", "mud_tanks", "mud_pump", "mud_pump", "rig_drive_house", "top_drive",
-				"bop_stack", "bop_accumulator", "mud_hopper"}) {
-			give("wildcatter:" + part, 1, "the land rig's part, made off camera");
-		}
-		give("wildcatter:steam_turbine", 1, "made off camera");
-		give("wildcatter:boiler", 1, "made off camera");
-		give("wildcatter:firebox", 1, "made off camera");
-		give("wildcatter:pump", 1, "made off camera");
-		give("wildcatter:pipe", 1, "made off camera");
-		give("minecraft:hopper", 1, "made off camera");
-		standAt(H.offset(0, 0, 12), Vec3.atCenterOf(H));
-		context.waitTicks(wanted(n, "rig") ? 40 : 3);
-		startFilm(n, "rig");
-		cue("P34");
-		at(0.02);
-		placeBig("wildcatter:rig_substructure", SUB, Direction.NORTH);
-		// each part clicked onto the ground near the rig snaps into its place (LandRig.snap): the mast and drawworks from in front
-		// of the substructure, the tanks, pumps and drive house each at its own place
-		BlockPos front = R(1, 0, 6);
-		rigPart("wildcatter:rig_mast", front, MAST);
-		rigPart("wildcatter:rig_drawworks", front, DRAWWORKS);
-		rigPart("wildcatter:mud_tanks", TANKS, TANKS);
-		rigPart("wildcatter:mud_pump", PUMP1, PUMP1);
-		rigPart("wildcatter:mud_pump", PUMP2, PUMP2);
-		rigPart("wildcatter:rig_drive_house", HOUSE, HOUSE);
-		placeBig("wildcatter:bop_accumulator", ACCUM, Direction.NORTH);
-		placeBig("wildcatter:mud_hopper", MHOPPER, Direction.SOUTH);
-		putBlock("minecraft:hopper", MHOPPER.above(3));
-		mark("rig: " + reading(SUB));
-		at(0.50);
-		smallSet(RFIRE, RBOIL, RTURB, RPUMP, Direction.WEST, RWATER, RPIPE);
-		at(0.80);
-		// the top drive clicked into the mast (a click on any part of the rig), the BOP stack on the hole
-		BlockPos sub = TANKS;   // any part of a built rig takes it (RigPartBlock.useItemOn); the tanks are at the player's height
-		BlockPos st = standFor(sub, sub.offset(0, 0, 3), 4.2);
-		if (st != null) {
-			goTo(st, Vec3.atCenterOf(sub));
-		}
-		hold(item("wildcatter:top_drive"));
-		useOn(sub, faceToward(sub));
-		context.waitTicks(6);
-		mark("top drive: " + overlay());
-		rigPart("wildcatter:bop_stack", R(1, 0, 6), BOP);   // clicked on the ground in front, it goes over the hole (MudPartBlock.bopSlot)
-		mark("rig: " + reading(SUB));
-		if (reading(SUB).contains("NOT BUILT") || reading(SUB).contains("top drive MISSING") || reading(SUB).contains("NO BOP")) {
-			throw new IllegalStateException("rig not ready: " + reading(SUB));
-		}
-		settle();
-		stopFilm();
-	}
 
 	/** A rig part: the player walks within reach of {@code click} and sneak-clicks the ground there; it must snap into {@code place}. */
 	private void rigPart(String id, BlockPos click, BlockPos place) {
@@ -2888,156 +2332,11 @@ final class Bfs07Episode {
 
 	private int target;
 
-	private void drill(int n) {
-		int top = server.computeOnServer(srv -> {
-			var f = dev.wildcatter.block.Drilling.field(srv.overworld(), H);
-			return f == null ? Integer.MIN_VALUE : f.topY();
-		});
-		target = H.getY() - 1 - top - 8;
-		log("deep field top y " + top + ": the casing point at " + target + " m");
-		log(server.computeOnServer(srv -> {
-			var f = dev.wildcatter.block.Drilling.field(srv.overworld(), H);
-			return f == null ? "no field under the hole" : String.format(Locale.ROOT, "field: deep %s, pore %.2f ppg, wellControl %s, kicks at 12.8 ppg %s, at 8.34 %s", f.deep(),
-					dev.wildcatter.block.RigSubstructureBlockEntity.porePpg(f), dev.wildcatter.Rules.wellControl(),
-					dev.wildcatter.block.RigSubstructureBlockEntity.kicks(f, 12.8), dev.wildcatter.block.RigSubstructureBlockEntity.kicks(f, 8.34));
-		}));
-		// the tanks to 45 m3, then the pump's pipe taken out, as the proof does (room for the barite later)
-		sprint(() -> {
-			java.util.regex.Matcher m = java.util.regex.Pattern.compile("mud water (\\d+) of 60").matcher(reading(SUB));
-			return m.find() && Integer.parseInt(m.group(1)) >= 45;
-		}, 12000, "the mud tanks filling to 45 m3");
-		set(RPIPE, Blocks.AIR.defaultBlockState());
-		standAt(MAIN.offset(-4, 0, 0), Vec3.atCenterOf(MAIN));
-		context.waitTicks(wanted(n, "drill") ? 40 : 3);
-		startFilm(n, "drill");
-		cue("P35");
-		at(0.02);
-		for (int i = 0; i < 6 && !reading(MAIN).contains("CLOSED"); i++) {
-			click(MAIN);
-		}
-		for (int i = 0; i < 6 && !reading(FEEDER).contains("CLOSED"); i++) {
-			click(FEEDER);
-		}
-		settle();
-		stopFilm();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		click(CONSOLE);
-		startFilm(n, "drilling");
-		cue("P35b");
-		mark("drilling: " + reading(SUB));
-		settle();
-		stopFilm();
-		tripAndFix(n);
-		sprint(() -> rig() != null && rig().depthNow() >= target - 2, 100000, "drilling to two metres above the casing point");
-		if (rig().depthNow() < target - 2) {
-			throw new IllegalStateException("drilling stopped short at " + rig().depthNow() + " m of " + target + ": " + reading(SUB) + " | " + plantState());
-		}
-		startFilm(n, "casing_point");
-		cue("P36");
-		for (int i = 0; i < 2400 && rig().depthNow() < target; i += 2) {
-			context.waitTicks(2);
-		}
-		click(CONSOLE);
-		mark("stopped at " + rig().depthNow() + " m: " + reading(SUB));
-		at(0.55);
-		bookOpen("casing_point");
-		settle();
-		context.setScreen(() -> null);
-		stopFilm();
-	}
 
 	// ---- 24b: what goes wrong: the rig trips the plant (P50); the gas set beside it (P51); the relays (P52); the restart (P53) --------------
 
 	private boolean fixed;
 
-	private void tripAndFix(int n) {
-		// P50: at the plant while the rig drills, until it trips; P50b the trip read with the meter
-		BlockPos ps = standFor(GEN, GEN.offset(-1, 0, 4), 4.2);
-		standAt(ps != null ? ps : GEN.offset(-1, 0, 4), Vec3.atCenterOf(GEN));
-		startFilm(n, "plant_trip");
-		cue("P50");
-		mark("drilling on the plant: " + reading(GEN) + " | rig " + reading(SUB));
-		int waited = 0;
-		for (; waited < 9000 && !reading(GEN).contains("TRIPPED"); waited += 10) {
-			context.waitTicks(10);
-		}
-		if (!reading(GEN).contains("TRIPPED")) {
-			throw new IllegalStateException("the plant should trip under the rig: " + reading(GEN) + " | rig " + reading(SUB));
-		}
-		log(String.format(Locale.ROOT, "the plant tripped after %.0f s of drilling at %d m: %s | rig %s", waited / 20.0, rig().depthNow(), reading(GEN), reading(SUB)));
-		cue("P50b");
-		at(0.05);
-		meter(GEN);
-		settle();
-		stopFilm();
-		// P51: the gas set beside the plant, its unit substation, its cable onto the feeder's, and gas from the separator
-		for (String part : new String[] {"genset_base_frame", "radiator", "genset_gas_engine", "alternator", "genset_control_panel", "exhaust_silencer_large"}) {
-			give("wildcatter:" + part, 1, "the plant's gas set's part, made off camera");
-		}
-		give("wildcatter:unit_substation", 1, "made off camera");
-		give("wildcatter:cable_mv", MV_TIE.size(), "made off camera");
-		give("wildcatter:gas_line", SET_GAS.size(), "steel pipe, made off camera");
-		standAt(GAS4.offset(2, 0, 4), Vec3.atCenterOf(GAS4));
-		context.waitTicks(wanted(n, "gas_set") ? 40 : 3);
-		startFilm(n, "gas_set");
-		cue("P51");
-		at(0.02);
-		assembleSet(GAS4, Direction.NORTH, true);
-		at(0.55);
-		placeBig("wildcatter:unit_substation", U5, Direction.SOUTH);
-		lay("wildcatter:cable_mv", MV_TIE);
-		lay("wildcatter:gas_line", SET_GAS);
-		mark("gas set " + reading(GAS4) + " | unit substation " + reading(U5));
-		settle();
-		stopFilm();
-		// P52: the relays' pickups stepped with the Power Meter: the feeder once (200 A), the main twice (400 A)
-		standAt(FEEDER.offset(-3, 0, 0), Vec3.atCenterOf(FEEDER));
-		startFilm(n, "pickup");
-		cue("P52");
-		at(0.30);
-		stepPickup(FEEDER, 1);
-		at(0.65);
-		stepPickup(MAIN, 2);
-		settle();
-		stopFilm();
-		if (!reading(FEEDER).contains("pickup 200 A") || !reading(MAIN).contains("pickup 400 A")) {
-			throw new IllegalStateException("pickups not raised: feeder " + reading(FEEDER) + " | main " + reading(MAIN));
-		}
-		// P53: the restart the readouts ask for: the starting set, the plant reset and lit, the gas set, the breakers; P53b drilling again
-		startFilm(n, "restart");
-		cue("P53");
-		at(0.02);
-		if (reading(Bfs05Episode.SMALL).contains("TRIPPED")) {
-			click(Bfs05Episode.SMALL);
-		}
-		for (int i = 0; i < 3 && (reading(GEN).contains("TRIPPED") || reading(GEN).contains("COLD")); i++) {
-			click(GEN);
-			context.waitTicks(10);
-		}
-		mark("plant: " + reading(GEN) + " | starting set " + reading(Bfs05Episode.SMALL));
-		startSet(GAS4);
-		for (int i = 0; i < 2400 && !reading(GEN).contains("RUNNING"); i += 10) {
-			context.waitTicks(10);
-		}
-		for (BlockPos b : new BlockPos[] {MAIN, FEEDER}) {
-			for (int i = 0; i < 6 && !reading(b).contains("CLOSED"); i++) {
-				click(b);
-			}
-		}
-		mark("restarted: plant " + reading(GEN) + " | set " + reading(GAS4) + " | main " + reading(MAIN) + " | feeder " + reading(FEEDER));
-		settle();
-		stopFilm();
-		if (!reading(GEN).contains("RUNNING") || !reading(GAS4).contains("RUNNING")) {
-			throw new IllegalStateException("not back up: plant " + reading(GEN) + " | set " + reading(GAS4));
-		}
-		fixed = true;
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		startFilm(n, "drilling_on");
-		cue("P53b");
-		mark("drilling on: " + reading(SUB));
-		settle();
-		stopFilm();
-	}
 
 	/** Sneak-clicks a section's lower cell with the Power Meter {@code times} times: each steps its relay's selected setting, the 51 pickup. */
 	private void stepPickup(BlockPos section, int times) {
@@ -3055,56 +2354,6 @@ final class Bfs07Episode {
 
 	// ---- 25: the lime kiln, fast production (P37, P38) ------------------------------------------------------------------------------------
 
-	private void kiln(int n) {
-		give("wildcatter:lime_kiln", 1, "made off camera");
-		give("wildcatter:bagging_station", 1, "made off camera");
-		give("wildcatter:empty_bulk_bag", 4, "made off camera");
-		give("minecraft:hopper", 2, "made off camera");
-		give("wildcatter:busway_industrial", 16, "made off camera");
-		give("wildcatter:gas_line", 16, "made off camera");
-		standAt(KILN.offset(-4, 0, -3), Vec3.atCenterOf(KILN));
-		context.waitTicks(wanted(n, "kiln") ? 40 : 3);
-		startFilm(n, "kiln");
-		cue("P37");
-		at(0.02);
-		placeBig("wildcatter:lime_kiln", KILN, Direction.NORTH);
-		placeBig("wildcatter:bagging_station", BAGGER, Direction.NORTH);
-		putBlock("minecraft:hopper", BAGGER.above(4));
-		set(BAGGER.below(), Blocks.AIR.defaultBlockState());
-		putBlock("minecraft:hopper", BAGGER.below());
-		lay("wildcatter:busway_industrial", BUS_KILN);
-		lay("wildcatter:gas_line", KILN_GAS);
-		server.computeOnServer(srv -> {   // limestone mined off camera, in a hopper on top of the kiln, and the bags in the station's hopper
-			var level = srv.overworld();
-			BlockPos topHopper = KILN.offset(1, 14, 1);
-			level.setBlock(topHopper, Blocks.HOPPER.defaultBlockState(), 3);
-			if (level.getBlockEntity(topHopper) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
-				for (int i = 0; i < 5; i++) {
-					h.setItem(i, new ItemStack(dev.wildcatter.ore.OreBlocks.MINERALS.get(dev.wildcatter.ore.Ore.LIMESTONE), 64));
-				}
-			}
-			if (level.getBlockEntity(BAGGER.above(4)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
-				h.setItem(0, new ItemStack(WildcatterItems.EMPTY_BULK_BAG, 4));
-			}
-			return null;
-		});
-		log("given off camera: 320 limestone in a hopper on the kiln's top (mined off camera)");
-		mark("kiln: " + reading(KILN));
-		settle();
-		cue("P38");
-		at(0.05);
-		context.runOnClient(c -> c.player.connection.sendCommand("wildcatter rule fastProduction true"));
-		context.waitTicks(20);
-		context.runOnClient(c -> c.player.connection.sendCommand("wildcatter rule timeScale 50"));
-		context.waitTicks(20);
-		mark("fast production on at 50:1 | kiln " + reading(KILN));
-		settle();
-		stopFilm();
-		double sec = sprint(() -> count(item("wildcatter:quicklime_bag")) + hopperCount(BAGGER.below(), "wildcatter:quicklime_bag") >= 4, 30000, "four quicklime bags at 50:1");
-		server.runCommand("wildcatter rule timeScale 1");
-		server.runCommand("wildcatter rule fastProduction false");
-		log(String.format(Locale.ROOT, "kiln: 4 bags in %.0f s; fast production off again", sec));
-	}
 
 	private int hopperCount(BlockPos at, String id) {
 		return server.computeOnServer(srv -> srv.overworld().getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h
@@ -3113,278 +2362,24 @@ final class Bfs07Episode {
 
 	// ---- 26: cement, the casing racked and set (P39) ---------------------------------------------------------------------------------------
 
-	private void casing(int n) {
-		server.computeOnServer(srv -> {   // the quicklime bags out of the station's hopper
-			if (srv.overworld().getBlockEntity(BAGGER.below()) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
-				for (int i = 0; i < h.getContainerSize(); i++) {
-					if (!h.getItem(i).isEmpty()) {
-						sp(srv).getInventory().add(h.getItem(i).copy());
-						h.setItem(i, ItemStack.EMPTY);
-					}
-				}
-			}
-			return null;
-		});
-		give("minecraft:clay_ball", 16, "dug off camera");
-		if (!state(RIG_TABLE).is(Blocks.CRAFTING_TABLE)) {
-			set(RIG_TABLE, Blocks.CRAFTING_TABLE.defaultBlockState());
-			log("off camera: a crafting table set by the rig at " + RIG_TABLE.toShortString());
-		}
-		int joints = rig().jointsNeeded();
-		give("wildcatter:casing_joint", joints, "made off camera: " + joints + " joints for " + target + " m");
-		atTable(n, "cement", 3000, RIG_TABLE);
-		openBlock(RIG_TABLE);
-		cue("P39");
-		tableCraftBy(by(0.30), 3, new String[] {" c ", "cqc", " c "}, keys('c', Items.CLAY_BALL, 'q', item("wildcatter:quicklime_bag")), 4, "oilwell cement");
-		closeScreen();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		put(item("wildcatter:casing_joint"), CONSOLE, Direction.UP);   // a plain click racks them (sneaking would skip the rig)
-		put(item("wildcatter:oilwell_cement"), CONSOLE, Direction.UP);
-		at(0.70);
-		sneakClick(CONSOLE);
-		settle();
-		stopFilm();
-		double sec = sprint(() -> rig().shoeDepth() > 0 && rig().phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE, 300000, "running casing and waiting on cement");
-		log(String.format(Locale.ROOT, "casing: %.0f s | %s", sec, reading(SUB)));
-		if (rig().shoeDepth() <= 0) {
-			throw new IllegalStateException("casing not set: " + reading(SUB) + " | " + plantState());
-		}
-	}
 
 	// ---- 27: casing set; the LOT (P40) ---------------------------------------------------------------------------------------------------
 
-	private void lot(int n) {
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		startFilm(n, "lot");
-		cue("P40");
-		at(0.02);
-		mark("casing set: " + reading(SUB) + " | quest " + questDone("casing_point"));
-		click(CONSOLE);
-		for (int i = 0; i < 2400 && rig().depthNow() < rig().shoeDepth() + dev.wildcatter.Tuning.LOT_NEW_HOLE_M; i += 2) {
-			context.waitTicks(2);
-		}
-		click(CONSOLE);
-		for (int i = 0; i < 200 && rig().phase() != dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE; i += 5) {
-			context.waitTicks(5);
-		}
-		at(0.55);
-		sneakClick(CONSOLE);
-		settle();
-		stopFilm();
-		log("LOT: quest " + questDone("leak_off_test") + " | " + reading(SUB));
-	}
 
 	// ---- 28: the choke manifold, separator, flare and panel (P42, 2x) ------------------------------------------------------------------------
 
-	private void choke(int n) {
-		for (String part : new String[] {"choke_manifold", "mud_gas_separator", "flare_stack", "remote_choke_panel"}) {
-			give("wildcatter:" + part, 1, "made off camera");
-		}
-		standAt(MANIFOLD.offset(4, 0, -4), Vec3.atCenterOf(MANIFOLD));
-		context.waitTicks(wanted(n, "choke") ? 40 : 3);
-		startFilm(n, "choke");
-		cue("P42");
-		at(0.02);
-		lay("wildcatter:gas_line", CHOKE_LINE);
-		placeBig("wildcatter:choke_manifold", MANIFOLD, Direction.NORTH);
-		placeBig("wildcatter:mud_gas_separator", MGS, Direction.NORTH);
-		// the separator's vent line on its top, 6 m up: laid from the drill floor's north edge, the nearest place in reach
-		standAt(R(3, 6, -4), Vec3.atCenterOf(R(2, 6, -8)));
-		for (BlockPos c : List.of(R(2, 6, -8), R(3, 6, -8))) {
-			Direction from = state(c.below()).isAir() ? Direction.WEST : Direction.DOWN;
-			quickSneakPut(item("wildcatter:gas_line"), c.relative(from), from.getOpposite());
-			if (!state(c).is(block("wildcatter:gas_line"))) {
-				throw new IllegalStateException("vent line not laid at " + c.toShortString() + " from the floor: " + state(c) + " | " + overlay());
-			}
-		}
-		mark("vent line laid from the floor");
-		placeBig("wildcatter:flare_stack", RFLARE, Direction.NORTH);
-		at(0.70);
-		standAt(H.offset(-2, 6, 2), Vec3.atCenterOf(CPANEL));
-		placeBig("wildcatter:remote_choke_panel", CPANEL, Direction.NORTH);
-		mark("rig: " + reading(SUB) + " | panel " + reading(CPANEL));
-		settle();
-		stopFilm();
-	}
 
 	// ---- 29: barite, milled and weighted off camera (P43, the card) ------------------------------------------------------------------------
 
 	private double millSec, mixSec, killWeightSec;
 	private int bariteBags;
 
-	private void barite(int n) {
-		give("wildcatter:barite_mill", 1, "made off camera (the quest's mill)");
-		// the barite bags milled off camera (ore mined off camera), fed through the mud hopper a bag a minute until the mud is at 12.8 ppg
-		long t0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
-		bariteBags = 0;
-		log("barite start: hopper " + reading(MHOPPER) + " | unit substation " + reading(U4) + " | rig " + reading(SUB));
-		for (BlockPos c : LV_HOPPER) {
-			log("  cable " + c.toShortString() + ": " + state(c) + " | " + reading(c));
-		}
-		for (Direction d : Direction.Plane.HORIZONTAL) {
-			log("  beside the hopper's main cell " + d + ": " + state(MHOPPER.relative(d)));
-		}
-		for (int round = 0; round < 60 && rig().mudPpg() < 12.8; round++) {
-			if (round == 4 && rig().mudPpg() < 8.6) {
-				throw new IllegalStateException("barite not mixing: hopper " + reading(MHOPPER) + " | unit substation " + reading(U4) + " | rig " + reading(SUB));
-			}
-			int added = server.computeOnServer(srv -> {
-				if (srv.overworld().getBlockEntity(MHOPPER.above(3)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h && h.getItem(0).isEmpty()) {
-					h.setItem(0, new ItemStack(WildcatterItems.BARITE_BAG, 16));
-					return 16;
-				}
-				return 0;
-			});
-			bariteBags += added;
-			sprint(() -> rig().mudPpg() >= 12.8, 1200, "mixing barite in");
-		}
-		mixSec = (server.computeOnServer(srv -> srv.overworld().getGameTime()) - t0) / 20.0;
-		int left = server.computeOnServer(srv -> {
-			int k = 0;
-			if (srv.overworld().getBlockEntity(MHOPPER.above(3)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
-				for (int i = 0; i < h.getContainerSize(); i++) {
-					k += h.getItem(i).getCount();
-				}
-				h.clearContent();
-			}
-			if (dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), MHOPPER) instanceof dev.wildcatter.block.MudHopperBlockEntity m) {
-				for (ItemStack st : m.slots()) {
-					k += st.getCount();
-				}
-				m.slots().clear();
-			}
-			return k;
-		});
-		int used = bariteBags - left;
-		millSec = used * 1000.0 / dev.wildcatter.Tuning.BARITE_MILL_KGS;
-		log(String.format(Locale.ROOT, "barite: mud %.2f ppg after %.0f s of game time mixing %d bags; milling %d t at 5 t an hour is %.0f s", rig().mudPpg(), mixSec,
-				used, used, millSec));
-		spectator();
-		droneAt(n, "barite", MHOPPER, cam(-5.0, 5.0, 5.0, 0.0, 1.5, 0.0), cam(-6.0, 5.0, -3.0, 0.0, 1.5, 0.0), "P43");
-		survival();
-	}
 
 	// ---- 30: drilled in: the kick, shut in (P44, P45) ----------------------------------------------------------------------------------------
 
-	private void kick(int n) {
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		startFilm(n, "kick");
-		cue("P44");
-		at(0.03);
-		click(CONSOLE);
-		for (int i = 0; i < 6000 && rig().phase() != dev.wildcatter.block.RigSubstructureBlockEntity.Phase.KICK; i += 2) {
-			context.waitTicks(2);
-		}
-		mark("KICK: " + reading(SUB));
-		settle();
-		cue("P45");
-		at(0.05);
-		sneakClick(CONSOLE);
-		at(0.40);
-		var sheet = rig().killSheet();
-		mark(sheet == null ? "no kill sheet" : String.format(Locale.ROOT, "kill sheet: SIDPP %.0f, SICP %.0f, kill weight %.1f, ICP %.0f, FCP %.0f", sheet.sidpp(), sheet.sicp(),
-				sheet.kmw(), sheet.icp(), sheet.fcp()));
-		click(CPANEL);
-		context.waitTicks(40);
-		settle();
-		context.setScreen(() -> null);
-		stopFilm();
-	}
 
 	// ---- 31: weighted to the kill weight; the kill on the panel; WELL DEAD (P46, P47) ------------------------------------------------------
 
-	private void kill(int n) {
-		var sheet = rig().killSheet();
-		double kmw = sheet == null ? 13.8 : sheet.kmw();
-		give("wildcatter:barite_bag", 16, "milled off camera");
-		standAt(MHOPPER.offset(3, 0, 2), Vec3.atCenterOf(MHOPPER));
-		startFilm(n, "kill_weight");
-		cue("P46");
-		at(0.03);
-		openBlock(MHOPPER.above(3));
-		context.waitTicks(10);
-		closeScreen();
-		server.computeOnServer(srv -> {   // the bags shift-clicked into the hopper
-			if (srv.overworld().getBlockEntity(MHOPPER.above(3)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
-				h.setItem(0, new ItemStack(WildcatterItems.BARITE_BAG, 16));
-				var inv = sp(srv).getInventory();
-				for (int i = 0; i < inv.getContainerSize(); i++) {
-					if (inv.getItem(i).is(WildcatterItems.BARITE_BAG)) {
-						inv.setItem(i, ItemStack.EMPTY);
-					}
-				}
-			}
-			return null;
-		});
-		mark("bags in the hopper: " + reading(MHOPPER));
-		settle();
-		stopFilm();
-		final double kw = kmw;
-		killWeightSec = sprint(() -> rig().mudPpg() >= kw - 1e-6, 24000, "mixing barite to the kill weight, a bag a minute");
-		server.computeOnServer(srv -> {
-			if (srv.overworld().getBlockEntity(MHOPPER.above(3)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
-				h.clearContent();
-			}
-			if (dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), MHOPPER) instanceof dev.wildcatter.block.MudHopperBlockEntity m) {
-				m.slots().clear();
-			}
-			return null;
-		});
-		log(String.format(Locale.ROOT, "kill weight %.2f after %.0f s", rig().mudPpg(), killWeightSec));
-		// the panel: the pump up, the choke worked by its lever to hold the schedule, until WELL DEAD
-		standAt(CPANEL.offset(0, 0, 2), Vec3.atCenterOf(CPANEL));
-		startFilm(n, "kill");
-		cue("P46b");
-		click(CPANEL);
-		context.waitTicks(10);
-		server.computeOnServer(srv -> rig().panel().pump(true));
-		boolean[] pumpUp = {true};
-		int tick = 0;
-		while (rig().well() != null && tick < 30000) {
-			server.computeOnServer(srv -> {
-				var r = rig();
-				var well = r.well();
-				if (well != null && r.panel() != null) {
-					if (r.panel().pumpOn() && well.spm() >= dev.wildcatter.Tuning.SCR_SPM - 1e-6) {
-						pumpUp[0] = false;
-					}
-					var s = r.killSheet();
-					if (r.panel().pumpOn() && s != null && well.strokes() > s.strokesCirculation() + 5 && !well.gasInHole() && well.lightestPpg() + 0.05 >= r.killWeight() - 1e-6) {
-						r.panel().pump(false);
-					}
-					if (r.panel() != null && !r.panel().pumpOn() && well.strokes() < 1) {
-						r.panel().pump(true);
-						pumpUp[0] = true;
-					}
-					handChoke(r, pumpUp[0]);
-				}
-				return null;
-			});
-			context.waitTick();
-			tick++;
-			if (tick % 200 == 0) {
-				plantCare();
-			}
-			if (tick % 600 == 0) {
-				var w = rig().well();
-				mark(w == null ? "dead" : String.format(Locale.ROOT, "killing: %s | DPP %.0f schedule %.0f casing %.0f choke %.2f", rig().killNote(), w.dppGauge(), rig().schedulePsi(), w.casingPsi(), w.choke()));
-			}
-			if (filming && cueName != null && filmTime() > cueAt + cueLen - 0.5) {
-				settle();
-				stopFilm();
-			}
-		}
-		stopFilm();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		startFilm(n, "dead");
-		cue("P47");
-		mark("well: " + reading(SUB) + " | quest " + questDone("choke_kill"));
-		at(0.60);
-		bookOpen("choke_kill");
-		settle();
-		context.setScreen(() -> null);
-		stopFilm();
-	}
 
 	/** The choke's lever worked toward where the schedule wants it (Bfs06Scenes.handChoke, the panel's own jog, as a player at the panel). */
 	private static void handChoke(dev.wildcatter.block.RigSubstructureBlockEntity rig, boolean pumpUp) {
@@ -3411,35 +2406,6 @@ final class Bfs07Episode {
 
 	// ---- 32: the ends: the rig and plants, the book, the hook, the title, the context, the outro ---------------------------------------------
 
-	private void ends(int n) {
-		spectator();
-		server.runCommand("time set 11000");
-		droneAt(n, "now", H, cam(-30.0, 28.0, 30.0, -10.0, 0.0, 10.0), cam(-10.0, 26.0, 40.0, -10.0, 0.0, 10.0), "P48");
-		survival();
-		standAt(PAD_TABLE.south(2), Vec3.atCenterOf(PAD_TABLE));
-		startFilm(n, "chapter");
-		cue("P49");
-		at(0.04);
-		bookOpen("cables");
-		at(0.45);
-		openQuest("choke_kill");
-		at(0.75);
-		openQuest("high_voltage");
-		settle();
-		context.setScreen(() -> null);
-		stopFilm();
-		spectator();
-		server.runCommand("time set 12300");
-		droneAt(n, "hook", PELLET, cam(-4.0, 3.0, -5.0, 0.0, 1.0, 2.0), cam(-5.0, 3.5, 3.0, 0.0, 1.0, 2.0), "P01");
-		droneAt(n, "title", W(20, 0, 26), cam(-20.0, 10.0, -20.0, 0.0, 2.0, 0.0), cam(-16.0, 11.0, -24.0, 0.0, 2.0, 0.0), "title");
-		server.runCommand("time set 8000");
-		droneAt(n, "context", GEN, cam(30.0, 30.0, 40.0, 10.0, 0.0, 20.0), cam(10.0, 30.0, 50.0, 10.0, 0.0, 20.0), "P02");
-		server.runCommand("time set 12500");
-		droneAt(n, "outro", H, cam(16.0, 8.0, -14.0, 0.0, 10.0, 0.0), cam(14.0, 8.0, -8.0, 0.0, 10.0, 0.0), "outro");
-		survival();
-		log("at the end: rig " + reading(SUB) + " | plant " + reading(GEN) + " | main " + reading(MAIN) + " | gas plant " + reading(COMP) + " | cracker " + reading(PELLET)
-				+ " | column " + reading(COLUMN));
-	}
 
 	private void atTable(int n, String film, long time) {
 		atTable(n, film, time, tableNow);
@@ -3501,7 +2467,7 @@ final class Bfs07Episode {
 	/** The steps, BFS07_STEPS (comma list) picking some for working runs. */
 	private static String[] stepList() {
 		String pick = System.getenv("BFS07_STEPS");
-		String[] all = {"setup", "survey"};
+		String[] all = {"setup", "well6", "hvBook", "hvCraft", "yard", "yardMistake", "yardFix", "gsu5", "ccBook", "ccCraft", "ccPlace", "ccBus", "ccAux", "ccGas", "ccStart", "peaker", "cavernBook", "thumps", "line", "drill", "brine", "leach", "sonar", "debrine", "views", "finish"};
 		return pick == null || pick.isBlank() ? all : pick.split(",");
 	}
 
@@ -3587,5 +2553,834 @@ final class Bfs07Episode {
 			t.screenshot("bfs07-survey-" + v[6]);
 		}
 		survival();
+	}
+
+	// ---- the table (episode 6's at the pad) -------------------------------------------------------------------------------------------
+
+	/** Episode 7's crafting table: episode 6's at the plants' pad. */
+	static final BlockPos T7 = PAD_TABLE;
+	/** The chest beside it, where the peaker's parts are stored (P27). */
+	static final BlockPos CHEST7 = PAD_TABLE.east(2);
+
+	private void ensureTable() {
+		if (!state(T7).is(Blocks.CRAFTING_TABLE)) {
+			set(T7, Blocks.CRAFTING_TABLE.defaultBlockState());
+			log("off camera: a crafting table at " + T7.toShortString() + " (episode 6's was not there: " + state(T7) + ")");
+		}
+	}
+
+	// ---- P04-P06: DIST and HV: the wires, the cables and the power transformer ---------------------------------------------------------
+
+	private void hvCraft(int n) {
+		ensureTable();
+		give("minecraft:iron_ingot", 12, "smelted off camera");
+		give("minecraft:copper_ingot", 10, "smelted off camera");
+		give("minecraft:gold_ingot", 2, "smelted off camera");
+		give("minecraft:red_dye", 4, "made off camera");
+		give("wildcatter:dist_wire_neutral", 1, "made off camera");
+		give("wildcatter:hv_wire_neutral", 1, "made off camera");
+		give("wildcatter:ground_wire", 2, "made off camera");
+		atTable(n, "hv_craft", 3000, T7);
+		openBlock(T7);
+		cue("P05");
+		Item fe = Items.IRON_INGOT, cu = Items.COPPER_INGOT, au = Items.GOLD_INGOT, dye = item("minecraft:red_dye"), ps = WildcatterItems.PLASTIC_SHEET;
+		Item dh = item("wildcatter:dist_wire_hot"), hh = item("wildcatter:hv_wire_hot");
+		tableCraftBy(by(0.25), 3, new String[] {"iic", "ccg", "r  "}, keys('i', fe, 'c', cu, 'g', au, 'r', dye), 2, "distribution hot wire");
+		tableCraftBy(by(0.45), 3, new String[] {"iii", "icc", "r  "}, keys('i', fe, 'c', cu, 'r', dye), 2, "high-voltage hot wire");
+		tableCraftBy(by(0.72), 3, new String[] {"php", "hnh", "pgp"}, keys('p', ps, 'h', dh, 'n', item("wildcatter:dist_wire_neutral"), 'g', item("wildcatter:ground_wire")), 1,
+				"distribution cable");
+		tableCraftBy(by(0.97), 3, new String[] {"php", "hnh", "pgp"}, keys('p', ps, 'h', hh, 'n', item("wildcatter:hv_wire_neutral"), 'g', item("wildcatter:ground_wire")), 1,
+				"high-voltage cable");
+		settle();
+		give("wildcatter:substation_transformer_10", 2, "two substation transformers made off camera");
+		give("minecraft:diamond_block", 2, "diamonds mined off camera");
+		give("wildcatter:steel_ingot", 4, "made off camera");
+		give("minecraft:copper_block", 1, "made off camera");
+		cue("P06");
+		tableCraftBy(by(0.6), 3, new String[] {"sds", "tct", "sds"}, keys('s', item("wildcatter:steel_ingot"), 'd', Items.DIAMOND_BLOCK, 't', item("wildcatter:substation_transformer_10"),
+				'c', item("minecraft:copper_block")), 1, "power transformer");
+		closeScreen();
+		waitQuest("high_voltage");
+		settle();
+		stopFilm();
+		log("DIST and HV: wires " + carried("wildcatter:dist_wire_hot") + " / " + carried("wildcatter:hv_wire_hot") + ", cables " + carried("wildcatter:cable_dist") + " / "
+				+ carried("wildcatter:cable_hv") + ", power transformer " + carried("wildcatter:power_transformer"));
+	}
+
+	// ---- P12-P15: Combined cycle: the gas turbine, the HRSG and the 5 MW steam turbine crafted ----------------------------------------
+
+	private void ccCraft(int n) {
+		ensureTable();
+		give("minecraft:iron_block", 10, "made off camera");
+		give("minecraft:copper_block", 2, "made off camera");
+		give("wildcatter:crankshaft", 4, "made off camera, as in episode 4");
+		give("wildcatter:turbine_casing", 2, "made off camera");
+		give("wildcatter:gas_line", 1, "made off camera");
+		give("wildcatter:pipe", 1, "made off camera");
+		give("minecraft:water_bucket", 1, "filled off camera");
+		give("minecraft:blast_furnace", 1, "made off camera");
+		give("wildcatter:steel_ingot", 6, "made off camera");
+		atTable(n, "cc_craft", 3000, T7);
+		openBlock(T7);
+		Item ib = Items.IRON_BLOCK, cb = item("minecraft:copper_block"), cs = item("wildcatter:crankshaft"), tc = item("wildcatter:turbine_casing"), gl = item("wildcatter:gas_line");
+		cue("P13");
+		tableCraftBy(by(0.55), 3, new String[] {"bcb", "xtx", "bpb"}, keys('b', ib, 'c', cb, 'x', cs, 't', tc, 'p', gl), 1, "gas turbine");
+		settle();
+		cue("P14");
+		tableCraftBy(by(0.55), 3, new String[] {"bpb", "bwb", "bfb"}, keys('b', ib, 'p', item("wildcatter:pipe"), 'w', Items.WATER_BUCKET, 'f', Items.BLAST_FURNACE), 1, "HRSG");
+		settle();
+		cue("P15");
+		tableCraftBy(by(0.45), 3, new String[] {"scs", "xtx", "sss"}, keys('s', item("wildcatter:steel_ingot"), 'c', cb, 'x', cs, 't', tc), 1, "steam turbine");
+		closeScreen();
+		waitQuest("combined_cycle");
+		settle();
+		stopFilm();
+	}
+
+	// ---- P25-P27: the peaker crafted and stored ----------------------------------------------------------------------------------------
+
+	private void peaker(int n) {
+		ensureTable();
+		give("wildcatter:gas_turbine", 1, "a second gas turbine, made off camera");
+		give("wildcatter:gt_generator", 1, "a second generator, made off camera");
+		give("minecraft:iron_block", 8, "made off camera");
+		give("minecraft:copper_block", 4, "made off camera");
+		give("wildcatter:crankshaft", 2, "made off camera");
+		give("wildcatter:turbine_casing", 1, "made off camera");
+		give("wildcatter:gas_line", 1, "made off camera");
+		if (!state(CHEST7).is(Blocks.CHEST)) {
+			set(CHEST7, Blocks.CHEST.defaultBlockState());
+			log("off camera: a chest at " + CHEST7.toShortString());
+		}
+		atTable(n, "peaker", 3000, T7);
+		cue("P25");
+		at(0.1);
+		bookOpen("peaker");
+		settle();
+		context.setScreen(() -> null);
+		openBlock(T7);
+		cue("P26");
+		Item ib = Items.IRON_BLOCK;
+		tableCraftBy(by(0.45), 3, new String[] {"btb", "xgx", "bpb"}, keys('b', ib, 't', item("wildcatter:turbine_casing"), 'x', item("wildcatter:crankshaft"),
+				'g', item("wildcatter:gas_turbine"), 'p', item("wildcatter:gas_line")), 1, "aero turbine");
+		tableCraftBy(by(0.8), 3, new String[] {"bcb", "cgc", "bcb"}, keys('b', ib, 'c', item("minecraft:copper_block"), 'g', item("wildcatter:gt_generator")), 1, "aero generator");
+		closeScreen();
+		waitQuest("peaker");
+		settle();
+		cue("P27");
+		at(0.3);
+		openBlock(CHEST7);
+		shift(slotOf(item("wildcatter:aero_turbine"), 1));
+		context.waitTicks(10);
+		shift(slotOf(item("wildcatter:aero_generator"), 1));
+		context.waitTicks(10);
+		closeScreen();
+		settle();
+		stopFilm();
+		log("the peaker stored: pocket " + inventory());
+	}
+
+	// ---- the site east of the pad: the 138 kV yard and the combined cycle (Bfs07Scenes.grid's layout, turned a quarter counter-clockwise) ---
+
+	/** The site's origin: the proof's (x, z) sits at (OX + z, OZ - x); its north faces west. */
+	static final int OX = -424, OZ = 1052;
+
+	static BlockPos P7(int px, int py, int pz) {
+		return new BlockPos(OX + pz, G + py, OZ - px);
+	}
+
+	/** A facing of the proof's layout, turned as the site is (a quarter counter-clockwise: the proof's north is the site's west). */
+	static Direction F7(Direction d) {
+		return d.getCounterClockWise();
+	}
+
+	static String id(Block b) {
+		return BuiltInRegistries.BLOCK.getKey(b).toString();
+	}
+
+	// the yard (the proof's HX 32, HZ -7): the line through the proof's z -3, the 138 kV breaker at its west end
+	static final BlockPos Y_HVB = P7(32, 1, -7), Y_DISC_HV = P7(34, 1, -7), Y_BUS_HV = P7(36, 1, -7), Y_XFMR = P7(38, 1, -5), Y_BUS_DIST = P7(44, 1, -4),
+			Y_DISC_DIST = P7(45, 1, -4), Y_DISTB = P7(46, 1, -4), Y_RELAY = P7(40, 1, -7);
+	// the combined cycle (the proof's GTX 20, GTZ 0)
+	static final BlockPos C_GT = P7(20, 1, 0), C_INLET = P7(20, 1, -4), C_GTGEN = P7(24, 1, 1), C_GTBRK = P7(25, 1, 7), C_HRSG = P7(20, 1, 10), C_ST = P7(17, 1, 15),
+			C_STGEN = P7(14, 1, 15), C_STBRK = P7(14, 1, 19), C_ACC = P7(12, 1, 9), C_FEED = P7(21, 1, 22), C_GSU = P7(31, 1, 7), C_UAT = P7(37, 1, 16), C_UNIT = P7(5, 1, 10);
+	/** The fuel nozzle's cell (the west face of the turbine's cell at the proof's z 6): the gas line's last cell is beside it. */
+	static final BlockPos C_FUEL = P7(19, 1, 6);
+
+	static List<BlockPos> pr7(int[]... corners) {
+		BlockPos[] c = new BlockPos[corners.length];
+		for (int i = 0; i < corners.length; i++) {
+			c[i] = P7(corners[i][0], corners[i][1], corners[i][2]);
+		}
+		return path(c);
+	}
+
+	static final List<BlockPos> BUS_GT = pr7(new int[] {25, 1, 9}, new int[] {33, 1, 9});
+	static final List<BlockPos> BUS_GT_TAP = pr7(new int[] {31, 1, 8});
+	static final List<BlockPos> BUS_ST = pr7(new int[] {14, 1, 21}, new int[] {14, 6, 21}, new int[] {14, 6, 22}, new int[] {34, 6, 22}, new int[] {34, 1, 22}, new int[] {34, 1, 10});
+	static final List<BlockPos> BUS_UAT = pr7(new int[] {35, 1, 13}, new int[] {35, 5, 13}, new int[] {37, 5, 13});
+	static final List<BlockPos> HV_YARD = pr7(new int[] {31, 5, 3}, new int[] {31, 1, 3}, new int[] {31, 1, -3});
+	static final List<BlockPos> MV_STATION = pr7(new int[] {37, 1, 17}, new int[] {37, 1, 27}, new int[] {8, 1, 27}, new int[] {8, 1, 2}, new int[] {19, 1, 2});
+	static final List<BlockPos> MV_UNIT = pr7(new int[] {7, 1, 10}, new int[] {6, 1, 10});
+	static final List<BlockPos> LV_FANS = pr7(new int[] {1, 1, 10}, new int[] {1, 2, 10}, new int[] {1, 2, 8}, new int[] {11, 2, 8}, new int[] {11, 1, 8}, new int[] {11, 1, 9});
+	static final List<BlockPos> LV_PUMP = pr7(new int[] {10, 2, 9}, new int[] {10, 2, 22}, new int[] {20, 2, 22}, new int[] {20, 1, 22});
+	/** The distribution cable off the feeder breaker's face (the proof's (48, -3)), out of the yard toward the plant. */
+	static final List<BlockPos> DIST_OUT = pr7(new int[] {48, 1, -3}, new int[] {52, 1, -3});
+
+	/** Sets a run's cells by command (laid off camera, logged), each a cable or duct as a player lays it. */
+	private void layOff(String id, List<BlockPos> cells, String why) {
+		server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			Block b = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id.contains("[") ? id.substring(0, id.indexOf('[')) : id));
+			for (BlockPos q : cells) {
+				if (!level.getBlockState(q).is(b)) {
+					level.setBlock(q, b.defaultBlockState(), 3);
+				}
+			}
+			return null;
+		});
+		log("off camera: " + cells.size() + " " + id + " laid (" + why + ")");
+	}
+
+	/** A true-size part set by command, off camera (logged). */
+	private void bigOff(Block b, BlockPos main, Direction facing, String why) {
+		bigPart(main, b.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, facing));
+		log("off camera: " + id(b) + " set at " + main.toShortString() + " facing " + facing + " (" + why + ")");
+	}
+
+	// ---- P07-P10: the yard, its relay panel left out, then set ------------------------------------------------------------------------
+
+	private void siteGround() {
+		levelSite(OX - 8, OZ - 54, OX + 29, OZ + 2, G, 4);
+		server.runCommand("forceload add " + (OX - 12) + " " + (OZ - 58) + " " + (OX + 33) + " " + (OZ + 6));
+	}
+
+	private void yard(int n) {
+		siteGround();
+		for (Block b : new Block[] {WildcatterBlocks.HV_BREAKER_3P, WildcatterBlocks.DISCONNECT_HV, WildcatterBlocks.BUS_HV, WildcatterBlocks.BUS_DIST, WildcatterBlocks.DISCONNECT_DIST,
+				WildcatterBlocks.DIST_BREAKER_3P, WildcatterBlocks.RELAY_PANEL}) {
+			give(id(b), 1, "the yard's parts made off camera");
+		}
+		BlockPos stand = feet(Y_XFMR.getX() + 6, Y_XFMR.getZ());
+		standAt(stand, Vec3.atCenterOf(Y_HVB));
+		server.runCommand("time set 3500");
+		context.waitTicks(wanted(n, "yard") ? 60 : 3);
+		startFilm(n, "yard");
+		cue("P07");
+		Direction f = F7(Direction.NORTH);
+		placeBig(id(WildcatterBlocks.HV_BREAKER_3P), Y_HVB, f);
+		at(0.45);
+		placeBig(id(WildcatterBlocks.DISCONNECT_HV), Y_DISC_HV, f);
+		at(0.75);
+		placeBig(id(WildcatterBlocks.BUS_HV), Y_BUS_HV, f);
+		settle();
+		cue("P08");
+		placeBig("wildcatter:power_transformer", Y_XFMR, f);
+		placeBig(id(WildcatterBlocks.BUS_DIST), Y_BUS_DIST, f);
+		placeBig(id(WildcatterBlocks.DISCONNECT_DIST), Y_DISC_DIST, f);
+		placeBig(id(WildcatterBlocks.DIST_BREAKER_3P), Y_DISTB, f);
+		settle();
+		stopFilm();
+		log("yard: transformer " + reading(Y_XFMR) + " | 138 kV breaker " + reading(Y_HVB) + " | feeder breaker " + reading(Y_DISTB));
+	}
+
+	private void yardMistake(int n) {
+		give("wildcatter:cable_dist", 16, "made off camera");
+		standAt(feet(DIST_OUT.get(0).getX() + 3, DIST_OUT.get(0).getZ() - 1), Vec3.atCenterOf(DIST_OUT.get(0)));
+		context.waitTicks(wanted(n, "yard_mistake") ? 40 : 3);
+		startFilm(n, "yard_mistake");
+		cue("P09");
+		lay("wildcatter:cable_dist", DIST_OUT);
+		at(0.55);
+		meter(Y_XFMR);
+		mark("the mistake: " + reading(Y_XFMR));
+		if (!reading(Y_XFMR).contains("relay panel")) {
+			log("WARNING: the transformer does not name its relay panel: " + reading(Y_XFMR));
+		}
+		settle();
+		stopFilm();
+	}
+
+	private void yardFix(int n) {
+		standAt(feet(Y_RELAY.getX() - 4, Y_RELAY.getZ()), Vec3.atCenterOf(Y_RELAY));
+		context.waitTicks(wanted(n, "yard_fix") ? 40 : 3);
+		startFilm(n, "yard_fix");
+		cue("P10");
+		at(0.35);
+		placeBig(id(WildcatterBlocks.RELAY_PANEL), Y_RELAY, F7(Direction.NORTH));
+		for (int i = 0; i < 40 && reading(Y_XFMR).contains("NOT BUILT"); i++) {
+			context.waitTicks(5);
+		}
+		at(0.7);
+		meter(Y_XFMR);
+		mark("the yard formed: " + reading(Y_XFMR));
+		settle();
+		stopFilm();
+		if (reading(Y_XFMR).contains("NOT BUILT")) {
+			throw new IllegalStateException("the yard did not form: " + reading(Y_XFMR));
+		}
+	}
+
+	// ---- P16-P20: the combined cycle set down, its bus duct, station power and fuel ----------------------------------------------------
+
+	private void ccPlace(int n) {
+		for (Block b : new Block[] {WildcatterBlocks.GT_INLET_HOUSE, WildcatterBlocks.GT_GENERATOR, WildcatterBlocks.ST_GENERATOR, WildcatterBlocks.AIR_COOLED_CONDENSER,
+				WildcatterBlocks.HRSG_FEED_PUMP}) {
+			give(id(b), 1, "made off camera");
+		}
+		give(id(WildcatterBlocks.GEN_BREAKER), 2, "made off camera");
+		standAt(feet(C_HRSG.getX() - 6, C_HRSG.getZ() + 4), Vec3.atCenterOf(C_GT));
+		context.waitTicks(wanted(n, "cc_place") ? 60 : 3);
+		startFilm(n, "cc_place");
+		cue("P16");
+		Direction f = F7(Direction.NORTH);
+		placeBig("wildcatter:gas_turbine", C_GT, f);
+		placeBig(id(WildcatterBlocks.GT_INLET_HOUSE), C_INLET, f);
+		placeBig(id(WildcatterBlocks.GT_GENERATOR), C_GTGEN, f);
+		placeBig(id(WildcatterBlocks.GEN_BREAKER), C_GTBRK, f);
+		placeBig("wildcatter:hrsg", C_HRSG, f);
+		placeBig("wildcatter:steam_turbine_5", C_ST, f);
+		placeBig(id(WildcatterBlocks.ST_GENERATOR), C_STGEN, f);
+		placeBig(id(WildcatterBlocks.GEN_BREAKER), C_STBRK, f);
+		placeBig(id(WildcatterBlocks.AIR_COOLED_CONDENSER), C_ACC, f);
+		placeBig(id(WildcatterBlocks.HRSG_FEED_PUMP), C_FEED, f);
+		settle();
+		stopFilm();
+		log("cycle: gt " + reading(C_GT) + " | st " + reading(C_ST) + " | hrsg " + reading(C_HRSG));
+	}
+
+	private void ccBus(int n) {
+		give(id(WildcatterBlocks.BUS_DUCT_GEN), 64, "made off camera");
+		give(id(WildcatterBlocks.GSU_25), 1, "made off camera");
+		give("wildcatter:cable_hv", 8, "made off camera");
+		standAt(feet(C_GSU.getX() - 3, C_GSU.getZ() + 6), Vec3.atCenterOf(C_GSU));
+		context.waitTicks(wanted(n, "cc_bus") ? 60 : 3);
+		startFilm(n, "cc_bus");
+		cue("P17");
+		placeBig(id(WildcatterBlocks.GSU_25), C_GSU, F7(Direction.NORTH));
+		lay(id(WildcatterBlocks.BUS_DUCT_GEN), BUS_GT);
+		lay(id(WildcatterBlocks.BUS_DUCT_GEN), BUS_GT_TAP);
+		at(0.6);
+		lay("wildcatter:cable_hv", HV_YARD);
+		settle();
+		stopFilm();
+		layOff(id(WildcatterBlocks.BUS_DUCT_GEN), BUS_ST, "the steam turbine's bus duct, over the top to the GSU's");
+		log("bus: GSU 25 " + reading(C_GSU) + " | yard " + reading(Y_XFMR));
+	}
+
+	private void ccAux(int n) {
+		give(id(WildcatterBlocks.UNIT_AUX_TRANSFORMER), 1, "made off camera");
+		give(id(WildcatterBlocks.UNIT_SUBSTATION), 1, "made off camera");
+		give("wildcatter:cable_mv", 16, "made off camera");
+		give(id(WildcatterBlocks.BUS_DUCT_GEN), 8, "made off camera");
+		standAt(feet(C_UAT.getX() - 4, C_UAT.getZ() + 5), Vec3.atCenterOf(C_UAT));
+		context.waitTicks(wanted(n, "cc_aux") ? 60 : 3);
+		startFilm(n, "cc_aux");
+		cue("P18");
+		placeBig(id(WildcatterBlocks.UNIT_AUX_TRANSFORMER), C_UAT, F7(Direction.NORTH));
+		lay(id(WildcatterBlocks.BUS_DUCT_GEN), BUS_UAT);
+		lay("wildcatter:cable_mv", MV_STATION.subList(0, 6));
+		settle();
+		layOff("wildcatter:cable_mv", MV_STATION, "the station cable round to the starter");
+		layOff("wildcatter:cable_mv", MV_UNIT, "the branch to the unit substation");
+		cue("P19");
+		placeBig(id(WildcatterBlocks.UNIT_SUBSTATION), C_UNIT, F7(Direction.SOUTH));
+		settle();
+		stopFilm();
+		layOff("wildcatter:cable_industrial[wildcatter:conductor_size=\"kcmil_500\"]", LV_FANS, "the condenser fans' 480 V");
+		layOff("wildcatter:cable_industrial[wildcatter:conductor_size=\"kcmil_500\"]", LV_PUMP, "the feed pump's 480 V");
+		sizeCables(join(LV_FANS, LV_PUMP), dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		log("station power: UAT " + reading(C_UAT) + " | unit sub " + reading(C_UNIT) + " | gt " + reading(C_GT));
+	}
+
+	private void sizeCables(List<BlockPos> cells, dev.wildcatter.energy.ConductorSize size) {
+		server.computeOnServer(srv -> {
+			for (BlockPos q : cells) {
+				if (srv.overworld().getBlockEntity(q) instanceof dev.wildcatter.block.MultiCableBlockEntity c) {
+					c.setSize(size);
+				}
+			}
+			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
+			return null;
+		});
+	}
+
+	/** The gas plant's spare pipeline gas, from the flare's line to the turbine's fuel nozzle (P20). */
+	private void ccGas(int n) {
+		give("wildcatter:gas_line", 64, "steel pipe made off camera");
+		List<BlockPos> route = gasRoute();
+		standAt(feet(C_FUEL.getX() - 3, C_FUEL.getZ() + 2), Vec3.atCenterOf(C_FUEL));
+		context.waitTicks(wanted(n, "cc_gas") ? 40 : 3);
+		layOff("wildcatter:gas_line", route.subList(0, Math.max(0, route.size() - 6)), "the pipe from the flare's line, most of its length");
+		startFilm(n, "cc_gas");
+		cue("P20");
+		lay("wildcatter:gas_line", route.subList(Math.max(0, route.size() - 6), route.size()));
+		at(0.7);
+		meter(C_GT);
+		settle();
+		stopFilm();
+		log("fuel: gt " + reading(C_GT) + " | flare " + reading(FLARE));
+	}
+
+	/** Steel pipe from the gas plant's flare line (episode 6's PIPELINE_N, the flare taken off) to beside the turbine's fuel nozzle. */
+	private List<BlockPos> gasRoute() {
+		BlockPos from = FLARE;
+		BlockPos to = C_FUEL;
+		return path(from, new BlockPos(from.getX(), from.getY(), to.getZ()), to);
+	}
+
+	// ---- P21-P24: the start, on line, the steam turbine, the cycle running ---------------------------------------------------------------
+
+	private void ccStart(int n) {
+		BlockPos panel = C_GT;
+		standAt(feet(C_GT.getX() - 3, C_GT.getZ() - 2), Vec3.atCenterOf(C_GT));
+		context.waitTicks(wanted(n, "cc_start") ? 60 : 3);
+		log("before the start: gt " + reading(C_GT) + " | UAT " + reading(C_UAT) + " | unit " + reading(C_UNIT) + " | plant " + reading(GEN));
+		startFilm(n, "cc_start");
+		cue("P21");
+		at(0.04);
+		emptyHand();
+		useOn(panel, faceToward(panel));
+		context.waitTicks(10);
+		mark("start: " + reading(C_GT) + " | " + overlay());
+		// 12x: the purge and run-up go by at the server's pace while the film shows every twelfth frame (the edit speeds it)
+		for (int i = 0; i < 6000 && !reading(C_GT).contains("breaker CLOSED"); i += 20) {
+			context.waitTicks(20);
+			if (i % 600 == 0) {
+				mark("starting: " + reading(C_GT));
+			}
+		}
+		settle();
+		cue("P22");
+		at(0.2);
+		meter(C_GT);
+		mark("on line: " + reading(C_GT));
+		settle();
+		cue("P23");
+		for (int i = 0; i < 6000 && !reading(C_ST).contains("breaker CLOSED"); i += 20) {
+			context.waitTicks(20);
+		}
+		at(0.5);
+		meter(C_ST);
+		mark("steam turbine: " + reading(C_ST) + " | hrsg " + reading(C_HRSG) + " | acc " + reading(C_ACC));
+		settle();
+		stopFilm();
+		if (!reading(C_GT).contains("breaker CLOSED") || !reading(C_ST).contains("breaker CLOSED")) {
+			throw new IllegalStateException("the cycle is not on line: gt " + reading(C_GT) + " | st " + reading(C_ST) + " | plant " + reading(GEN));
+		}
+	}
+
+	// ---- the cavern at the dome (Bfs07Scenes.grid's cavern, turned half round: its west is the dome site's east) ----------------------
+
+	/** The dome with no caprock pool (bfs07_scout): its centre column, and the ground top its site is levelled to. */
+	static final int DX = -1018, DZ = 876, DG = 71;
+	/** The dome by the base, with oil in its caprock (P29's first thump). */
+	static final int NEAR_DX = -669, NEAR_DZ = 996;
+
+	/** A cell of the dome site: the proof's cavern offsets (from its hole) turned half round. */
+	static BlockPos D(int dx, int dy, int dz) {
+		return new BlockPos(DX + dx, DG + dy, DZ + dz);
+	}
+
+	static final BlockPos HOLE = D(0, 1, 0), DISPOSAL = D(-7, 1, 0), INJ = D(6, 1, 4), D_WATER = D(6, 0, -3), D_PUMP = D(6, 1, -3), D_PIPE = D(6, 1, -2),
+			D_TURB = D(7, 1, -3), D_FIRE = D(8, 0, -3), D_BOIL = D(8, 1, -3), D_XFMR = D(3, 1, 12), D_UNIT = D(8, 1, 9), D_COMP = D(1, 1, 12), D_TABLE = D(-4, 1, 6);
+	static final List<BlockPos> D_BRINE = path(D(-1, 1, 0), D(-6, 1, 0));
+	static final List<BlockPos> D_INJECT = path(D(6, 2, 1), D(6, 2, 0), D(1, 2, 0), D(1, 1, 0));
+	static final List<BlockPos> D_MV = path(D(2, 1, 12), D(2, 1, 9), D(7, 1, 9));
+	static final List<BlockPos> D_LV_PUMP = path(D(12, 1, 9), D(12, 1, 6), D(6, 1, 6), D(6, 1, 5));
+	static final List<BlockPos> D_LV_RIG = path(D(5, 1, 6), D(0, 1, 6));
+	static final List<BlockPos> D_DEBRINE = path(D(0, 1, 6), D(0, 1, 1));
+	static final List<BlockPos> D_GAS_IN = path(D(0, 1, 14), D(0, 1, 13));
+
+	private void cavernBook(int n) {
+		book(n, "cavern_book", "storage_cavern", "P28", T7);
+	}
+
+	/** The seismograph over the dome by the base (oil in its caprock), then over the one half a kilometre west (P29, P29b). */
+	private void thumps(int n) {
+		if (carried("wildcatter:seismograph") == 0) {
+			give("wildcatter:seismograph", 1, "episode three's seismograph, from the chest");
+		}
+		server.runCommand("forceload add " + (NEAR_DX - 8) + " " + (NEAR_DZ - 8) + " " + (NEAR_DX + 8) + " " + (NEAR_DZ + 8));
+		server.runCommand("forceload add " + (DX - 24) + " " + (DZ - 24) + " " + (DX + 24) + " " + (DZ + 24));
+		context.waitTicks(40);
+		BlockPos near = feet(NEAR_DX, NEAR_DZ);
+		standAt(near, Vec3.atCenterOf(near).add(4, 0.5, 0));
+		context.waitTicks(wanted(n, "thump_near") ? 80 : 3);
+		startFilm(n, "thump_near");
+		cue("P29");
+		at(0.15);
+		hold(item("wildcatter:seismograph"));
+		useHeld();
+		context.waitTicks(10);
+		mark("thump by the base: " + overlay());
+		settle();
+		stopFilm();
+		BlockPos far = feet(DX, DZ);
+		standAt(far, Vec3.atCenterOf(far).add(4, 0.5, 0));
+		context.waitTicks(wanted(n, "thump_far") ? 80 : 3);
+		startFilm(n, "thump_far");
+		cue("P29b");
+		at(0.1);
+		hold(item("wildcatter:seismograph"));
+		useHeld();
+		context.waitTicks(10);
+		mark("thump at the dome: " + overlay());
+		settle();
+		stopFilm();
+	}
+
+	// the H-frame line: four structures from the site to the dome, each a pair of 75 ft poles, a crossbeam, an X-brace and three strings
+	static final int[][] FRAMES = {{-432, 1012}, {-624, 971}, {-816, 929}, {DX + 10, DZ + 12}};
+
+	private int groundAt(int x, int z) {
+		server.runCommand("forceload add " + x + " " + z);
+		context.waitTicks(4);
+		return server.computeOnServer(srv -> srv.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1);
+	}
+
+	/** One H-frame (WildcatterClientGameTest.hFrame's layout) at (x, z) on its ground, built off camera; returns its strings' height. */
+	private int hFrameOff(int x, int z) {
+		int top = groundAt(x, z);
+		levelSite(x - 2, z - 6, x + 2, z + 6, top, 2);
+		int up = top + 1;
+		Block pole = WildcatterBlocks.WOOD_POLE_75, beam = WildcatterBlocks.CROSSBEAM_138, brace = WildcatterBlocks.X_BRACE_138;
+		bigOff(pole, new BlockPos(x, up, z - 2), Direction.NORTH, "the H-frame's pole");
+		bigOff(pole, new BlockPos(x, up, z + 2), Direction.NORTH, "the H-frame's pole");
+		bigOff(beam, new BlockPos(x, up + 19, z), Direction.EAST, "its crossbeam");
+		bigOff(brace, new BlockPos(x, up + 15, z), Direction.EAST, "its X-brace");
+		String[] phase = {"b", "a", "c"};
+		int[] row = {z - 4, z, z + 4};
+		for (int k = 0; k < 3; k++) {
+			server.runCommand("setblock " + x + " " + (up + 18) + " " + row[k] + " wildcatter:insulator_hv[conductor=" + phase[k] + "]");
+		}
+		return up + 18;
+	}
+
+	/**
+	 * The line to the dome, off camera (P30 shows it built): the 25 MVA GSU's 138 kV riser branched west on cable to risers up the first
+	 * H-frame's strings, three spans to the last frame by the dome, risers down to cable onto the 10 MVA unit's bushings; the step-down's
+	 * medium voltage to the compressor's place and a unit substation; and pipeline gas on steel pipe beside the line.
+	 */
+	private void lineOff() {
+		levelSite(DX - 10, DZ - 6, DX + 14, DZ + 16, DG, 3);
+		server.runCommand("forceload add " + (DX - 14) + " " + (DZ - 10) + " " + (DX + 18) + " " + (DZ + 20));
+		int[] heights = new int[FRAMES.length];
+		for (int i = 0; i < FRAMES.length; i++) {
+			heights[i] = hFrameOff(FRAMES[i][0], FRAMES[i][1]);
+		}
+		// spans, phase by phase, frame to frame
+		for (int i = 0; i + 1 < FRAMES.length; i++) {
+			for (int dz : new int[] {-4, 0, 4}) {
+				BlockPos a = new BlockPos(FRAMES[i][0], heights[i], FRAMES[i][1] + dz), b = new BlockPos(FRAMES[i + 1][0], heights[i + 1], FRAMES[i + 1][1] + dz);
+				String r = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connect(srv.overworld(), a, b, dev.wildcatter.energy.Voltage.HIGH, false, 1024).toString());
+				log("off camera: a 138 kV span " + a.toShortString() + " to " + b.toShortString() + ": " + r);
+			}
+		}
+		// the near end: off the GSU's riser (the proof's (32, U+4, 3)) on cable west to the first frame, risers up its strings
+		BlockPos tap = P7(32, 5, 3);
+		int fx = FRAMES[0][0], fz = FRAMES[0][1];
+		risers(fx + 1, fz, heights[0], path(tap, new BlockPos(tap.getX(), tap.getY(), fz), new BlockPos(fx + 2, tap.getY(), fz)));
+		// the far end: risers down the last frame's strings to cable onto the 10 MVA unit's bushings (its front face east, over D(6, 5, 12))
+		int lx = FRAMES[FRAMES.length - 1][0], lz = FRAMES[FRAMES.length - 1][1];
+		bigOff(WildcatterBlocks.SUBSTATION_TRANSFORMER_10, D_XFMR, Direction.EAST, "the 10 MVA step-down at the dome");
+		BlockPos bush = D(7, 5, 12);
+		risers(lx - 1, lz, heights[FRAMES.length - 1], path(bush, new BlockPos(lx - 2, bush.getY(), bush.getZ()), new BlockPos(lx - 2, bush.getY(), lz)));
+		layOff("wildcatter:cable_mv", D_MV, "the step-down's medium voltage to the unit substation and the compressor's place");
+		bigOff(WildcatterBlocks.UNIT_SUBSTATION, D_UNIT, Direction.NORTH, "the dome's unit substation, made off camera");
+		layOff("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", D_LV_PUMP, "480 V to the injection pump's place");
+		sizeCables(D_LV_PUMP, dev.wildcatter.energy.ConductorSize.AWG_4_0);
+		log("the dome's step-down: " + reading(D_XFMR) + " | unit substation " + reading(D_UNIT));
+		// pipeline gas on steel pipe, beside the line, from the turbine's line to the compressor's inlet
+		List<BlockPos> gas = new ArrayList<>();
+		BlockPos g0 = new BlockPos(C_FUEL.getX(), S, C_FUEL.getZ() - 2);
+		int[][] way = {{g0.getX(), g0.getZ()}, {FRAMES[1][0], FRAMES[1][1] + 8}, {FRAMES[2][0], FRAMES[2][1] + 8}, {DX, DZ + 14}};
+		for (int i = 0; i + 1 < way.length; i++) {
+			int n = (int) Math.max(Math.abs(way[i + 1][0] - way[i][0]), Math.abs(way[i + 1][1] - way[i][1]));
+			for (int k = 0; k <= n; k++) {
+				int x = (int) Math.round(way[i][0] + (way[i + 1][0] - way[i][0]) * (double) k / n), z = (int) Math.round(way[i][1] + (way[i + 1][1] - way[i][1]) * (double) k / n);
+				BlockPos last = gas.isEmpty() ? null : gas.get(gas.size() - 1);
+				int y = groundAt(x, z) + 1;
+				BlockPos here = new BlockPos(x, y, z);
+				if (last != null && (last.getX() != x && last.getZ() != z)) {
+					gas.add(new BlockPos(x, last.getY(), last.getZ()));   // pipe joins on faces: a step on x, then on z
+				}
+				if (last != null && last.getY() != y) {
+					gas.add(new BlockPos(x, last.getY(), z));
+					for (int yy = last.getY() + Integer.signum(y - last.getY()); yy != y; yy += Integer.signum(y - last.getY())) {
+						gas.add(new BlockPos(x, yy, z));
+					}
+				}
+				gas.add(here);
+			}
+		}
+		gas.addAll(D_GAS_IN);
+		layOff("wildcatter:gas_line", gas, "pipeline gas to the dome, about " + gas.size() + " m of steel pipe");
+	}
+
+	/** Cable from {@code cable}'s cells to three bare risers (phases on rows z, z-4, z+4) at x {@code rx} up to the strings at {@code top}. */
+	private void risers(int rx, int z, int top, List<BlockPos> cable) {
+		layOff("wildcatter:cable_hv", cable, "138 kV cable to the line's risers");
+		BlockPos end = cable.get(cable.size() - 1);
+		int y = end.getY();
+		layOff("wildcatter:cable_hv", List.of(new BlockPos(end.getX(), y, z - 1), new BlockPos(end.getX(), y, z + 1)), "the cable split three ways");
+		String[] conductor = {"a", "b", "c"};
+		int[] row = {z, z - 4, z + 4};
+		int toward = Integer.signum(rx - end.getX());
+		for (int k = 0; k < 3; k++) {
+			String wire = "wildcatter:hv_wire_hot[conductor=" + conductor[k] + "]";
+			for (int h = y; h < top; h++) {
+				server.runCommand("setblock " + rx + " " + h + " " + row[k] + " " + wire);
+			}
+			if (k > 0) {
+				int side = row[k] < z ? -1 : 1;
+				for (int d = 2; d <= 4; d++) {
+					server.runCommand("setblock " + end.getX() + " " + y + " " + (z + d * side) + " " + wire);
+				}
+			}
+			if (toward != 0 && Math.abs(rx - end.getX()) > 1) {
+				for (int x = end.getX() + toward; x != rx; x += toward) {
+					server.runCommand("setblock " + x + " " + y + " " + row[k] + " " + wire);
+				}
+			}
+		}
+		log("off camera: risers at x " + rx + " up to " + top);
+	}
+
+	/** P30: the line, flown along from the plant to the dome (built off camera, labelled). */
+	private void line(int n) {
+		lineOff();
+		spectator();
+		server.runCommand("time set 5000");
+		int[] a = FRAMES[0], b = FRAMES[FRAMES.length - 1];
+		BlockPos o = new BlockPos(a[0], groundAt(a[0], a[1]) + 1, a[1]);
+		double ex = b[0] - a[0], ez = b[1] - a[1];
+		droneAt(n, "line", o, cam(6.0, 30.0, 18.0, -20.0, 18.0, -4.0), cam(ex + 30.0, 34.0, ez + 26.0, ex, 10.0, ez), "P30");
+		survival();
+	}
+
+	/** P31 (6x): episode three's small rig over the dome's middle, on the unit substation's 480 V; it stops at its depth, cased in salt. */
+	private void drill(int n) {
+		if (carried("wildcatter:drilling_rig") == 0) {
+			give("wildcatter:drilling_rig", 1, "episode three's small rig, carried from the oil lease");
+		}
+		give("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", 8, "made off camera");
+		standAt(feet(DX + 4, DZ - 3), Vec3.atCenterOf(HOLE));
+		context.waitTicks(wanted(n, "drill") ? 60 : 3);
+		startFilm(n, "drill");
+		cue("P31");
+		placeBig("wildcatter:drilling_rig", HOLE, Direction.NORTH);
+		lay("wildcatter:cable_industrial", D_LV_RIG);
+		sizeCables(D_LV_RIG, dev.wildcatter.energy.ConductorSize.AWG_4_0);
+		meter(HOLE);
+		for (int i = 0; i < 40000 && !(reading(HOLE).contains("TOO DEEP") || reading(HOLE).contains("DRY HOLE") || reading(HOLE).contains("BLOCKED")); i += 20) {
+			context.waitTicks(20);
+			if (i % 2000 == 0) {
+				mark("drilling: " + reading(HOLE));
+			}
+		}
+		meter(HOLE);
+		mark("the hole: " + reading(HOLE));
+		settle();
+		stopFilm();
+	}
+
+	/** P32-P33: the rig off, the brine wellhead on the hole, the injection pump and disposal well, fresh water from a small steam set. */
+	private void brine(int n) {
+		give("wildcatter:brine_wellhead", 1, "made off camera");
+		if (carried("wildcatter:injection_pump") == 0) {
+			give("wildcatter:injection_pump", 1, "episode three's, from the chest");
+		}
+		if (carried("wildcatter:disposal_wellhead") == 0) {
+			give("wildcatter:disposal_wellhead", 1, "episode three's, from the chest");
+		}
+		give("wildcatter:gas_line", 16, "made off camera");
+		give("wildcatter:steam_turbine", 1, "made off camera");
+		give("wildcatter:firebox", 1, "made off camera");
+		give("wildcatter:boiler", 1, "made off camera");
+		give("wildcatter:pump", 1, "made off camera");
+		give("wildcatter:pipe", 2, "made off camera");
+		if (carried("minecraft:iron_pickaxe") == 0) {
+			give("minecraft:iron_pickaxe", 1, "carried");
+		}
+		standAt(feet(DX + 3, DZ - 4), Vec3.atCenterOf(HOLE));
+		context.waitTicks(wanted(n, "brine") ? 60 : 3);
+		startFilm(n, "brine");
+		cue("P32");
+		digInReach(HOLE);
+		collect();
+		digInReach(D(0, 1, 6));   // the rig's cable end, where the compressor's pipe will run
+		collect();
+		mark("rig taken up: " + carried("wildcatter:drilling_rig") + " | hole " + state(HOLE));
+		placeLooking("wildcatter:brine_wellhead", HOLE, Direction.WEST);
+		placeBig("wildcatter:injection_pump", INJ, Direction.SOUTH);
+		lay("wildcatter:gas_line", D_INJECT);
+		lay("wildcatter:gas_line", D_BRINE);
+		putBlock("wildcatter:disposal_wellhead", DISPOSAL);
+		smallSet(D_FIRE, D_BOIL, D_TURB, D_PUMP, Direction.WEST, D_WATER, D_PIPE);
+		settle();
+		cue("P33");
+		for (int i = 0; i < 1200 && !reading(INJ).contains("injecting"); i += 20) {
+			context.waitTicks(20);
+		}
+		at(0.3);
+		meter(INJ);
+		at(0.65);
+		meter(HOLE);
+		mark("leaching: pump " + reading(INJ) + " | head " + reading(HOLE) + " | disposal " + reading(DISPOSAL));
+		settle();
+		stopFilm();
+	}
+
+	/** P34: the leach, run on off camera to the cavern's size (12 m3, Tim 2026-11-30), the steam set and plants kept up; the card gives the time. */
+	static final int CAVERN_M3 = 12;
+
+	private void leach(int n) {
+		fuelPlant = true;
+		double sec = sprint(() -> cavernBlocks() >= CAVERN_M3, 400000, "the leach to " + CAVERN_M3 + " m3");
+		log(String.format(Locale.ROOT, "CARD the leach: %.0f s of game time (%.1f h) to %d m3 | head %s", sec, sec / 3600, cavernBlocks(), reading(HOLE)));
+		spectator();
+		droneAt(n, "leach", HOLE, cam(-8.0, 6.0, -8.0, 0.0, 0.0, 0.0), cam(8.0, 7.0, -8.0, 0.0, 0.0, 0.0), "P34");
+		survival();
+	}
+
+	private int cavernBlocks() {
+		return server.computeOnServer(srv -> srv.overworld().getBlockEntity(HOLE) instanceof dev.wildcatter.block.BrineWellheadBlockEntity b ? b.blocks() : -1);
+	}
+
+	/** P35-P36: the sonar tool crafted and used; the wellheads swapped. */
+	private void sonar(int n) {
+		give("wildcatter:steel_ingot", 3, "made off camera");
+		give("minecraft:glass_pane", 1, "made off camera");
+		give("minecraft:note_block", 1, "made off camera");
+		give("wildcatter:storage_wellhead", 1, "made off camera");
+		if (!state(D_TABLE).is(Blocks.CRAFTING_TABLE)) {
+			set(D_TABLE, Blocks.CRAFTING_TABLE.defaultBlockState());
+			log("off camera: a crafting table at the dome " + D_TABLE.toShortString());
+		}
+		atTable(n, "sonar", 6000, D_TABLE);
+		openBlock(D_TABLE);
+		cue("P35");
+		tableCraftBy(by(0.2), 3, new String[] {" g ", "srs", " s "}, keys('g', item("minecraft:glass_pane"), 's', item("wildcatter:steel_ingot"), 'r', item("minecraft:note_block")), 1,
+				"sonar tool");
+		closeScreen();
+		reach(HOLE);
+		hold(item("wildcatter:sonar_tool"));
+		useOn(HOLE, Direction.UP);
+		mark("sonar: " + overlay());
+		context.waitTicks(dev.wildcatter.Tuning.SONAR_TICKS + 40);
+		mark("sonar done: " + overlay() + " | " + reading(HOLE));
+		settle();
+		cue("P36");
+		at(0.1);
+		digInReach(HOLE);
+		collect();
+		placeLooking("wildcatter:storage_wellhead", HOLE, Direction.WEST);
+		mark("storage wellhead: " + reading(HOLE));
+		settle();
+		stopFilm();
+	}
+
+	/** P37-P39: the compressor crafted and set on the step-down's cable, started across the line, debrining (8x) to CAVERN DRY. */
+	private void debrine(int n) {
+		give("wildcatter:steel_ingot", 4, "made off camera");
+		give("wildcatter:gas_line", 8, "made off camera");
+		give("minecraft:piston", 2, "made off camera");
+		give("minecraft:copper_block", 1, "made off camera");
+		give("minecraft:iron_block", 1, "made off camera");
+		atTable(n, "compressor", 6000, D_TABLE);
+		openBlock(D_TABLE);
+		cue("P37");
+		tableCraftBy(by(0.3), 3, new String[] {"sps", "xmx", "sis"}, keys('s', item("wildcatter:steel_ingot"), 'p', item("wildcatter:gas_line"), 'x', Items.PISTON,
+				'm', item("minecraft:copper_block"), 'i', Items.IRON_BLOCK), 1, "storage compressor");
+		closeScreen();
+		placeBig("wildcatter:storage_compressor", D_COMP, Direction.SOUTH);
+		lay("wildcatter:gas_line", D_DEBRINE);
+		settle();
+		cue("P38");
+		reach(HOLE);
+		emptyHand();
+		for (int i = 0; i < 3 && !reading(HOLE).contains("INJECT"); i++) {
+			useOn(HOLE, Direction.UP);
+			context.waitTicks(10);
+		}
+		mark("wellhead: " + overlay());
+		context.waitTicks(80);
+		meter(D_COMP);
+		mark("compressor: " + reading(D_COMP) + " | step-down " + reading(D_XFMR) + " | gt " + reading(C_GT));
+		settle();
+		cue("P39");
+		for (int i = 0; i < 80000 && !questDone("storage_cavern"); i += 20) {
+			context.waitTicks(20);
+			if (i % 4000 == 0) {
+				mark("debrining: " + reading(HOLE) + " | " + reading(D_COMP));
+			}
+		}
+		meter(HOLE);
+		mark("dry: " + reading(HOLE) + " | quests " + questsDone());
+		settle();
+		stopFilm();
+		if (!questDone("storage_cavern")) {
+			throw new IllegalStateException("the cavern did not go dry: " + reading(HOLE) + " | " + reading(D_COMP));
+		}
+	}
+
+	/** P40, and the cold open (P01): the cycle running, the steam plant beside it, flown over. */
+	private void views(int n) {
+		spectator();
+		server.runCommand("time set 12500");
+		droneAt(n, "view", C_HRSG, cam(-30.0, 28.0, 20.0, 0.0, 4.0, 0.0), cam(-60.0, 40.0, -30.0, 0.0, 0.0, -20.0), "P40");
+		server.runCommand("time set 1500");
+		droneAt(n, "hook", C_GT, cam(-14.0, 6.0, 10.0, 0.0, 3.0, 4.0), cam(-10.0, 8.0, -6.0, 0.0, 3.0, 6.0), "P01");
+		survival();
+	}
+
+	private void finish(int n) {
+		book(n, "end_book", "storage_cavern", "P41", T7);
+	}
+
+	// ---- P02-P03: where episode 6 left off ----------------------------------------------------------------------------------------------
+
+	private void well6(int n) {
+		spectator();
+		server.runCommand("time set 23500");
+		droneAt(n, "title", GEN, cam(-60.0, 40.0, -40.0, 20.0, 0.0, 30.0), cam(-20.0, 30.0, -50.0, 20.0, 0.0, 30.0), "P02");
+		server.runCommand("time set 2000");
+		droneAt(n, "well6", GEN, cam(-14.0, 18.0, -12.0, 20.0, 0.0, 30.0), cam(10.0, 22.0, -16.0, 30.0, 0.0, 40.0), "P03");
+		survival();
+	}
+
+	// ---- P11: episode five's GSU back, on a branch of the steam plant's feeder cable; its distribution side to the yard ---------------
+
+	/** Where episode five's GSU goes back (facing west: its throat east, its bushings west), and the feeder cable's branch to its throat. */
+	static final BlockPos GSU7 = new BlockPos(-458, S, 962);
+	static final List<BlockPos> MV_TO_GSU = path(new BlockPos(-457, 67, 968), new BlockPos(-457, 67, 963), new BlockPos(-457, S, 963));
+	/** The distribution cable from the GSU's bushings to the yard's feeder breaker (laid off camera but for its ends). */
+	static List<BlockPos> distRun() {
+		BlockPos from = GSU7.offset(-1, 2, 1), out = DIST_OUT.get(DIST_OUT.size() - 1);
+		return path(from, from.offset(-1, 0, 0), new BlockPos(from.getX() - 1, 67, from.getZ()), new BlockPos(from.getX() - 1, 67, 958), new BlockPos(out.getX(), 67, 958),
+				new BlockPos(out.getX(), 67, out.getZ()), new BlockPos(out.getX(), out.getY(), out.getZ()));
+	}
+
+	private void gsu5(int n) {
+		if (carried("wildcatter:gsu_transformer") == 0) {
+			give("wildcatter:gsu_transformer", 1, "episode five's GSU, from the chest");
+		}
+		give("wildcatter:cable_mv", 8, "made off camera");
+		give("wildcatter:cable_dist", 8, "made off camera");
+		standAt(feet(GSU7.getX() + 4, GSU7.getZ() - 3), Vec3.atCenterOf(GSU7));
+		context.waitTicks(wanted(n, "gsu5") ? 60 : 3);
+		startFilm(n, "gsu5");
+		cue("P11");
+		placeBig("wildcatter:gsu_transformer", GSU7, Direction.WEST);
+		lay("wildcatter:cable_mv", MV_TO_GSU);
+		List<BlockPos> run = distRun();
+		lay("wildcatter:cable_dist", run.subList(0, 3));
+		layOff("wildcatter:cable_dist", run, "the distribution cable to the yard, about " + run.size() + " m");
+		at(0.8);
+		meter(GSU7);
+		settle();
+		stopFilm();
+		log("the steam plant feeds the yard: GSU " + reading(GSU7) + " | yard " + reading(Y_XFMR) + " | feeder " + reading(FEEDER) + " | plant " + reading(GEN));
 	}
 }
