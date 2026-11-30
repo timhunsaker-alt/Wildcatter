@@ -155,6 +155,16 @@ final class Bfs07Episode {
 			} catch (Throwable e) {
 				log("step " + steps[i] + " FAILED: " + e);
 				e.printStackTrace();
+				if (System.getenv("BFS07_KEEP_GOING") != null) {   // working runs: carry on to find the next step's trouble too
+					climbing = false;
+					pin = null;
+					context.getInput().releaseKey(o -> o.keyShift);
+					context.getInput().releaseKey(o -> o.keyJump);
+					stopFilm();
+					context.setScreen(() -> null);
+					survival();
+					continue;
+				}
 				climbing = false;
 				pin = null;
 				context.getInput().releaseKey(o -> o.keyShift);
@@ -2515,6 +2525,13 @@ final class Bfs07Episode {
 	}
 
 	private void setup7() {
+		// salt domes on their grid, as a new world has them (the film's world starts with every rule off; episode 6 turned its oilfield rules
+		// on the same way). Set before any chunk near the dome west of the base is drawn, so its salt is there.
+		server.computeOnServer(srv -> {
+			dev.wildcatter.Rules.set(dev.wildcatter.Rules.Rule.SALT_DOME_GRID_192, true);
+			return null;
+		});
+		log("world rule saltDomeGrid192 on, as in a new world");
 		fuelPlant = true;   // episode 6 kept the steam plant in coal off camera from its switchgear on; so does episode 7 (counted for the card)
 		server.runCommand("forceload add -500 955 -390 1070");
 		server.runCommand("time set 1000");
@@ -2727,7 +2744,7 @@ final class Bfs07Episode {
 	// ---- the site east of the pad: the 138 kV yard and the combined cycle (Bfs07Scenes.grid's layout, turned a quarter counter-clockwise) ---
 
 	/** The site's origin: the proof's (x, z) sits at (OX + z, OZ - x); its north faces west. */
-	static final int OX = -424, OZ = 1052;
+	static final int OX = -424, OZ = 1054;   // clear of episode 6's barite mill (x -430, z 998..1003)
 
 	static BlockPos P7(int px, int py, int pz) {
 		return new BlockPos(OX + pz, G + py, OZ - px);
@@ -2795,7 +2812,7 @@ final class Bfs07Episode {
 	// ---- P07-P10: the yard, its relay panel left out, then set ------------------------------------------------------------------------
 
 	private void siteGround() {
-		levelSite(OX - 8, OZ - 54, OX + 29, OZ + 2, G, 4);
+		levelSite(OX - 8, OZ - 49, OX + 29, OZ + 2, G, 4);
 		server.runCommand("forceload add " + (OX - 12) + " " + (OZ - 58) + " " + (OX + 33) + " " + (OZ + 6));
 	}
 
@@ -3080,7 +3097,7 @@ final class Bfs07Episode {
 	}
 
 	// the H-frame line: four structures from the site to the dome, each a pair of 75 ft poles, a crossbeam, an X-brace and three strings
-	static final int[][] FRAMES = {{-432, 1012}, {-624, 971}, {-816, 929}, {DX + 10, DZ + 12}};
+	static final int[][] FRAMES = {{-390, 1012}, {-624, 971}, {-816, 929}, {DX + 10, DZ + 12}};   // the first east of the site, clear of episode 6's rig and mill
 
 	private int groundAt(int x, int z) {
 		server.runCommand("forceload add " + x + " " + z);
@@ -3128,8 +3145,8 @@ final class Bfs07Episode {
 		}
 		// the near end: off the GSU's riser (the proof's (32, U+4, 3)) on cable west to the first frame, risers up its strings
 		BlockPos tap = P7(32, 5, 3);
-		int fx = FRAMES[0][0], fz = FRAMES[0][1];
-		risers(fx + 1, fz, heights[0], path(tap, new BlockPos(tap.getX(), tap.getY(), fz), new BlockPos(fx + 2, tap.getY(), fz)));
+		int fx = FRAMES[0][0], fz = FRAMES[0][1], over = G + 9;   // up over the cycle's parts, east past the site, along to the frame
+		risers(fx + 1, fz, heights[0], path(tap, new BlockPos(tap.getX(), over, tap.getZ()), new BlockPos(fx + 2, over, tap.getZ()), new BlockPos(fx + 2, over, fz)));
 		// the far end: risers down the last frame's strings to cable onto the 10 MVA unit's bushings (its front face east, over D(6, 5, 12))
 		int lx = FRAMES[FRAMES.length - 1][0], lz = FRAMES[FRAMES.length - 1][1];
 		bigOff(WildcatterBlocks.SUBSTATION_TRANSFORMER_10, D_XFMR, Direction.EAST, "the 10 MVA step-down at the dome");
@@ -3145,7 +3162,8 @@ final class Bfs07Episode {
 		BlockPos tee = new BlockPos(OX - 8, FLARE.getY() + 1, GAS_Z);   // on the turbine's fuel line
 		gas.add(tee.south());
 		BlockPos g0 = tee.south();
-		int[][] way = {{g0.getX(), g0.getZ()}, {FRAMES[1][0], FRAMES[1][1] + 8}, {FRAMES[2][0], FRAMES[2][1] + 8}, {DX, DZ + 14}};
+		// south of episode 6's pad and the base, then to the dome
+		int[][] way = {{g0.getX(), g0.getZ()}, {g0.getX(), 1062}, {-520, 1062}, {FRAMES[2][0], FRAMES[2][1] + 8}, {DX, DZ + 14}};
 		for (int i = 0; i + 1 < way.length; i++) {
 			int n = (int) Math.max(Math.abs(way[i + 1][0] - way[i][0]), Math.abs(way[i + 1][1] - way[i][1]));
 			for (int k = 0; k <= n; k++) {
@@ -3409,15 +3427,16 @@ final class Bfs07Episode {
 
 	/** Where episode five's GSU goes back (facing west: its throat east, its bushings west), and the feeder cable's branch to its throat. */
 	static final BlockPos GSU7 = new BlockPos(-458, S, 962);
-	static final List<BlockPos> MV_TO_GSU = path(new BlockPos(-457, 67, 968), new BlockPos(-457, 67, 963), new BlockPos(-457, S, 963));
+	static final List<BlockPos> MV_TO_GSU = path(new BlockPos(-457, 67, 968), new BlockPos(-457, 67, 962), new BlockPos(-457, S, 962));   // to its throat, east of the main
 	/** The distribution cable from the GSU's bushings to the yard's feeder breaker (laid off camera but for its ends). */
 	static List<BlockPos> distRun() {
-		BlockPos from = GSU7.offset(-1, 2, 1), out = DIST_OUT.get(DIST_OUT.size() - 1);
+		BlockPos from = GSU7.offset(-2, 2, 0), out = DIST_OUT.get(DIST_OUT.size() - 1);   // west of its bushings' cell
 		return path(from, from.offset(-1, 0, 0), new BlockPos(from.getX() - 1, 67, from.getZ()), new BlockPos(from.getX() - 1, 67, 958), new BlockPos(out.getX(), 67, 958),
 				new BlockPos(out.getX(), 67, out.getZ()), new BlockPos(out.getX(), out.getY(), out.getZ()));
 	}
 
 	private void gsu5(int n) {
+		levelSite(-462, 959, -455, 966, G, 1);
 		if (carried("wildcatter:gsu_transformer") == 0) {
 			give("wildcatter:gsu_transformer", 1, "episode five's GSU, from the chest");
 		}
