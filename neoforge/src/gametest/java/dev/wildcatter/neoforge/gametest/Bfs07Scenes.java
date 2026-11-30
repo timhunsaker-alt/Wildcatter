@@ -72,8 +72,9 @@ import net.minecraft.world.level.levelgen.RandomState;
  * purges, lights, runs up and synchronizes onto the live bus; the HRSG raises steam and the steam turbine synchronizes too. Last, the
  * storage cavern: a salt column, a cased hole, a brine wellhead with an injection pump (fresh water from a water pump on a small steam
  * set) and its brine to a disposal wellhead; the leach at the pump's full rate (the hours of it by hook, as the film skips them); the
- * storage wellhead swapped on, a second GSU off the yard's distribution cable stepping down to medium voltage for the 1 MW storage
- * compressor, started direct on line, which debrines the cavern on the pipeline gas left over: CAVERN DRY. All four quests tick.</li>
+ * storage wellhead swapped on, a 10 MVA power transformer on a branch of the 138 kV (the film's line to the dome: the nearest dome the world
+ * draws with no oil in its caprock is about 550 m west) stepping down to medium voltage for the 1 MW storage compressor, started direct on
+ * line, which debrines the cavern on the pipeline gas left over: CAVERN DRY. All four quests tick.</li>
  * </ul>
  */
 final class Bfs07Scenes {
@@ -122,14 +123,14 @@ final class Bfs07Scenes {
 		// the domes within 400 blocks of the gas well
 		StringBuilder near = new StringBuilder();
 		boolean usable = false;
-		for (int cx = -6; cx <= 1; cx++) {
-			for (int cz = 2; cz <= 9; cz++) {
+		for (int cx = -10; cx <= 4; cx++) {
+			for (int cz = -1; cz <= 11; cz++) {
 				SaltDome d = SaltDome.inCell(SEED, cx, cz);
 				if (d == null) {
 					continue;
 				}
 				double from = Math.hypot(d.centerX() + 478, d.centerZ() - 980);
-				if (from > 400) {
+				if (from > 1000) {
 					continue;
 				}
 				String b = biome.apply(d.centerX(), d.centerZ());
@@ -137,7 +138,7 @@ final class Bfs07Scenes {
 				near.append(String.format("%n  dome %d,%d at (%d, %d) %.0f from the well: r %d, crest %d, cap top %d, ground %d, %s%s, flanks %d, caprock pool %s",
 						cx, cz, d.centerX(), d.centerZ(), from, d.radius(), d.crestY(), d.capTop(), top.apply(d.centerX(), d.centerZ()), b, drawn ? " (DRAWN)" : " (not drawn)",
 						d.flanks().size(), d.caprockPool() != null));
-				usable |= drawn && d.caprockPool() == null && from < 200;
+				usable |= drawn && d.caprockPool() == null;
 			}
 		}
 		log(scene, "domes:" + near);
@@ -157,7 +158,7 @@ final class Bfs07Scenes {
 			}
 			log(scene, map.toString());
 		}
-		check(helper, usable, "a drawn dome with no caprock pool should lie within 200 blocks of the gas well: " + near);
+		check(helper, usable, "a drawn dome with no caprock pool should lie within 1000 blocks of the gas well: " + near);
 		log(scene, "ok");
 		helper.succeed();
 	}
@@ -190,6 +191,14 @@ final class Bfs07Scenes {
 	private static void carry(ServerPlayer player, String id, int n) {
 		player.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), n));
 		QuestTracker.check(player);
+	}
+
+	private static TestGasSource.SourceEntity source(GameTestHelper helper, int x, int z, Product product, double rate) {
+		helper.getLevel().setBlock(abs(helper, x, U, z), BuiltInRegistries.BLOCK.getValue(WildcatterNeoForgeGameTests.id("gas_source")).defaultBlockState(), 3);
+		TestGasSource.SourceEntity src = (TestGasSource.SourceEntity) helper.getLevel().getBlockEntity(abs(helper, x, U, z));
+		src.product = product;
+		src.rate = rate;
+		return src;
 	}
 
 	private static void line(GameTestHelper helper, String id, int[]... cells) {
@@ -249,9 +258,7 @@ final class Bfs07Scenes {
 		place(helper, WildcatterBlocks.DIST_BREAKER_3P, HX + 14, U, HZ + 3, north); // x 46-47, z -4..-2: its east face at x 48, z -3
 		// the distribution cable: east from the feeder breaker; a branch south to the steam plant's GSU; on east and north to the cavern
 		int lz = HZ + 4;
-		run(helper, "cable_dist", null, new int[] {HX + 16, U, lz}, new int[] {105, U, lz}, new int[] {105, U, CZ - 17}, new int[] {CX - 5, U, CZ - 17},
-				new int[] {CX - 5, U, CZ - 12}, new int[] {CX - 5, U + 2, CZ - 12});
-		run(helper, "cable_dist", null, new int[] {GX - 10, U, lz + 1}, new int[] {GX - 10, U, GZ + 1}, new int[] {GX - 10, U + 2, GZ + 1});
+		run(helper, "cable_dist", null, new int[] {HX + 16, U, lz}, new int[] {GX - 10, U, lz}, new int[] {GX - 10, U, GZ + 1}, new int[] {GX - 10, U + 2, GZ + 1});
 
 		// ---- the combined cycle -------------------------------------------------------------------------------------------------------
 		place(helper, WildcatterBlocks.GAS_TURBINE, GTX, U, GTZ, north);                  // x 20-23, z 0-9
@@ -283,7 +290,7 @@ final class Bfs07Scenes {
 				new int[] {11, U, 9});
 		run(helper, "cable_industrial", big, new int[] {10, U + 1, 9}, new int[] {10, U + 1, 22}, new int[] {20, U + 1, 22}, new int[] {20, U, 22});
 		// pipeline gas to the fuel nozzle (the west face of the turbine's cell at z 6)
-		TestGasSource.SourceEntity gtGas = ChemicalScenes.source(helper, GTX - 2, GTZ + 6, Product.PIPELINE_GAS, GAS_TURBINE_GAS);
+		TestGasSource.SourceEntity gtGas = source(helper, GTX - 2, GTZ + 6, Product.PIPELINE_GAS, GAS_TURBINE_GAS);
 		put(helper, "gas_line", GTX - 1, U, GTZ + 6);
 
 		// ---- the cavern ---------------------------------------------------------------------------------------------------------------
@@ -314,8 +321,10 @@ final class Bfs07Scenes {
 		helper.setBlock(new BlockPos(CX - 7, U, CZ + 3), WildcatterBlocks.STEAM_TURBINE);
 		helper.setBlock(new BlockPos(CX - 8, 0, CZ + 3), WildcatterBlocks.FIREBOX);
 		helper.setBlock(new BlockPos(CX - 8, U, CZ + 3), WildcatterBlocks.BOILER);
-		// the second GSU, stepping the distribution cable down to medium voltage; the compressor on its throat; a unit substation for 480 V
-		place(helper, WildcatterBlocks.GSU_TRANSFORMER, CX - 3, U, CZ - 12, Direction.WEST);   // x 91-92, z -38..-36; bushings (91, U+2, -37)
+		// high voltage to the dome (the film: an H-frame line from the GSU's riser; here cable), a 10 MVA power transformer stepping it down to
+		// medium voltage; the compressor on its throat; a unit substation for 480 V
+		run(helper, "cable_hv", null, new int[] {32, U + 4, 3}, new int[] {CX - 7, U + 4, 3}, new int[] {CX - 7, U + 4, CZ - 12});
+		place(helper, WildcatterBlocks.SUBSTATION_TRANSFORMER_10, CX - 3, U, CZ - 12, Direction.WEST);   // x 89-92, z -39..-35; 138 kV at (89, U+4, -37)
 		run(helper, "cable_mv", null, new int[] {CX - 2, U, CZ - 12}, new int[] {CX - 2, U, CZ - 9}, new int[] {CX - 7, U, CZ - 9});
 		place(helper, WildcatterBlocks.UNIT_SUBSTATION, CX - 8, U, CZ - 9, Direction.SOUTH);  // x 84-87, z -35..-34; 480 V at (83, -34)
 		run(helper, "cable_industrial", big, new int[] {CX - 12, U, CZ - 9}, new int[] {CX - 12, U, CZ - 6}, new int[] {CX - 6, U, CZ - 6}, new int[] {CX - 6, U, CZ - 5});
@@ -449,7 +458,7 @@ final class Bfs07Scenes {
 							helper.getLevel().setBlock(headPos, WildcatterBlocks.STORAGE_WELLHEAD.defaultBlockState().setValue(StorageWellheadBlock.FACING, Direction.EAST), 3);
 							run(helper, "gas_line", null, new int[] {CX, U, CZ - 6}, new int[] {CX, hy, CZ - 6}, new int[] {CX, hy, CZ - 1});
 							place(helper, WildcatterBlocks.STORAGE_COMPRESSOR, CX - 1, U, CZ - 12, north);   // x 94-96, z -37..-32
-							ChemicalScenes.source(helper, CX, CZ - 14, Product.PIPELINE_GAS, GAS_CAVERN);
+							source(helper, CX, CZ - 14, Product.PIPELINE_GAS, GAS_CAVERN);
 							put(helper, "gas_line", CX, U, CZ - 13);
 							mark[0] = at;
 							step[0] = 6;
@@ -463,10 +472,10 @@ final class Bfs07Scenes {
 						}
 						if (at == mark[0] + 400) {
 							var comp = entity(helper, CX - 1, U, CZ - 12, StorageCompressorBlockEntity.class);
-							log(scene, "compressor | " + read(helper, CX - 1, U, CZ - 12) + " | GSU " + read(helper, CX - 3, U, CZ - 12) + " | gt " + read(helper, GTX, U, GTZ)
+							log(scene, "compressor | " + read(helper, CX - 1, U, CZ - 12) + " | 10 MVA " + read(helper, CX - 3, U, CZ - 12) + " | gt " + read(helper, GTX, U, GTZ)
 									+ " | head " + read(helper, CX, hy, CZ));
 							check(helper, comp.motor().state() == dev.wildcatter.circuit.Motor.State.RUNNING, "the storage compressor should start and run: " + read(helper, CX - 1, U, CZ - 12)
-									+ " | GSU " + read(helper, CX - 3, U, CZ - 12));
+									+ " | 10 MVA " + read(helper, CX - 3, U, CZ - 12));
 						}
 						var head = GridSceneKit.entity(helper, CX, hy, CZ, StorageWellheadBlockEntity.class);
 						if (head.dry()) {
@@ -503,14 +512,14 @@ final class Bfs07Scenes {
 				{"wildcatter:cable_hv", Bfs04Scenes.grid(new String[] {"php", "hnh", "pgp"}, 'p', "wildcatter:plastic_sheet", 'h', "wildcatter:hv_wire_hot",
 						'n', "wildcatter:hv_wire_neutral", 'g', "wildcatter:ground_wire")},
 				{"wildcatter:power_transformer", Bfs04Scenes.grid(new String[] {"sds", "tct", "sds"}, 's', st, 'd', Items.DIAMOND_BLOCK, 't', "wildcatter:substation_transformer_10",
-						'c', Items.COPPER_BLOCK)},
-				{"wildcatter:gas_turbine", Bfs04Scenes.grid(new String[] {"bcb", "xtx", "bpb"}, 'b', Items.IRON_BLOCK, 'c', Items.COPPER_BLOCK, 'x', cs, 't', tc, 'p', gl)},
+						'c', "minecraft:copper_block")},
+				{"wildcatter:gas_turbine", Bfs04Scenes.grid(new String[] {"bcb", "xtx", "bpb"}, 'b', Items.IRON_BLOCK, 'c', "minecraft:copper_block", 'x', cs, 't', tc, 'p', gl)},
 				{"wildcatter:hrsg", Bfs04Scenes.grid(new String[] {"bpb", "bwb", "bfb"}, 'b', Items.IRON_BLOCK, 'p', "wildcatter:pipe", 'w', Items.WATER_BUCKET, 'f', Items.BLAST_FURNACE)},
-				{"wildcatter:steam_turbine_5", Bfs04Scenes.grid(new String[] {"scs", "xtx", "sss"}, 's', st, 'c', Items.COPPER_BLOCK, 'x', cs, 't', tc)},
+				{"wildcatter:steam_turbine_5", Bfs04Scenes.grid(new String[] {"scs", "xtx", "sss"}, 's', st, 'c', "minecraft:copper_block", 'x', cs, 't', tc)},
 				{"wildcatter:aero_turbine", Bfs04Scenes.grid(new String[] {"btb", "xgx", "bpb"}, 'b', Items.IRON_BLOCK, 't', tc, 'x', cs, 'g', "wildcatter:gas_turbine", 'p', gl)},
-				{"wildcatter:aero_generator", Bfs04Scenes.grid(new String[] {"bcb", "cgc", "bcb"}, 'b', Items.IRON_BLOCK, 'c', Items.COPPER_BLOCK, 'g', "wildcatter:gt_generator")},
+				{"wildcatter:aero_generator", Bfs04Scenes.grid(new String[] {"bcb", "cgc", "bcb"}, 'b', Items.IRON_BLOCK, 'c', "minecraft:copper_block", 'g', "wildcatter:gt_generator")},
 				{"wildcatter:sonar_tool", Bfs04Scenes.grid(new String[] {" g ", "srs", " s "}, 'g', Items.GLASS_PANE, 's', st, 'r', Items.NOTE_BLOCK)},
-				{"wildcatter:storage_compressor", Bfs04Scenes.grid(new String[] {"sps", "xmx", "sis"}, 's', st, 'p', gl, 'x', Items.PISTON, 'm', Items.COPPER_BLOCK, 'i', Items.IRON_BLOCK)},
+				{"wildcatter:storage_compressor", Bfs04Scenes.grid(new String[] {"sps", "xmx", "sis"}, 's', st, 'p', gl, 'x', Items.PISTON, 'm', "minecraft:copper_block", 'i', Items.IRON_BLOCK)},
 		};
 		StringBuilder ok = new StringBuilder();
 		for (Object[] c : cases) {
