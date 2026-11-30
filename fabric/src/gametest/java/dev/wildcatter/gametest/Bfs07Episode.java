@@ -740,9 +740,41 @@ final class Bfs07Episode {
 
 	/** What was gathered off camera, given by command, logged for the edit's label. */
 	private void give(String item, int n, String why) {
+		// a full pocket drops what is given on the ground: what this episode no longer needs is put away first (episode 6's fix)
+		int free = server.computeOnServer(srv -> {
+			var inv = sp(srv).getInventory();
+			int k = 0;
+			for (int i = 0; i < 36; i++) {
+				if (inv.getItem(i).isEmpty()) {
+					k++;
+				}
+			}
+			return k;
+		});
+		if (free < 4) {
+			stashJunk(Items.BUCKET, item("wildcatter:pole_transformer_mv"), item("wildcatter:mv_wire_hot"), Items.REDSTONE, item("wildcatter:busway_industrial"),
+					item("wildcatter:casing_joint"), item("wildcatter:barite_bag"), item("wildcatter:quicklime_bag"), Items.CLAY_BALL, Items.DIAMOND, Items.EMERALD);
+		}
+		String id = item.contains("[") ? item.substring(0, item.indexOf('[')) : item;
+		Item it = item(id);
+		java.util.function.IntSupplier held = () -> server.computeOnServer(srv -> {
+			var inv = sp(srv).getInventory();
+			int k = 0;
+			for (int i = 0; i < inv.getContainerSize(); i++) {
+				if (inv.getItem(i).is(it)) {
+					k += inv.getItem(i).getCount();
+				}
+			}
+			return k;
+		});
+		int before = held.getAsInt();
 		server.runCommand("give @p " + item + " " + n);
 		log("given off camera: " + n + " " + item + " (" + why + ")");
 		context.waitTicks(2);
+		int after = held.getAsInt();
+		if (after < before + n) {
+			throw new IllegalStateException("given " + n + " " + item + " but the pocket took " + (after - before) + " (full?): " + inventory());
+		}
 	}
 
 	// ---- screens --------------------------------------------------------------------------------------------------------------------------
