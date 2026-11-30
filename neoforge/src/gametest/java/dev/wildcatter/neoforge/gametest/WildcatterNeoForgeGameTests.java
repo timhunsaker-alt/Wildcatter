@@ -126,11 +126,16 @@ public class WildcatterNeoForgeGameTests {
 		QUEST_MACHINE_SCENES.putAll(Bfs03Scenes.machineScenes());
 		QUEST_MACHINE_SCENES.putAll(Bfs04Scenes.machineScenes());   // Built From Scratch ep 4: the gas genset, the rig on a starter, the pole line
 		QUEST_MACHINE_SCENES.putAll(Bfs05Scenes.machineScenes());   // Built From Scratch ep 5: the unit substation in the stand-in's place, feeding the line
+		QUEST_MACHINE_SCENES.putAll(Bfs07Scenes.machineScenes());   // Built From Scratch ep 7: the film seed scouted; the grid, the combined cycle, the cavern
 		QUEST_MACHINE_SCENES.putAll(WireLookScenes.scenes());   // single-phase cable, sizes drawn, the undersized warning, fittings on placement   // Built From Scratch ep 3: the lease on the dry-type, no flare then a flare, crude
 	}
 
 	/** Built From Scratch ep 5's steam plant from cold (Bfs05Scenes.longScenes): its 5 minute heat-up and the drum filled in normal play. */
-	private static final java.util.Map<String, Consumer<GameTestHelper>> BFS_LONG_SCENES = Bfs05Scenes.longScenes();
+	private static final java.util.Map<String, Consumer<GameTestHelper>> BFS_LONG_SCENES = new java.util.LinkedHashMap<>(Bfs05Scenes.longScenes());
+
+	static {
+		BFS_LONG_SCENES.putAll(Bfs07Scenes.longScenes());   // Built From Scratch ep 7: the grid, the combined cycle and the cavern
+	}
 
 	/** The residence holds' scene (ResidenceScenes): in a batch whose world has realResidenceTimes on. */
 	private static final java.util.Map<String, Consumer<GameTestHelper>> RESIDENCE_SCENES = ResidenceScenes.scenes();
@@ -253,7 +258,7 @@ public class WildcatterNeoForgeGameTests {
 			}
 			for (String scene : BFS_LONG_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
-						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), 24000, 1, true,
+						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), scene.equals("bfs07_grid") ? 62000 : 24000, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 60)));
 			}
 			for (String scene : RULE_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
