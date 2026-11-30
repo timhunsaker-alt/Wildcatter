@@ -1493,6 +1493,12 @@ final class Bfs05Episode {
 	 * Working runs only (BFS_QUICK4, never a take): the little of episode 4's world this episode touches, set by command instead of
 	 * playing episodes 3 and 4 through: the gas well's set on its separator, the starter, the stand-in, pole 1 and its insulator.
 	 */
+	/** Working runs of episode 6 only (BFS_SKIP5): episode 4's quick world, without playing episode 5. */
+	void quickFourOnly() {
+		server.runCommand("forceload add -590 930 -455 1000");
+		quickFour();
+	}
+
 	private void quickFour() {
 		server.runCommand("tp @p -480 80 978");
 		context.waitTicks(200);
