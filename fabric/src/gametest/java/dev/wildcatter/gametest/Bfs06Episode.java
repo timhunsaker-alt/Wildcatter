@@ -229,6 +229,8 @@ final class Bfs06Episode {
 	static final BlockPos SUB = R(-4, 0, -4), MAST = R(-1, 6, -1), DRAWWORKS = R(-3, 6, 2), TANKS = R(6, 0, -5), PUMP1 = R(10, 0, -4), PUMP2 = R(10, 0, 0),
 			HOUSE = R(-6, 0, 7), ACCUM = R(-12, 0, -12), BOP = R(0, 1, 0), MANIFOLD = R(0, 0, -9), MGS = R(2, 0, -8), RFLARE = R(4, 0, -8), CPANEL = R(3, 6, -3),
 			MHOPPER = R(10, 0, 5), RIG_TABLE = R(-8, 0, -6);
+	/** The driller's console: a cell of the drill floor (the substructure's y 5) beside where the player stands on the floor, H (-3, 6, 3). */
+	static final BlockPos CONSOLE = R(-2, 5, 2);
 	/** The unit substation for the rig's industrial-tier parts, facing north (4.16 kV west, 480 V east of its front east cell). */
 	static final BlockPos U4 = new BlockPos(-441, S, 995);
 	static final BlockPos RPIPE = new BlockPos(-440, S, 990), RPUMP = new BlockPos(-440, S, 991), RWATER = new BlockPos(-440, G, 991), RTURB = new BlockPos(-439, S, 991),
@@ -1897,6 +1899,73 @@ final class Bfs06Episode {
 	 * Off camera: game time run on fast (the server's tick sprint) until {@code done} holds or {@code maxTicks} pass, then back to normal;
 	 * logs the game time that went by (the edit's time-skip label).
 	 */
+	/** From the switchgear on, episode five's steam plant carries the rig: its starting set's firebox (the feed pump's power) and its
+	 *  burner kept in coal off camera, as a player keeps them fed through the long waits; the coal added is counted for the card. */
+	private boolean fuelPlant;
+	private int plantCoal;
+
+	private void plantCare() {
+		if (!fuelPlant) {
+			return;
+		}
+		plantCoal += server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			int added = 0;
+			if (level.getBlockEntity(Bfs05Episode.FIREBOX) instanceof dev.wildcatter.block.FireboxBlockEntity f) {
+				ItemStack have = f.getItem(0);
+				if (have.isEmpty() || have.is(Items.COAL) && have.getCount() < 32) {
+					added += 64 - have.getCount();
+					f.setItem(0, new ItemStack(Items.COAL, 64));
+				}
+			}
+			// the starting set's boiler (filled by bucket in episode five, no pump to it): water carried to it
+			if (dev.wildcatter.multiblock.BigParts.entity(level, Bfs05Episode.BOILER) instanceof dev.wildcatter.block.BoilerBlockEntity boil) {
+				boil.addWater(4000);
+			} else if (level.getBlockEntity(Bfs05Episode.BOILER) instanceof dev.wildcatter.block.BoilerBlockEntity boil) {
+				boil.addWater(4000);
+			}
+			if (dev.wildcatter.multiblock.BigParts.entity(level, Bfs05Episode.BURNER) instanceof dev.wildcatter.block.SteamPlantPartBlockEntity b) {
+				ItemStack rest = b.insertFuel(new ItemStack(Items.COAL, 16));
+				added += 16 - rest.getCount();
+			}
+			return added;
+		});
+		// a trip (the rig's load steps pulling the plant's frequency down): reset as its readout asks, as the proof resets its sets
+		String now = reading(GEN);
+		String why = null;
+		if (now.contains("COLD: right-click to light")) {   // after a reset: lit again, as its readout asks
+			server.computeOnServer(srv -> {
+				if (srv.overworld().getBlockEntity(GEN) instanceof dev.wildcatter.block.TurbineGeneratorBlockEntity g) {
+					g.pushButton();
+				}
+				return null;
+			});
+		}
+		if (now.contains("TRIPPED")) {
+			why = now;
+			server.computeOnServer(srv -> {
+				if (srv.overworld().getBlockEntity(GEN) instanceof dev.wildcatter.block.TurbineGeneratorBlockEntity g) {
+					g.pushButton();
+				}
+				return null;
+			});
+		}
+		if (why != null) {
+			plantTrips++;
+			if (plantTrips <= 5 || plantTrips % 20 == 0) {
+				log("off camera: the steam plant reset after a trip (" + plantTrips + "): " + why);
+			}
+		}
+	}
+
+	private int plantTrips;
+
+	private String plantState() {
+		return "plant: gen " + reading(GEN) + " | drum " + reading(Bfs05Episode.DRUM) + " | burner " + reading(Bfs05Episode.BURNER) + " | feed " + reading(Bfs05Episode.FEED)
+				+ " | firebox " + reading(Bfs05Episode.FIREBOX) + " | small boiler " + reading(Bfs05Episode.BOILER) + " | small turbine " + reading(Bfs05Episode.SMALL)
+				+ " | dry-type " + reading(Bfs05Episode.DRY2);
+	}
+
 	private double sprint(java.util.function.BooleanSupplier done, int maxTicks, String what) {
 		long t0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
 		int rd = context.computeOnClient(c -> c.options.renderDistance().get());
@@ -1919,6 +1988,9 @@ final class Bfs06Episode {
 				return null;
 			});
 			context.waitTicks(1);
+			if (i % 20 == 0) {
+				plantCare();
+			}
 			now = server.computeOnServer(srv -> srv.overworld().getGameTime());
 			if (i % 100 == 0) {
 				log(String.format(Locale.ROOT, "waiting (%s): %d ticks, %.0f a second", what, now - t0, (now - t0) / Math.max(1e-3, (System.nanoTime() - wall) / 1e9)));
@@ -2046,7 +2118,7 @@ final class Bfs06Episode {
 		context.waitTicks(4);
 		mark("water: " + state(water));
 		sneakPut(item("wildcatter:pump"), turb, pumpSide);
-		put(item("wildcatter:pipe"), pipe.below(), Direction.UP);
+		putBlock("wildcatter:pipe", pipe);
 		mark("pump " + state(pump) + " | pipe " + state(pipe));
 		for (int i = 0; i < 4; i++) {
 			put(Items.WATER_BUCKET, boil, faceToward(boil));
@@ -2662,6 +2734,9 @@ final class Bfs06Episode {
 	// ---- 21: the switchgear against the generator (P32, 2x) ---------------------------------------------------------------------------------
 
 	private void switchgear(int n) {
+		fuelPlant = true;
+		plantCare();
+		log("off camera: the steam plant kept in coal from here on; " + plantState());
 		if (carried("minecraft:iron_pickaxe") == 0) {
 			give("minecraft:iron_pickaxe", 1, "episode five's iron pickaxe (its world is set up without one)");
 		}
@@ -2760,12 +2835,7 @@ final class Bfs06Episode {
 		useOn(sub, faceToward(sub));
 		context.waitTicks(6);
 		mark("top drive: " + overlay());
-		BlockPos bopAt = BOP;
-		BlockPos sb = standFor(bopAt.below(), bopAt.offset(0, 0, 3), 4.2);
-		if (sb != null) {
-			goTo(sb, Vec3.atCenterOf(bopAt));
-		}
-		sneakPut(item("wildcatter:bop_stack"), bopAt.below(), Direction.UP);
+		rigPart("wildcatter:bop_stack", R(1, 0, 6), BOP);   // clicked on the ground in front, it goes over the hole (MudPartBlock.bopSlot)
 		mark("rig: " + reading(SUB));
 		if (reading(SUB).contains("NOT BUILT") || reading(SUB).contains("top drive MISSING") || reading(SUB).contains("NO BOP")) {
 			throw new IllegalStateException("rig not ready: " + reading(SUB));
@@ -2826,19 +2896,22 @@ final class Bfs06Episode {
 		settle();
 		stopFilm();
 		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		click(SUB);
+		click(CONSOLE);
 		startFilm(n, "drilling");
 		cue("P35b");
 		mark("drilling: " + reading(SUB));
 		settle();
 		stopFilm();
-		sprint(() -> rig() != null && rig().depthNow() >= target - 2, 40000, "drilling to two metres above the casing point");
+		sprint(() -> rig() != null && rig().depthNow() >= target - 2, 100000, "drilling to two metres above the casing point");
+		if (rig().depthNow() < target - 2) {
+			throw new IllegalStateException("drilling stopped short at " + rig().depthNow() + " m of " + target + ": " + reading(SUB) + " | " + plantState());
+		}
 		startFilm(n, "casing_point");
 		cue("P36");
 		for (int i = 0; i < 2400 && rig().depthNow() < target; i += 2) {
 			context.waitTicks(2);
 		}
-		click(SUB);
+		click(CONSOLE);
 		mark("stopped at " + rig().depthNow() + " m: " + reading(SUB));
 		at(0.55);
 		bookOpen("casing_point");
@@ -2932,14 +3005,17 @@ final class Bfs06Episode {
 		tableCraftBy(by(0.30), 3, new String[] {" c ", "cqc", " c "}, keys('c', Items.CLAY_BALL, 'q', item("wildcatter:quicklime_bag")), 4, "oilwell cement");
 		closeScreen();
 		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
-		sneakPut(item("wildcatter:casing_joint"), SUB, Direction.UP);
-		sneakPut(item("wildcatter:oilwell_cement"), SUB, Direction.UP);
+		put(item("wildcatter:casing_joint"), CONSOLE, Direction.UP);   // a plain click racks them (sneaking would skip the rig)
+		put(item("wildcatter:oilwell_cement"), CONSOLE, Direction.UP);
 		at(0.70);
-		sneakClick(SUB);
+		sneakClick(CONSOLE);
 		settle();
 		stopFilm();
-		double sec = sprint(() -> rig().shoeDepth() > 0 && rig().phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE, 150000, "running casing and waiting on cement");
+		double sec = sprint(() -> rig().shoeDepth() > 0 && rig().phase() == dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE, 300000, "running casing and waiting on cement");
 		log(String.format(Locale.ROOT, "casing: %.0f s | %s", sec, reading(SUB)));
+		if (rig().shoeDepth() <= 0) {
+			throw new IllegalStateException("casing not set: " + reading(SUB) + " | " + plantState());
+		}
 	}
 
 	// ---- 27: casing set; the LOT (P40) ---------------------------------------------------------------------------------------------------
@@ -2950,16 +3026,16 @@ final class Bfs06Episode {
 		cue("P40");
 		at(0.02);
 		mark("casing set: " + reading(SUB) + " | quest " + questDone("casing_point"));
-		click(SUB);
+		click(CONSOLE);
 		for (int i = 0; i < 2400 && rig().depthNow() < rig().shoeDepth() + dev.wildcatter.Tuning.LOT_NEW_HOLE_M; i += 2) {
 			context.waitTicks(2);
 		}
-		click(SUB);
+		click(CONSOLE);
 		for (int i = 0; i < 200 && rig().phase() != dev.wildcatter.block.RigSubstructureBlockEntity.Phase.IDLE; i += 5) {
 			context.waitTicks(5);
 		}
 		at(0.55);
-		sneakClick(SUB);
+		sneakClick(CONSOLE);
 		settle();
 		stopFilm();
 		log("LOT: quest " + questDone("leak_off_test") + " | " + reading(SUB));
@@ -3043,7 +3119,7 @@ final class Bfs06Episode {
 		startFilm(n, "kick");
 		cue("P44");
 		at(0.03);
-		click(SUB);
+		click(CONSOLE);
 		for (int i = 0; i < 6000 && rig().phase() != dev.wildcatter.block.RigSubstructureBlockEntity.Phase.KICK; i += 2) {
 			context.waitTicks(2);
 		}
@@ -3051,7 +3127,7 @@ final class Bfs06Episode {
 		settle();
 		cue("P45");
 		at(0.05);
-		sneakClick(SUB);
+		sneakClick(CONSOLE);
 		at(0.40);
 		var sheet = rig().killSheet();
 		mark(sheet == null ? "no kill sheet" : String.format(Locale.ROOT, "kill sheet: SIDPP %.0f, SICP %.0f, kill weight %.1f, ICP %.0f, FCP %.0f", sheet.sidpp(), sheet.sicp(),
@@ -3134,6 +3210,9 @@ final class Bfs06Episode {
 			});
 			context.waitTick();
 			tick++;
+			if (tick % 200 == 0) {
+				plantCare();
+			}
 			if (tick % 600 == 0) {
 				var w = rig().well();
 				mark(w == null ? "dead" : String.format(Locale.ROOT, "killing: %s | DPP %.0f schedule %.0f casing %.0f choke %.2f", rig().killNote(), w.dppGauge(), rig().schedulePsi(), w.casingPsi(), w.choke()));
