@@ -80,6 +80,7 @@ final class Bfs06Scenes {
 		out.put("bfs06_plastic", Bfs06Scenes::plastic);
 		out.put("bfs06_crude_unit", Bfs06Scenes::crudeUnit);
 		out.put("bfs06_kiln", Bfs06Scenes::kiln);
+		out.put("power_meter_sneak_pickup", Bfs06Scenes::meterSneakPickup);
 		return out;
 	}
 
@@ -372,6 +373,38 @@ final class Bfs06Scenes {
 		ReservoirData.TEST_REGIONS.add(region);
 		field[0] = Reservoir.at(seed, hole.getX() + dx, hole.getZ() + dz);
 		return region;
+	}
+
+	// ---- the Power Meter's sneak-click reaches the block (the fix found filming episode 6) -------------------------------------------------
+
+	/**
+	 * {@code power_meter_sneak_pickup}: a player sneaking with the Power Meter, through the game's own use path (which skips a block's use
+	 * when sneaking with an item in hand), steps a switchgear section's 51 pickup: 100 A, then 200 A, then 400 A; unsneaked, the same click
+	 * on its bottom cell reads it and changes nothing.
+	 */
+	static void meterSneakPickup(GameTestHelper helper) {
+		String scene = "power_meter_sneak_pickup";
+		GridSceneKit.floor(helper, 0, 0, 6, 6);
+		place(helper, WildcatterBlocks.MV_SWITCHGEAR_FEEDER, 2, 1, 2, Direction.NORTH);
+		BlockPos at = GridSceneKit.abs(helper, 2, 1, 2);
+		var section = (dev.wildcatter.block.SwitchgearSectionBlockEntity) helper.getLevel().getBlockEntity(at);
+		ServerPlayer p = helper.makeMockServerPlayerInLevel();
+		p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(WildcatterItems.POWER_METER));
+		net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false);
+		String before = read(helper, 2, 1, 2);
+		p.gameMode.useItemOn(p, helper.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+		String plain = read(helper, 2, 1, 2);
+		p.setShiftKeyDown(true);
+		p.gameMode.useItemOn(p, helper.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+		String once = read(helper, 2, 1, 2);
+		p.gameMode.useItemOn(p, helper.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+		String twice = read(helper, 2, 1, 2);
+		log(scene, "before " + before + " | plain " + plain + " | once " + once + " | twice " + twice);
+		check(helper, before.contains("pickup 100 A") && plain.contains("pickup 100 A"), "a plain click with the meter should read the section, not step it: " + plain);
+		check(helper, once.contains("pickup 200 A"), "one sneak-click with the meter should step the pickup to 200 A: " + once);
+		check(helper, twice.contains("pickup 400 A"), "a second sneak-click should step it to 400 A: " + twice);
+		QuestScenes.leave(helper, p);
+		helper.succeed();
 	}
 
 	// ---- the steam plant carrying the rig, then a gas set beside it (Tim, 2026-11-30, option 1) -------------------------------------------

@@ -34,6 +34,18 @@ public class PowerMeterItem extends Item {
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
+		// Sneaking with an item in hand, the game skips the block's own use and comes straight here, so the meter's sneak-click settings
+		// (the switchgear's pickup, a relay cabinet's, an MCC bucket's, a soft starter's, a transfer switch's) never reached the block:
+		// hand the click to the block first, and read only if it takes nothing (Built From Scratch ep 6: the pickup could not be raised).
+		if (context.getPlayer() != null && context.getPlayer().isSecondaryUseActive()) {
+			net.minecraft.world.level.block.state.BlockState state = context.getLevel().getBlockState(context.getClickedPos());
+			net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(context.getClickLocation(), context.getClickedFace(),
+					context.getClickedPos(), context.isInside());
+			InteractionResult taken = state.useItemOn(context.getItemInHand(), context.getLevel(), context.getPlayer(), context.getHand(), hit);
+			if (taken.consumesAction()) {
+				return taken;
+			}
+		}
 		// any cell of a big part reads the whole machine (its main cell's entity)
 		if (dev.wildcatter.multiblock.BigParts.entity(context.getLevel(), context.getClickedPos()) instanceof Inspectable machine) {
 			if (!context.getLevel().isClientSide() && context.getPlayer() != null) {
