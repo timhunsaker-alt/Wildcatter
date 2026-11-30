@@ -310,8 +310,11 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 		}
 	}
 
+	/** CLEAN_FILMS=1 (the channel trailer): no readout card drawn, the picture alone (the trailer sets its own text). */
+	private static final boolean CLEAN = System.getenv("CLEAN_FILMS") != null;
+
 	private void card(String... lines) {
-		FilmCard.lines = lines;
+		FilmCard.lines = CLEAN ? new String[0] : lines;
 	}
 
 	private void showCard() {
@@ -2001,7 +2004,11 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 	 * The readings are logged every 5 ticks (the edit's gauges).
 	 */
 	void h2Blast() {
-		context.getInput().resizeWindow(540, 960);
+		if (System.getenv("H2_WIDE") != null) {
+			context.getInput().resizeWindow(1440, 810);   // the channel trailer: 16:9
+		} else {
+			context.getInput().resizeWindow(540, 960);
+		}
 		context.waitTicks(10);
 		guiWidth(400);
 		FilmCard.narrow = false;
