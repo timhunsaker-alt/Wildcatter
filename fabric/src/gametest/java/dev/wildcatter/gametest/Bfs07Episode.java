@@ -1961,6 +1961,17 @@ final class Bfs07Episode {
 			} else if (level.getBlockEntity(Bfs05Episode.BOILER) instanceof dev.wildcatter.block.BoilerBlockEntity boil) {
 				boil.addWater(4000);
 			}
+			// episode 7: the dome's small steam set (the leach's water pump) kept in coal and water through the waits
+			if (level.getBlockEntity(D_FIRE) instanceof dev.wildcatter.block.FireboxBlockEntity df) {
+				ItemStack have = df.getItem(0);
+				if (have.isEmpty() || have.is(Items.COAL) && have.getCount() < 32) {
+					added += 64 - have.getCount();
+					df.setItem(0, new ItemStack(Items.COAL, 64));
+				}
+			}
+			if (level.getBlockEntity(D_BOIL) instanceof dev.wildcatter.block.BoilerBlockEntity db) {
+				db.addWater(4000);
+			}
 			if (dev.wildcatter.multiblock.BigParts.entity(level, Bfs05Episode.BURNER) instanceof dev.wildcatter.block.SteamPlantPartBlockEntity b) {
 				ItemStack rest = b.insertFuel(new ItemStack(Items.COAL, 16));
 				added += 16 - rest.getCount();
@@ -2472,6 +2483,7 @@ final class Bfs07Episode {
 	}
 
 	private void setup7() {
+		fuelPlant = true;   // episode 6 kept the steam plant in coal off camera from its switchgear on; so does episode 7 (counted for the card)
 		server.runCommand("forceload add -500 955 -390 1070");
 		server.runCommand("time set 1000");
 		survival();
@@ -2924,10 +2936,14 @@ final class Bfs07Episode {
 
 	/** Steel pipe from the gas plant's flare line (episode 6's PIPELINE_N, the flare taken off) to beside the turbine's fuel nozzle. */
 	private List<BlockPos> gasRoute() {
-		BlockPos from = FLARE;
-		BlockPos to = C_FUEL;
-		return path(from, new BlockPos(from.getX(), from.getY(), to.getZ()), to);
+		// up off the flare's place, east a block above the ground (over the station cable at the turbine's starter), down onto the nozzle
+		BlockPos up = FLARE.above();
+		return path(FLARE, up, new BlockPos(up.getX(), up.getY(), GAS_Z), new BlockPos(C_FUEL.getX(), up.getY(), GAS_Z), new BlockPos(C_FUEL.getX(), up.getY(), C_FUEL.getZ()),
+				C_FUEL);
 	}
+
+	/** The row the fuel line runs east along, a block south of the turbine's nozzle cell. */
+	static final int GAS_Z = C_FUEL.getZ() + 1;
 
 	// ---- P21-P24: the start, on line, the steam turbine, the cycle running ---------------------------------------------------------------
 
@@ -2948,6 +2964,7 @@ final class Bfs07Episode {
 			context.waitTicks(20);
 			if (i % 600 == 0) {
 				mark("starting: " + reading(C_GT));
+				plantCare();
 			}
 		}
 		settle();
@@ -3093,7 +3110,9 @@ final class Bfs07Episode {
 		log("the dome's step-down: " + reading(D_XFMR) + " | unit substation " + reading(D_UNIT));
 		// pipeline gas on steel pipe, beside the line, from the turbine's line to the compressor's inlet
 		List<BlockPos> gas = new ArrayList<>();
-		BlockPos g0 = new BlockPos(C_FUEL.getX(), S, C_FUEL.getZ() - 2);
+		BlockPos tee = new BlockPos(OX - 8, FLARE.getY() + 1, GAS_Z);   // on the turbine's fuel line
+		gas.add(tee.south());
+		BlockPos g0 = tee.south();
 		int[][] way = {{g0.getX(), g0.getZ()}, {FRAMES[1][0], FRAMES[1][1] + 8}, {FRAMES[2][0], FRAMES[2][1] + 8}, {DX, DZ + 14}};
 		for (int i = 0; i + 1 < way.length; i++) {
 			int n = (int) Math.max(Math.abs(way[i + 1][0] - way[i][0]), Math.abs(way[i + 1][1] - way[i][1]));
@@ -3177,6 +3196,7 @@ final class Bfs07Episode {
 			context.waitTicks(20);
 			if (i % 2000 == 0) {
 				mark("drilling: " + reading(HOLE));
+				plantCare();
 			}
 		}
 		meter(HOLE);
@@ -3312,6 +3332,9 @@ final class Bfs07Episode {
 		cue("P39");
 		for (int i = 0; i < 80000 && !questDone("storage_cavern"); i += 20) {
 			context.waitTicks(20);
+			if (i % 2000 == 0) {
+				plantCare();
+			}
 			if (i % 4000 == 0) {
 				mark("debrining: " + reading(HOLE) + " | " + reading(D_COMP));
 			}
