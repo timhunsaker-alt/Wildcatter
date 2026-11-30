@@ -1791,6 +1791,23 @@ final class Bfs06Episode {
 		}
 		quickSneakPut(item(id), at.below(), Direction.UP);   // sneaking: a click on a machine's top would open or read it
 		mark(id + " at " + at.toShortString() + ": " + state(at));
+		if (state(at).isAir() && carried(id) == 0) {
+			// it went down in the wrong cell: taken back up off camera (logged), to be set where it belongs
+			Block b = block(id);
+			BlockPos stray = server.computeOnServer(srv -> {
+				for (BlockPos q : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 3, 4))) {
+					if (!q.equals(at) && srv.overworld().getBlockState(q).is(b)) {
+						return q.immutable();
+					}
+				}
+				return null;
+			});
+			log("off camera: " + id + " went down at " + (stray == null ? "nowhere found" : stray.toShortString()) + ", not " + at.toShortString() + "; taken back");
+			if (stray != null) {
+				set(stray, Blocks.AIR.defaultBlockState());
+			}
+			give(id, 1, "the misplaced one, taken back");
+		}
 		if (state(at).isAir()) {
 			BlockPos s2 = standFor(at.below(), at.offset(-2, 0, -2), 4.2);
 			if (s2 != null) {
