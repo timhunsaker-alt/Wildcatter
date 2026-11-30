@@ -59,7 +59,7 @@ import net.minecraft.world.level.block.Blocks;
  * run, unfilmed).
  */
 public class Films010ClientGameTest extends PlcTrailerClientGameTest {
-	static final List<String> SCENES = List.of("chokeKill", "lostCirculation", "saltCavern", "frasch", "bess", "fuelPool", "scram", "blowout", "arcflash", "turbine", "cascade");
+	static final List<String> SCENES = List.of("chokeKill", "lostCirculation", "saltCavern", "frasch", "bess", "fuelPool", "scram", "blowout", "arcflash", "turbine", "cascade", "h2Blast");
 	/** Late afternoon: the sun up, long light. */
 	private static final long WORLD_TIME = 10500;
 
@@ -140,6 +140,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 						case "arcflash" -> arcflash();
 						case "turbine" -> turbine();
 						case "cascade" -> cascade();
+						case "h2Blast" -> h2Blast();
 						default -> {
 						}
 					}
@@ -1851,6 +1852,302 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 			card();
 			close();
 			log("cascade ok: " + read(feed) + " | converter " + read(converter) + " | product " + read(product) + " | tails " + read(tails));
+		} finally {
+			FilmCard.narrow = false;
+			still = 0;
+		}
+	}
+
+	// ---- the hydrogen blast short (2026-11-29) ---------------------------------------------------------------------------------------
+
+	/** A camera chosen each tick on the server thread from the scene's state; null ends the film. */
+	interface CamBeat {
+		Cam at(int t);
+	}
+
+	/**
+	 * A film whose camera each tick comes from {@code beat} (run on the server thread, so it can whip round when something happens).
+	 * Its events are logged by tick ({@link #tickMark}): the film's second is (tick + 10) / 20, the film running on game time.
+	 */
+	private void filmCam(int n, String name, Cam first, int ticks, CamBeat beat) {
+		String id = String.format("%02d_%s", n, name);
+		camera(first, true);
+		context.waitTicks(40);
+		camera(first, true);
+		context.waitTicks(10);
+		hideCursor();
+		filmId = scene + "__" + id;
+		Filming film = context.computeOnClient(client -> Filming.start(client, filmId));
+		filmStart = System.nanoTime();
+		filming = true;
+		try {
+			context.waitTicks(10);
+			for (int t = 0; t <= ticks; t++) {
+				int tick = t;
+				Cam c = server.computeOnServer(srv -> beat.at(tick));
+				if (c == null) {
+					break;
+				}
+				camera(c, false);
+				if (t % 10 == 0) {
+					hideCursor();
+				}
+				context.waitTick();
+			}
+			context.waitTicks(10);
+		} finally {
+			filming = false;
+			if (film != null) {
+				film.stop();
+			}
+			log("filmed " + filmId);
+		}
+	}
+
+	private void tickMark(int t, String what) {
+		log(String.format(Locale.ROOT, "event %s %s at tick %d (%.2f s)", filmId, what, t, (t + 10) / 20.0));
+	}
+
+	/** A camera at x, y, z looking along {@code yaw} (the game's: 0 south, 90 west) and {@code pitch} (positive down). */
+	private static Cam look(double x, double y, double z, double yaw, double pitch) {
+		double yr = Math.toRadians(yaw), pr = Math.toRadians(pitch), h = Math.cos(pr);
+		return new Cam(x, y, z, x - 10 * Math.sin(yr) * h, y - 10 * Math.sin(pr), z + 10 * Math.cos(yr) * h);
+	}
+
+	/** The reactor island as the trailer's (buildTurbineIsland), no turbine: the vessel, its head, two loops and the pressurizer. */
+	private BlockPos h2Island() {
+		placeBig(WildcatterBlocks.REACTOR_VESSEL, A(0, 1, 0), NORTH);
+		placeBig(WildcatterBlocks.CRDM_HEAD, A(0, 11, 0), NORTH);
+		placeBig(WildcatterBlocks.STEAM_GENERATOR, A(0, 1, -3), NORTH);
+		placeBig(WildcatterBlocks.REACTOR_COOLANT_PUMP, A(0, 1, -5), NORTH);
+		placeBig(WildcatterBlocks.PRESSURIZER, A(-2, 1, -3), NORTH);
+		placeBig(WildcatterBlocks.STEAM_GENERATOR, A(0, 1, 3), NORTH);
+		placeBig(WildcatterBlocks.REACTOR_COOLANT_PUMP, A(0, 1, 6), NORTH);
+		return A(0, 1, 0);
+	}
+
+	private void walls(int x1, int z1, int x2, int z2, int k1, int k2, String block) {
+		fill(x1, k1, z1, x2, k2, z1, block);
+		fill(x1, k1, z2, x2, k2, z2, block);
+		fill(x1, k1, z1, x1, k2, z2, block);
+		fill(x2, k1, z1, x2, k2, z2, block);
+	}
+
+	/**
+	 * The reactor building round the island, of ordinary building stuff (no containment: 8d's "island's building air", where the
+	 * hydrogen goes): concrete walls to the operating floor, a lighter upper storey with a band of windows, a concrete roof, lanterns
+	 * hung under it. The hydrogen ignites over the pressurizer (ReactorVesselBlockEntity: its top, 8 up), 4.5 m inside the west wall.
+	 */
+	private void h2Building() {
+		int x1 = -6, x2 = 6, z1 = -9, z2 = 10;
+		fill(x1, 0, z1, x2, 0, z2, "minecraft:smooth_stone");
+		walls(x1, z1, x2, z2, 1, 8, "minecraft:light_gray_concrete");
+		walls(x1, z1, x2, z2, 9, 9, "minecraft:gray_concrete");
+		walls(x1, z1, x2, z2, 10, 14, "minecraft:white_concrete");
+		for (int x = x1 + 2; x <= x2 - 2; x += 2) {
+			fill(x, 11, z1, x, 12, z1, "minecraft:glass");
+			fill(x, 11, z2, x, 12, z2, "minecraft:glass");
+		}
+		for (int z = z1 + 2; z <= z2 - 2; z += 2) {
+			fill(x1, 11, z, x1, 12, z, "minecraft:glass");
+			fill(x2, 11, z, x2, 12, z, "minecraft:glass");
+		}
+		fill(x1, 15, z1, x2, 15, z2, "minecraft:light_gray_concrete");
+		for (int[] l : new int[][] {{-4, -6}, {4, -6}, {-4, 6}, {4, 6}, {4, 0}, {-4, 0}}) {
+			put(l[0], 14, l[1], "minecraft:lantern[hanging=true]");
+		}
+	}
+
+	/** The site, the island in its building, the reactor tripped from a long full-power run (as reactorSafety): returns the reactor. */
+	private dev.wildcatter.fluid.Reactor h2Site(int x, int z, int westPad) {
+		site(x, z, new int[] {westPad - 10, 24, -30, 30}, 14, new int[] {westPad, 12, -14, 14}, 4);
+		pad(westPad, -22, 14, 22, "minecraft:grass_block");
+		BlockPos vessel = h2Island();
+		h2Building();
+		context.waitTicks(40);
+		dev.wildcatter.fluid.Reactor r = getS(srv -> {
+			dev.wildcatter.block.ReactorVesselBlockEntity be = (dev.wildcatter.block.ReactorVesselBlockEntity) srv.overworld().getBlockEntity(vessel);
+			be.setHotStandbyForTest(1500);
+			be.reactor().setHistoryForTest(1.0);
+			be.reactor().setSetpoint(-1);
+			return be.reactor();
+		});
+		context.waitTicks(20);
+		log("h2 site at " + vessel.toShortString() + ": " + read(vessel));
+		return r;
+	}
+
+	/** Loss of all cooling, as reactorSafety: the RCS boiled down to a quarter, the uncovered fuel at 1,150 C (hours of boil-off skipped). */
+	private static void h2LoseCooling(dev.wildcatter.fluid.Reactor r) {
+		r.setInventoryForTest(0.25 * Tuning.RCS_WATER_KG);
+		r.setFuelForTest(1150);
+	}
+
+	/** The readings a Short draws its gauges from: water, fuel, hydrogen kg and its share of the building air (18 kg is 4 %). */
+	private String h2State(dev.wildcatter.fluid.Reactor r) {
+		return String.format(Locale.ROOT, "water %.1f %% fuel %.0f C h2 %.2f kg = %.3f %% damaged %b exploded %b", r.waterKg() / Tuning.RCS_WATER_KG * 100,
+				r.fuelC(), r.h2(), r.h2() / (Tuning.H2_KG_PER_M3 * 5000) * 100, r.coreDamaged(), r.exploded());
+	}
+
+	/**
+	 * The hydrogen blast Short (Tim, 2026-11-29: "a hydrogen explosion in a reactor ... starts with I looked away for a second then the
+	 * boom then explain what happened"; then "a gauge going into the red ... villagers running away. Alarm going off"). The 8d accident,
+	 * as reactorSafety runs it: the island tripped from full power, no pump or RHR powered (a station blackout), the RCS boiled down to a
+	 * quarter and the fuel at 1,150 C by hook; the uncovered fuel heats, its cladding fails over 1,200 C, the Zircaloy and steam make
+	 * hydrogen, and at 18 kg (4 % of the building's 5,000 m3) it ignites over the pressurizer: power 6, the building's lighter parts
+	 * broken, the vessel and its head standing. Three runs on three sites, one camera each, portrait (540 x 960 points):
+	 * 1 inside, on the operating floor; 2 outside, villagers by the building who run when the cladding fails (driven: vanilla villagers
+	 * do not flee an alarm), clear of the blast before it; 3 the "looked away" camera, at the sunset, which whips round at the bang.
+	 * The readings are logged every 5 ticks (the edit's gauges).
+	 */
+	void h2Blast() {
+		context.getInput().resizeWindow(540, 960);
+		context.waitTicks(10);
+		guiWidth(400);
+		FilmCard.narrow = false;
+		still = 0;
+		try {
+			String runs = System.getenv("H2_RUNS") == null ? "123" : System.getenv("H2_RUNS");
+			server.runCommand("time set 11000");   // the sun low in the west: lights the building's west side, a sunset to look away at
+			// 1: inside, on the operating floor over the island, the pressurizer and the vessel's head in frame
+			if (runs.contains("1")) {
+			dev.wildcatter.fluid.Reactor r1 = h2Site(6400, 2600, -40);
+			Cam inside = new Cam(-4.6, 13.4, 8.6, -1.2, 6.5, -2.5), inside2 = new Cam(-4.4, 13.1, 7.8, -1.2, 6.5, -2.5);   // the west aisle: clear of the steam generators
+			int[] boom1 = {-1};
+			filmCam(1, "inside", inside, 3600, t -> {
+				if (t == 0) {
+					h2LoseCooling(r1);
+					tickMark(t, "cooling lost: " + h2State(r1));
+				}
+				if (t % 5 == 0) {
+					tickMark(t, "state " + h2State(r1));
+				}
+				if (boom1[0] < 0 && r1.exploded()) {
+					boom1[0] = t;
+					tickMark(t, "BLAST " + h2State(r1));
+				}
+				if (boom1[0] >= 0 && t > boom1[0] + 80) {
+					return null;
+				}
+				return inside.lerp(inside2, Math.min(1.0, t / 1200.0));
+			});
+			log("inside done: " + h2State(r1));
+			}
+			// 2: outside, low, the villagers between the camera and the building; they run at the cladding failure, past the camera
+			if (runs.contains("2")) {
+			dev.wildcatter.fluid.Reactor r2 = h2Site(7000, 2600, -70);
+			int[][] spots = {{-17, -4}, {-19, 1}, {-18, 5}, {-21, -1}, {-20, 8}};
+			for (int[] s : spots) {
+				BlockPos p = A(s[0], 1, s[1]);
+				server.runCommand("summon minecraft:villager " + p.getX() + " " + p.getY() + " " + p.getZ() + " {PersistenceRequired:1b,Rotation:[90f,0f]}");
+			}
+			context.waitTicks(20);
+			net.minecraft.world.phys.AABB around = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(A(-120, -4, -40), A(20, 20, 40));
+			java.util.function.Function<net.minecraft.server.MinecraftServer, List<net.minecraft.world.entity.npc.villager.Villager>> villagers =
+					srv -> srv.overworld().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, around);
+			log("villagers: " + getS(srv -> villagers.apply(srv).size()));
+			Cam outside = new Cam(-34.0, 2.6, 3.0, -2.0, 7.5, 0.0), outside2 = new Cam(-33.0, 2.7, 3.0, -2.0, 7.5, 0.0);
+			int[] boom2 = {-1}, ran = {-1};
+			BlockPos blastAt = A(-2, 9, -3);
+			filmCam(2, "flee", outside, 3600, t -> {
+				if (t == 0) {
+					h2LoseCooling(r2);
+					tickMark(t, "cooling lost: " + h2State(r2));
+				}
+				if (t % 5 == 0) {
+					tickMark(t, "state " + h2State(r2));
+				}
+				if (ran[0] < 0 && r2.coreDamaged()) {
+					ran[0] = t;
+					tickMark(t, "CLADDING FAILED: the villagers run " + h2State(r2));
+				}
+				List<net.minecraft.world.entity.npc.villager.Villager> vs = villagers.apply(mc);
+				if (ran[0] >= 0 && (t - ran[0]) % 10 == 0) {
+					for (int i = 0; i < vs.size(); i++) {
+						var v = vs.get(i);
+						BlockPos away = A(-95, 1, -12 + 6 * i);
+						v.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET,
+								new net.minecraft.world.entity.ai.memory.WalkTarget(away, 0.8F, 2));
+					}
+				}
+				if (boom2[0] < 0 && r2.exploded()) {
+					boom2[0] = t;
+					StringBuilder d = new StringBuilder();
+					for (var v : vs) {
+						d.append(String.format(Locale.ROOT, " %.1f m (health %.0f)", Math.sqrt(v.blockPosition().distSqr(blastAt)), v.getHealth()));
+					}
+					tickMark(t, "BLAST " + h2State(r2) + "; villagers from the blast:" + d);
+				}
+				if (t % 40 == 0 && !vs.isEmpty()) {
+					var v = vs.get(0);
+					tickMark(t, String.format(Locale.ROOT, "villager 0 at %.1f m from the blast", Math.sqrt(v.blockPosition().distSqr(blastAt))));
+				}
+				if (boom2[0] >= 0 && t > boom2[0] + 140) {
+					return null;
+				}
+				return outside.lerp(outside2, Math.min(1.0, t / 1600.0));
+			});
+			log("flee done: " + h2State(r2) + " | villagers hurt: " + getS(srv -> {
+				StringBuilder b = new StringBuilder();
+				for (var v : villagers.apply(srv)) {
+					b.append(String.format(Locale.ROOT, " %.0f/%.0f", v.getHealth(), v.getMaxHealth()));
+				}
+				return b.toString();
+			}));
+			}
+			// 3: looking away at the sunset, west of the building; at the bang the camera whips round to it, holds on the wreck, then
+			// turns back to the sunset (the Short's loop: its last frame is its first)
+			if (runs.contains("3")) {
+			dev.wildcatter.fluid.Reactor r3 = h2Site(7600, 2600, -40);
+			double cx = -30, cy = 7.0, cz = -1;
+			double awayYaw = 90, awayPitch = -28, toYaw = Math.toDegrees(Math.atan2(-(0 - cx), 0 - cz)), toPitch = -Math.toDegrees(Math.atan2(9 - cy, Math.hypot(cx, cz)));
+			Cam away = look(cx, cy, cz, awayYaw, awayPitch);
+			int[] boom3 = {-1};
+			filmCam(3, "away", away, 3600, t -> {
+				if (t == 0) {
+					h2LoseCooling(r3);
+					tickMark(t, "cooling lost: " + h2State(r3));
+				}
+				if (t % 5 == 0) {
+					tickMark(t, "state " + h2State(r3));
+				}
+				if (boom3[0] < 0 && r3.exploded()) {
+					boom3[0] = t;
+					tickMark(t, "BLAST " + h2State(r3));
+				}
+				if (boom3[0] < 0) {
+					return away;
+				}
+				int s = t - boom3[0];
+				double yaw, pitch;
+				int whip = 8, hold = 120, back = 50, rest = 40;
+				if (s <= 2) {   // the bang heard, a beat before the head turns
+					return away;
+				} else if (s <= 2 + whip) {
+					double u = (s - 2) / (double) whip, e = u * u * (3 - 2 * u);
+					yaw = awayYaw + (toYaw - awayYaw) * e;   // round through the south (90 to about -88)
+					pitch = awayPitch + (toPitch - awayPitch) * e;
+				} else if (s <= 2 + whip + hold) {
+					yaw = toYaw;
+					pitch = toPitch;
+				} else if (s <= 2 + whip + hold + back) {
+					double u = (s - 2 - whip - hold) / (double) back, e = u * u * (3 - 2 * u);
+					yaw = toYaw + (awayYaw - toYaw) * e;
+					pitch = toPitch + (awayPitch - toPitch) * e;
+				} else if (s <= 2 + whip + hold + back + rest) {
+					return away;
+				} else {
+					return null;
+				}
+				if (s == 3 || s == 2 + whip || s == 2 + whip + hold || s == 2 + whip + hold + back) {
+					tickMark(t, "camera at step " + s);
+				}
+				return look(cx, cy, cz, yaw, pitch);
+			});
+			log("away done: " + h2State(r3));
+			}
+			card();
+			close();
 		} finally {
 			FilmCard.narrow = false;
 			still = 0;
