@@ -104,6 +104,7 @@ final class Bfs07Episode {
 			o.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
 			o.bobView().set(false);
 			o.fov().set(70);
+			o.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);   // no 10 fps AFK cap through the long off-camera waits
 			o.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
 		});
 		cursorHook();
@@ -2783,7 +2784,7 @@ final class Bfs07Episode {
 
 	static final List<BlockPos> BUS_GT = pr7(new int[] {25, 1, 9}, new int[] {33, 1, 9});
 	static final List<BlockPos> BUS_GT_TAP = pr7(new int[] {31, 1, 8});
-	static final List<BlockPos> BUS_ST = pr7(new int[] {14, 1, 21}, new int[] {14, 6, 21}, new int[] {14, 6, 22}, new int[] {34, 6, 22}, new int[] {34, 1, 22}, new int[] {34, 1, 10});
+	static final List<BlockPos> BUS_ST = pr7(new int[] {14, 1, 21}, new int[] {14, 6, 21}, new int[] {14, 6, 22}, new int[] {34, 6, 22}, new int[] {34, 1, 22}, new int[] {34, 1, 9});   // onto the turbine's duct's end (the proof's (33, 9))
 	static final List<BlockPos> BUS_UAT = pr7(new int[] {35, 1, 13}, new int[] {35, 5, 13}, new int[] {37, 5, 13});
 	static final List<BlockPos> HV_YARD = pr7(new int[] {31, 5, 3}, new int[] {31, 1, 3}, new int[] {31, 1, -3});
 	static final List<BlockPos> MV_STATION = pr7(new int[] {37, 1, 17}, new int[] {37, 1, 27}, new int[] {8, 1, 27}, new int[] {8, 1, 2}, new int[] {19, 1, 2});
@@ -3031,6 +3032,9 @@ final class Bfs07Episode {
 		// 12x: the purge and run-up go by at the server's pace while the film shows every twelfth frame (the edit speeds it)
 		for (int i = 0; i < 6000 && !reading(C_GT).contains("breaker CLOSED"); i += 20) {
 			context.waitTicks(20);
+			if (reading(C_GT).contains("STOPPED")) {
+				break;   // it will not start: the step says why below
+			}
 			if (i % 600 == 0) {
 				mark("starting: " + reading(C_GT));
 				plantCare();
@@ -3116,36 +3120,45 @@ final class Bfs07Episode {
 		int[] best = server.computeOnServer(srv -> {
 			var level = srv.overworld();
 			Block salt = BuiltInRegistries.BLOCK.getValue(Identifier.parse("wildcatter:halite_ore"));
-			int top = DG + 1, bottom = top - dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH;
+			// the rig stands on DG + 1; its casing reaches DG + 1 - 110; the hole's bottom (where the water dissolves salt) is the cell under that
+			int bottom = DG + 1 - dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH - 1;
 			int[] pick = null;
 			int pickScore = Integer.MAX_VALUE;
+			StringBuilder table = new StringBuilder();
 			for (int dx = -3; dx <= 3; dx++) {
 				for (int dz = -3; dz <= 3; dz++) {
 					if (dx * dx + dz * dz > 9) {
 						continue;
 					}
+					// round the bottom, where the cavern grows: 3 x 3 across, the bottom and 5 above
 					int air = 0, notSalt = 0;
-					for (int y = DG; y >= bottom; y--) {
-						var st = level.getBlockState(new BlockPos(DOME_X + dx, y, DOME_Z + dz));
-						if (st.isAir() || !st.getFluidState().isEmpty()) {
-							air++;
-						}
-						if (y <= bottom + 12 && !st.is(salt)) {
-							notSalt++;
+					for (int ax = -1; ax <= 1; ax++) {
+						for (int az = -1; az <= 1; az++) {
+							for (int y = bottom; y <= bottom + 5; y++) {
+								var st = level.getBlockState(new BlockPos(DOME_X + dx + ax, y, DOME_Z + dz + az));
+								if (st.isAir() || !st.getFluidState().isEmpty()) {
+									air++;
+								} else if (!st.is(salt)) {
+									notSalt++;
+								}
+							}
 						}
 					}
-					int score = air * 10 + notSalt * 3 + dx * dx + dz * dz;
+					boolean bottomSalt = level.getBlockState(new BlockPos(DOME_X + dx, bottom, DOME_Z + dz)).is(salt);
+					int score = (bottomSalt ? 0 : 1000) + air * 10 + notSalt * 3 + dx * dx + dz * dz;
+					table.append(String.format(Locale.ROOT, " (%d,%d) bottom %s air %d other %d;", dx, dz, bottomSalt ? "salt" : "NOT salt", air, notSalt));
 					if (score < pickScore) {
 						pickScore = score;
-						pick = new int[] {DOME_X + dx, DOME_Z + dz, air, notSalt};
+						pick = new int[] {DOME_X + dx, DOME_Z + dz, air, notSalt, bottomSalt ? 1 : 0};
 					}
 				}
 			}
+			System.out.println("[bfs07] the dome's columns round the hole's bottom (y " + bottom + "):" + table);
 			return pick;
 		});
 		domeAt(best[0], best[1]);
-		log("the hole's column at the dome: (" + best[0] + ", " + best[1] + "), " + best[2] + " cells of cave or water above the rig's depth, " + best[3]
-				+ " not rock salt in the bottom 12 m" + (best[2] > 0 || best[3] > 0 ? " WARNING" : ""));
+		log("the hole's column at the dome: (" + best[0] + ", " + best[1] + "), its bottom " + (best[4] == 1 ? "rock salt" : "NOT rock salt") + "; round it " + best[2]
+				+ " cells of cave or water and " + best[3] + " of other rock" + (best[4] == 0 || best[2] > 0 ? " WARNING" : ""));
 	}
 
 	private void cavernBook(int n) {
@@ -3286,7 +3299,7 @@ final class Bfs07Episode {
 		int toward = Integer.signum(rx - end.getX());
 		for (int k = 0; k < 3; k++) {
 			String wire = "wildcatter:hv_wire_hot[conductor=" + conductor[k] + "]";
-			for (int h = y; h < top; h++) {
+			for (int h = y; h <= top; h++) {   // up to the string's own height, beside it
 				server.runCommand("setblock " + rx + " " + h + " " + row[k] + " " + wire);
 			}
 			if (k > 0) {
@@ -3332,6 +3345,9 @@ final class Bfs07Episode {
 		meter(HOLE);
 		for (int i = 0; i < 40000 && !(reading(HOLE).contains("TOO DEEP") || reading(HOLE).contains("DRY HOLE") || reading(HOLE).contains("BLOCKED")); i += 20) {
 			context.waitTicks(20);
+			if (i == 600 && reading(HOLE).contains("NO POWER")) {
+				throw new IllegalStateException("the rig has no power: " + reading(HOLE) + " | step-down " + reading(D_XFMR) + " | unit " + reading(D_UNIT));
+			}
 			if (i % 2000 == 0) {
 				mark("drilling: " + reading(HOLE));
 				plantCare();
@@ -3374,6 +3390,7 @@ final class Bfs07Episode {
 		placeAs("wildcatter:injection_pump", INJ, Direction.SOUTH);
 		lay("wildcatter:gas_line", D_INJECT);
 		lay("wildcatter:gas_line", D_BRINE);
+		disposalHoleOff();
 		putBlock("wildcatter:disposal_wellhead", DISPOSAL);
 		smallSet(D_FIRE, D_BOIL, D_TURB, D_PUMP, Direction.WEST, D_WATER, D_PIPE);
 		settle();
@@ -3471,8 +3488,14 @@ final class Bfs07Episode {
 		mark("compressor: " + reading(D_COMP) + " | step-down " + reading(D_XFMR) + " | gt " + reading(C_GT));
 		settle();
 		cue("P39");
+		if (!state(HOLE).is(block("wildcatter:storage_wellhead"))) {
+			throw new IllegalStateException("no storage wellhead on the hole: " + state(HOLE));
+		}
 		for (int i = 0; i < 80000 && !questDone("storage_cavern"); i += 20) {
 			context.waitTicks(20);
+			if (i == 600 && reading(D_COMP).contains("NO POWER")) {
+				throw new IllegalStateException("the compressor has no power: " + reading(D_COMP) + " | step-down " + reading(D_XFMR));
+			}
 			if (i % 2000 == 0) {
 				plantCare();
 			}
@@ -3556,5 +3579,29 @@ final class Bfs07Episode {
 				item("minecraft:leaf_litter"), item("wildcatter:barite_mill"), item("wildcatter:empty_bulk_bag"), Items.DIRT, Items.GRAVEL, Items.SAND, Items.FLINT,
 				item("minecraft:bush"), item("minecraft:firefly_bush"), Items.SHORT_GRASS, Items.TALL_GRASS, Items.FERN, Items.DANDELION, Items.POPPY,
 				item("wildcatter:ground_rod"));
+	}
+
+	/**
+	 * The disposal well's hole: a disposal wellhead goes on the casing of a dry hole. The small rig drilled it off camera beside the dome
+	 * (labelled), where no field lies under it; its casing is set as the rig leaves it.
+	 */
+	private void disposalHoleOff() {
+		String r = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			var field = dev.wildcatter.well.ReservoirData.field(level, DISPOSAL.getX(), DISPOSAL.getZ());
+			var dome = dev.wildcatter.well.ReservoirData.dome(level, DISPOSAL.getX(), DISPOSAL.getZ());
+			int depth = dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH;
+			for (int d = 1; d <= depth; d++) {
+				BlockPos q = DISPOSAL.below(d);
+				if (level.getBlockState(q).getDestroySpeed(level, q) < 0) {
+					break;
+				}
+				level.setBlock(q, WildcatterBlocks.CASING.defaultBlockState(), 3);
+			}
+			return "field " + (field == null ? "none" : field.kind() + " at y " + field.topY()) + ", over the dome's middle "
+					+ (dome != null && dome.overMiddle(DISPOSAL.getX(), DISPOSAL.getZ()));
+		});
+		log("off camera: the disposal well's hole drilled with the small rig at " + DISPOSAL.toShortString() + ", " + dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH
+				+ " m, cased (" + r + ")" + (r.startsWith("field none") ? "" : " WARNING: a field under it"));
 	}
 }
