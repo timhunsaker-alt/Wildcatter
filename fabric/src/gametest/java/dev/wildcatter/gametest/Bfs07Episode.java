@@ -3349,6 +3349,15 @@ final class Bfs07Episode {
 		}
 		gas.addAll(D_GAS_IN);
 		layOff("wildcatter:gas_line", gas, "pipeline gas to the dome, about " + gas.size() + " m of steel pipe");
+		// the pipe's chunks kept loaded, so the gas goes the whole way (a pipe through unloaded ground carries nothing)
+		java.util.Set<String> chunks = new java.util.LinkedHashSet<>();
+		for (BlockPos q : gas) {
+			chunks.add(((q.getX() >> 4) << 4) + " " + ((q.getZ() >> 4) << 4));
+		}
+		for (String c : chunks) {
+			server.runCommand("forceload add " + c);
+		}
+		log("the gas pipe's " + chunks.size() + " chunks kept loaded");
 	}
 
 	/** Cable from {@code cable}'s cells to three bare risers (phases on rows z, z-4, z+4) at x {@code rx} up to the strings at {@code top}. */
@@ -3454,9 +3463,9 @@ final class Bfs07Episode {
 			throw new IllegalStateException("no brine wellhead on the hole: " + state(HOLE) + " | " + overlay() + " | under it " + state(HOLE.below()));
 		}
 		placeAs("wildcatter:injection_pump", INJ, Direction.SOUTH);
+		disposalHoleOff();   // its ground levelled first: the levelling clears what stands above the ground
 		lay("wildcatter:gas_line", D_INJECT);
 		lay("wildcatter:gas_line", D_BRINE);
-		disposalHoleOff();
 		putBlock("wildcatter:disposal_wellhead", DISPOSAL);
 		smallSet(D_FIRE, D_BOIL, D_TURB, D_PUMP, Direction.WEST, D_WATER, D_PIPE);
 		settle();
