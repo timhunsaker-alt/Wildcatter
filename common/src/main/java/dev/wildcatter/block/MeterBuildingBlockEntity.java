@@ -197,7 +197,10 @@ public class MeterBuildingBlockEntity extends UnitMotorBlockEntity {
 			station = "RECEIPT: " + (wrong.blocked() ? "its inlet is " + wrong.describe() : spec.reading()) + "; shut in, nothing booked";
 			return;
 		}
-		double m3 = Lines.pull(level, inlet, Product.PIPELINE_GAS, SalesGas.rating(seconds()), Pull.MACHINE, filter);
+		// the sales meter is downstream of the plant's fuel-gas take-off: it takes only what the machines on its run leave over. A plant's
+		// outlet gives that the way it gives a flare (Pull.FLARE: the gas it holds above its back-pressure valve's three quarters), so the
+		// turbines, sets and burners on the same run are served first (Tim, 2026-12-01)
+		double m3 = Lines.pull(level, inlet, Product.PIPELINE_GAS, SalesGas.rating(seconds()), Pull.FLARE, filter);
 		heating = Tuning.GAS_JOULES_PER_M3;
 		if (m3 <= 0) {
 			shutIn = false;

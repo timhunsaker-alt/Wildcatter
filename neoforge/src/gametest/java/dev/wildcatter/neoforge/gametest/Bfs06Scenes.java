@@ -82,6 +82,7 @@ final class Bfs06Scenes {
 		out.put("bfs06_kiln", Bfs06Scenes::kiln);
 		out.put("power_meter_sneak_pickup", Bfs06Scenes::meterSneakPickup);
 		out.put("overfrequency_ride_through", Bfs06Scenes::overFrequencyRideThrough);
+		out.put("sales_gas_surplus", Bfs06Scenes::salesGasSurplus);   // the sales line's receipt station takes only the plant's surplus
 		return out;
 	}
 
@@ -135,7 +136,7 @@ final class Bfs06Scenes {
 	}
 
 	/** A seed whose shallow gas field lies under {@code at}. */
-	private static long gasSeed(BlockPos at) {
+	static long gasSeed(BlockPos at) {
 		for (long s = 1; s < 3_000_000; s++) {
 			Reservoir f = Reservoir.at(s, at.getX(), at.getZ(), d -> false);
 			if (f != null && f.units() > 100_000 && f.kind() == Reservoir.Kind.GAS && !f.deep()) {
@@ -238,6 +239,7 @@ final class Bfs06Scenes {
 							log(scene, "diesel set running at " + at + ", Diesel done | " + set);
 							QuestScenes.leave(helper, player);
 							step[0] = 99;
+							helper.getLevel().setBlock(GridSceneKit.abs(helper, 33, 1, 6), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);   // shut in again
 							helper.succeed();
 						}
 					}
@@ -1119,6 +1121,129 @@ final class Bfs06Scenes {
 				if (at == 60000 && step[0] < 99) {
 					ReservoirData.TEST_REGIONS.remove(region);
 					check(helper, false, "step " + step[0] + ": the cracker should have made 16 sheets by now: " + read(helper, 34, 1, ZC));
+				}
+			});
+		}
+	}
+
+	// ---- sales_gas_surplus ------------------------------------------------------------------------------------------------------------
+
+	/**
+	 * The receipt meter station takes only the plant's surplus (Tim, 2026-12-01): a gas plant (as bfs06_plastic's: two wells, the separator,
+	 * compressor, dehydrator, chiller and its refrigeration, the stabilizer, on a gas set of its own) makes about 0.93 m3/s of pipeline gas
+	 * onto one run, which feeds a 1 MW gas set carrying heaters and a receipt station (its building on the RTU's battery). The set must run on
+	 * through it all, and the receipt station must book gas: the surplus over what the set burns, never the set's share.
+	 */
+	static void salesGasSurplus(GameTestHelper helper) {
+		String scene = "sales_gas_surplus";
+		BlockPos treeAbs = GridSceneKit.abs(helper, 8, 1, ZG);
+		int dx = Math.floorDiv(treeAbs.getX(), Tuning.FIELD_CELL) * Tuning.FIELD_CELL + Tuning.FIELD_CELL / 2 - treeAbs.getX();
+		int dz = Math.floorDiv(treeAbs.getZ(), Tuning.FIELD_CELL) * Tuning.FIELD_CELL + Tuning.FIELD_CELL / 2 - treeAbs.getZ();
+		long seed = gasSeed(treeAbs.offset(dx, 0, dz));
+		check(helper, seed > 0, "no seed puts a gas field under the tree");
+		ReservoirData.TestRegion region = new ReservoirData.TestRegion(treeAbs.getX() - 2, treeAbs.getZ() - 5, treeAbs.getX() + 2, treeAbs.getZ() + 2, seed, dx, dz);
+		ReservoirData.TEST_REGIONS.add(region);
+		GridSceneKit.floor(helper, -2, -4, 56, ZG + 8);
+		// the gas plant, as bfs06_plastic's
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG, Direction.NORTH);
+		place(helper, WildcatterBlocks.SEPARATOR, 10, 1, ZG, Direction.WEST);
+		place(helper, WildcatterBlocks.GAS_COMPRESSOR, 18, 1, ZG, Direction.WEST);
+		place(helper, WildcatterBlocks.TEG_DEHYDRATOR, 28, 1, ZG - 1, Direction.WEST);
+		place(helper, WildcatterBlocks.NGL_CHILLER, 34, 1, ZG - 1, Direction.WEST);
+		place(helper, WildcatterBlocks.REFRIGERATION_COMPRESSOR, 34, 1, ZG + 2, Direction.WEST);
+		place(helper, WildcatterBlocks.STABILIZER, 43, 1, ZG - 3, Direction.NORTH);
+		place(helper, WildcatterBlocks.STOCK_TANK, 43, 1, ZG + 2, Direction.NORTH);
+		put(helper, "gas_line", 9, 1, ZG);
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG - 3, Direction.NORTH);
+		line(helper, "gas_line", new int[][] {{9, 1, ZG - 3}, {9, 1, ZG - 2}, {9, 1, ZG - 1}});
+		runX(helper, "gas_line", 13, 16, 3, ZG);
+		line(helper, "gas_line", new int[][] {{16, 2, ZG}, {16, 1, ZG}, {17, 1, ZG}});
+		put(helper, "gas_line", 27, 1, ZG - 1);
+		put(helper, "gas_line", 33, 1, ZG - 1);
+		line(helper, "gas_line", new int[][] {{41, 1, ZG - 2}, {41, 1, ZG - 3}, {41, 1, ZG - 4}, {42, 1, ZG - 4}, {43, 1, ZG - 4}});
+		runZ(helper, "gas_line", 43, 1, ZG - 1, ZG + 1);
+		put(helper, "gas_line", 14, 2, ZG - 1);
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, GAS2[0], GAS2[1], GAS2[2]), Direction.NORTH, true);
+		line(helper, "gas_line", new int[][] {{14, 3, ZG + 1}, {14, 3, ZG + 2}, {14, 2, ZG + 2}, {14, 1, ZG + 2}});
+		place(helper, WildcatterBlocks.UNIT_SUBSTATION, 22, 1, ZG + 1, Direction.EAST);
+		runZ(helper, "busway_industrial", 17, 1, ZG + 3, ZG + 5);
+		runX(helper, "busway_industrial", 18, 34, 1, ZG + 5);
+		runZ(helper, "busway_industrial", 34, 1, ZG + 3, ZG + 4);
+		// the pipeline gas header: out of the chiller's back upper layer, north at y 3 to z -2, west to the receipt station's filter inlet;
+		// a branch east at z 3 to a 1 MW gas set's engine
+		line(helper, "gas_line", new int[][] {{41, 2, ZG - 1}, {41, 3, ZG - 1}});
+		runZ(helper, "gas_line", 41, 3, -2, ZG - 2);
+		runX(helper, "gas_line", 33, 40, 3, -2);
+		line(helper, "gas_line", new int[][] {{33, 2, -2}, {33, 1, -2}});
+		// the receipt station, facing north: building x 29-31 z -1..2, meter run x 32 z -1..6, filter separator x 33-34 z -1..0, tap x 33 z 6
+		place(helper, WildcatterBlocks.METER_BUILDING, 29, 1, -1, Direction.NORTH);
+		place(helper, WildcatterBlocks.ULTRASONIC_METER_RUN, 32, 1, -1, Direction.NORTH);
+		place(helper, WildcatterBlocks.FILTER_SEPARATOR, 33, 1, -1, Direction.NORTH);
+		// its pipeline tap is set later (step 1): until then the station is NOT BUILT and books nothing (the line's account is the world's,
+		// and the sales_gas scene drains it while it runs)
+		// the 1 MW gas set on the header (panel x 50, engine x 45-48, z 4-5; its fuel on the engine's north side at x 46), heaters on it
+		runX(helper, "gas_line", 42, 46, 3, 3);
+		line(helper, "gas_line", new int[][] {{46, 2, 3}, {46, 1, 3}});
+		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, 50, 1, 4), Direction.NORTH, true);
+		// its load: 22 heaters of 15 kW on 500 kcmil cable, about a third of the set
+		for (int x = 51; x <= 62; x++) {
+			put(helper, "cable_industrial", x, 1, 4);
+			if (helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, x, 1, 4)) instanceof dev.wildcatter.block.MultiCableBlockEntity c) {
+				c.setSize(dev.wildcatter.energy.ConductorSize.KCMIL_500);
+			}
+			if (x >= 52) {
+				put(helper, "three_phase_heater", x, 1, 5);
+				put(helper, "three_phase_heater", x, 1, 3);
+			}
+		}
+		MinecraftServer server = helper.getLevel().getServer();
+		dev.wildcatter.block.MeterBuildingBlockEntity receipt = (dev.wildcatter.block.MeterBuildingBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 29, 1, -1));
+		GensetControlPanelBlockEntity gasPanel = GridSceneKit.gensetPanel(helper, GAS2[0], GAS2[1], GAS2[2]);
+		GensetControlPanelBlockEntity setPanel = GridSceneKit.gensetPanel(helper, 50, 1, 4);
+		helper.runAfterDelay(40, () -> gasPanel.setWantRun(true));
+		int[] step = {0};
+		long[] mark = {0};
+		double[] booked = {0};
+		for (int t = 100; t <= 30000; t += 100) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> {
+				String chill = read(helper, 36, 1, ZG - 1), set = read(helper, 50, 1, 4), r = read(helper, 29, 1, -1);
+				if (at % 1000 == 0) {
+					log(scene, at + " | chill " + chill + " | set " + set + " | receipt " + r);
+				}
+				switch (step[0]) {
+					case 0 -> {   // the plant up and chilling: the set started on its pipeline gas
+						if (chill.contains("chilling") && !set.contains("RUNNING") && !set.contains("cranking")) {
+							setPanel.setWantRun(true);   // the set first, on the plant's gas alone
+						}
+						if (at >= 3000 && set.contains("RUNNING")) {
+							place(helper, WildcatterBlocks.PIPELINE_TAP, 33, 1, 6, Direction.NORTH);   // the receipt station on the same run
+							mark[0] = at;
+							step[0] = 1;
+						} else {
+							check(helper, at < 12000, "the gas plant should chill and the set run: " + chill + " | set " + set + " | comp " + read(helper, 20, 1, ZG)
+									+ " | gas set " + read(helper, GAS2[0], GAS2[1], GAS2[2]));
+						}
+					}
+					case 1 -> {   // the set runs on and the receipt books the surplus
+						if (at >= mark[0] + 600) {
+							check(helper, set.contains("RUNNING") && set.contains("breaker CLOSED") && !set.contains("NO GAS") && !set.contains("OUT OF"),
+									"the gas set should keep running with the receipt station on its run: " + set + " | receipt " + r);
+						}
+						if (at == mark[0] + 600) {
+							booked[0] = receipt.lifetimeM3();
+						}
+						if (at >= mark[0] + 4600) {
+							double got = receipt.lifetimeM3() - booked[0];
+							check(helper, got > 0 && r.contains("RECEIPT"), "the receipt station should book the plant's surplus: " + got + " m3 | " + r);
+							check(helper, got / 200.0 < 0.93, "it should book less than the plant makes (the set's share is the set's): " + got / 200.0 + " m3/s");
+							log(scene, "ok: in 200 s the receipt booked " + String.format(java.util.Locale.ROOT, "%.0f m3 (%.2f m3/s)", got, got / 200.0) + " | set " + set + " | receipt " + r);
+							step[0] = 99;
+							helper.succeed();
+						}
+					}
+					default -> {
+					}
 				}
 			});
 		}
