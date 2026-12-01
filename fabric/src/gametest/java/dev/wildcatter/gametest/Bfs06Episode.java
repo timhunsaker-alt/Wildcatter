@@ -2988,7 +2988,7 @@ final class Bfs06Episode {
 		}
 		settle();
 		stopFilm();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
 		click(CONSOLE);
 		startFilm(n, "drilling");
 		cue("P35b");
@@ -3005,7 +3005,7 @@ final class Bfs06Episode {
 		if (rig().depthNow() < target - 8) {
 			throw new IllegalStateException("drilling stopped short at " + rig().depthNow() + " m of " + target + ": " + reading(SUB) + " | " + plantState());
 		}
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
 		startFilm(n, "casing_point");
 		for (int i = 0; i < 4800 && rig().depthNow() < target - 1; i += 2) {
 			context.waitTicks(2);
@@ -3035,8 +3035,9 @@ final class Bfs06Episode {
 
 	private void tripAndFix(int n) {
 		// P50: at the plant while the rig drills, until it trips; P50b the trip read with the meter
-		BlockPos ps = standFor(GEN, GEN.offset(-1, 0, 4), 4.2);
-		standAt(ps != null ? ps : GEN.offset(-1, 0, 4), Vec3.atCenterOf(GEN));
+		// the generator is boxed in by the lineup, the drum, the turbine and the condenser: watch from the open east side, past the turbine
+		BlockPos turbineCell = GEN.offset(4, 0, 0);   // the turbine casing's east cells (x -477..-476), any plant cell reads the plant
+		standAt(GEN.offset(7, 0, 0), Vec3.atCenterOf(GEN).add(0, 0.5, 0));
 		startFilm(n, "plant_trip");
 		cue("P50");
 		mark("drilling on the plant: " + reading(GEN) + " | rig " + reading(SUB));
@@ -3050,7 +3051,10 @@ final class Bfs06Episode {
 		log(String.format(Locale.ROOT, "the plant tripped after %.0f s of drilling at %d m: %s | rig %s", waited / 20.0, rig().depthNow(), reading(GEN), reading(SUB)));
 		cue("P50b");
 		at(0.05);
-		meter(GEN);
+		hold(WildcatterItems.POWER_METER);
+		context.waitTicks(4);
+		useOn(turbineCell, Direction.EAST);
+		mark("meter on the turbine: " + reading(GEN) + " | " + overlay());
 		settle();
 		stopFilm();
 		// P51: the gas set beside the plant, its unit substation, its cable onto the feeder's, and gas from the separator
@@ -3060,7 +3064,7 @@ final class Bfs06Episode {
 		give("wildcatter:unit_substation", 1, "made off camera");
 		give("wildcatter:cable_mv", MV_TIE.size(), "made off camera");
 		give("wildcatter:gas_line", SET_GAS.size(), "steel pipe, made off camera");
-		standAt(GAS4.offset(2, 0, 4), Vec3.atCenterOf(GAS4));
+		standAt(GAS4.offset(-1, 0, 6), Vec3.atCenterOf(GAS4).add(-3, 0, 0));
 		context.waitTicks(wanted(n, "gas_set") ? 40 : 3);
 		startFilm(n, "gas_set");
 		cue("P51");
@@ -3090,12 +3094,19 @@ final class Bfs06Episode {
 		startFilm(n, "restart");
 		cue("P53");
 		at(0.02);
+		BlockPos beside = GEN.offset(-1, 0, 2);   // west of the feed pump, south of the lineup: in reach of the generator over the pump
+		standAt(beside, Vec3.atCenterOf(Bfs05Episode.SMALL));
+		emptyHand();
 		if (reading(Bfs05Episode.SMALL).contains("TRIPPED")) {
-			click(Bfs05Episode.SMALL);
-		}
-		for (int i = 0; i < 3 && (reading(GEN).contains("TRIPPED") || reading(GEN).contains("COLD")); i++) {
-			click(GEN);
+			useOn(Bfs05Episode.SMALL, Direction.UP);
 			context.waitTicks(10);
+			mark("starting set: " + reading(Bfs05Episode.SMALL));
+		}
+		BlockPos genTop = GEN.offset(0, 1, 1);   // the generator's upper cell on the south side, its face above the feed pump
+		for (int i = 0; i < 3 && (reading(GEN).contains("TRIPPED") || reading(GEN).contains("COLD")); i++) {
+			useOn(genTop, Direction.SOUTH);
+			context.waitTicks(10);
+			mark("plant clicked: " + reading(GEN) + " | " + overlay());
 		}
 		mark("plant: " + reading(GEN) + " | starting set " + reading(Bfs05Episode.SMALL));
 		startSet(GAS4);
@@ -3114,7 +3125,7 @@ final class Bfs06Episode {
 			throw new IllegalStateException("not back up: plant " + reading(GEN) + " | set " + reading(GAS4));
 		}
 		fixed = true;
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
 		startFilm(n, "drilling_on");
 		cue("P53b");
 		mark("drilling on: " + reading(SUB));
@@ -3220,7 +3231,7 @@ final class Bfs06Episode {
 		cue("P39");
 		tableCraftBy(by(0.30), 3, new String[] {" c ", "cqc", " c "}, keys('c', Items.CLAY_BALL, 'q', item("wildcatter:quicklime_bag")), 4, "oilwell cement");
 		closeScreen();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
 		put(item("wildcatter:casing_joint"), CONSOLE, Direction.UP);   // a plain click racks them (sneaking would skip the rig)
 		put(item("wildcatter:oilwell_cement"), CONSOLE, Direction.UP);
 		at(0.70);
@@ -3237,7 +3248,7 @@ final class Bfs06Episode {
 	// ---- 27: casing set; the LOT (P40) ---------------------------------------------------------------------------------------------------
 
 	private void lot(int n) {
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
 		startFilm(n, "lot");
 		cue("P40");
 		at(0.02);
@@ -3356,7 +3367,7 @@ final class Bfs06Episode {
 	// ---- 30: drilled in: the kick, shut in (P44, P45) ----------------------------------------------------------------------------------------
 
 	private void kick(int n) {
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
 		startFilm(n, "kick");
 		cue("P44");
 		at(0.03);
@@ -3467,7 +3478,7 @@ final class Bfs06Episode {
 			}
 		}
 		stopFilm();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
 		startFilm(n, "dead");
 		cue("P47");
 		mark("well: " + reading(SUB) + " | quest " + questDone("choke_kill"));
