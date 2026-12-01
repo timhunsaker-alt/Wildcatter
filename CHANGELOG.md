@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Changes (Built From Scratch ep 6, Tim 2026-11-30)
+- **Generators ride through over-frequency at IEEE 1547's default settings:** an island trips its generators at or above 61.2 Hz for
+  5 minutes, or at or above 62.0 Hz for 2 s (51.0 and 51.67 Hz on a 50 Hz world; 2 s rather than 1547's default 0.16 s,
+  within its allowed range, as the sets' governors are droop only). It was 61.5 Hz for 1 s, an assumed delay, so the
+  overshoot when a big load drops off (a land rig stopping, a casing run's load coming off) tripped every set on the island.
+  Under-frequency is unchanged. Proof `overfrequency_ride_through`; `bfs06_land_rig` no longer resets its sets by hand.
+
+### Fixes (Built From Scratch ep 6)
+- **The Power Meter's sneak-click settings reach their block again:** sneaking with an item in hand, the game skips a block's own use,
+  so the switchgear's pickup and frame, a relay cabinet's, an MCC bucket's, a soft starter's and a transfer switch's settings could not
+  be stepped in play. The meter now hands a sneak-click to the block first and reads only if the block takes nothing. Proof
+  `power_meter_sneak_pickup`. The episode's rig on the steam plant, then a gas set beside it: `bfs06_plant_rig`.
+
 ### Changes (Built From Scratch ep 5, Tim 2026-11-27)
 - **The steam plant may be started on a small steam set through a dry-type, as well as on a genset:** the quest text and the Field
   Manual's steam plant page say so. The feed pump needs the industrial tier before the plant can start, and without three-phase cable

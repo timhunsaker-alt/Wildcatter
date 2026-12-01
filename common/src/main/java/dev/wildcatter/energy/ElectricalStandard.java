@@ -93,9 +93,17 @@ public enum ElectricalStandard {
 		return this == NORTH_AMERICAN ? 57.0 : 47.5;
 	}
 
-	/** A generator trips if the frequency stays above this. */
+	/** The top of the band a grid-forming inverter treats as healthy (BessInverterBlockEntity). Generators ride through higher: below. */
 	public double generatorHighHertz() {
 		return this == NORTH_AMERICAN ? 61.5 : 51.5;
+	}
+
+	/**
+	 * How long a generator held at {@code hertz} stays on line before its 81O trips it (Tim, 2026-11-30): IEEE 1547-2018's default
+	 * over-frequency settings, OF1 61.2 Hz for 300 s and OF2 62.0 Hz for 2 s (within the standard's range for it), scaled to a 50 Hz world (dev.wildcatter.solver.FrequencyRideThrough).
+	 */
+	public double overFrequencyTripSeconds(double hertz) {
+		return dev.wildcatter.solver.FrequencyRideThrough.allowedSeconds(hertz, hertz());
 	}
 
 	public String displayName() {

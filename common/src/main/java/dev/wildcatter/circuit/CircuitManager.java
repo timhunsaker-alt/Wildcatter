@@ -44,6 +44,8 @@ public final class CircuitManager {
 	private static final class Island {
 		final dev.wildcatter.solver.FrequencyIsland frequency;
 		double outsideSeconds;
+		/** Over-frequency: the generators' 81O, at IEEE 1547's default settings (FrequencyRideThrough). */
+		dev.wildcatter.solver.FrequencyRideThrough over;
 		/** What its machines (not storage) delivered at the last solve, W (22b). */
 		double machineWatts;
 
@@ -247,12 +249,19 @@ public final class CircuitManager {
 		double dt = ticks / 20.0;
 		island.frequency.step(dt, rated, inertia / rated, delivered);
 		double hertz = island.frequency.hertz();
-		if (hertz < standard.generatorLowHertz() || hertz > standard.generatorHighHertz()) {
+		// under-frequency: below the low limit for GENERATOR_TRIP_SECONDS (unchanged); over-frequency: IEEE 1547-2018's default 81O
+		// settings (FrequencyRideThrough: 61.2 Hz for 300 s, 62.0 Hz for 2 s), so a load thrown off overshoots and the sets ride
+		// through it, while a sustained or extreme overspeed still trips (Tim, 2026-11-30; it had been 61.5 Hz for 1 s, an assumed delay)
+		if (hertz < standard.generatorLowHertz()) {
 			island.outsideSeconds += dt;
 		} else {
 			island.outsideSeconds = 0;
 		}
-		if (island.outsideSeconds >= Tuning.GENERATOR_TRIP_SECONDS) {
+		if (island.over == null) {
+			island.over = new dev.wildcatter.solver.FrequencyRideThrough(standard.hertz());
+		}
+		boolean overTrip = island.over.step(dt, hertz);
+		if (island.outsideSeconds >= Tuning.GENERATOR_TRIP_SECONDS || overTrip) {
 			for (Generator generator : online) {
 				generator.tripOnFrequency(hertz);
 			}
