@@ -2001,6 +2001,7 @@ final class Bfs07Episode {
 			peakWanted = Math.max(peakWanted, Double.parseDouble(m.group(2)));
 		}
 		if (careCalls % 5 == 0 && C_GT != null) {
+			log("gas field: " + fieldLeft(new BlockPos(-478, 64, 980)));
 			log(String.format(Locale.ROOT, "gas: gt %s | gas plant %s | gas set 2 %s | diesel set %s (%.0f L carried in so far) | gas set 3 %s | flare line %s",
 					cut(reading(C_GT)), cut(reading(COMP)), cut(reading(GAS2)), cut(reading(DIESEL)), dieselAdded, cut(reading(GAS3)), cut(reading(FLARE))));
 		}
@@ -2577,6 +2578,7 @@ final class Bfs07Episode {
 		survival();
 		standAt(new BlockPos(-484, S, 977), Vec3.atCenterOf(GEN));
 		context.waitTicks(120);
+		log("the gas well's field: " + fieldLeft(new BlockPos(-478, 64, 980)) + " | the deep field (episode 6's land rig): " + fieldLeft(new BlockPos(-447, 64, 983)));
 		log("episode 7 starts: quests " + questsDone() + "; pocket " + inventory());
 	}
 
@@ -3144,10 +3146,13 @@ final class Bfs07Episode {
 		FRAMES = new int[][] {{-390, 1012}, {-536, 983}, {-699, 950}, {-853, 919}, {DX + 16, DZ + 12}};   // the last clear of the dome site's parts
 	}
 
+	/** The depth (blocks of casing below the rig) the small rig is stopped at: the hole's bottom in solid salt, clear of the dome's caves. */
+	static int HOLE_DEPTH = dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH;
+
 	/**
-	 * The hole's column: within 3 of the dome's centre (inside its salt), the one whose cells from the ground down to the small rig's
-	 * depth have no cave, and whose bottom 12 m are rock salt (the cavern grows up from there). Read from the world once its chunks are
-	 * drawn with the salt dome rule on.
+	 * The hole's column and depth: the dome's salt has caves in it below about y -23, and a cavern grows up from the hole's bottom to 3 m
+	 * under the caprock with 2 m of salt round it. Within 2 of the dome's centre, the column whose 5 x 5 of salt is solid furthest down
+	 * from the roof; the bottom is set CAVERN_M3 + 2 below the roof, or as deep as the salt is solid. Read once the dome's chunks are drawn.
 	 */
 	private void holeColumn() {
 		server.runCommand("forceload add " + (DOME_X - 8) + " " + (DOME_Z - 8) + " " + (DOME_X + 8) + " " + (DOME_Z + 8));
@@ -3155,46 +3160,40 @@ final class Bfs07Episode {
 		int[] best = server.computeOnServer(srv -> {
 			var level = srv.overworld();
 			Block salt = BuiltInRegistries.BLOCK.getValue(Identifier.parse("wildcatter:halite_ore"));
-			// the rig stands on DG + 1; its casing reaches DG + 1 - 110; the hole's bottom (where the water dissolves salt) is the cell under that
-			int bottom = DG + 1 - dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH - 1;
+			var dome = dev.wildcatter.well.ReservoirData.dome(level, DOME_X, DOME_Z);
+			int roof = (dome != null ? dome.crestY() : 3) - 3;
 			int[] pick = null;
-			int pickScore = Integer.MAX_VALUE;
 			StringBuilder table = new StringBuilder();
-			for (int dx = -3; dx <= 3; dx++) {
-				for (int dz = -3; dz <= 3; dz++) {
-					if (dx * dx + dz * dz > 9) {
-						continue;
-					}
-					// round the bottom, where the cavern grows: 3 x 3 across, the bottom and 5 above
-					int air = 0, notSalt = 0;
-					for (int ax = -1; ax <= 1; ax++) {
-						for (int az = -1; az <= 1; az++) {
-							for (int y = bottom; y <= bottom + 5; y++) {
-								var st = level.getBlockState(new BlockPos(DOME_X + dx + ax, y, DOME_Z + dz + az));
-								if (st.isAir() || !st.getFluidState().isEmpty()) {
-									air++;
-								} else if (!st.is(salt)) {
-									notSalt++;
-								}
+			for (int dx = -2; dx <= 2; dx++) {
+				for (int dz = -2; dz <= 2; dz++) {
+					int solid = 0;
+					for (int y = roof; y > roof - 40; y--) {
+						boolean all = true;
+						for (int ax = -2; ax <= 2 && all; ax++) {
+							for (int az = -2; az <= 2 && all; az++) {
+								all = level.getBlockState(new BlockPos(DOME_X + dx + ax, y, DOME_Z + dz + az)).is(salt);
 							}
 						}
+						if (!all) {
+							break;
+						}
+						solid++;
 					}
-					boolean bottomSalt = level.getBlockState(new BlockPos(DOME_X + dx, bottom, DOME_Z + dz)).is(salt);
-					int score = (bottomSalt ? 0 : 1000) + air * 10 + notSalt * 3 + dx * dx + dz * dz;
-					table.append(String.format(Locale.ROOT, " (%d,%d) bottom %s air %d other %d;", dx, dz, bottomSalt ? "salt" : "NOT salt", air, notSalt));
-					if (score < pickScore) {
-						pickScore = score;
-						pick = new int[] {DOME_X + dx, DOME_Z + dz, air, notSalt, bottomSalt ? 1 : 0};
+					table.append(String.format(Locale.ROOT, " (%d,%d) %d m", dx, dz, solid));
+					if (pick == null || solid > pick[2]) {
+						pick = new int[] {DOME_X + dx, DOME_Z + dz, solid, roof};
 					}
 				}
 			}
-			System.out.println("[bfs07] the dome's columns round the hole's bottom (y " + bottom + "):" + table);
+			System.out.println("[bfs07] the dome's columns, solid salt 5 x 5 down from the cavern's roof (y " + roof + "):" + table);
 			return pick;
 		});
 		domeAt(best[0], best[1]);
+		int roof = best[3], bottom = roof - Math.max(0, Math.min(best[2] - 1, CAVERN_M3 + 2));
+		HOLE_DEPTH = (DG + 1) - (bottom + 1);   // casing from under the rig down to the cell over the bottom
+		log("the hole's column at the dome: (" + best[0] + ", " + best[1] + "), salt solid " + best[2] + " m down from the roof at y " + roof + "; its bottom at y " + bottom
+				+ ", the rig stopped at " + HOLE_DEPTH + " m" + (best[2] < CAVERN_M3 + 1 ? " WARNING: too little solid salt for the cavern" : ""));
 		disposalColumn();
-		log("the hole's column at the dome: (" + best[0] + ", " + best[1] + "), its bottom " + (best[4] == 1 ? "rock salt" : "NOT rock salt") + "; round it " + best[2]
-				+ " cells of cave or water and " + best[3] + " of other rock" + (best[4] == 0 || best[2] > 0 ? " WARNING" : ""));
 	}
 
 	private void cavernBook(int n) {
@@ -3407,6 +3406,9 @@ final class Bfs07Episode {
 			give("wildcatter:drilling_rig", 1, "episode three's small rig, carried from the oil lease");
 		}
 		give("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", 8, "made off camera");
+		if (carried("minecraft:iron_pickaxe") == 0) {
+			give("minecraft:iron_pickaxe", 1, "carried");
+		}
 		standAt(feet(DX + 4, DZ - 3), Vec3.atCenterOf(HOLE));
 		context.waitTicks(wanted(n, "drill") ? 60 : 3);
 		startFilm(n, "drill");
@@ -3415,7 +3417,12 @@ final class Bfs07Episode {
 		lay("wildcatter:cable_industrial", D_LV_RIG);
 		sizeCables(D_LV_RIG, dev.wildcatter.energy.ConductorSize.AWG_4_0);
 		meter(HOLE);
+		java.util.regex.Pattern down = java.util.regex.Pattern.compile("(\\d+) blocks down");
 		for (int i = 0; i < 40000 && !(reading(HOLE).contains("TOO DEEP") || reading(HOLE).contains("DRY HOLE") || reading(HOLE).contains("BLOCKED")); i += 20) {
+			java.util.regex.Matcher dm = down.matcher(reading(HOLE));
+			if (dm.find() && Integer.parseInt(dm.group(1)) >= HOLE_DEPTH) {
+				break;   // the hole is where the cavern goes: the rig is stopped and taken up
+			}
 			context.waitTicks(20);
 			if (i == 600 && (reading(HOLE).contains("NO POWER") || reading(HOLE).contains("too little voltage"))) {
 				throw new IllegalStateException("the rig has no power: " + reading(HOLE) + " | step-down " + reading(D_XFMR) + " | unit " + reading(D_UNIT));
@@ -3425,8 +3432,11 @@ final class Bfs07Episode {
 				plantCare();
 			}
 		}
-		meter(HOLE);
 		mark("the hole: " + reading(HOLE));
+		hold(Items.IRON_PICKAXE);
+		digInReach(HOLE);
+		collect();
+		mark("rig taken up at " + HOLE_DEPTH + " m: " + carried("wildcatter:drilling_rig") + " | hole " + state(HOLE) + " over " + state(HOLE.below()));
 		settle();
 		stopFilm();
 	}
@@ -3453,8 +3463,10 @@ final class Bfs07Episode {
 		context.waitTicks(wanted(n, "brine") ? 60 : 3);
 		startFilm(n, "brine");
 		cue("P32");
-		digInReach(HOLE);
-		collect();
+		if (!state(HOLE).isAir()) {
+			digInReach(HOLE);
+			collect();
+		}
 		digInReach(D(0, 1, 6));   // the rig's cable end, where the compressor's pipe will run
 		collect();
 		mark("rig taken up: " + carried("wildcatter:drilling_rig") + " | hole " + state(HOLE));
@@ -3484,7 +3496,7 @@ final class Bfs07Episode {
 	}
 
 	/** P34: the leach, run on off camera to the cavern's size (12 m3, Tim 2026-11-30), the steam set and plants kept up; the card gives the time. */
-	static final int CAVERN_M3 = 12;
+	static final int CAVERN_M3 = System.getenv("BFS07_CAVERN_M3") != null ? Integer.parseInt(System.getenv("BFS07_CAVERN_M3")) : 12;   // working runs may leach less
 
 	private void leach(int n) {
 		fuelPlant = true;
@@ -3771,5 +3783,17 @@ final class Bfs07Episode {
 
 	private static String cut(String s) {
 		return s.length() > 140 ? s.substring(0, 140) : s;
+	}
+	private String fieldLeft(BlockPos at) {
+		return server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			var field = dev.wildcatter.well.ReservoirData.field(level, at.getX(), at.getZ());
+			if (field == null) {
+				return "no field";
+			}
+			var data = dev.wildcatter.well.ReservoirData.get(level);
+			return String.format(Locale.ROOT, "%s %d of %d units left (%.0f %%), pressure %.2f", field.kind(), data.remaining(field), field.units(),
+					100.0 * data.remaining(field) / field.units(), data.pressure(field));
+		});
 	}
 }
