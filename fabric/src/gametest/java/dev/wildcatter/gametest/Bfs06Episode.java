@@ -2996,17 +2996,32 @@ final class Bfs06Episode {
 		settle();
 		stopFilm();
 		tripAndFix(n);
-		sprint(() -> rig() != null && rig().depthNow() >= target - 2, 100000, "drilling to two metres above the casing point");
-		if (rig().depthNow() < target - 2) {
+		// the skip runs the server 100 ticks at a time, and with the gas set the rig drills fast: it stops well short, so the casing point
+		// is reached on camera and not overshot (an overshoot takes the LOT's new hole into the field before the choke is fitted)
+		sprint(() -> rig() != null && rig().depthNow() >= target - 8, 100000, "drilling to eight metres above the casing point");
+		if (rig().depthNow() > target - 1) {
+			throw new IllegalStateException("the skip overshot the casing point: " + rig().depthNow() + " m of " + target);
+		}
+		if (rig().depthNow() < target - 8) {
 			throw new IllegalStateException("drilling stopped short at " + rig().depthNow() + " m of " + target + ": " + reading(SUB) + " | " + plantState());
 		}
+		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(H).add(0, 6, 0));
 		startFilm(n, "casing_point");
-		cue("P36");
+		for (int i = 0; i < 4800 && rig().depthNow() < target - 1; i += 2) {
+			context.waitTicks(2);
+			if (i % 200 == 0) {
+				plantCare();
+			}
+		}
+		cue("P36");   // the last metre and the stop: the narration starts here, the drilling before it is the lead-in
 		for (int i = 0; i < 2400 && rig().depthNow() < target; i += 2) {
 			context.waitTicks(2);
 		}
 		click(CONSOLE);
 		mark("stopped at " + rig().depthNow() + " m: " + reading(SUB));
+		if (rig().depthNow() > target + 1) {
+			throw new IllegalStateException("the casing point overshot: " + rig().depthNow() + " m of " + target);
+		}
 		at(0.55);
 		bookOpen("casing_point");
 		settle();
