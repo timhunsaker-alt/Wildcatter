@@ -2,9 +2,18 @@
 
 ## Unreleased
 
+### Changes (Built From Scratch ep 7, Tim 2026-12-01)
+- **A receipt meter station takes only the plant's surplus gas:** it is downstream of the plant's fuel-gas take-off, as a real sales
+  meter is, so the turbines, sets and burners on its run are served first. It draws as a flare does (the gas a plant's outlet holds above
+  its back-pressure valve's three quarters), not as a machine; before, it pulled up to its 5 m3/s rating first come, first served, and a
+  gas turbine on the same run flamed out. Proof `sales_gas_surplus` (a gas plant's 0.93 m3/s onto one run: a 1 MW set at a third of
+  its load runs on while the receipt books 0.89 m3/s); `sales_gas` keeps the world's line account drained to its end, since another
+  scene's receipt may book gas meanwhile.
+
 ### Changes (Built From Scratch ep 6, Tim 2026-11-30)
 - **Generators ride through over-frequency at IEEE 1547's default settings:** an island trips its generators at or above 61.2 Hz for
-  5 minutes, or at or above 62.0 Hz for 0.16 s (51.0 and 51.67 Hz on a 50 Hz world). It was 61.5 Hz for 1 s, an assumed delay, so the
+  5 minutes, or at or above 62.0 Hz for 2 s (51.0 and 51.67 Hz on a 50 Hz world; 2 s rather than 1547's default 0.16 s,
+  within its allowed range, as the sets' governors are droop only). It was 61.5 Hz for 1 s, an assumed delay, so the
   overshoot when a big load drops off (a land rig stopping, a casing run's load coming off) tripped every set on the island.
   Under-frequency is unchanged. Proof `overfrequency_ride_through`; `bfs06_land_rig` no longer resets its sets by hand.
 
