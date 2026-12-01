@@ -2405,6 +2405,13 @@ final class Bfs06Episode {
 	// ---- 7: the unit running (P09) -------------------------------------------------------------------------------------------------------
 
 	private void crudeRun(int n) {
+		// the small set can trip on under-frequency when the skid's motor starts before it is up to speed (a 90 kW set, the start's
+		// inrush): the player restarts it, as its readout asks (a right-click), before the unit is shown running; logged
+		for (int tries = 0; tries < 3 && reading(LTURB).contains("TRIPPED"); tries++) {
+			log("the lease's small set tripped at the skid's start (" + reading(LTURB) + "): restarted by hand");
+			click(LTURB);
+			context.waitTicks(200);
+		}
 		standAt(COLUMN.offset(-4, 0, 4), Vec3.atCenterOf(COLUMN).add(0, 2, 0));
 		for (int i = 0; i < 1200 && !reading(COLUMN).contains("refining"); i += 20) {
 			context.waitTicks(20);
