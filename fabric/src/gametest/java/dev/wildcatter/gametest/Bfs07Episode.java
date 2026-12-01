@@ -2000,6 +2000,10 @@ final class Bfs07Episode {
 			peakDelivered = Math.max(peakDelivered, Double.parseDouble(m.group(1)));
 			peakWanted = Math.max(peakWanted, Double.parseDouble(m.group(2)));
 		}
+		if (careCalls % 5 == 0 && C_GT != null) {
+			log(String.format(Locale.ROOT, "gas: gt %s | gas plant %s | gas set 2 %s | diesel set %s (%.0f L carried in so far) | gas set 3 %s | flare line %s",
+					cut(reading(C_GT)), cut(reading(COMP)), cut(reading(GAS2)), cut(reading(DIESEL)), dieselAdded, cut(reading(GAS3)), cut(reading(FLARE))));
+		}
 		if (careCalls++ % 5 == 0) {
 			java.util.regex.Matcher g = java.util.regex.Pattern.compile("([\\d.]+) Hz, \\d+ V, (\\d+) kW").matcher(gen);
 			String rigPart = rigNow.contains("drive house") ? rigNow.substring(rigNow.indexOf("drive house")) : rigNow;
@@ -2034,6 +2038,16 @@ final class Bfs07Episode {
 			if (level.getBlockEntity(D_BOIL) instanceof dev.wildcatter.block.BoilerBlockEntity db) {
 				db.addWater(4000);
 			}
+			// episode 6's diesel set (the cracker's) kept in diesel off camera through the long waits
+			for (BlockPos q : BlockPos.betweenClosed(DIESEL.offset(-8, -1, -8), DIESEL.offset(8, 1, 8))) {
+				if (level.getBlockEntity(q) instanceof dev.wildcatter.block.GensetPartBlockEntity tank && tank.part() == dev.wildcatter.block.GensetPartBlock.Part.FUEL_TANK
+						&& tank.liters() < dev.wildcatter.Tuning.GENSET_TANK_LITERS / 2) {
+					double room = dev.wildcatter.Tuning.GENSET_TANK_LITERS - tank.liters();
+					if (tank.addFuel(room)) {
+						dieselAdded += room;
+					}
+				}
+			}
 			if (dev.wildcatter.multiblock.BigParts.entity(level, Bfs05Episode.BURNER) instanceof dev.wildcatter.block.SteamPlantPartBlockEntity b) {
 				ItemStack rest = b.insertFuel(new ItemStack(Items.COAL, 16));
 				added += 16 - rest.getCount();
@@ -2052,6 +2066,7 @@ final class Bfs07Episode {
 	}
 
 	private int plantTrips, smallTrips, recloses;
+	private double dieselAdded;
 
 	private String plantState() {
 		return "plant: gen " + reading(GEN) + " | drum " + reading(Bfs05Episode.DRUM) + " | burner " + reading(Bfs05Episode.BURNER) + " | feed " + reading(Bfs05Episode.FEED)
@@ -3434,7 +3449,7 @@ final class Bfs07Episode {
 		digInReach(D(0, 1, 6));   // the rig's cable end, where the compressor's pipe will run
 		collect();
 		mark("rig taken up: " + carried("wildcatter:drilling_rig") + " | hole " + state(HOLE));
-		placeLooking("wildcatter:brine_wellhead", HOLE, Direction.WEST);
+		wellheadWest("wildcatter:brine_wellhead");
 		if (!state(HOLE).is(block("wildcatter:brine_wellhead"))) {
 			throw new IllegalStateException("no brine wellhead on the hole: " + state(HOLE) + " | " + overlay() + " | under it " + state(HOLE.below()));
 		}
@@ -3505,7 +3520,7 @@ final class Bfs07Episode {
 		at(0.1);
 		digInReach(HOLE);
 		collect();
-		placeLooking("wildcatter:storage_wellhead", HOLE, Direction.WEST);
+		wellheadWest("wildcatter:storage_wellhead");
 		mark("storage wellhead: " + reading(HOLE));
 		settle();
 		stopFilm();
@@ -3733,5 +3748,19 @@ final class Bfs07Episode {
 		DISPOSAL = new BlockPos(at[0], DG + 1, at[1]);
 		D_BRINE = path(D(-1, 1, 0), new BlockPos(at[0] + 1, DG + 1, DZ), new BlockPos(at[0] + 1, DG + 1, at[1]));
 		log("the disposal well's column: " + DISPOSAL.toShortString() + " (no field under it), " + D_BRINE.size() + " m of pipe from the brine wellhead");
+	}
+
+	/** A wellhead on the hole facing west (its brine side onto the disposal pipe): it faces whoever sets it, so it is set from the west. */
+	private void wellheadWest(String id) {
+		placeLooking(id, HOLE, Direction.EAST);
+		BlockState st = state(HOLE);
+		if (st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+				&& st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) != Direction.WEST) {
+			log("WARNING: " + id + " faces " + st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) + ", wanted WEST");
+		}
+	}
+
+	private static String cut(String s) {
+		return s.length() > 140 ? s.substring(0, 140) : s;
 	}
 }
