@@ -3177,6 +3177,7 @@ final class Bfs07Episode {
 			return pick;
 		});
 		domeAt(best[0], best[1]);
+		disposalColumn();
 		log("the hole's column at the dome: (" + best[0] + ", " + best[1] + "), its bottom " + (best[4] == 1 ? "rock salt" : "NOT rock salt") + "; round it " + best[2]
 				+ " cells of cave or water and " + best[3] + " of other rock" + (best[4] == 0 || best[2] > 0 ? " WARNING" : ""));
 	}
@@ -3279,7 +3280,9 @@ final class Bfs07Episode {
 		// the near end: off the GSU's riser (the proof's (32, U+4, 3)) on cable west to the first frame, risers up its strings
 		BlockPos tap = P7(32, 5, 3);
 		int fx = FRAMES[0][0], fz = FRAMES[0][1], over = G + 9;   // up over the cycle's parts, east past the site, along to the frame
-		risers(fx + 1, fz, heights[0], path(tap, new BlockPos(tap.getX(), over, tap.getZ()), new BlockPos(fx + 2, over, tap.getZ()), new BlockPos(fx + 2, over, fz)));
+		// the cable reaches its end from the side away from the frame, along the line's row, so the B and C wires beside the end are clear
+		risers(fx + 1, fz, heights[0], path(tap, new BlockPos(tap.getX(), over, tap.getZ()), new BlockPos(fx + 4, over, tap.getZ()), new BlockPos(fx + 4, over, fz),
+				new BlockPos(fx + 2, over, fz)));
 		// the far end: risers down the last frame's strings to cable onto the 10 MVA unit's bushings (its front face east, over D(6, 5, 12))
 		int lx = FRAMES[FRAMES.length - 1][0], lz = FRAMES[FRAMES.length - 1][1];
 		bigOff(WildcatterBlocks.SUBSTATION_TRANSFORMER_10, D_XFMR, Direction.EAST, "the 10 MVA step-down at the dome");
@@ -3390,7 +3393,7 @@ final class Bfs07Episode {
 		meter(HOLE);
 		for (int i = 0; i < 40000 && !(reading(HOLE).contains("TOO DEEP") || reading(HOLE).contains("DRY HOLE") || reading(HOLE).contains("BLOCKED")); i += 20) {
 			context.waitTicks(20);
-			if (i == 600 && reading(HOLE).contains("NO POWER")) {
+			if (i == 600 && (reading(HOLE).contains("NO POWER") || reading(HOLE).contains("too little voltage"))) {
 				throw new IllegalStateException("the rig has no power: " + reading(HOLE) + " | step-down " + reading(D_XFMR) + " | unit " + reading(D_UNIT));
 			}
 			if (i % 2000 == 0) {
@@ -3432,6 +3435,9 @@ final class Bfs07Episode {
 		collect();
 		mark("rig taken up: " + carried("wildcatter:drilling_rig") + " | hole " + state(HOLE));
 		placeLooking("wildcatter:brine_wellhead", HOLE, Direction.WEST);
+		if (!state(HOLE).is(block("wildcatter:brine_wellhead"))) {
+			throw new IllegalStateException("no brine wellhead on the hole: " + state(HOLE) + " | " + overlay() + " | under it " + state(HOLE.below()));
+		}
 		placeAs("wildcatter:injection_pump", INJ, Direction.SOUTH);
 		lay("wildcatter:gas_line", D_INJECT);
 		lay("wildcatter:gas_line", D_BRINE);
@@ -3634,6 +3640,7 @@ final class Bfs07Episode {
 	 * (labelled), where no field lies under it; its casing is set as the rig leaves it.
 	 */
 	private void disposalHoleOff() {
+		levelSite(DISPOSAL.getX() - 2, Math.min(DZ, DISPOSAL.getZ()) - 2, DX - 1, Math.max(DZ, DISPOSAL.getZ()) + 2, DG, 2);
 		String r = server.computeOnServer(srv -> {
 			var level = srv.overworld();
 			var field = dev.wildcatter.well.ReservoirData.field(level, DISPOSAL.getX(), DISPOSAL.getZ());
@@ -3700,5 +3707,31 @@ final class Bfs07Episode {
 			return out.toString();
 		});
 		log("off camera: ground rods driven (" + where + "): " + done);
+	}
+
+	/** The disposal well's column: the nearest to the west of the hole with no field under it and off the dome's middle (a dry hole). */
+	private void disposalColumn() {
+		int[] at = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			for (int r = 7; r <= 40; r++) {
+				for (int dz = 0; dz <= r; dz++) {
+					for (int sz : new int[] {1, -1}) {
+						int x = DX - r, z = DZ + sz * dz;
+						var dome = dev.wildcatter.well.ReservoirData.dome(level, x, z);
+						if (dev.wildcatter.well.ReservoirData.field(level, x, z) == null && (dome == null || !dome.overMiddle(x, z))) {
+							return new int[] {x, z};
+						}
+					}
+				}
+			}
+			return null;
+		});
+		if (at == null) {
+			log("WARNING: no dry column for the disposal well within 40 m west of the hole");
+			return;
+		}
+		DISPOSAL = new BlockPos(at[0], DG + 1, at[1]);
+		D_BRINE = path(D(-1, 1, 0), new BlockPos(at[0] + 1, DG + 1, DZ), new BlockPos(at[0] + 1, DG + 1, at[1]));
+		log("the disposal well's column: " + DISPOSAL.toShortString() + " (no field under it), " + D_BRINE.size() + " m of pipe from the brine wellhead");
 	}
 }
