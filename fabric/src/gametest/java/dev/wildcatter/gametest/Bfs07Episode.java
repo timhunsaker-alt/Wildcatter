@@ -2913,6 +2913,7 @@ final class Bfs07Episode {
 		at(0.7);
 		meter(Y_XFMR);
 		mark("the yard formed: " + reading(Y_XFMR));
+		groundArea(P7(30, 1, -8), P7(49, 1, 2), "the yard");
 		settle();
 		stopFilm();
 		if (reading(Y_XFMR).contains("NOT BUILT")) {
@@ -2989,6 +2990,7 @@ final class Bfs07Episode {
 		layOff("wildcatter:cable_industrial[wildcatter:conductor_size=\"kcmil_500\"]", LV_FANS, "the condenser fans' 480 V");
 		layOff("wildcatter:cable_industrial[wildcatter:conductor_size=\"kcmil_500\"]", LV_PUMP, "the feed pump's 480 V");
 		sizeCables(join(LV_FANS, LV_PUMP), dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		groundArea(P7(0, 1, -1), P7(40, 1, 28), "the combined cycle");
 		log("station power: UAT " + reading(C_UAT) + " | unit sub " + reading(C_UNIT) + " | gt " + reading(C_GT));
 	}
 
@@ -3124,7 +3126,7 @@ final class Bfs07Episode {
 		D_LV_RIG = path(D(5, 1, 6), D(0, 1, 6));
 		D_DEBRINE = path(D(0, 1, 6), D(0, 1, 1));
 		D_GAS_IN = path(D(0, 1, 14), D(0, 1, 13));
-		FRAMES = new int[][] {{-390, 1012}, {-536, 983}, {-699, 950}, {-853, 919}, {DX + 10, DZ + 12}};
+		FRAMES = new int[][] {{-390, 1012}, {-536, 983}, {-699, 950}, {-853, 919}, {DX + 16, DZ + 12}};   // the last clear of the dome site's parts
 	}
 
 	/**
@@ -3299,6 +3301,7 @@ final class Bfs07Episode {
 		}
 		log("the line:" + along);
 		log("the line's near end: tap " + reading(tap) + " | GSU 25 " + reading(C_GSU));
+		groundArea(D(-2, 1, 6), D(13, 1, 16), "the dome's step-down and unit substation");
 		log("the dome's step-down: " + reading(D_XFMR) + " | unit substation " + reading(D_UNIT));
 		// pipeline gas on steel pipe, beside the line, from the turbine's line to the compressor's inlet
 		List<BlockPos> gas = new ArrayList<>();
@@ -3444,6 +3447,7 @@ final class Bfs07Episode {
 		meter(INJ);
 		at(0.65);
 		meter(HOLE);
+		groundArea(D(-8, 1, -4), D(9, 1, 6), "the dome's pumps");
 		mark("leaching: pump " + reading(INJ) + " | head " + reading(HOLE) + " | disposal " + reading(DISPOSAL));
 		settle();
 		stopFilm();
@@ -3527,6 +3531,7 @@ final class Bfs07Episode {
 		mark("wellhead: " + overlay());
 		context.waitTicks(80);
 		meter(D_COMP);
+		groundArea(D(-2, 1, 6), D(4, 1, 13), "the compressor");
 		mark("compressor: " + reading(D_COMP) + " | step-down " + reading(D_XFMR) + " | gt " + reading(C_GT));
 		settle();
 		cue("P39");
@@ -3611,6 +3616,7 @@ final class Bfs07Episode {
 		meter(GSU7);
 		settle();
 		stopFilm();
+		groundArea(GSU7.offset(-3, 0, -3), GSU7.offset(3, 0, 3), "episode five's GSU");
 		log("the steam plant feeds the yard: GSU " + reading(GSU7) + " | yard " + reading(Y_XFMR) + " | feeder " + reading(FEEDER) + " | plant " + reading(GEN));
 	}
 
@@ -3645,5 +3651,54 @@ final class Bfs07Episode {
 		});
 		log("off camera: the disposal well's hole drilled with the small rig at " + DISPOSAL.toShortString() + ", " + dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH
 				+ " m, cased (" + r + ")" + (r.startsWith("field none") ? "" : " WARNING: a field under it"));
+	}
+
+	/**
+	 * Ground rods driven off camera (labelled; episode 5 drove its own on camera): one against every part in the box whose readout says
+	 * UNGROUNDED, in a free cell beside it on firm ground, off the runs still to be laid.
+	 */
+	private void groundArea(BlockPos a, BlockPos b, String where) {
+		java.util.Set<BlockPos> keep = new java.util.HashSet<>();
+		for (List<BlockPos> run : List.of(D_BRINE, D_INJECT, D_LV_RIG, D_DEBRINE, D_GAS_IN, List.of(HOLE, DISPOSAL, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_COMP,
+				D_COMP.south(), D_COMP.east(), D_COMP.west(), INJ, D_TABLE), DIST_OUT, MV_STATION, MV_UNIT, LV_FANS, LV_PUMP, BUS_ST, BUS_UAT, HV_YARD)) {
+			keep.addAll(run);
+		}
+		String done = server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			java.util.Set<net.minecraft.world.level.block.entity.BlockEntity> seen = new java.util.HashSet<>();
+			StringBuilder out = new StringBuilder();
+			for (BlockPos p : BlockPos.betweenClosed(a, b)) {
+				var be = dev.wildcatter.multiblock.BigParts.entity(level, p);
+				if (be == null || seen.contains(be) || !(be instanceof Inspectable i) || !i.inspect().getString().contains("UNGROUNDED")) {
+					continue;
+				}
+				seen.add(be);
+				BlockPos rod = null;
+				for (BlockPos q : BlockPos.betweenClosed(be.getBlockPos().offset(-6, 0, -6), be.getBlockPos().offset(6, 0, 6))) {
+					if (dev.wildcatter.multiblock.BigParts.entity(level, q) != be) {
+						continue;
+					}
+					for (Direction d : Direction.Plane.HORIZONTAL) {
+						BlockPos c = q.relative(d);
+						if (level.getBlockState(c).isAir() && level.getBlockState(c.below()).isFaceSturdy(level, c.below(), Direction.UP) && !keep.contains(c)) {
+							rod = c.immutable();
+							break;
+						}
+					}
+					if (rod != null) {
+						break;
+					}
+				}
+				if (rod != null) {
+					level.setBlock(rod, WildcatterBlocks.GROUND_ROD.defaultBlockState(), 3);
+					out.append(BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).getPath()).append(" at ").append(rod.toShortString()).append("; ");
+				} else {
+					out.append("NO ROOM by ").append(be.getBlockPos().toShortString()).append("; ");
+				}
+			}
+			dev.wildcatter.circuit.CircuitManager.markDirty(level);
+			return out.toString();
+		});
+		log("off camera: ground rods driven (" + where + "): " + done);
 	}
 }
