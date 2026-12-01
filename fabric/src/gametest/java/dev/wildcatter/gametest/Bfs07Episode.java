@@ -2002,6 +2002,7 @@ final class Bfs07Episode {
 		}
 		if (careCalls % 5 == 0 && C_GT != null) {
 			log("gas field: " + fieldLeft(new BlockPos(-478, 64, 980)));
+			log("sales: receipt " + cut(reading(RECEIPT)) + " | delivery " + cut(reading(delivery())) + " | compressor " + cut(reading(D_COMP)));
 			log(String.format(Locale.ROOT, "gas: gt %s | gas plant %s | gas set 2 %s | diesel set %s (%.0f L carried in so far) | gas set 3 %s | flare line %s",
 					cut(reading(C_GT)), cut(reading(COMP)), cut(reading(GAS2)), cut(reading(DIESEL)), dieselAdded, cut(reading(GAS3)), cut(reading(FLARE))));
 		}
@@ -3553,7 +3554,7 @@ final class Bfs07Episode {
 				plantCare();
 			}
 			if (i % 4000 == 0) {
-				mark("debrining: " + reading(HOLE) + " | " + reading(D_COMP));
+				mark("debrining: " + reading(HOLE) + " | " + reading(D_COMP) + " | delivery " + reading(delivery()) + " | receipt " + reading(RECEIPT));
 			}
 		}
 		meter(HOLE);
@@ -3747,7 +3748,7 @@ final class Bfs07Episode {
 	}
 
 	private static String cut(String s) {
-		return s.length() > 140 ? s.substring(0, 140) : s;
+		return s.length() > 260 ? s.substring(0, 260) : s;
 	}
 	private String fieldLeft(BlockPos at) {
 		return server.computeOnServer(srv -> {
