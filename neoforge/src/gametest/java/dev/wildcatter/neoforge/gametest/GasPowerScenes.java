@@ -278,6 +278,14 @@ final class GasPowerScenes {
 		});
 	}
 
+	/** Drains the line's account every tick for {@code ticks}, one callback at a time (a thousand scheduled at once upsets the test's ticker). */
+	private static void keepDrained(GameTestHelper helper, SalesGasLine line, int ticks) {
+		line.drainForTest();
+		if (ticks > 0) {
+			helper.runAfterDelay(1, () -> keepDrained(helper, line, ticks - 1));
+		}
+	}
+
 	/** Separator gas, wet gas and biogas at the receipt: each read OFF SPEC and nothing is booked. */
 	private static void offSpec(GameTestHelper helper, MeterBuildingBlockEntity receipt, TestGasSource.SourceEntity gas, SalesGasLine line, MeterBuildingBlockEntity delivery) {
 		gas.product = Product.GAS;
@@ -307,6 +315,9 @@ final class GasPowerScenes {
 								check(helper, failed.contains("METER FAILED") && receipt.shutIn() && read(helper, 4, 7).contains("CLOSED"), "with the battery flat it should shut in: " + failed);
 								// the account drained by hook: the far station has nothing to give
 								line.drainForTest();
+								// the account is the world's: another scene's receipt station (sales_gas_surplus) may be booking gas meanwhile,
+								// so it is kept drained to the end of this one
+								keepDrained(helper, line, 6000);
 								helper.runAfterDelay(30, () -> {
 									String none = read(helper, FAR, 0);
 									check(helper, none.contains("NO GAS ON THE LINE"), "with the account empty the delivery should say so: " + none);

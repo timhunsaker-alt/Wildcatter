@@ -150,3 +150,15 @@ Decisions taken while building are in `docs/questions/phase14-gas-power.md` (ite
 - **Tests:** unit tests in `GasPowerTest`; NeoForge scene `sales_gas` (the spec's list, with a stand-in source for the gas plant and a
   heater on the gas set in place of a load bank); client scene `salesGas` (written, filmed by the lead).
 - **Not built:** pressure, line pack, odorizing, H2S and CO2 limits beyond the refusals, money (as "Left out").
+
+## Change (Built From Scratch ep 7, Tim 2026-12-01): the receipt takes the surplus
+- **The receipt station draws only what the machines on its run leave over.** A real sales meter sits downstream of the plant's
+  fuel-gas take-off: the plant's own turbines, sets and burners are fed first, and the meter sees the residue. It now pulls with
+  `Pull.FLARE`: a plant's outlet gives that pull only the gas it holds above three quarters of its hold (its back-pressure valve), as it
+  gives a flare. (`Pull.TANK` was the name first proposed; in the code it only keeps tanks out of a tank's own sources and does not
+  yield to machines, so the back-pressure pull is the one that does what was asked.) Before, it pulled up to its 5 m3/s rating as a
+  machine, first come, first served, and a gas turbine on the same run flamed out.
+- A stand-in source that holds no gas back (the game tests' `gas_source`) still gives it everything it offers.
+- **Proof:** `sales_gas_surplus` (NeoForge, in Bfs06Scenes): episode 6's gas plant makes 0.93 m3/s of pipeline gas onto one run, a 1 MW
+  gas set on it carries 22 heaters (321 kW) and runs on, and the receipt station set on the same run books 0.89 m3/s.
+
