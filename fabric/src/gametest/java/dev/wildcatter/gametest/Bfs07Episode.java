@@ -121,6 +121,13 @@ final class Bfs07Episode {
 		for (int i = 0; i < steps.length; i++) {
 			int n = i + 1;
 			log("step " + n + " " + steps[i]);
+			boolean dead = context.computeOnClient(c -> c.player == null || c.player.isDeadOrDying());
+			if (dead) {
+				log("WARNING: the player died before step " + steps[i] + "; respawned (pocket lost)");
+				context.runOnClient(c -> c.player.respawn());
+				context.waitTicks(40);
+				context.setScreen(() -> null);
+			}
 			try {
 				switch (steps[i]) {
 					case "setup" -> setup7();
@@ -476,12 +483,23 @@ final class Bfs07Episode {
 	}
 
 	private void survival() {
+		if (home != null) {
+			Vec3 h = home;
+			home = null;
+			stand(h.x, h.y, h.z, 0, 0);
+		}
 		server.runCommand("gamemode survival @p");
 		hud(true);
 		context.waitTicks(5);
 	}
 
+	/** Where the player stood when the camera took over, so survival() hands back on the ground, not at the drone's height. */
+	private Vec3 home;
+
 	private void spectator() {
+		if (home == null) {
+			home = context.computeOnClient(c -> c.player.position());
+		}
 		server.runCommand("gamemode spectator @p");
 		hud(false);
 		context.waitTicks(5);
@@ -3219,7 +3237,19 @@ final class Bfs07Episode {
 		String[] phase = {"b", "a", "c"};
 		int[] row = {z - 4, z, z + 4};
 		for (int k = 0; k < 3; k++) {
-			server.runCommand("setblock " + x + " " + (up + 18) + " " + row[k] + " wildcatter:insulator_hv[conductor=" + phase[k] + "]");
+			BlockPos at = new BlockPos(x, up + 18, row[k]);
+			String c = phase[k];
+			String why = server.computeOnServer(srv -> {
+				var ins = (dev.wildcatter.block.InsulatorBlock) WildcatterBlocks.INSULATOR_HV;
+				var mount = ins.mountAt(srv.overworld(), at);
+				if (mount == null) {
+					return "nothing holds an insulator at " + at.toShortString();
+				}
+				srv.overworld().setBlock(at, ins.defaultBlockState().setValue(dev.wildcatter.block.InsulatorBlock.MOUNT, mount)
+						.setValue(dev.wildcatter.block.CableBlock.CONDUCTOR, dev.wildcatter.circuit.Conductor.valueOf(c.toUpperCase())), 3);
+				return "hung from " + mount;
+			});
+			log("off camera: a 138 kV string at " + at.toShortString() + ": " + why);
 		}
 		return up + 18;
 	}
@@ -3257,6 +3287,18 @@ final class Bfs07Episode {
 		bigOff(WildcatterBlocks.UNIT_SUBSTATION, D_UNIT, Direction.NORTH, "the dome's unit substation, made off camera");
 		layOff("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", D_LV_PUMP, "480 V to the injection pump's place");
 		sizeCables(D_LV_PUMP, dev.wildcatter.energy.ConductorSize.AWG_4_0);
+		server.computeOnServer(srv -> {
+			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
+			return null;
+		});
+		context.waitTicks(60);
+		StringBuilder along = new StringBuilder();
+		for (int[] f : FRAMES) {
+			BlockPos ins = new BlockPos(f[0], groundAt(f[0], f[1] - 6) + 19, f[1]);
+			along.append(" | frame ").append(f[0]).append(": ").append(reading(new BlockPos(f[0], heights[java.util.Arrays.asList(FRAMES).indexOf(f)], f[1])));
+		}
+		log("the line:" + along);
+		log("the line's near end: tap " + reading(tap) + " | GSU 25 " + reading(C_GSU));
 		log("the dome's step-down: " + reading(D_XFMR) + " | unit substation " + reading(D_UNIT));
 		// pipeline gas on steel pipe, beside the line, from the turbine's line to the compressor's inlet
 		List<BlockPos> gas = new ArrayList<>();
