@@ -3320,43 +3320,7 @@ final class Bfs07Episode {
 		log("the line's near end: tap " + reading(tap) + " | GSU 25 " + reading(C_GSU));
 		groundArea(D(-2, 1, 6), D(13, 1, 16), "the dome's step-down and unit substation");
 		log("the dome's step-down: " + reading(D_XFMR) + " | unit substation " + reading(D_UNIT));
-		// pipeline gas on steel pipe, beside the line, from the turbine's line to the compressor's inlet
-		List<BlockPos> gas = new ArrayList<>();
-		BlockPos tee = new BlockPos(OX - 8, FLARE.getY() + 1, GAS_Z);   // on the turbine's fuel line
-		gas.add(tee.south());
-		BlockPos g0 = tee.south();
-		// south of episode 6's pad and the base, then to the dome
-		int[][] way = {{g0.getX(), g0.getZ()}, {g0.getX(), 1062}, {-520, 1062}, {FRAMES[2][0], FRAMES[2][1] + 8}, {DX, DZ + 14}};
-		for (int i = 0; i + 1 < way.length; i++) {
-			int n = (int) Math.max(Math.abs(way[i + 1][0] - way[i][0]), Math.abs(way[i + 1][1] - way[i][1]));
-			for (int k = 0; k <= n; k++) {
-				int x = (int) Math.round(way[i][0] + (way[i + 1][0] - way[i][0]) * (double) k / n), z = (int) Math.round(way[i][1] + (way[i + 1][1] - way[i][1]) * (double) k / n);
-				BlockPos last = gas.isEmpty() ? null : gas.get(gas.size() - 1);
-				int y = groundAt(x, z) + 1;
-				BlockPos here = new BlockPos(x, y, z);
-				if (last != null && (last.getX() != x && last.getZ() != z)) {
-					gas.add(new BlockPos(x, last.getY(), last.getZ()));   // pipe joins on faces: a step on x, then on z
-				}
-				if (last != null && last.getY() != y) {
-					gas.add(new BlockPos(x, last.getY(), z));
-					for (int yy = last.getY() + Integer.signum(y - last.getY()); yy != y; yy += Integer.signum(y - last.getY())) {
-						gas.add(new BlockPos(x, yy, z));
-					}
-				}
-				gas.add(here);
-			}
-		}
-		gas.addAll(D_GAS_IN);
-		layOff("wildcatter:gas_line", gas, "pipeline gas to the dome, about " + gas.size() + " m of steel pipe");
-		// the pipe's chunks kept loaded, so the gas goes the whole way (a pipe through unloaded ground carries nothing)
-		java.util.Set<String> chunks = new java.util.LinkedHashSet<>();
-		for (BlockPos q : gas) {
-			chunks.add(((q.getX() >> 4) << 4) + " " + ((q.getZ() >> 4) << 4));
-		}
-		for (String c : chunks) {
-			server.runCommand("forceload add " + c);
-		}
-		log("the gas pipe's " + chunks.size() + " chunks kept loaded");
+		salesLineOff();
 	}
 
 	/** Cable from {@code cable}'s cells to three bare risers (phases on rows z, z-4, z+4) at x {@code rx} up to the strings at {@code top}. */
@@ -3496,7 +3460,7 @@ final class Bfs07Episode {
 	}
 
 	/** P34: the leach, run on off camera to the cavern's size (12 m3, Tim 2026-11-30), the steam set and plants kept up; the card gives the time. */
-	static final int CAVERN_M3 = System.getenv("BFS07_CAVERN_M3") != null ? Integer.parseInt(System.getenv("BFS07_CAVERN_M3")) : 12;   // working runs may leach less
+	static final int CAVERN_M3 = System.getenv("BFS07_CAVERN_M3") != null ? Integer.parseInt(System.getenv("BFS07_CAVERN_M3")) : 4;   // Tim, 2026-12-01: 3-4 m3 on this dome   // working runs may leach less
 
 	private void leach(int n) {
 		fuelPlant = true;
@@ -3702,7 +3666,7 @@ final class Bfs07Episode {
 	 */
 	private void groundArea(BlockPos a, BlockPos b, String where) {
 		java.util.Set<BlockPos> keep = new java.util.HashSet<>();
-		for (List<BlockPos> run : List.of(D_BRINE, D_INJECT, D_LV_RIG, D_DEBRINE, D_GAS_IN, List.of(HOLE, DISPOSAL, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_COMP,
+		for (List<BlockPos> run : List.of(D_BRINE, D_INJECT, D_LV_RIG, D_DEBRINE, D_GAS_IN, deliveryPipe(), receiptPipe(), List.of(HOLE, DISPOSAL, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_COMP,
 				D_COMP.south(), D_COMP.east(), D_COMP.west(), INJ, D_TABLE), DIST_OUT, MV_STATION, MV_UNIT, LV_FANS, LV_PUMP, BUS_ST, BUS_UAT, HV_YARD)) {
 			keep.addAll(run);
 		}
@@ -3754,7 +3718,8 @@ final class Bfs07Episode {
 					for (int sz : new int[] {1, -1}) {
 						int x = DX - r, z = DZ + sz * dz;
 						var dome = dev.wildcatter.well.ReservoirData.dome(level, x, z);
-						if (dev.wildcatter.well.ReservoirData.field(level, x, z) == null && (dome == null || !dome.overMiddle(x, z))) {
+						boolean station = x >= DX - 11 && x <= DX - 2 && z >= DZ + 7 && z <= DZ + 18;   // the delivery station's ground
+						if (!station && dev.wildcatter.well.ReservoirData.field(level, x, z) == null && (dome == null || !dome.overMiddle(x, z))) {
 							return new int[] {x, z};
 						}
 					}
@@ -3795,5 +3760,60 @@ final class Bfs07Episode {
 			return String.format(Locale.ROOT, "%s %d of %d units left (%.0f %%), pressure %.2f", field.kind(), data.remaining(field), field.units(),
 					100.0 * data.remaining(field) / field.units(), data.pressure(field));
 		});
+	}
+
+	// ---- the sales gas line (Tim, 2026-12-01): pipeline gas to the dome through the transmission line, the stations built off camera ----
+
+	/** The receipt station at the site, south of the turbine's fuel line (its building's main cell; facing north). */
+	static final BlockPos RECEIPT = new BlockPos(-432, 64, 1039);
+
+	/** The receipt station's inlet pipe: down off the fuel line onto the north face of its filter separator's front cells. */
+	static List<BlockPos> receiptPipe() {
+		BlockPos filter = RECEIPT.offset(4, 0, 0);
+		return path(new BlockPos(filter.getX(), 65, GAS_Z + 1), new BlockPos(filter.getX(), 64, GAS_Z + 1), filter.north());
+	}
+
+	static BlockPos delivery() {
+		return D(-9, 1, 9);
+	}
+
+	static List<BlockPos> deliveryPipe() {
+		return path(D(-4, 1, 14), D(0, 1, 14), D(0, 1, 13));
+	}
+
+	private void station(BlockPos main, boolean receipt) {
+		bigOff(WildcatterBlocks.METER_BUILDING, main, Direction.NORTH, "the meter building, made off camera");
+		bigOff(WildcatterBlocks.ULTRASONIC_METER_RUN, main.offset(3, 0, 0), Direction.NORTH, "the ultrasonic meter run, made off camera");
+		bigOff(receipt ? WildcatterBlocks.FILTER_SEPARATOR : WildcatterBlocks.REGULATOR_SKID, main.offset(4, 0, 0), Direction.NORTH,
+				receipt ? "the filter separator, made off camera" : "the regulator skid, made off camera");
+		bigOff(WildcatterBlocks.PIPELINE_TAP, main.offset(4, 0, 7), Direction.NORTH, "the pipeline tap, made off camera");
+		if (!receipt) {
+			server.computeOnServer(srv -> {
+				if (srv.overworld().getBlockEntity(main) instanceof dev.wildcatter.block.MeterBuildingBlockEntity m) {
+					m.setMode(dev.wildcatter.block.MeterBuildingBlockEntity.Mode.DELIVERY);
+				}
+				return null;
+			});
+		}
+	}
+
+	/**
+	 * Pipeline gas to the dome on the transmission line (docs/multiblocks/sales-gas.md): a receipt meter station on the turbine's fuel line
+	 * at the site puts the gas plant's spare gas in, a delivery station at the dome takes it out to the storage compressor. Built off camera
+	 * (labelled). Their meter buildings run on the RTU's battery (8 game hours, more than the episode needs from here): neither site has a
+	 * residential supply.
+	 */
+	private void salesLineOff() {
+		levelSite(RECEIPT.getX() - 1, RECEIPT.getZ() - 1, RECEIPT.getX() + 6, RECEIPT.getZ() + 8, G, 1);
+		station(RECEIPT, true);
+		layOff("wildcatter:gas_line", receiptPipe(), "the receipt station's inlet off the turbine's fuel line");
+		station(delivery(), false);
+		layOff("wildcatter:gas_line", deliveryPipe(), "the delivery station's outlet to the storage compressor's inlet");
+		server.computeOnServer(srv -> {
+			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
+			return null;
+		});
+		context.waitTicks(80);
+		log("the sales line: receipt " + reading(RECEIPT) + " | delivery " + reading(delivery()) + " | gt " + reading(C_GT));
 	}
 }
