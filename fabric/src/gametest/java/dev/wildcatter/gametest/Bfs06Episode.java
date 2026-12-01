@@ -235,8 +235,8 @@ final class Bfs06Episode {
 	static final BlockPos GAS4 = new BlockPos(-472, S, 973), U5 = new BlockPos(-468, S, 974);
 	static final List<BlockPos> MV_TIE = path(new BlockPos(-467, S, 974), new BlockPos(-467, 67, 974), new BlockPos(-467, 67, 970));
 	static final List<BlockPos> SET_GAS = path(new BlockPos(-474, 67, 981), new BlockPos(-474, 67, 976), new BlockPos(-474, S, 976), new BlockPos(-474, S, 975));
-	/** The driller's console: a cell of the drill floor (the substructure's y 5) beside where the player stands on the floor, H (-3, 6, 3). */
-	static final BlockPos CONSOLE = R(-2, 5, 2);
+	/** The driller's console: a cell of the drill floor (the substructure's y 5) beside where the player stands on it, R(3, 6, -2). */
+	static final BlockPos CONSOLE = R(2, 5, -2);
 	/** The unit substation for the rig's industrial-tier parts, facing north (4.16 kV west, 480 V east of its front east cell). */
 	static final BlockPos U4 = new BlockPos(-441, S, 995);
 	static final BlockPos RPIPE = new BlockPos(-440, S, 990), RPUMP = new BlockPos(-440, S, 991), RWATER = new BlockPos(-440, G, 991), RTURB = new BlockPos(-439, S, 991),
@@ -2995,7 +2995,7 @@ final class Bfs06Episode {
 		}
 		settle();
 		stopFilm();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
+		standAt(R(3, 6, -2), Vec3.atCenterOf(R(-1, 7, 1)));   // the floor clear of the drawworks (x -3..2, z 2..4): the mast and the hole
 		click(CONSOLE);
 		startFilm(n, "drilling");
 		cue("P35b");
@@ -3012,7 +3012,7 @@ final class Bfs06Episode {
 		if (rig().depthNow() < target - 8) {
 			throw new IllegalStateException("drilling stopped short at " + rig().depthNow() + " m of " + target + ": " + reading(SUB) + " | " + plantState());
 		}
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
+		standAt(R(3, 6, -2), Vec3.atCenterOf(R(-1, 7, 1)));   // the floor clear of the drawworks (x -3..2, z 2..4): the mast and the hole
 		startFilm(n, "casing_point");
 		for (int i = 0; i < 4800 && rig().depthNow() < target - 1; i += 2) {
 			context.waitTicks(2);
@@ -3132,7 +3132,7 @@ final class Bfs06Episode {
 			throw new IllegalStateException("not back up: plant " + reading(GEN) + " | set " + reading(GAS4));
 		}
 		fixed = true;
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
+		standAt(R(3, 6, -2), Vec3.atCenterOf(R(-1, 7, 1)));   // the floor clear of the drawworks (x -3..2, z 2..4): the mast and the hole
 		startFilm(n, "drilling_on");
 		cue("P53b");
 		mark("drilling on: " + reading(SUB));
@@ -3238,7 +3238,7 @@ final class Bfs06Episode {
 		cue("P39");
 		tableCraftBy(by(0.30), 3, new String[] {" c ", "cqc", " c "}, keys('c', Items.CLAY_BALL, 'q', item("wildcatter:quicklime_bag")), 4, "oilwell cement");
 		closeScreen();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
+		standAt(R(3, 6, -2), Vec3.atCenterOf(R(-1, 7, 1)));   // the floor clear of the drawworks (x -3..2, z 2..4): the mast and the hole
 		put(item("wildcatter:casing_joint"), CONSOLE, Direction.UP);   // a plain click racks them (sneaking would skip the rig)
 		put(item("wildcatter:oilwell_cement"), CONSOLE, Direction.UP);
 		at(0.70);
@@ -3255,7 +3255,7 @@ final class Bfs06Episode {
 	// ---- 27: casing set; the LOT (P40) ---------------------------------------------------------------------------------------------------
 
 	private void lot(int n) {
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
+		standAt(R(3, 6, -2), Vec3.atCenterOf(R(-1, 7, 1)));   // the floor clear of the drawworks (x -3..2, z 2..4): the mast and the hole
 		startFilm(n, "lot");
 		cue("P40");
 		at(0.02);
@@ -3307,7 +3307,7 @@ final class Bfs06Episode {
 		mark("vent line laid from the floor");
 		placeBig("wildcatter:flare_stack", RFLARE, Direction.NORTH);
 		at(0.70);
-		standAt(H.offset(-2, 6, 2), Vec3.atCenterOf(CPANEL));
+		standAt(R(2, 6, -2), Vec3.atCenterOf(CPANEL));
 		placeBig("wildcatter:remote_choke_panel", CPANEL, Direction.NORTH);
 		mark("rig: " + reading(SUB) + " | panel " + reading(CPANEL));
 		settle();
@@ -3374,7 +3374,7 @@ final class Bfs06Episode {
 	// ---- 30: drilled in: the kick, shut in (P44, P45) ----------------------------------------------------------------------------------------
 
 	private void kick(int n) {
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
+		standAt(R(3, 6, -2), Vec3.atCenterOf(R(-1, 7, 1)));   // the floor clear of the drawworks (x -3..2, z 2..4): the mast and the hole
 		startFilm(n, "kick");
 		cue("P44");
 		at(0.03);
@@ -3485,7 +3485,7 @@ final class Bfs06Episode {
 			}
 		}
 		stopFilm();
-		standAt(H.offset(-3, 6, 3), Vec3.atCenterOf(R(8, 3, -6)));   // across the floor to the tanks and pumps
+		standAt(R(3, 6, -2), Vec3.atCenterOf(R(-1, 7, 1)));   // the floor clear of the drawworks (x -3..2, z 2..4): the mast and the hole
 		startFilm(n, "dead");
 		cue("P47");
 		mark("well: " + reading(SUB) + " | quest " + questDone("choke_kill"));
