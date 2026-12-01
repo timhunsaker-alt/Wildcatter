@@ -72,7 +72,8 @@ voltage transformers (wye-grounded, 1 MΩ a phase) give the 13.8 kV bus its grou
 - Over/under-frequency protection trips generators outside safe limits.
   - **Under-frequency:** below 57 Hz (47.5 Hz on IEC worlds) for `GENERATOR_TRIP_SECONDS` (1 s).
   - **Over-frequency (Tim, 2026-11-30):** IEEE 1547-2018's default over-frequency trip settings for a distributed generator:
-    OF1, at or above 61.2 Hz for 300 s; OF2, at or above 62.0 Hz for 0.16 s (definite time, each timer reset below its setting; a
+    OF1, at or above 61.2 Hz for 300 s (the default); OF2, at or above 62.0 Hz for 2 s (the default is 0.16 s; 2 s is within the standard's
+    allowed range, 0.16 to 1,000 s, because these sets have droop governors only and a big rejection overshoots 62.0 Hz briefly) (definite time, each timer reset below its setting; a
     50 Hz world scales them: 51.0 Hz, 51.67 Hz). Chosen over NERC PRC-024's curve (instant at 61.8 Hz), which is for bulk-system
     units: here a governor's 4 % droop alone lifts a set past 61.8 Hz when it throws off most of its load, before secondary control
     brings it back. It replaces 61.5 Hz for 1 s, an assumed delay that tripped every set on an island when a big load was thrown

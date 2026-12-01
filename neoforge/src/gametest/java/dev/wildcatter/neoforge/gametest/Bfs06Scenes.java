@@ -379,11 +379,11 @@ final class Bfs06Scenes {
 	// ---- over-frequency ride-through (Tim, 2026-11-30: NERC PRC-024-2) -------------------------------------------------------------------
 
 	/**
-	 * {@code overfrequency_ride_through}: the generators' 81O (FrequencyRideThrough: IEEE 1547-2018's defaults) on the island model the
+	 * {@code overfrequency_ride_through}: the generators' 81O (FrequencyRideThrough: IEEE 1547-2018, OF2 at 2 s) on the island model the
 	 * game runs (FrequencyIsland, the governor droop and secondary control from Tuning). A plant and a set throwing off most of their load
 	 * (a land rig stopping) overshoot past 61.5 Hz for longer than the old rule's 1 s and ride through; a 500 kW set alone throwing off all of
 	 * its load overspeeds past 62.0 Hz and still trips (OF2).
-	 * Held at 61.5 Hz a unit trips after 300 s (OF1); at 62.1 Hz within 0.16 s (OF2); a 50 Hz island scales the settings.
+	 * Held at 61.5 Hz a unit trips after 300 s (OF1); at 62.1 Hz after 2 s (OF2); a 50 Hz island scales the settings.
 	 */
 	static void overFrequencyRideThrough(GameTestHelper helper) {
 		String scene = "overfrequency_ride_through";
@@ -392,7 +392,7 @@ final class Bfs06Scenes {
 				a62 = dev.wildcatter.solver.FrequencyRideThrough.allowedSeconds(62.0, 60), e51 = dev.wildcatter.solver.FrequencyRideThrough.allowedSeconds(51.0, 50),
 				e509 = dev.wildcatter.solver.FrequencyRideThrough.allowedSeconds(50.99, 50);
 		log(scene, String.format(java.util.Locale.ROOT, "settings: 61.19 Hz %s, 61.2 Hz %.0f s, 62.0 Hz %.2f s; 50 Hz island: 50.99 Hz %s, 51.0 Hz %.0f s", a619, a612, a62, e509, e51));
-		check(helper, Double.isInfinite(a619) && a612 == 300 && a62 == 0.16 && Double.isInfinite(e509) && e51 == 300, "IEEE 1547's OF1 and OF2 should hold");
+		check(helper, Double.isInfinite(a619) && a612 == 300 && a62 == 2.0 && Double.isInfinite(e509) && e51 == 300, "IEEE 1547's OF1 and OF2 should hold");
 		String[] cases = {"plant and set, 1.8 MW to 0.2 MW", "a 500 kW set alone, full load to none"};
 		double[][] mw = {{2.0e6, (1.0e6 * Tuning.INERTIA_GENSET + 1.0e6 * Tuning.INERTIA_STEAM) / 2.0e6, 0.9, 0.1}, {0.5e6, Tuning.INERTIA_GENSET, 1.0, 0.0}};
 		for (int c = 0; c < 2; c++) {
@@ -427,12 +427,12 @@ final class Bfs06Scenes {
 		}
 		var extreme = new dev.wildcatter.solver.FrequencyRideThrough(60);
 		int steps = 1;
-		while (!extreme.step(dt, 62.1) && steps < 100) {
+		while (!extreme.step(dt, 62.1) && steps < 200) {
 			steps++;
 		}
 		log(scene, String.format(java.util.Locale.ROOT, "held at 61.5 Hz: trips after %.1f s; at 62.1 Hz after %.2f s", t, steps * dt));
 		check(helper, t > 295 && t < 305, "held at 61.5 Hz it should trip after 300 s: " + t);
-		check(helper, steps * dt <= 0.2 + 1e-9, "at 62.1 Hz it should trip within 0.16 s (a tick's resolution): " + steps * dt);
+		check(helper, steps * dt >= 1.95 && steps * dt <= 2.05 + 1e-9, "at 62.1 Hz it should trip after 2 s (OF2): " + steps * dt);
 		helper.succeed();
 	}
 

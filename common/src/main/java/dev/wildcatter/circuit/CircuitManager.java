@@ -250,7 +250,7 @@ public final class CircuitManager {
 		island.frequency.step(dt, rated, inertia / rated, delivered);
 		double hertz = island.frequency.hertz();
 		// under-frequency: below the low limit for GENERATOR_TRIP_SECONDS (unchanged); over-frequency: IEEE 1547-2018's default 81O
-		// settings (FrequencyRideThrough: 61.2 Hz for 300 s, 62.0 Hz for 0.16 s), so a load thrown off overshoots and the sets ride
+		// settings (FrequencyRideThrough: 61.2 Hz for 300 s, 62.0 Hz for 2 s), so a load thrown off overshoots and the sets ride
 		// through it, while a sustained or extreme overspeed still trips (Tim, 2026-11-30; it had been 61.5 Hz for 1 s, an assumed delay)
 		if (hertz < standard.generatorLowHertz()) {
 			island.outsideSeconds += dt;
