@@ -4077,6 +4077,8 @@ final class Bfs08Episode {
 		putAway8();
 		rigDown6();
 		log("episode 8 starts: quests " + questsDone() + "; pocket " + inventory());
+		log("the grid episode 7 left: gas turbine " + cut(reading(C_GT)) + " | steam plant " + cut(reading(GEN)) + " | gas plant " + cut(reading(COMP)) + " | gas field "
+				+ fieldLeft(new BlockPos(-478, 64, 980)) + " | separator " + cut(reading(new BlockPos(-477, 64, 980))) + " | receipt " + cut(reading(RECEIPT)));
 		log("rules: fastProduction " + server.computeOnServer(srv -> dev.wildcatter.Rules.on(dev.wildcatter.Rules.Rule.FAST_PRODUCTION)) + ", time scale "
 				+ server.computeOnServer(srv -> dev.wildcatter.TimeScale.scale()));
 	}
@@ -4402,7 +4404,9 @@ final class Bfs08Episode {
 		});
 		BlockPos xf = W_STATION.west(3);
 		layOff8("wildcatter:cable_industrial", kp(new int[] {22, RLV8, -4}, new int[] {-12, RLV8, -4}, new int[] {-12, RLV8, -2}, new int[] {-12, 1, -2}), "480 V to the station's dry-type");
-		bigOff(WildcatterBlocks.DRY_TYPE_TRANSFORMER, xf, Direction.WEST, "the station's dry-type (480 V delta, 208Y/120 V), made off camera");
+		set(xf, WildcatterBlocks.DRY_TYPE_TRANSFORMER.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+				Direction.WEST));
+		log("off camera: the station's dry-type (480 V delta, 208Y/120 V) set at " + xf.toShortString() + " facing west (made off camera)");
 		layOff8("wildcatter:cable_lv", List.of(W_STATION.west(2), W_STATION.west()), "120 V to the meter building");
 		sizeCables(List.of(W_STATION.west(2), W_STATION.west()), dev.wildcatter.energy.ConductorSize.AWG_10);
 		layOff8("wildcatter:gas_line", GAS_SPINE, "the works' gas spine off the station's regulator skid");
