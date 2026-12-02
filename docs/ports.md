@@ -1,0 +1,54 @@
+# Real ports only (approved by Tim 2026-12-02, branch `ports-wrench`)
+
+Viewers' feedback: the pump and the small steam turbine, among others, do not look connected to anything, and a pipe or cable laid
+past a machine joined it on whatever face it touched. Tim's choice (2026-12-02): **real ports only**, landed now, with the episode
+worlds fixed to match.
+
+## The rule
+- **Pipes** join a machine only at one of its real nozzles (`PipeBlock.Nozzles#nozzleAt`). The same check decides the drawn arm,
+  the flow (`Plumbing.network`, `boilers`, `machines`), the runs a machine is on (`Lines.line`, `Line.touches`) and what a run
+  carries, so what is drawn and what flows always agree. A pipe touching any other face draws no arm and carries nothing to or from
+  that machine.
+- **Cables and wires** land on a machine only at its terminal box face (`CircuitPart#hasPortAt` and the terminals it builds). A
+  routed conduit is drawn from the cell face to the box (`TerminalBox`, `client/TerminalRenderer`).
+- **Existing worlds:** a pipe or cable on a face that is not a port stops connecting. The machine's readout names its ports
+  ("discharge: top", "terminal box: east"), so the run can be moved.
+
+Faces below are written for the machine facing north (its front to the north): left is west, right is east. They turn with it.
+
+## Machines given real ports
+| Machine | Pipe nozzles | Terminal box | Real-world basis |
+|---|---|---|---|
+| Water pump (`pump`, 750 W) and process water pump (`process_water_pump`) | **Discharge: the top** (centre of the top face). The suction is the back end, open to the water the pump stands in: it takes no pipe. | **Right side** (the motor's conduit box) | An end-suction centrifugal pump (ISO 2858 / ASME B73.1 end-suction pattern): axial suction at the end of the casing, discharge vertical, top centreline. The motor's conduit box sits on one side of the frame (an F1 or F2 assembly). |
+| Steam turbine-generator (`steam_turbine`, 2 kW set) | **Exhaust and drain: the left side.** The steam comes straight from the boiler beside it (as before; it takes no pipe). | **Right side** (the generator's terminal box) | A single-stage steam turbine-generator on one skid: steam in through the governor valve on top, exhaust flange off the side of the casing, the generator's terminal box on the other side of the frame, away from the hot exhaust. |
+| Vertical boiler (`boiler`) | **Feedwater: the left side of its bottom cell** (the feed check valve). The steam leaves to the turbine beside it; the blowdown valve is drawn but takes no pipe. | none | A small vertical fire-tube boiler's feed connection, with a check valve and a stop valve on the feed line as ASME Section I requires; one feed nozzle. |
+| Separator (`separator`) | Inlet: the north face of either front cell, either layer. Gas: the top of either back cell of layer 1. Oil: the south face of either back cell of layer 1. Water: the south face of either back cell of layer 0. | none | A horizontal three-phase production separator: inlet at the front head, gas off the top, oil over the weir and water off the bottom at the back (docs/multiblocks/lease.md). |
+| Stock tank, water tank (`stock_tank`, `water_tank`), LPG bullet | The side faces of the bottom ring. | none | API 12F tank shell nozzles near the bottom. |
+| Flare stack (`flare_stack`) | The side faces of the bottom cell (the knockout pot's inlet). | none | The flare header enters the knockout drum at the stack's foot. |
+| Injection pump (`injection_pump`) | Suction: the south face of either cell at z5 (also takes a water pump's fresh water there). Discharge: the top of either cell at z3. | north and west faces of the main cell (unchanged) | A horizontal multistage H-pump: suction at the barrel's end, discharge on top near the thrust chamber. |
+
+The lease parts already pulled and gave only on these faces (docs/multiblocks/lease.md); now their drawn arms agree.
+
+## Not changed yet (still join on every face)
+These keep their old any-face behaviour, listed for Tim (ROADMAP Ideas):
+- **Pipes:** the firebox's gas inlet, the day tank, the tower basin, wellheads (oil, gas, disposal), the rig's mud tanks, the
+  steam plant's condenser and burner, the gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the
+  decant tower. Many already flow only on their own face lists; their arms still show on every face.
+- **Cables:** the air compressor, the 24 V control supply and the motor-operated valve's actuator. They have no facing (the air
+  compressor and control supply) or sit in a pipe run that can take any of their faces (the valve), so a terminal face needs a
+  facing and a model change first. Lamps, heaters, the three-phase heater and receptacles are wall, floor or ceiling gear: the run
+  is carried across their cell to their box from any side, as a box with knockouts on every side takes it.
+
+## Look
+- `tools/models/starter_plant.py`: the pump's discharge now rises from the volute and ends on the centre of the top face; the
+  turbine's exhaust leaves the casing's left side and ends on the centre of the left face, so the flange of a pipe there meets it.
+  Only the pump and turbine models are regenerated.
+- `TerminalBox` (pump, turbine): the box's centre in the cell. Where a cable or wire lands on that face, `TerminalRenderer` draws a
+  galvanized conduit from the cell face to the box, routed along the face then across, ending in a connector at the box; the gland
+  or lug sits at the face as before.
+
+## Tests (NeoForge, `PortScenes`)
+- `machine_ports`: a pipe on the pump's discharge (top) flows to a boiler and one on its side does not; a cable on the turbine's
+  terminal face lands and one on another face does not; the readouts name the ports.
+- Every existing scene that piped or wired one of these machines on another face is re-routed to the real port (listed in PROGRESS).
+- Fabric client (`WireLookClientScenes`): screenshots of a blind tee, and of the pump and turbine with conduit and pipe.
