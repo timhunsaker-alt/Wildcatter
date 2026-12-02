@@ -4053,12 +4053,124 @@ final class Bfs08Episode {
 			log("off camera: a crafting table at the works " + T8.toShortString());
 		}
 		putAway8();
+		rigDown6();
 		log("episode 8 starts: quests " + questsDone() + "; pocket " + inventory());
 		log("rules: fastProduction " + server.computeOnServer(srv -> dev.wildcatter.Rules.on(dev.wildcatter.Rules.Rule.FAST_PRODUCTION)) + ", time scale "
 				+ server.computeOnServer(srv -> dev.wildcatter.TimeScale.scale()));
 	}
 
 	/** The world read for episode 8: the ground east of episode 7's site, the dome's caprock, the gas and power to hand. */
+	// ---- the cell room's distribution feed: a 12.47 kV pole line from episode 7's yard (spans cost the solver nothing per metre) --------
+
+	/** The line's poles (x, z): the first by the yard's feeder end, down the strip west of episode 7's site, across the works to the
+	 *  rectifier (40 ft poles, spans under the 40 m a distribution span reaches). */
+	static final int[][] DPOLES = {{-434, 999}, {-436, 1034}, {-436, 1068}, {WX + 44, WZ - 2}, {WX + 44, WZ + 30}, {WX + 54, WZ + 47}};   // down the corridor, clear of the acid plant's towers
+
+	/** One 40 ft pole with its arm across the line (along x) and three pin insulators: A west, B on the pole top, C east. Returns the
+	 *  insulators' height. */
+	private int distPoleOff(int px, int pz) {
+		int g = groundAt(px, pz);
+		BlockPos foot = new BlockPos(px, g + 1, pz);
+		for (int dy = 0; dy < 12; dy++) {
+			for (int dx = -1; dx <= 1; dx++) {
+				BlockPos q = foot.offset(dx, dy, 0);
+				if (!state(q).isAir() && (state(q).is(BlockTags.LEAVES) || state(q).is(BlockTags.LOGS) || state(q).canBeReplaced())) {
+					set(q, Blocks.AIR.defaultBlockState());
+				}
+			}
+		}
+		bigOff(WildcatterBlocks.WOOD_POLE_40, foot, Direction.NORTH, "a 40 ft pole of the cell room's distribution line");
+		int top = g + 10;
+		bigOff(WildcatterBlocks.CROSSARM_DIST, new BlockPos(px - 1, top, pz), Direction.NORTH, "its crossarm");
+		String[] phase = {"a", "b", "c"};
+		for (int k = 0; k < 3; k++) {
+			BlockPos at = new BlockPos(px - 1 + k, top + 1, pz);
+			String c = phase[k];
+			String why = server.computeOnServer(srv -> {
+				var ins = (dev.wildcatter.block.InsulatorBlock) WildcatterBlocks.INSULATOR_DIST;
+				var mount = ins.mountAt(srv.overworld(), at);
+				if (mount == null) {
+					return "WARNING: nothing holds an insulator at " + at.toShortString();
+				}
+				srv.overworld().setBlock(at, ins.defaultBlockState().setValue(dev.wildcatter.block.InsulatorBlock.MOUNT, mount)
+						.setValue(dev.wildcatter.block.CableBlock.CONDUCTOR, dev.wildcatter.circuit.Conductor.valueOf(c.toUpperCase())), 3);
+				return "on " + mount;
+			});
+			log("off camera: a 12.47 kV pin insulator (" + c + ") at " + at.toShortString() + " " + why);
+		}
+		return top + 1;
+	}
+
+	/** Bare risers from the pole's insulators down to a cable cell at its foot: A and C at the arm's ends a block toward z+, B a block
+	 *  toward z-; the cable reaches (px, g + 1, pz + 2), touches A and C at (px, g + 1, pz + 1), and goes round to B. Returns the cable's
+	 *  first cell (the caller's run ends against it). */
+	private BlockPos distRisersOff(int px, int pz, int top) {
+		int y0 = groundAt(px, pz) + 1;
+		String w = "wildcatter:dist_wire_hot[conductor=";
+		for (int h = y0; h <= top; h++) {
+			server.runCommand("setblock " + (px - 1) + " " + h + " " + (pz + 1) + " " + w + "a]");
+			server.runCommand("setblock " + (px + 1) + " " + h + " " + (pz + 1) + " " + w + "c]");
+			server.runCommand("setblock " + px + " " + h + " " + (pz - 1) + " " + w + "b]");
+		}
+		List<BlockPos> foot = path(new BlockPos(px, y0, pz + 1), new BlockPos(px, y0, pz + 2), new BlockPos(px + 2, y0, pz + 2), new BlockPos(px + 2, y0, pz - 1),
+				new BlockPos(px + 1, y0, pz - 1));
+		layOff8("wildcatter:cable_dist", foot, "the cable at the pole's foot, onto its three risers");
+		log("off camera: risers at the pole " + px + ", " + pz + " up to " + top);
+		return new BlockPos(px, y0, pz + 2);
+	}
+
+	private void distLineOff() {
+		int[] tops = new int[DPOLES.length];
+		for (int i = 0; i < DPOLES.length; i++) {
+			tops[i] = distPoleOff(DPOLES[i][0], DPOLES[i][1]);
+		}
+		for (int i = 0; i + 1 < DPOLES.length; i++) {
+			for (int k = 0; k < 3; k++) {
+				BlockPos a = new BlockPos(DPOLES[i][0] - 1 + k, tops[i], DPOLES[i][1]), b = new BlockPos(DPOLES[i + 1][0] - 1 + k, tops[i + 1], DPOLES[i + 1][1]);
+				String r = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connect(srv.overworld(), a, b, dev.wildcatter.energy.Voltage.DISTRIBUTION, false, 1024).toString());
+				log("off camera: a 12.47 kV span " + a.toShortString() + " to " + b.toShortString() + ": " + r);
+			}
+		}
+		// the yard's end: cable off the feeder cable's end (DIST_OUT, -427, 64, 1002) west to the first pole's foot
+		int[] p0 = DPOLES[0];
+		BlockPos in = distRisersOff(p0[0], p0[1], tops[0]);
+		BlockPos end = DIST_OUT.get(DIST_OUT.size() - 1);
+		layOff8("wildcatter:cable_dist", path(new BlockPos(end.getX(), end.getY(), end.getZ() - 1), new BlockPos(end.getX(), in.getY(), end.getZ() - 1),
+				new BlockPos(in.getX(), in.getY(), end.getZ() - 1), in), "the yard's feeder cable to the line's first pole");
+		// the works' end: down the last pole to cable onto the rectifier's feed (K_DIST)
+		int[] pl = DPOLES[DPOLES.length - 1];
+		BlockPos out = distRisersOff(pl[0], pl[1], tops[tops.length - 1]);
+		BlockPos feed = K_DIST.get(1);
+		layOff8("wildcatter:cable_dist", path(out, new BlockPos(out.getX(), out.getY(), feed.getZ() - 1), new BlockPos(feed.getX(), out.getY(), feed.getZ() - 1), feed),
+				"the last pole's foot to the rectifier's feed");
+		server.computeOnServer(srv -> {
+			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
+			return null;
+		});
+		context.waitTicks(40);
+		log("the cell room's line: first pole " + reading(new BlockPos(p0[0], tops[0], p0[1])) + " | last " + reading(new BlockPos(pl[0], tops[tops.length - 1], pl[1])));
+	}
+
+	/** Episode 6's land rig taken down off camera at the start (its well complete), with what fed only it: the rig feeder past episode 7's
+	 *  branch to the GSU, the rig's unit substation and its 480 V runs, the barite mill and its bagger (the rig goes to the dome later). */
+	private void rigDown6() {
+		server.runCommand("forceload add " + (H.getX() - 16) + " " + (H.getZ() - 16) + " " + (H.getX() + 20) + " " + (H.getZ() + 22));
+		context.waitTicks(40);
+		log("off camera: episode 6's rig before it is taken down: " + cut(reading(SUB)));
+		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", H.getX() - 13, S, H.getZ() - 13, H.getX() + 13, S + 16, H.getZ() + 9));
+		List<BlockPos> feeder = new ArrayList<>();
+		for (BlockPos q : MV_RUN) {
+			if (q.getX() >= -456 || q.getZ() > 969) {
+				feeder.add(q);
+			}
+		}
+		layOff8Air(join(feeder, MV_BRANCH, LV_HOPPER, LV_MILL), "the rig's feeder past the GSU's branch, its unit substation's cables");
+		for (BlockPos q : new BlockPos[] {U4, MILL, MILLBAG}) {
+			server.computeOnServer(srv -> srv.overworld().destroyBlock(q, false));
+		}
+		log("CARD: episode 6's land rig taken down after its well, off camera; its cables taken up");
+	}
+
 	/** Episode 7's leftovers put away off camera in chests beside the works' table: the pocket keeps the book, the Field Manual, the
 	 *  power meter, the seismograph and the pickaxe. */
 	private void putAway8() {
@@ -4421,7 +4533,10 @@ final class Bfs08Episode {
 		for (BlockPos box : new BlockPos[] {K(54, 1, 4), K(57, 1, 0), K(50, 1, 5), K(70, 1, 13)}) {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
-		pumpOff(C_PUMP, "the quench tower");
+		set(C_PUMP.below(), Blocks.WATER.defaultBlockState());
+		set(C_PUMP, block("wildcatter:process_water_pump").defaultBlockState());
+		layOff8("wildcatter:cable_industrial", kp(new int[] {70, RLV8, -4}, new int[] {71, RLV8, -4}, new int[] {71, RLV8, 14}, new int[] {67, RLV8, 14}, new int[] {67, 2, 14}),
+				"480 V to the quench tower's pump, round the tower's east side");
 		set(C_HOPPER, Blocks.HOPPER.defaultBlockState());
 		log("coke: battery " + cut(reading(C_BATTERY)) + " | plant " + cut(reading(C_PLANT)));
 	}
@@ -4483,7 +4598,7 @@ final class Bfs08Episode {
 		placeBig("wildcatter:lpg_bullet", N_BULLET, Direction.NORTH);
 		settle();
 		stopFilm();
-		layOff8("wildcatter:gas_line", join(kpN(new int[] {96, RGAS, -12}, new int[] {96, RGAS, 11}, new int[] {96, 2, 11}), N_GAS), "pipeline gas down to the reformer");
+		layOff8("wildcatter:gas_line", join(kpN(new int[] {96, RGAS, -12}, new int[] {96, RGAS, 11}, new int[] {96, 1, 11}), N_GAS), "pipeline gas down to the reformer");
 		layOff8("wildcatter:gas_line", N_H2, "hydrogen, the reformer to the compressor");
 		layOff8("wildcatter:gas_line", N_N2LINE, "nitrogen to the compressor");
 		layOff8("wildcatter:gas_line", N_NH3, "ammonia to the bullet");
@@ -4561,17 +4676,10 @@ final class Bfs08Episode {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
 		layOff8("wildcatter:cable_dist", K_DIST, "the rectifier's distribution feed at the works");
-		// the distribution tier from episode 7's yard: up off the end of its feeder cable (DIST_OUT), west to the strip between episode 6's
-		// pad and episode 7's site (x -436), south at rack height to the works, along its corridor (rx 49) and east onto the rectifier's feed
-		BlockPos end = DIST_OUT.get(DIST_OUT.size() - 1);
-		BlockPos k = KK(131, 1, 6);
-		int high = WG + RDIST8;
-		layOff8("wildcatter:cable_dist", path(end.above(), new BlockPos(end.getX(), high, end.getZ()), new BlockPos(-436, high, end.getZ()), new BlockPos(-436, high, WZ - 6),
-				new BlockPos(WX + 49, high, WZ - 6), new BlockPos(WX + 49, high, k.getZ()), new BlockPos(k.getX(), high, k.getZ()), k.above()),
-				"distribution cable from episode 7's yard feeder to the works");
+		distLineOff();
 		context.waitTicks(40);
 		log("works wired: largest circuit group " + dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
-		log("the yard's feeder: " + cut(reading(Y_DISTB)) + " | its cable's end " + end.toShortString() + " " + state(end));
+		log("the yard's feeder: " + cut(reading(Y_DISTB)));
 		pumpOff(K_PUMP, "the brine saturator");
 		server.computeOnServer(srv -> {
 			if (dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), K_SAT) instanceof dev.wildcatter.block.BrineSaturatorBlockEntity sat) {
@@ -4743,7 +4851,7 @@ final class Bfs08Episode {
 
 	private static BlockPos frasch() {
 		String f = System.getenv("BFS08_FRASCH");
-		int dx = 0, dz = 0;
+		int dx = 0, dz = -3;   // bfs08-dry4: four blocks of caprock, two of them sulfur, and no cave above it
 		if (f != null && !f.isBlank()) {
 			dx = Integer.parseInt(f.split(",")[0].trim());
 			dz = Integer.parseInt(f.split(",")[1].trim());
@@ -4792,14 +4900,17 @@ final class Bfs08Episode {
 
 	/** The height of the H-frame's middle string at (x, z): the insulator in its column. */
 	private int insulatorY(int x, int z) {
-		return server.computeOnServer(srv -> {
+		int fallback = groundAt(x, z - 6) + 19;
+		int found = server.computeOnServer(srv -> {
 			for (int y = 140; y > 40; y--) {
 				if (srv.overworld().getBlockState(new BlockPos(x, y, z)).is(WildcatterBlocks.INSULATOR_HV)) {
 					return y;
 				}
 			}
-			return groundAt(x, z - 6) + 19;
+			return -1;
 		});
+		log("episode 7's last frame's middle string at " + x + ", " + z + ": " + (found < 0 ? "not found, taken as y " + fallback : "y " + found));
+		return found < 0 ? fallback : found;
 	}
 
 	static BlockPos F(int dx, int dy, int dz) {
@@ -4838,8 +4949,7 @@ final class Bfs08Episode {
 		server.runCommand("forceload add " + (H.getX() - 16) + " " + (H.getZ() - 16) + " " + (H.getX() + 14) + " " + (H.getZ() + 12));
 		context.waitTicks(40);
 		log("off camera: episode 6's rig before the move: " + cut(reading(SUB)));
-		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", H.getX() - 13, S, H.getZ() - 13, H.getX() + 13, S + 16, H.getZ() + 9));
-		log("CARD: the land rig taken down at the deep field and moved to the dome off camera");
+		log("CARD: the land rig (taken down after episode 6's well) moved to the Frasch dome off camera");
 		server.runCommand("forceload add " + (FH.getX() - 20) + " " + (FH.getZ() - 20) + " " + (FH.getX() + 20) + " " + (FH.getZ() + 16));
 		context.waitTicks(80);
 		log("the Frasch hole's column at " + FH.toShortString() + ": " + server.computeOnServer(srv -> {
@@ -4972,6 +5082,19 @@ final class Bfs08Episode {
 		}
 	}
 
+	/** The top of the caprock in the column at (x, z). */
+	private int capTopAt(int x, int z) {
+		return server.computeOnServer(srv -> {
+			for (int y = FG + 1; y > -60; y--) {
+				String id = BuiltInRegistries.BLOCK.getKey(srv.overworld().getBlockState(new BlockPos(x, y, z)).getBlock()).getPath();
+				if (id.equals("calcite") || id.equals("sulfur_ore")) {
+					return y;
+				}
+			}
+			return -64;
+		});
+	}
+
 	/** The top of the caprock under the hole (the highest calcite or sulfur in its column). */
 	private int capTop() {
 		return server.computeOnServer(srv -> {
@@ -5003,7 +5126,7 @@ final class Bfs08Episode {
 		// the rig taken down off the hole (off camera), the bleed well's hole drilled off camera into the same caprock
 		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", FH.getX() - 13, FG + 1, FH.getZ() - 13, FH.getX() + 12, FG + 16, FH.getZ() + 10));
 		log("CARD: the rig taken down off the hole, off camera; the hole's casing stays: " + holeBottom(FH));
-		int top = capTop();
+		int top = capTopAt(F_BLEED.getX(), F_BLEED.getZ());
 		server.computeOnServer(srv -> {
 			var level = srv.overworld();
 			for (int y = FG; y >= top; y--) {
@@ -5024,7 +5147,7 @@ final class Bfs08Episode {
 		placeBig("wildcatter:sulfur_vat", F_VAT, Direction.NORTH);
 		placeBig("wildcatter:frasch_water_heater", F_HEATER, Direction.NORTH);
 		placeBig("wildcatter:lift_air_compressor", F_AIR, Direction.NORTH);
-		putBlock("wildcatter:disposal_wellhead", F_BLEED.above());
+		putBlock("wildcatter:disposal_wellhead", F_BLEED);
 		settle();
 		stopFilm();
 		layOff8("wildcatter:gas_line", F_MOLTEN, "molten sulfur to the vat");
@@ -5044,7 +5167,7 @@ final class Bfs08Episode {
 		set(F_HPUMP, block("wildcatter:process_water_pump").defaultBlockState());
 		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F(0, 0, -6).getZ()), new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F_HPUMP.getZ()),
 				F_HPUMP.above()), "480 V to the heater's water pump");
-		log("Frasch: wellhead " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | bleed " + cut(reading(F_BLEED.above())));
+		log("Frasch: wellhead " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | bleed " + cut(reading(F_BLEED)));
 	}
 
 	private void frRun(int n) {
