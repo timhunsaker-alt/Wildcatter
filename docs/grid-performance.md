@@ -20,8 +20,9 @@ simulated time runs from its own last solve, so generators, wire heating and fre
 unfinished no new one starts. A change made during it starts the next pass as soon as this one ends.
 
 A single group is never split, so one huge group can still take longer than the budget in its tick. The node cap
-(`Tuning.MAX_CIRCUIT_NODES`, 8,000; it was 4,000 until 2026-12-02) bounds that. It was raised because long-form worlds grow
-one radial grid past 4,000 nodes: Built From Scratch episode 7 leaves 3,178, and episode 8 adds about 2,000. `CircuitManager.deferredTicks` counts the ticks on which work was deferred.
+(`Tuning.MAX_CIRCUIT_NODES`, 12,000) bounds that. It was 4,000 until 2026-12-02, when it went to 8,000 and then to 12,000, because
+long-form worlds grow one radial grid past those sizes: Built From Scratch episode 7 leaves 3,178 nodes, episode 8 reaches 8,042, and
+episode 9 adds a potline and a zirconium line. `CircuitManager.deferredTicks` counts the ticks on which work was deferred.
 
 ## Measured cost
 
@@ -52,14 +53,25 @@ The same benchmark on the development Mac (Apple M3 Pro, JDK 25, 2026-11-02):
 | 8,000 | 1.1 | 60 |
 | 4,000 (rerun 2026-12-02) | 0.73 | 17 |
 | 8,000 (rerun 2026-12-02) | 1.7 | 67 |
+| 8,000 (second rerun 2026-12-02) | 1.6 | 62 |
+| 10,000 (2026-12-02) | 1.4 | 97 |
+| 12,000 (2026-12-02) | 1.6 | 136 |
 
-The 2026-12-02 rerun checked the 8,000-node cap before it was raised (4,039 and 8,077 feeder nodes, 3,970 and 7,922 mesh nodes).
+The first 2026-12-02 rerun checked the 8,000-node cap before it was raised (4,039 and 8,077 feeder nodes, 3,970 and 7,922 mesh nodes).
+The second checked the 12,000-node cap (10,099 and 12,118 feeder nodes, 10,001 and 11,882 mesh nodes).
+
+In game a solve costs more than the benchmark's feeders, about 1 µs a node on the Mac: the NeoForge scene `big_radial_grid_solves`
+(a 480 V comb of cable, no loops) took 5.7 ms at 5,536 nodes, and 8.0–16.6 ms per solve at 9,036 nodes (medians of five consecutive
+solves 8.6–11.0 ms). The scene checks that median against 15 ms, a regression guard rather than the budget: the budget never splits one
+group, so one group this size past 10 ms is allowed. Why the in-game solve costs about 6x the benchmark's feeders (node ordering and band
+width) is in ROADMAP Ideas.
 
 There, twenty 2,000-node meshes took 79 ms in one tick before the budget, and 13 ms in the worst tick after, over 7 ticks.
 
 Radial feeders, the usual shape of a Wildcatter grid, stay cheap well past the node cap because the matrix band stays narrow. A
-dense mesh grows much faster: about 25 ms at 4,000 nodes and 60-80 ms at the 8,000-node cap, more than a 50 ms tick. The cap
-guards against one huge mesh; real grids are radial and stay near 1-2 ms.
+dense mesh grows much faster: about 25 ms at 4,000 nodes, 60-80 ms at 8,000 and about 135 ms at the 12,000-node cap, more than
+two 50 ms ticks. The cap guards against one huge mesh; real grids are radial and stay near 1-2 ms in the benchmark (about 10 ms in
+game at 10,000 nodes).
 
 With twenty 2,000-node meshes on one level, a pass used to take **112–118 ms in one tick**. With the budget the worst tick is
 **13–15 ms** and the pass is spread over 10 ticks, so each group is solved about every 10 ticks instead of every 4.

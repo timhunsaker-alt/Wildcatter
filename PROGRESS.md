@@ -69,6 +69,12 @@ The 110 V devices go in the hot wire: in at the back, out at the front. Sneak an
   and 1.7 ms at 8,000, a dense mesh 17 ms and 67 ms (docs/grid-performance.md). A group over the limit is still skipped with a warning.
   NeoForge scene `big_radial_grid_solves`: a set, a 480 V trunk with 24 branches (5,536 nodes) and a three-phase heater at the far end,
   which runs at its rating; the group is solved, not skipped. `CircuitManager.watchPos` is its test hook (node count, skipped, solve time).
+- **Circuit size limit 12,000 nodes (Tim, 2026-12-02; was 8,000):** episode 8 reaches 8,042 nodes and episode 9 adds a potline and a
+  zirconium line. The benchmark on the Mac: radial feeders 1.4 ms at 10,000 nodes and 1.6 ms at 12,000, a dense mesh 97 ms and 136 ms
+  (docs/grid-performance.md). `big_radial_grid_solves` now adds a riser and a second comb two blocks above (27-cell branches), 9,036 nodes;
+  in game it solves in 8.0–16.6 ms (about 1 µs a node; medians 8.6–11.0 ms). Its check is the median of 5 consecutive solves under 15 ms, a regression guard:
+  the 10 ms tick budget defers other groups but never splits one, so a single group past 10 ms is allowed by design. A faster in-game
+  solve is in ROADMAP Ideas.
 
 ## Phase 1b: electrical standard (part 1)
 - `energy/ElectricalStandard` (North American 60 Hz or IEC 50 Hz) holds every voltage and the frequency; `Voltage` (LOW/MEDIUM/HIGH) reads its volts and label from the active standard. Low is 120 V or 230 V, medium 4.16 kV or 3.3 kV, high 138 kV or 132 kV. The distribution, generator-terminal and industrial/commercial low-voltage rows are in the table as data; their equipment, and a distribution tier, come in Phase 2.
@@ -1465,6 +1471,8 @@ sized for a 40-pot line.
 - Pipe wrench and terminal screwdriver (2026-12-02, docs/wrench.md): the two item icons are placeholders drawn by script,
   `pipe_wrench_placeholder` and `terminal_screwdriver_placeholder` (tools/wrench_assets.py), until Ludo art is made. Instrument air
   tubing and network cable take no blind.
+- Circuit size limit 12,000 (2026-12-02): a radial grid in game costs about 1 µs a node, against 0.13 µs in the benchmark's feeders, so one
+  9,000-node group takes about 10 ms, the whole tick budget (`big_radial_grid_solves`, 9,036 nodes). Investigation is in ROADMAP Ideas.
 - Phase 23 (oilfield follow-ons): the six new item icons are Ludo art (3 credits); the parts are true-size models in existing
   materials. Four Ludo running loops (0.10.1: the choke manifold's flow, the mud-gas separator, the storage compressor, the Frasch
   wellhead); the spec's other sounds (the hydraulic pump, the gauge's tick, the burners, the vat's pour, the breach's rumble, the sonar
