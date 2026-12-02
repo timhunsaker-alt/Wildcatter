@@ -3719,7 +3719,7 @@ final class Bfs07Episode {
 					for (int sz : new int[] {1, -1}) {
 						int x = DX - r, z = DZ + sz * dz;
 						var dome = dev.wildcatter.well.ReservoirData.dome(level, x, z);
-						boolean station = x >= DX - 11 && x <= DX - 2 && z >= DZ + 7 && z <= DZ + 18;   // the delivery station's ground
+						boolean station = x >= DX - 16 && x <= DX - 2 && z >= DZ + 7 && z <= DZ + 18;   // the delivery station's ground
 						if (!station && dev.wildcatter.well.ReservoirData.field(level, x, z) == null && (dome == null || !dome.overMiddle(x, z))) {
 							return new int[] {x, z};
 						}
@@ -3805,10 +3805,12 @@ final class Bfs07Episode {
 	 * residential supply.
 	 */
 	private void salesLineOff() {
-		levelSite(RECEIPT.getX() - 1, RECEIPT.getZ() - 1, RECEIPT.getX() + 6, RECEIPT.getZ() + 8, G, 1);
+		levelSite(RECEIPT.getX() - 6, RECEIPT.getZ() - 1, RECEIPT.getX() + 6, RECEIPT.getZ() + 8, G, 1);
 		station(RECEIPT, true);
+		receiptPower();
 		layOff("wildcatter:gas_line", receiptPipe(), "the receipt station's inlet off the turbine's fuel line");
 		station(delivery(), false);
+		deliveryPower();
 		layOff("wildcatter:gas_line", deliveryPipe(), "the delivery station's outlet to the storage compressor's inlet");
 		server.computeOnServer(srv -> {
 			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
@@ -3816,5 +3818,34 @@ final class Bfs07Episode {
 		});
 		context.waitTicks(80);
 		log("the sales line: receipt " + reading(RECEIPT) + " | delivery " + reading(delivery()) + " | gt " + reading(C_GT));
+	}
+
+	/**
+	 * The receipt station's 120 V (its meter building's box, the west face of its main cell): distribution cable off the yard's feeder
+	 * cable, west of the site and south to a 25 kVA pole transformer on a pole, low-voltage cable to the box (as the sales_gas scenes).
+	 * Without it the RTU's battery runs out in its 8 game hours and the station shuts in (METER FAILED). Off camera.
+	 */
+	private void receiptPower() {
+		int z = RECEIPT.getZ(), y = S;
+		BlockPos xf = new BlockPos(RECEIPT.getX() - 3, y, z);
+		List<BlockPos> dist = path(new BlockPos(OX - 4, y, OZ - 50), new BlockPos(xf.getX() - 2, y, OZ - 50), new BlockPos(xf.getX() - 2, y, z));
+		layOff("wildcatter:cable_dist", dist, "distribution cable off the yard's feeder cable to the receipt station's pole transformer");
+		server.runCommand("setblock " + (xf.getX() - 1) + " " + y + " " + z + " wildcatter:dist_wire_hot");
+		server.runCommand("setblock " + xf.getX() + " " + y + " " + (z - 1) + " wildcatter:pole");
+		server.runCommand("setblock " + xf.getX() + " " + y + " " + z + " wildcatter:pole_transformer[facing=west]");
+		layOff("wildcatter:cable_lv", List.of(xf.east(), xf.east(2)), "120/240 V to the receipt station's meter building");
+	}
+
+	/** The delivery station's 120 V: medium-voltage cable up off the dome's step-down cable, over the compressor, to a 4.16 kV pole unit. */
+	private void deliveryPower() {
+		BlockPos box = delivery().west(), xf = delivery().west(3);
+		levelSite(DX - 15, DZ + 6, DX - 10, DZ + 12, DG, 1);
+		List<BlockPos> mv = path(D(2, 2, 9), D(2, 6, 9), new BlockPos(xf.getX() - 1, D(0, 6, 0).getY(), xf.getZ()), new BlockPos(xf.getX() - 1, D(0, 2, 0).getY(), xf.getZ()));
+		layOff("wildcatter:cable_mv", mv, "medium-voltage cable off the step-down's cable to the delivery station's pole unit");
+		BlockPos wire = new BlockPos(xf.getX() - 1, D(0, 1, 0).getY(), xf.getZ());
+		server.runCommand("setblock " + wire.getX() + " " + wire.getY() + " " + wire.getZ() + " wildcatter:mv_wire_hot");
+		server.runCommand("setblock " + xf.getX() + " " + xf.getY() + " " + (xf.getZ() - 1) + " wildcatter:pole");
+		server.runCommand("setblock " + xf.getX() + " " + xf.getY() + " " + xf.getZ() + " wildcatter:pole_transformer_mv[facing=west]");
+		layOff("wildcatter:cable_lv", List.of(box.west(), box), "120/240 V to the delivery station's meter building");
 	}
 }
