@@ -164,6 +164,7 @@ final class Bfs07Episode {
 					case "ends" -> ends(n);
 					case "pair" -> pair(n);
 					case "pregen" -> pregen();
+					case "gasProbe" -> gasProbe();
 					case "finish" -> finish(n);
 					case "well6" -> well6(n);
 					default -> {
@@ -193,6 +194,10 @@ final class Bfs07Episode {
 		}
 		log("quests done: " + questsDone());
 		log("final inventory: " + inventory());
+		if (GEN != null) {
+			log("at the end, the gas chain: separator " + reading(SEP4) + " | gas plant " + reading(COMP) + " | gas turbine " + reading(C_GT) + " | field "
+					+ fieldLeft(new BlockPos(-478, 64, 980)));
+		}
 		log("on-camera corrections (moved wrongly / too quickly while filming): " + correctionsFilming + "; off camera " + correctionsOff + "; heap peak "
 				+ FilmGround.peak() + " MB of " + FilmGround.maxHeapMb());
 		if (correctionsFilming > 0) {
@@ -1415,7 +1420,6 @@ final class Bfs07Episode {
 		int cells = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), x1, z1, x2, z2, top, margin, BAND));
 		log("site levelled off camera: x " + x1 + ".." + x2 + ", z " + z1 + ".." + z2 + " at ground top " + top + ", trees within " + margin
 				+ " cleared, edges sloped 1 in 1 out to " + BAND + " (" + cells + " cells)");
-		FilmGround.redraw(context);
 		drawn("after levelling");
 	}
 
@@ -1425,8 +1429,11 @@ final class Bfs07Episode {
 	private void drawn(String why) {
 		long t0 = System.nanoTime();
 		int[] w = FilmGround.waitDrawn(context, 1200, 20, FilmGround.expectedChunks(RD), 200);
-		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", why, w[0], (System.nanoTime() - t0) / 1e9,
-				w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
+		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s, %d chunks on the client (expected %d), %d sections in view, %d without a mesh; heap peak %d MB",
+				why, w[0], (System.nanoTime() - t0) / 1e9, w[1], FilmGround.expectedChunks(RD), FilmGround.lastVisible, FilmGround.lastUncompiled, FilmGround.peak()));
+		if (FilmGround.lastUncompiled > 0) {
+			log("WARNING: " + FilmGround.lastUncompiled + " sections in view still without a mesh " + why);
+		}
 	}
 
 	// ---- walking the survey --------------------------------------------------------------------------------------------------------------
@@ -2581,6 +2588,46 @@ final class Bfs07Episode {
 	}
 
 	/**
+	 * Investigation (BFS07_STEPS=gasProbe on an exported end world): every part with a readout round the gas well, the gas plant and the
+	 * combined cycle logged as the world opens, then again every BFS07_PROBE_MIN game minutes (default 20) for BFS07_PROBE_H game hours
+	 * (default 3), nobody tending anything (no coal, no water), as episode 8 finds it.
+	 */
+	private void gasProbe() {
+		int every = Integer.parseInt(System.getenv().getOrDefault("BFS07_PROBE_MIN", "20"));
+		double hours = Double.parseDouble(System.getenv().getOrDefault("BFS07_PROBE_H", "3"));
+		server.runCommand("forceload add -520 940 -380 1080");
+		List<BlockPos> parts = server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			java.util.Set<Object> seen = new java.util.HashSet<>();
+			List<BlockPos> out = new ArrayList<>();
+			for (BlockPos p : BlockPos.betweenClosed(-520, 55, 940, -380, 95, 1080)) {
+				var be = dev.wildcatter.multiblock.BigParts.entity(level, p);
+				if (be instanceof Inspectable && seen.add(be)) {
+					out.add(be.getBlockPos().immutable());
+				}
+			}
+			return out;
+		});
+		java.util.function.Predicate<String> gas = r -> java.util.regex.Pattern.compile("(?i)well|choke|separat|tank|compressor|dehydrat|chiller|stabiliz|flare|gas|turbine|heater|line|pump|refrig|NGL|meter|boiler|firebox|generator")
+				.matcher(r).find();
+		log("gas probe: " + parts.size() + " parts with a readout; field " + fieldLeft(new BlockPos(-478, 64, 980)));
+		for (int k = 0; k <= Math.round(hours * 60 / every); k++) {
+			long t = server.computeOnServer(srv -> srv.overworld().getGameTime());
+			for (BlockPos p : parts) {
+				String r = reading(p);
+				if (k == 0 || gas.test(r)) {
+					log(String.format(Locale.ROOT, "gas probe +%d min %s: %s", k * every, p.toShortString(), r.length() > 400 ? r.substring(0, 400) : r));
+				}
+			}
+			log("gas probe +" + (k * every) + " min (game tick " + t + "): field " + fieldLeft(new BlockPos(-478, 64, 980)));
+			if (k < Math.round(hours * 60 / every)) {
+				long t0 = t;
+				sprint(() -> server.computeOnServer(srv -> srv.overworld().getGameTime()) - t0 >= every * 1200L, every * 1200 + 200, "gas probe");
+			}
+		}
+	}
+
+	/**
 	 * One-off (BFS07_STEPS=pregen, then BFS07_END_EXPORT): the world round the base, along the line and at the dome generated and drawn
 	 * at the film's render distance, so the takes never generate chunks. The salt domes' rule goes on first, as setup does, so the dome's
 	 * salt is in the chunks made here. Spectator, high over each point, each waited on until drawn.
@@ -2609,6 +2656,216 @@ final class Bfs07Episode {
 		survival();
 	}
 
+	/** The gas well's separator (episode 4): its main cell, the front end (west). */
+	static final BlockPos SEP4 = new BlockPos(-477, S, 981);
+
+	/**
+	 * Off camera, at the start: the gas well's separator gets a stock tank on its oil (condensate) nozzle and a water tank on its water
+	 * nozzle, each on its own run of steel pipe, as a lease has from day one. Since episode 4 neither was piped: about 0.1 L/s of
+	 * condensate filled its 800 L oil side and it shut in ("oil has nowhere to go"), and with it the wellhead, the gas sets, the gas
+	 * plant and the turbine (take 3's export, an hour after episode 7's end). Each nozzle and its face come from the separator itself
+	 * (SeparatorBlockEntity.offers); the tank goes on the nearest clear ground, and the pipe takes a path that touches nothing built on
+	 * the way (no other part, pipe or the other run), so neither run joins anything but its nozzle and its tank. Logged; the edit labels it.
+	 */
+	private void separatorTanks() {
+		java.util.Set<BlockPos> keep = keepCells();
+		String out = server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			if (!(dev.wildcatter.multiblock.BigParts.entity(level, SEP4) instanceof dev.wildcatter.block.SeparatorBlockEntity sep)) {
+				return "WARNING: no separator at " + SEP4.toShortString();
+			}
+			List<BlockPos> sepCells = dev.wildcatter.multiblock.BigParts.cellsAt(level, SEP4);
+			StringBuilder sb = new StringBuilder();
+			java.util.Set<BlockPos> laid = new java.util.HashSet<>();
+			// each nozzle is offered on both cells of the back end's width (water low, oil high): the water run takes one column and the oil
+			// run the other, so their first cells are never face to face (two products on one joined run read BLOCKED)
+			List<BlockPos> waterAt = new ArrayList<>(), oilAt = new ArrayList<>();
+			for (BlockPos c : sepCells) {
+				for (Direction d : Direction.Plane.HORIZONTAL) {
+					var prod = sep.offers(c, d);
+					if (prod == dev.wildcatter.fluid.Product.PRODUCED_WATER) {
+						waterAt.add(c.relative(d));
+					} else if (prod != null && prod != dev.wildcatter.fluid.Product.GAS) {
+						oilAt.add(c.relative(d));
+					}
+				}
+			}
+			BlockPos waterStart = null, oilStart = null;
+			for (BlockPos w : waterAt) {
+				for (BlockPos o : oilAt) {
+					if (waterStart == null && w.distManhattan(o) >= 2 && !(w.getX() == o.getX() && w.getZ() == o.getZ())) {
+						waterStart = w;
+						oilStart = o;
+					}
+				}
+			}
+			if (oilStart != null) {
+				laid.add(oilStart);   // kept clear while the water run is found: nothing of it may touch the oil nozzle's first cell
+			}
+			for (boolean oil : new boolean[] {false, true}) {   // water first: its nozzle is the low one, with the fewer ways out
+				BlockPos start = oil ? oilStart : waterStart;
+				if (oil && oilStart != null) {
+					laid.remove(oilStart);
+				}
+				String what = oil ? "condensate" : "produced water";
+				if (start == null) {
+					sb.append("WARNING: no ").append(what).append(" nozzle found; ");
+					continue;
+				}
+				if (!level.getBlockState(start).isAir()) {
+					sb.append(what).append(" nozzle at ").append(start.toShortString()).append(" already has ").append(level.getBlockState(start).getBlock()).append("; ");
+					continue;
+				}
+				Block tankBlock = BuiltInRegistries.BLOCK.getValue(Identifier.parse(oil ? "wildcatter:stock_tank" : "wildcatter:water_tank"));
+				BlockState tank = tankBlock.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+				int ground = SEP4.getY();
+				List<BlockPos> bestPath = null;
+				BlockPos bestMain = null;
+				for (int r = 3; r <= 24 && bestPath == null; r++) {
+					for (int dx = -r; dx <= r && bestPath == null; dx++) {
+						for (int dz = -r; dz <= r && bestPath == null; dz++) {
+							if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+								continue;
+							}
+							BlockPos m = new BlockPos(start.getX() + dx, ground, start.getZ() + dz);
+							List<BlockPos> cells = dev.wildcatter.multiblock.BigParts.cells(m, tank);
+							if (!tankFits(level, cells, keep, laid)) {
+								continue;
+							}
+							List<BlockPos> path = pipePath(level, start, cells, sepCells, keep, laid, ground);
+							if (path != null) {
+								bestPath = path;
+								bestMain = m;
+							}
+						}
+					}
+				}
+				if (bestPath == null) {
+					sb.append("WARNING: no room for the ").append(what).append(" tank and its pipe near ").append(start.toShortString()).append("; ");
+					continue;
+				}
+				level.setBlock(bestMain, tank, 3);
+				dev.wildcatter.multiblock.BigParts.grow(level, bestMain, tank);
+				Block pipe = BuiltInRegistries.BLOCK.getValue(Identifier.parse("wildcatter:gas_line"));
+				for (BlockPos q : bestPath) {
+					level.setBlock(q, pipe.defaultBlockState(), 3);
+				}
+				laid.addAll(bestPath);
+				laid.addAll(dev.wildcatter.multiblock.BigParts.cells(bestMain, tank));
+				sb.append(what).append(": a ").append(oil ? "stock tank" : "water tank").append(" at ").append(bestMain.toShortString()).append(", ")
+						.append(bestPath.size()).append(" steel pipe from the nozzle at ").append(start.toShortString()).append("; ");
+			}
+			return sb.toString();
+		});
+		log("off camera: the gas well's separator piped to its tanks (a lease has them from day one): " + out);
+		joinShapes(new ArrayList<>(server.computeOnServer(srv -> {
+			List<BlockPos> near = new ArrayList<>();
+			for (BlockPos p : BlockPos.betweenClosed(SEP4.offset(-20, -1, -20), SEP4.offset(20, 3, 20))) {
+				if (srv.overworld().getBlockState(p).is(block("wildcatter:gas_line"))) {
+					near.add(p.immutable());
+				}
+			}
+			return near;
+		})));
+		log("separator after: " + reading(SEP4));
+	}
+
+	/** A neighbour a new pipe run or tank must not touch: a part with a block entity (a fluid port or a machine) or another pipe. */
+	private static boolean joinable(ServerLevel level, BlockPos p) {
+		BlockState s = level.getBlockState(p);
+		if (s.isAir() || FilmGround.natural(s)) {
+			return false;
+		}
+		String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+		return s.hasBlockEntity() || level.getBlockEntity(p) != null || id.contains("pipe") || id.contains("line") || id.contains("tank");
+	}
+
+	/** A tank's cells all clear (air or a plant), on solid ground, a block clear of anything built, and off the cells later steps use. */
+	private static boolean tankFits(ServerLevel level, List<BlockPos> cells, java.util.Set<BlockPos> keep, java.util.Set<BlockPos> laid) {
+		for (BlockPos c : cells) {
+			BlockState s = level.getBlockState(c);
+			if (!(s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty()) || keep.contains(c) || laid.contains(c)) {
+				return false;
+			}
+			if (c.getY() == cells.get(0).getY() && !level.getBlockState(c.below()).isFaceSturdy(level, c.below(), Direction.UP)) {
+				return false;
+			}
+			for (Direction d : Direction.values()) {
+				BlockPos n = c.relative(d);
+				if (cells.contains(n) || d == Direction.DOWN) {
+					continue;
+				}
+				if (laid.contains(n) || joinable(level, n)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Steel pipe from {@code start} (the cell off the nozzle) to a cell against the side of the tank's bottom ring, through clear cells at
+	 * the nozzle's level and the tank's (BFS, six ways), no cell after the first touching anything built but the tank at the end.
+	 */
+	private static List<BlockPos> pipePath(ServerLevel level, BlockPos start, List<BlockPos> tank, List<BlockPos> sepCells, java.util.Set<BlockPos> keep,
+			java.util.Set<BlockPos> laid, int ground) {
+		java.util.Set<BlockPos> tankSet = new java.util.HashSet<>(tank);
+		int bottom = tank.stream().mapToInt(BlockPos::getY).min().orElse(ground);
+		int yMin = Math.min(bottom, start.getY()), yMax = Math.max(bottom, start.getY()) + 1;   // a level over the higher end, to pass over the other run
+		java.util.Map<BlockPos, BlockPos> came = new java.util.HashMap<>();
+		java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>();
+		came.put(start, start);
+		q.add(start);
+		while (!q.isEmpty() && came.size() < 20000) {
+			BlockPos p = q.poll();
+			boolean atTank = false;
+			for (Direction d : Direction.Plane.HORIZONTAL) {
+				BlockPos n = p.relative(d);
+				if (tankSet.contains(n) && n.getY() == bottom) {
+					atTank = true;
+				}
+			}
+			if (atTank && p.getY() == bottom) {
+				List<BlockPos> path = new ArrayList<>();
+				for (BlockPos x = p; ; x = came.get(x)) {
+					path.add(x);
+					if (x.equals(start)) {
+						break;
+					}
+				}
+				java.util.Collections.reverse(path);
+				return path;
+			}
+			for (Direction d : Direction.values()) {
+				BlockPos n = p.relative(d);
+				if (n.getY() < yMin || n.getY() > yMax || came.containsKey(n) || tankSet.contains(n) || keep.contains(n) || laid.contains(n)) {
+					continue;
+				}
+				BlockState s = level.getBlockState(n);
+				if (!(s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty())) {
+					continue;
+				}
+				boolean touches = false;
+				for (Direction e : Direction.values()) {
+					BlockPos m = n.relative(e);
+					if (m.equals(p) || tankSet.contains(m) || e == Direction.DOWN && n.getY() == ground) {
+						continue;
+					}
+					if (laid.contains(m) || sepCells.contains(m) || joinable(level, m)) {
+						touches = true;
+						break;
+					}
+				}
+				if (touches) {
+					continue;
+				}
+				came.put(n, p);
+				q.add(n);
+			}
+		}
+		return null;
+	}
+
 	private void setup7() {
 		// salt domes on their grid, as a new world has them (the film's world starts with every rule off; episode 6 turned its oilfield rules
 		// on the same way). Set before any chunk near the dome west of the base is drawn, so its salt is there.
@@ -2621,6 +2878,7 @@ final class Bfs07Episode {
 		server.runCommand("effect give @p minecraft:slow_falling infinite 0 true");
 		tidy();
 		holeColumn();
+		separatorTanks();
 		fuelPlant = true;   // episode 6 kept the steam plant in coal off camera from its switchgear on; so does episode 7 (counted for the card)
 		server.runCommand("forceload add -500 955 -390 1070");
 		server.runCommand("time set 1000");
@@ -2921,7 +3179,6 @@ final class Bfs07Episode {
 		// the strip between it and episode 6's pad (x -488..-440) at the same ground top: no ridge or trench between the two
 		int joined = server.computeOnServer(srv -> FilmGround.join(srv.overworld(), -440, OZ - 49, OX - 9, OZ - 14, G, BAND));
 		log("off camera: the ground between episode 6's pad and the yard joined at top " + G + " (" + joined + " cells; built columns left)");
-		FilmGround.redraw(context);
 		drawn("after joining the sites");
 		server.runCommand("forceload add " + (OX - 12) + " " + (OZ - 58) + " " + (OX + 33) + " " + (OZ + 6));
 	}

@@ -187,6 +187,7 @@ final class FilmGround {
 		}
 		int max = (int) (total * 8) + 80;
 		boolean ok = false;
+		boolean walking = true;
 		context.getInput().holdKey(o -> o.keyUp);
 		try {
 			while (ticks++ < max) {
@@ -211,7 +212,8 @@ final class FilmGround {
 					log.accept(String.format(Locale.ROOT, "walk: no headway at %s toward %s", me, target));
 					break;
 				}
-				context.runOnClient(c -> {
+				// a sharp turn is made standing (the forward key let go), so the player never circles a waypoint it cannot turn into
+				float turn = context.computeOnClient(c -> {
 					var p = c.player;
 					float want = (float) Math.toDegrees(Math.atan2(-(target.x - p.getX()), target.z - p.getZ()));
 					float dy = want - p.getYRot();
@@ -221,7 +223,24 @@ final class FilmGround {
 					while (dy < -180) {
 						dy += 360;
 					}
-					float yaw = p.getYRot() + Math.max(-12f, Math.min(12f, dy));
+					return dy;
+				});
+				boolean sharp = Math.abs(turn) > 35;
+				if (sharp && walking) {
+					context.getInput().releaseKey(o -> o.keyUp);
+					walking = false;
+				} else if (!sharp && !walking) {
+					context.getInput().holdKey(o -> o.keyUp);
+					walking = true;
+				}
+				if (sharp) {
+					best = Double.MAX_VALUE;   // turning on the spot is not a stall
+					still = 0;
+				}
+				final float dyaw = turn;
+				context.runOnClient(c -> {
+					var p = c.player;
+					float yaw = p.getYRot() + Math.max(-15f, Math.min(15f, dyaw));
 					float pitch = p.getXRot() + Math.max(-3f, Math.min(3f, 12f - p.getXRot()));
 					p.setYRot(yaw);
 					p.setYHeadRot(yaw);
@@ -379,7 +398,11 @@ final class FilmGround {
 
 	// ---- drawing ---------------------------------------------------------------------------------------------------------------------
 
-	/** Every chunk section compiled again (as F3+A does): after the ground was changed or the render distance set. */
+	/**
+	 * Every chunk section compiled again (as F3+A does). Not for use after levelling: it throws every mesh away and the far sections are
+	 * not built again until something changes in them (dry21: the world missing round the player for twenty minutes). The server's
+	 * block updates already mark the levelled sections dirty.
+	 */
 	static void redraw(ClientGameTestContext context) {
 		context.runOnClient(c -> c.levelRenderer.invalidateCompiledGeometry(c.level, c.options, c.gameRenderer.mainCamera(), c.getBlockColors()));
 	}
@@ -394,12 +417,27 @@ final class FilmGround {
 	 * (or the count unchanged for {@code stall} ticks: the world ends nearer, or the server stopped sending) and the compile queue empty,
 	 * held for {@code steady} ticks in a row; at most {@code maxTicks}. Returns {ticks waited, chunks loaded}.
 	 */
+	/** The last wait's visible sections and how many of them had no mesh yet. */
+	static volatile int lastVisible, lastUncompiled;
+
 	static int[] waitDrawn(ClientGameTestContext context, int maxTicks, int steady, int expected, int stall) {
 		int last = -1, same = 0, ok = 0, t = 0, chunks = 0;
 		for (; t < maxTicks; t++) {
-			int[] s = context.computeOnClient(c -> new int[] {c.level == null ? 0 : c.level.getChunkSource().getLoadedChunksCount(),
-					c.levelRenderer.hasRenderedAllSections() && c.levelRenderer.sectionRenderDispatcher().getCompileQueueSize() == 0 ? 1 : 0});
+			int[] s = context.computeOnClient(c -> {
+				int uncompiled = 0, visible = 0;
+				for (var sec : c.levelRenderer.visibleSections()) {
+					visible++;
+					if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+						uncompiled++;
+					}
+				}
+				boolean built = uncompiled * 100 <= visible && visible > 0   // up to 1 % still queued (far, empty sections) is drawn enough && c.levelRenderer.hasRenderedAllSections()
+						&& c.levelRenderer.sectionRenderDispatcher().getCompileQueueSize() == 0;
+				return new int[] {c.level == null ? 0 : c.level.getChunkSource().getLoadedChunksCount(), built ? 1 : 0, visible, uncompiled};
+			});
 			chunks = s[0];
+			lastVisible = s[2];
+			lastUncompiled = s[3];
 			same = s[0] == last ? same + 1 : 0;
 			last = s[0];
 			boolean arrived = s[0] >= expected || same >= stall;
