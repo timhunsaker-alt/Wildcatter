@@ -4179,6 +4179,12 @@ final class Bfs08Episode {
 		layOff8("wildcatter:cable_industrial", MAIN480, "the works' 480 V main, overhead");
 		sizeCables(join(US8_LV, MAIN480), dev.wildcatter.energy.ConductorSize.KCMIL_500);
 		// pipeline gas: a branch off the gas plant's flare line, overhead to the works' header
+		StringBuilder near = new StringBuilder();
+		for (BlockPos q : new BlockPos[] {new BlockPos(-445, 64, 1031), new BlockPos(-445, 65, 1031), new BlockPos(-445, 66, 1031), new BlockPos(-446, 66, 1031),
+				new BlockPos(-449, 66, 1031), new BlockPos(-449, 67, 1031)}) {
+			near.append(q.toShortString()).append(' ').append(BuiltInRegistries.BLOCK.getKey(state(q).getBlock()).getPath()).append(" | ");
+		}
+		log("utilities: the gas plant's line at the old flare: " + near);
 		BlockPos tap = new BlockPos(-449, 67, 1031);
 		List<BlockPos> gas = path(tap, new BlockPos(-449, WG + RGAS, 1031), new BlockPos(-449, WG + RGAS, WZ - 12), new BlockPos(WX + 70, WG + RGAS, WZ - 12));
 		layOff8("wildcatter:gas_line", gas, "pipeline gas off the gas plant's flare line, overhead to the works");
