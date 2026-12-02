@@ -4014,6 +4014,10 @@ final class Bfs08Episode {
 	static List<BlockPos> busRun(int ry) {
 		return kpK(new int[] {129, ry, 10}, new int[] {129, ry, 12}, new int[] {125, ry, 12});
 	}
+	/** Where the player stands for the bus-bar steps: south of the bus run, in reach of every bar, the rectifier's south cells and the
+	 *  room's east side (dry 8: walks among the bars and the feed's cables found no route). */
+	static final BlockPos K_BUS_STAND = K(52, 1, 58), K_ROOM_EAST = K(49, 1, 57);
+
 	/** The bar in the - run that is the 4 kA one at first (the mistake). */
 	static final BlockPos K_WEAK = KK(127, 1, 12);
 	static final List<BlockPos> K_CL2 = kpK(new int[] {119, 1, 20}, new int[] {119, 1, 21}, new int[] {118, 1, 21});
@@ -4747,7 +4751,7 @@ final class Bfs08Episode {
 	/** What goes wrong: the DC run laid with the 4 kA bar in its - run; the rectifier set to the room's current; the bar burns open. */
 	private void caMistake(int n) {
 		give("wildcatter:dc_bus_16k", 16, "made off camera");
-		standAt(KK(131, 1, 15), Vec3.atCenterOf(KK(127, 2, 12)));
+		standAt(K_BUS_STAND, Vec3.atCenterOf(KK(127, 2, 12)));
 		context.waitTicks(wanted(n, "ca_mistake") ? 40 : 3);
 		startFilm(n, "ca_mistake");
 		cue("K04");
@@ -4760,21 +4764,21 @@ final class Bfs08Episode {
 			if (reading(K_RECT).contains("setpoint 14")) {
 				break;
 			}
-			sneakClick(K_RECT);
+			sneakClick(K_RECT.offset(1, 0, 3));   // the rectifier's cell nearest the stand
 		}
 		mark("rectifier: " + reading(K_RECT));
 		for (int i = 0; i < 60 && state(K_WEAK).is(block("wildcatter:dc_bus_4k")); i++) {
 			context.waitTicks(10);
 		}
 		mark("the 4 kA bar: " + state(K_WEAK) + " | room " + reading(K_ROOM));
-		meter(K_ROOM);
+		meter(K_ROOM_EAST);
 		settle();
 		stopFilm();
 		log("mistake: weak bar now " + state(K_WEAK) + " | rectifier " + cut(reading(K_RECT)) + " | room " + cut(reading(K_ROOM)));
 	}
 
 	private void caFix(int n) {
-		standAt(KK(131, 1, 15), Vec3.atCenterOf(K_WEAK));
+		standAt(K_BUS_STAND, Vec3.atCenterOf(K_WEAK));
 		context.waitTicks(wanted(n, "ca_fix") ? 40 : 3);
 		startFilm(n, "ca_fix");
 		cue("K05");
@@ -4786,7 +4790,7 @@ final class Bfs08Episode {
 			context.waitTicks(10);
 		}
 		meter(K_WEAK);
-		meter(K_ROOM);
+		meter(K_ROOM_EAST);
 		settle();
 		stopFilm();
 		log("fixed: bar " + cut(reading(K_WEAK)) + " | rectifier " + cut(reading(K_RECT)) + " | room " + cut(reading(K_ROOM)));
