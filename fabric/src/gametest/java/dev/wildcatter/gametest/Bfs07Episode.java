@@ -3514,6 +3514,7 @@ final class Bfs07Episode {
 
 	/** P37-P39: the compressor crafted and set on the step-down's cable, started across the line, debrining (8x) to CAVERN DRY. */
 	private void debrine(int n) {
+		deliveryOff();
 		give("wildcatter:steel_ingot", 4, "made off camera");
 		give("wildcatter:gas_line", 8, "made off camera");
 		give("minecraft:piston", 2, "made off camera");
@@ -3809,20 +3810,13 @@ final class Bfs07Episode {
 		station(RECEIPT, true);
 		receiptPower();
 		layOff("wildcatter:gas_line", receiptPipe(), "the receipt station's inlet off the turbine's fuel line");
-		station(delivery(), false);
-		deliveryPower();
-		layOff("wildcatter:gas_line", deliveryPipe(), "the delivery station's outlet to the storage compressor's inlet");
+		// the delivery station goes in just before the compressor (deliveryOff), on its RTU's battery: see there
 		server.computeOnServer(srv -> {
 			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
 			return null;
 		});
 		context.waitTicks(80);
-		BlockPos xfd = delivery().west(3);
-		log("the delivery's 480 V cable: at the unit substation " + reading(D(12, 1, 9)) + " | up " + reading(D(12, 2, 9)) + " | top " + reading(D(12, 6, 9)) + " | over "
-				+ reading(D(0, 6, 9)) + " | down " + reading(new BlockPos(xfd.getX() - 2, D(0, 6, 0).getY(), xfd.getZ())) + " | foot "
-				+ reading(new BlockPos(xfd.getX() - 2, D(0, 1, 0).getY(), xfd.getZ())) + " | last " + reading(new BlockPos(xfd.getX() - 1, D(0, 1, 0).getY(), xfd.getZ())));
-		log("the stations' 120 V: receipt's pole unit " + reading(RECEIPT.west(3)) + " | delivery's dry-type " + reading(delivery().west(3)) + " | its 480 V "
-				+ reading(delivery().west(4)) + " | its 120 V " + reading(delivery().west(2)));
+		log("the receipt station's 120 V: its pole unit " + reading(RECEIPT.west(3)));
 		log("the sales line: receipt " + reading(RECEIPT) + " | delivery " + reading(delivery()) + " | gt " + reading(C_GT));
 	}
 
@@ -3844,18 +3838,15 @@ final class Bfs07Episode {
 	}
 
 	/**
-	 * The delivery station's 120 V. The dome's step-down is delta on its 4.16 kV side, so a line-to-neutral pole unit there has no return
-	 * and draws nothing (dry run 15: 2.4 kV at its bushing, 0 A). So: 480 V off the dome's unit substation (on industrial cable up and
-	 * over the compressor's place) into a 75 kVA dry-type, grounded wye on both sides, its 208Y/120 V side on low-voltage cable to the box.
+	 * The delivery station at the dome, built off camera just before the storage compressor, on its RTU's battery (8 game hours: 8,000
+	 * ticks, more than the debrining takes). The dome has no 120 V with a neutral to give it: its step-down is delta on the 4.16 kV side, and
+	 * the unit substation and a dry-type off it are wye-wye, so a line-to-neutral load there draws nothing (dry runs 15-17; NeoForge probes
+	 * on a grounded source draw 20.7 A). Logged for Tim as a weak spot.
 	 */
-	private void deliveryPower() {
-		BlockPos box = delivery().west(), xf = delivery().west(3);
-		levelSite(DX - 15, DZ + 6, DX - 10, DZ + 12, DG, 1);
-		List<BlockPos> lv480 = path(D(12, 2, 9), D(12, 6, 9), new BlockPos(xf.getX() - 2, D(0, 6, 0).getY(), xf.getZ()), new BlockPos(xf.getX() - 2, D(0, 1, 0).getY(), xf.getZ()),
-				new BlockPos(xf.getX() - 1, D(0, 1, 0).getY(), xf.getZ()));
-		layOff("wildcatter:cable_industrial", lv480, "480 V off the dome's unit substation to the delivery station's dry-type");
-		server.runCommand("setblock " + xf.getX() + " " + xf.getY() + " " + xf.getZ() + " wildcatter:dry_type_transformer[facing=west]");
-		layOff("wildcatter:cable_lv", List.of(box.west(), box), "120 V to the delivery station's meter building");
-		sizeCables(List.of(box.west(), box), dev.wildcatter.energy.ConductorSize.AWG_10);   // 2 kW at 120 V is 21 A: 12 AWG is too small
+	private void deliveryOff() {
+		station(delivery(), false);
+		layOff("wildcatter:gas_line", deliveryPipe(), "the delivery station's outlet to the storage compressor's inlet");
+		context.waitTicks(20);
+		log("the delivery station (on its RTU's battery): " + reading(delivery()));
 	}
 }
