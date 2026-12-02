@@ -2922,6 +2922,7 @@ final class Bfs07Episode {
 	}
 
 	private void yardFix(int n) {
+		give("wildcatter:ground_rod", 1, "made off camera");
 		standAt(feet(Y_RELAY.getX() - 4, Y_RELAY.getZ()), Vec3.atCenterOf(Y_RELAY));
 		context.waitTicks(wanted(n, "yard_fix") ? 40 : 3);
 		startFilm(n, "yard_fix");
@@ -2931,6 +2932,7 @@ final class Bfs07Episode {
 		for (int i = 0; i < 40 && reading(Y_XFMR).contains("NOT BUILT"); i++) {
 			context.waitTicks(5);
 		}
+		rodOnCamera(Y_XFMR, feet(Y_RELAY.getX() - 4, Y_RELAY.getZ()), "the power transformer");
 		at(0.7);
 		meter(Y_XFMR);
 		mark("the yard formed: " + reading(Y_XFMR));
@@ -3077,7 +3079,7 @@ final class Bfs07Episode {
 		t.ox = C_GT.getX();
 		t.gy = C_GT.getY() - 1;
 		t.oz = C_GT.getZ();
-		Bfs07Films.Cam ca = cam(-12.0, 9.0, 12.0, 2.0, 3.0, 0.0), cb = cam(4.0, 15.0, 20.0, -2.0, 3.0, -2.0);
+		Bfs07Films.Cam ca = cam(-4.0, 18.0, 16.0, 2.0, 3.0, 0.0), cb = cam(4.0, 15.0, 20.0, -2.0, 3.0, -2.0);   // high from the start: take 2 began low behind the site's bank
 		t.camera(ca, true);
 		final int RUN_UP = 3620;
 		for (int i = 0; i < 6000; i++) {
@@ -3416,16 +3418,7 @@ final class Bfs07Episode {
 		lay("wildcatter:cable_industrial", D_LV_RIG);
 		sizeCables(D_LV_RIG, dev.wildcatter.energy.ConductorSize.AWG_4_0);
 		// a ground rod against the rig's frame, so its readout says grounded (Grounding: a rod in the earth touching any cell of it)
-		BlockPos rod = rodCellBeside(HOLE, feet(DX + 4, DZ - 3));
-		if (rod == null) {
-			log("WARNING: no cell beside the rig for its ground rod");
-		} else {
-			putBlock("wildcatter:ground_rod", rod);
-		}
-		if (reading(HOLE).contains("UNGROUNDED")) {
-			log("WARNING: the rig still reads UNGROUNDED: " + reading(HOLE));
-		}
-		mark("the rig grounded: " + reading(HOLE));
+		rodOnCamera(HOLE, feet(DX + 4, DZ - 3), "the rig");
 		meter(HOLE);
 		java.util.regex.Pattern down = java.util.regex.Pattern.compile("(\\d+) blocks down");
 		for (int i = 0; i < 40000 && !(reading(HOLE).contains("TOO DEEP") || reading(HOLE).contains("DRY HOLE") || reading(HOLE).contains("BLOCKED")); i += 20) {
@@ -3669,6 +3662,7 @@ final class Bfs07Episode {
 		}
 		give("wildcatter:cable_mv", 16, "made off camera");
 		give("wildcatter:cable_dist", 8, "made off camera");
+		give("wildcatter:ground_rod", 1, "made off camera");
 		standAt(feet(GSU7.getX() + 4, GSU7.getZ() - 3), Vec3.atCenterOf(GSU7));
 		context.waitTicks(wanted(n, "gsu5") ? 60 : 3);
 		startFilm(n, "gsu5");
@@ -3678,6 +3672,7 @@ final class Bfs07Episode {
 		List<BlockPos> run = distRun();
 		lay("wildcatter:cable_dist", run.subList(0, 3));
 		layOff("wildcatter:cable_dist", run, "the distribution cable to the yard, about " + run.size() + " m");
+		rodOnCamera(GSU7, feet(GSU7.getX() + 4, GSU7.getZ() - 3), "episode five's GSU");
 		at(0.8);
 		meter(GSU7);
 		settle();
@@ -3728,10 +3723,24 @@ final class Bfs07Episode {
 	private java.util.Set<BlockPos> keepCells() {
 		java.util.Set<BlockPos> keep = new java.util.HashSet<>();
 		for (List<BlockPos> run : List.of(D_BRINE, D_INJECT, D_LV_RIG, D_DEBRINE, D_GAS_IN, deliveryPipe(), receiptPipe(), List.of(HOLE, DISPOSAL, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_COMP,
-				D_COMP.south(), D_COMP.east(), D_COMP.west(), INJ, D_TABLE), DIST_OUT, MV_STATION, MV_UNIT, LV_FANS, LV_PUMP, BUS_ST, BUS_UAT, HV_YARD)) {
+				D_COMP.south(), D_COMP.east(), D_COMP.west(), INJ, D_TABLE), DIST_OUT, MV_STATION, MV_UNIT, LV_FANS, LV_PUMP, BUS_ST, BUS_UAT, HV_YARD, MV_TO_GSU, distRun())) {
 			keep.addAll(run);
 		}
 		return keep;
+	}
+
+	/** A ground rod set on camera against {@code part}'s frame (given off camera before the film), so its readout says grounded. */
+	private void rodOnCamera(BlockPos part, BlockPos near, String what) {
+		BlockPos rod = rodCellBeside(part, near);
+		if (rod == null) {
+			log("WARNING: no cell beside " + what + " for its ground rod");
+		} else {
+			putBlock("wildcatter:ground_rod", rod);
+		}
+		if (reading(part).contains("UNGROUNDED")) {
+			log("WARNING: " + what + " still reads UNGROUNDED: " + reading(part));
+		}
+		mark(what + " grounded: " + reading(part));
 	}
 
 	/** A cell beside {@code part} (any of its cells, at its base) where a ground rod can stand in the earth, nearest {@code near}; null if none. */
