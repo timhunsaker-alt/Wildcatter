@@ -18,10 +18,20 @@ import net.minecraft.world.item.Items;
  * sulfur, chlor-alkali, coke ovens, ammonia; Oil and gas: oil mud): the proof that what the episode films works in normal play.
  * <ul>
  * <li>{@code bfs08_recipes}: every grid the narration describes crafts what it says.</li>
+ * <li>{@code bfs08_bus_bar} (a machine scene): the episode's "what goes wrong", in normal play. The cell room laid as ChemicalScenes'
+ * chlor_alkali, but its 12.47 kV rectifier set clear of the room, on DC bus bars from its east face (+ over -) to the room's terminals.
+ * The - run has one 4 kA bar (the quest's item) in it; the rectifier's dial stepped to 14 kA; the 4 kA bar burns open, the room reads
+ * NO DC. A 16 kA bar in its place: the room makes chlorine.</li>
  * </ul>
  */
 final class Bfs08Scenes {
 	private Bfs08Scenes() {
+	}
+
+	static Map<String, Consumer<GameTestHelper>> machineScenes() {
+		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
+		out.put("bfs08_bus_bar", Bfs08Scenes::busBar);
+		return out;
 	}
 
 	static Map<String, Consumer<GameTestHelper>> scenes() {
@@ -58,5 +68,70 @@ final class Bfs08Scenes {
 		}
 		log("bfs08_recipes", "ok: " + ok);
 		helper.succeed();
+	}
+
+	private static final int U = 2;
+
+	static void busBar(GameTestHelper helper) {
+		String scene = "bfs08_bus_bar";
+		GridSceneKit.floor(helper, -42, -36, 20, 40);
+		dev.wildcatter.block.GasTurbineBlockEntity gt = ChemicalScenes.peaker(helper, -40, -20);
+		ChemicalScenes.run(helper, "cable_dist", new int[] {-4, -25}, new int[] {10, -25}, new int[] {10, 4});   // to the rectifier's box (west of its main cell)
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.BRINE_TREATMENT, 0, U, 0, net.minecraft.core.Direction.NORTH);
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.BRINE_SATURATOR, -4, U, 0, net.minecraft.core.Direction.NORTH);
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.MEMBRANE_CELL_ROOM, 4, U, 0, net.minecraft.core.Direction.NORTH);   // x 4-9, z 0-15
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.RECTIFIER_MV, 11, U, 4, net.minecraft.core.Direction.NORTH);         // x 11-13, z 4-7: clear of the room
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.CHLORINE_TRAIN, 0, U, 18, net.minecraft.core.Direction.NORTH);
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.STOCK_TANK, 11, U, 18, net.minecraft.core.Direction.NORTH);            // the 32 % caustic
+		ChemicalScenes.run(helper, "gas_line", new int[] {1, 8});
+		ChemicalScenes.source(helper, 1, 9, dev.wildcatter.fluid.Product.CO2, 0.1);
+		ChemicalScenes.run(helper, "gas_line", new int[] {4, 16}, new int[] {4, 17}, new int[] {3, 17});        // wet chlorine to the train
+		ChemicalScenes.run(helper, "gas_line", new int[] {4, 19});
+		ChemicalScenes.source(helper, 4, 20, dev.wildcatter.fluid.Product.SULFURIC_ACID, 0.1);                   // drying acid
+		ChemicalScenes.run(helper, "gas_line", new int[] {8, 16}, new int[] {8, 17}, new int[] {11, 17});       // caustic to its tank
+		// DC: + at U+2 over - at U, from the rectifier's east face (its (2, y, 2): x 14, z 6) round to the room's terminals (x 10, z 8)
+		int[][] bus = {{14, 6}, {14, 7}, {14, 8}, {13, 8}, {12, 8}, {11, 8}, {10, 8}};
+		for (int[] c : bus) {
+			GridSceneKit.put(helper, "dc_bus_16k", c[0], U + 2, c[1]);
+			GridSceneKit.put(helper, c[0] == 12 ? "dc_bus_4k" : "dc_bus_16k", c[0], U, c[1]);   // the 4 kA bar in the - run
+		}
+		// power for the plant's motors, as chlor_alkali's
+		GridSceneKit.genset(helper, -10, U, -6);
+		ChemicalScenes.run(helper, "cable_industrial", new int[] {-9, -6}, new int[] {-9, 0}, new int[] {-5, 0});
+		ChemicalScenes.run(helper, "cable_industrial", new int[] {-9, -1}, new int[] {0, -1});
+		GridSceneKit.genset(helper, -12, U, 12);
+		ChemicalScenes.run(helper, "cable_industrial", new int[] {-11, 12}, new int[] {0, 12}, new int[] {0, 17});
+		ChemicalScenes.mvSet(helper, -20, 26);
+		ChemicalScenes.run(helper, "cable_mv", new int[] {-15, 26}, new int[] {-15, 19}, new int[] {-1, 19}, new int[] {-1, 18});
+		var saturator = GridSceneKit.entity(helper, -4, U, 0, dev.wildcatter.block.BrineSaturatorBlockEntity.class);
+		saturator.slots().set(0, new ItemStack(dev.wildcatter.ore.OreBlocks.MINERALS.get(dev.wildcatter.ore.Ore.HALITE), 16));
+		int[][] wet = {{-4, 0}};
+		ChemicalScenes.water(helper, wet);
+		var room = GridSceneKit.entity(helper, 4, U, 0, dev.wildcatter.block.MembraneCellRoomBlockEntity.class);
+		var rect = GridSceneKit.entity(helper, 11, U, 4, dev.wildcatter.block.RectifierBlockEntity.class);
+		while (rect.setpoint() < 13_900) {   // the dial stepped up to 14 kA (1, 2, 2.8, 4, 6, 8, 10, 12, 14, 16)
+			rect.nextSetpoint();
+		}
+		GridSceneKit.start(helper, -10, U, -6, () -> { });
+		GridSceneKit.start(helper, -12, U, 12, () -> { });
+		GridSceneKit.start(helper, -20, U, 26, () -> { });
+		net.minecraft.core.BlockPos weak = GridSceneKit.abs(helper, 12, U, 8);
+		ChemicalScenes.startPeaker(helper, -40, -20, gt, () -> ChemicalScenes.await(helper, 1600, wet,
+				() -> !helper.getLevel().getBlockState(weak).is(dev.wildcatter.WildcatterBlocks.DC_BUS_4K), () -> {
+					String burned = "bar " + helper.getLevel().getBlockState(weak) + " | rectifier " + read(helper, 11, U, 4) + " | room " + read(helper, 4, U, 0);
+					log(scene, "the 4 kA bar: " + burned);
+					check(helper, !helper.getLevel().getBlockState(weak).is(dev.wildcatter.WildcatterBlocks.DC_BUS_4K), "the 4 kA bar should burn open at 14 kA: " + burned);
+					GridSceneKit.put(helper, "dc_bus_16k", 12, U, 8);   // the 16 kA bar in its place
+					ChemicalScenes.await(helper, 1600, wet, () -> room.making() > 0.5 * dev.wildcatter.fluid.ChlorAlkaliPlant.cl2Kgs() * 3600, () -> {
+						String ok = "rectifier " + read(helper, 11, U, 4) + " | room " + read(helper, 4, U, 0) + " | bar " + read(helper, 12, U, 8);
+						log(scene, "with the 16 kA bar: " + ok);
+						check(helper, room.making() > 0.5 * dev.wildcatter.fluid.ChlorAlkaliPlant.cl2Kgs() * 3600, "with the 16 kA bar the room should make chlorine: " + ok);
+						helper.succeed();
+					});
+				}));
+	}
+
+	private static String read(GameTestHelper helper, int x, int y, int z) {
+		return GridSceneKit.read(helper, x, y, z);
 	}
 }
