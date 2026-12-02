@@ -107,6 +107,7 @@ final class Bfs08Episode {
 			o.fov().set(70);
 			o.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);   // no 10 fps AFK cap through the long off-camera waits
 			o.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
+			o.broadcastOptions();   // the render and simulation distance sent to the server, as closing the options screen does (films-bfs07 40fa5f86)
 		});
 		correctionsHook();
 		log("render distance " + RD + ", simulation 12, heap max " + FilmGround.maxHeapMb() + " MB");
