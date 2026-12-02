@@ -331,7 +331,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 	private net.minecraft.server.MinecraftServer mc;
 
 	/** Runs {@code work} on the server thread: at once from a beat (already there), else through the test server. */
-	private void onS(java.util.function.Consumer<net.minecraft.server.MinecraftServer> work) {
+	void onS(java.util.function.Consumer<net.minecraft.server.MinecraftServer> work) {
 		if (mc == null) {
 			mc = server.computeOnServer(srv -> srv);
 		}
@@ -342,16 +342,16 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 		}
 	}
 
-	private <T> T getS(java.util.function.Function<net.minecraft.server.MinecraftServer, T> work) {
+	<T> T getS(java.util.function.Function<net.minecraft.server.MinecraftServer, T> work) {
 		if (mc == null) {
 			mc = server.computeOnServer(srv -> srv);
 		}
 		return mc.isSameThread() ? work.apply(mc) : server.computeOnServer(work::apply);
 	}
 
-	private final List<ReservoirData.TestRegion> regions = new ArrayList<>();
+	final List<ReservoirData.TestRegion> regions = new ArrayList<>();
 
-	private <T> T at(BlockPos pos, Class<T> kind) {
+	<T> T at(BlockPos pos, Class<T> kind) {
 		return getS(srv -> kind.cast(BigParts.entity(srv.overworld(), pos)));
 	}
 
@@ -360,7 +360,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 		return getS(srv -> BigParts.entity(srv.overworld(), at) instanceof dev.wildcatter.energy.Inspectable i ? i.inspect().getString() : "(no readout)");
 	}
 
-	private void place(Block block, int x, int k, int z, Direction facing) {
+	void place(Block block, int x, int k, int z, Direction facing) {
 		placeBig(block, A(x, k, z), facing);
 	}
 
@@ -368,7 +368,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 		on(level -> level.setBlock(A(x, k, z), state, 3));
 	}
 
-	private void run(String id, int k, int[]... corners) {
+	void run(String id, int k, int[]... corners) {
 		for (int i = 0; i + 1 < corners.length; i++) {
 			int[] a = corners[i], b = corners[i + 1];
 			int dx = Integer.signum(b[0] - a[0]), dz = Integer.signum(b[1] - a[1]);
@@ -391,7 +391,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 		});
 	}
 
-	private boolean waitUntil(java.util.function.BooleanSupplier done, int max) {
+	boolean waitUntil(java.util.function.BooleanSupplier done, int max) {
 		for (int t = 0; t < max; t += 10) {
 			if (done.getAsBoolean()) {
 				return true;
@@ -415,12 +415,12 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 
 	// ---- the rig (lostCirculation and chokeKill share it) -------------------------------------------------------------------------------
 
-	private RigSubstructureBlockEntity rig;
-	private BlockPos hole;
-	private Reservoir field;
+	RigSubstructureBlockEntity rig;
+	BlockPos hole;
+	Reservoir field;
 	private int rigX, rigZ;
 
-	private BlockPos rigPos() {
+	BlockPos rigPos() {
 		return A(26, 1, -4);
 	}
 
@@ -442,7 +442,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 	 * The land rig as OilfieldFollowOnScenes lays it out (OilfieldScenes.landRig at y 1 over the pad, the BOP, accumulator, choke manifold,
 	 * mud-gas separator, flare and remote choke panel), over a forced deep oil field; cased 8 blocks above the field, the LOT done.
 	 */
-	private void rigSite() {
+	void rigSite() {
 		if (rig != null) {
 			ox = rigX;
 			oz = rigZ;
@@ -1012,7 +1012,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 	 * transformer, 12.47 kV (11 kV IEC) out of the substation transformer's throat at (px+36, pz-5); its station set and unit substation.
 	 * Returns the station set's panel.
 	 */
-	private BlockPos peaker(int px, int pz) {
+	BlockPos peaker(int px, int pz) {
 		place(WildcatterBlocks.AERO_TURBINE, px + 20, 1, pz, NORTH);
 		place(WildcatterBlocks.AERO_INLET_HOUSE, px + 20, 1, pz - 5, NORTH);
 		place(WildcatterBlocks.AERO_EXHAUST_STACK, px + 20, 1, pz + 14, NORTH);
@@ -1038,7 +1038,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 	}
 
 	/** Starts the peaker's station set, then the turbine, its start and ramp skipped (ChemicalScenes.startPeaker). */
-	private void startPeaker(int px, int pz, BlockPos station) {
+	void startPeaker(int px, int pz, BlockPos station) {
 		startGenset(station, NORTH, 3000);
 		GasTurbineBlockEntity gt = at(A(px + 20, 1, pz), GasTurbineBlockEntity.class);
 		onS(srv -> gt.setWantRun(true));
