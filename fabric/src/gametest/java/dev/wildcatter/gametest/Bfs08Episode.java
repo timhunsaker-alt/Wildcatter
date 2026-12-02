@@ -3913,7 +3913,7 @@ final class Bfs08Episode {
 			String[] a = w.split(",");
 			return new int[] {Integer.parseInt(a[0].trim()), Integer.parseInt(a[1].trim()), Integer.parseInt(a[2].trim())};
 		}
-		return new int[] {-380, 1070, 66};
+		return new int[] {-460, 1070, 65};   // south of episode 6's pad and episode 7's site: low ground (bfs07_scout, bfs08-dry1's survey)
 	}
 
 	/** A cell of the works: rx east, rz south of its north-west corner; ry 1 is the cell the parts stand in (ground top at ry 0). */
@@ -3927,6 +3927,32 @@ final class Bfs08Episode {
 			c[i] = K(corners[i][0], corners[i][1], corners[i][2]);
 		}
 		return path(c);
+	}
+
+	/** The ammonia plant and the bentonite dryer, laid in the proof's numbers and moved into the works' second row (z + 45, x - 70). */
+	static BlockPos KN(int rx, int ry, int rz) {
+		return K(rx - 70, ry, rz < 0 ? rz : rz + 45);
+	}
+
+	/** Chlor-alkali, laid in the proof's numbers and moved into the works' second row (z + 45, x - 75). */
+	static BlockPos KK(int rx, int ry, int rz) {
+		return K(rx - 75, ry, rz < 0 ? rz : rz + 45);
+	}
+
+	static List<BlockPos> kpN(int[]... c) {
+		BlockPos[] b = new BlockPos[c.length];
+		for (int i = 0; i < c.length; i++) {
+			b[i] = KN(c[i][0], c[i][1], c[i][2]);
+		}
+		return path(b);
+	}
+
+	static List<BlockPos> kpK(int[]... c) {
+		BlockPos[] b = new BlockPos[c.length];
+		for (int i = 0; i < c.length; i++) {
+			b[i] = KK(c[i][0], c[i][1], c[i][2]);
+		}
+		return path(b);
 	}
 
 	static final BlockPos T8 = K(-4, 1, -2);
@@ -3950,36 +3976,36 @@ final class Bfs08Episode {
 	static final List<BlockPos> C_EXH_MV = kp(new int[] {56, 1, 22}, new int[] {56, RMV, 22}, new int[] {56, RMV, -10});
 
 	// the ammonia plant (AmmoniaPlantScenes.ammoniaLoop, its (x, z) at the works' (x + 80, z + 12))
-	static final BlockPos N_REFORMER = K(93, 1, 12), N_N2 = K(93, 1, 19), N_COMP = K(88, 1, 18), N_CONV = K(88, 1, 23), N_BULLET = K(88, 1, 27), N_PUMP = K(96, 1, 14);
-	static final List<BlockPos> N_GAS = kp(new int[] {96, 1, 12});
-	static final List<BlockPos> N_H2 = kp(new int[] {94, 1, 16}, new int[] {94, 1, 17}, new int[] {91, 1, 17}, new int[] {91, 1, 18});
-	static final List<BlockPos> N_N2LINE = kp(new int[] {93, 1, 22}, new int[] {91, 1, 22});
-	static final List<BlockPos> N_NH3 = kp(new int[] {89, 1, 26});
-	static final List<BlockPos> N_SPINE = join(kp(new int[] {87, R480, -6}, new int[] {87, R480, 1}, new int[] {87, 1, 1}, new int[] {87, 1, 23}),
-			kp(new int[] {88, 1, 11}, new int[] {92, 1, 11}, new int[] {92, 1, 16}), kp(new int[] {92, 2, 16}, new int[] {92, 2, 18}), kp(new int[] {92, 1, 18}, new int[] {92, 1, 19}));
+	static final BlockPos N_REFORMER = KN(93, 1, 12), N_N2 = KN(93, 1, 19), N_COMP = KN(88, 1, 18), N_CONV = KN(88, 1, 23), N_BULLET = KN(88, 1, 27), N_PUMP = KN(96, 1, 14);
+	static final List<BlockPos> N_GAS = kpN(new int[] {96, 1, 12});
+	static final List<BlockPos> N_H2 = kpN(new int[] {94, 1, 16}, new int[] {94, 1, 17}, new int[] {91, 1, 17}, new int[] {91, 1, 18});
+	static final List<BlockPos> N_N2LINE = kpN(new int[] {93, 1, 22}, new int[] {91, 1, 22});
+	static final List<BlockPos> N_NH3 = kpN(new int[] {89, 1, 26});
+	static final List<BlockPos> N_SPINE = join(kpN(new int[] {87, R480, -6}, new int[] {87, R480, 1}, new int[] {87, 1, 1}, new int[] {87, 1, 23}),
+			kpN(new int[] {88, 1, 11}, new int[] {92, 1, 11}, new int[] {92, 1, 16}), kpN(new int[] {92, 2, 16}, new int[] {92, 2, 18}), kpN(new int[] {92, 1, 18}, new int[] {92, 1, 19}));
 
 	// chlor-alkali (ChemicalScenes.chlorAlkali, its (x, z) at the works' (x + 115, z + 4)); the rectifier stands clear of the room, east of
 	// it, on DC bus: + at ry 3 over - at ry 1 from its east face (its (2, y, 2)) round to the room's terminals (east face, its z 8)
-	static final BlockPos K_TREAT = K(115, 1, 4), K_SAT = K(111, 1, 4), K_ROOM = K(119, 1, 4), K_RECT = K(126, 1, 8), K_TRAIN = K(115, 1, 22), K_FILLER = K(115, 1, 32),
-			K_CAUSTIC = K(123, 1, 21), K_PUMP = K(112, 1, 8);
+	static final BlockPos K_TREAT = KK(115, 1, 4), K_SAT = KK(111, 1, 4), K_ROOM = KK(119, 1, 4), K_RECT = KK(126, 1, 8), K_TRAIN = KK(115, 1, 22), K_FILLER = KK(115, 1, 32),
+			K_CAUSTIC = KK(123, 1, 21), K_PUMP = KK(112, 1, 8);
 	static List<BlockPos> busRun(int ry) {
-		return kp(new int[] {129, ry, 10}, new int[] {129, ry, 12}, new int[] {125, ry, 12});
+		return kpK(new int[] {129, ry, 10}, new int[] {129, ry, 12}, new int[] {125, ry, 12});
 	}
 	/** The bar in the - run that is the 4 kA one at first (the mistake). */
-	static final BlockPos K_WEAK = K(127, 1, 12);
-	static final List<BlockPos> K_CL2 = kp(new int[] {119, 1, 20}, new int[] {119, 1, 21}, new int[] {118, 1, 21});
-	static final List<BlockPos> K_NAOH = kp(new int[] {123, 1, 20});
-	static final List<BlockPos> K_TRAIN_MV = kp(new int[] {114, 1, 22}, new int[] {114, RMV, 22}, new int[] {114, RMV, -10});
-	static final List<BlockPos> K_DIST = kp(new int[] {125, 1, 8}, new int[] {125, 1, 6}, new int[] {131, 1, 6});   // a stub: the distribution feed comes with episode 7's yard
+	static final BlockPos K_WEAK = KK(127, 1, 12);
+	static final List<BlockPos> K_CL2 = kpK(new int[] {119, 1, 20}, new int[] {119, 1, 21}, new int[] {118, 1, 21});
+	static final List<BlockPos> K_NAOH = kpK(new int[] {123, 1, 20});
+	static final List<BlockPos> K_TRAIN_MV = kpK(new int[] {114, 1, 22}, new int[] {114, RMV, 22}, new int[] {114, RMV, -10});
+	static final List<BlockPos> K_DIST = kpK(new int[] {125, 1, 8}, new int[] {125, 1, 6}, new int[] {131, 1, 6});   // a stub: the distribution feed comes with episode 7's yard
 	/** The acid line: the acid plant's tank east and south, along rz 40, up to the chlorine train's drying acid (its east side). */
-	static final List<BlockPos> ACID_LINE = kp(new int[] {35, 1, 5}, new int[] {35, 1, 52}, new int[] {119, 1, 52}, new int[] {119, 1, 23});
+	static final List<BlockPos> ACID_LINE = kp(new int[] {35, 1, 5}, new int[] {35, 1, 45}, new int[] {60, 1, 45}, new int[] {60, 1, 74}, new int[] {44, 1, 74});
 
 	/** The works' unit substation (facing north: medium voltage in west of its main cell, 480 V out east of its front east cell). */
 	static final BlockPos US8 = K(40, 1, -8);
 	static final List<BlockPos> US8_MV = kp(new int[] {39, 1, -8}, new int[] {39, RMV, -8}, new int[] {39, RMV, -10});
 	static final List<BlockPos> US8_LV = kp(new int[] {44, 1, -8}, new int[] {44, R480, -8}, new int[] {44, R480, -6});
-	static final List<BlockPos> MAIN480 = kp(new int[] {0, R480, -6}, new int[] {135, R480, -6});
-	static final List<BlockPos> MAINMV = kp(new int[] {0, RMV, -10}, new int[] {120, RMV, -10});
+	static final List<BlockPos> MAIN480 = kp(new int[] {0, R480, -6}, new int[] {72, R480, -6});
+	static final List<BlockPos> MAINMV = kp(new int[] {0, RMV, -10}, new int[] {72, RMV, -10});
 
 	/** A 480 V drop from the main down to {@code to} (a box or the top of a pump). */
 	static List<BlockPos> drop(BlockPos to) {
@@ -4023,29 +4049,63 @@ final class Bfs08Episode {
 			return null;
 		});
 		server.runCommand("effect give @p minecraft:slow_falling infinite 0 true");
-		server.runCommand("forceload add " + (WX - 12) + " " + (WZ - 16) + " " + (WX + 140) + " " + (WZ + 60));
+		server.runCommand("forceload add " + (WX - 12) + " " + (WZ - 16) + " " + (WX + 84) + " " + (WZ + 100));
 		fuelPlant = true;
 		survival();
-		levelSite(WX - 8, WZ - 12, WX + 136, WZ + 56, WG, 4);
+		groundMap();
+		levelSite(WX - 8, WZ - 12, WX + 80, WZ + 96, WG, 4);
 		standAt(K(-2, 1, -4), Vec3.atCenterOf(K(20, 1, 10)));
 		context.waitTicks(80);
 		if (!state(T8).is(Blocks.CRAFTING_TABLE)) {
 			set(T8, Blocks.CRAFTING_TABLE.defaultBlockState());
 			log("off camera: a crafting table at the works " + T8.toShortString());
 		}
+		putAway8();
 		log("episode 8 starts: quests " + questsDone() + "; pocket " + inventory());
 		log("rules: fastProduction " + server.computeOnServer(srv -> dev.wildcatter.Rules.on(dev.wildcatter.Rules.Rule.FAST_PRODUCTION)) + ", time scale "
 				+ server.computeOnServer(srv -> dev.wildcatter.TimeScale.scale()));
 	}
 
 	/** The world read for episode 8: the ground east of episode 7's site, the dome's caprock, the gas and power to hand. */
-	private void survey8() {
-		StringBuilder map = new StringBuilder("survey8: ground (top block y, ~~ water), x -400..-240, z 980..1140 every 4:");
-		server.runCommand("forceload add -400 980 -240 1140");
+	/** Episode 7's leftovers put away off camera in chests beside the works' table: the pocket keeps the book, the Field Manual, the
+	 *  power meter, the seismograph and the pickaxe. */
+	private void putAway8() {
+		java.util.Set<Item> keep = java.util.Set.of(WildcatterItems.QUEST_BOOK, item("wildcatter:field_manual"), WildcatterItems.POWER_METER, item("wildcatter:seismograph"),
+				Items.IRON_PICKAXE);
+		String moved = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			var inv = sp(srv).getInventory();
+			StringBuilder b = new StringBuilder();
+			int chest = 0, slot = 27;
+			net.minecraft.world.level.block.entity.ChestBlockEntity box = null;
+			for (int i = 0; i < 36; i++) {
+				ItemStack st = inv.getItem(i);
+				if (st.isEmpty() || keep.contains(st.getItem())) {
+					continue;
+				}
+				if (slot >= 27) {
+					BlockPos at = T8.east(2 + chest++);
+					level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+					box = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at);
+					slot = 0;
+				}
+				box.setItem(slot++, st.copy());
+				inv.setItem(i, ItemStack.EMPTY);
+				b.append(st.getCount()).append(' ').append(BuiltInRegistries.ITEM.getKey(st.getItem()).getPath()).append(", ");
+			}
+			return b.toString();
+		});
+		log("off camera: put away in chests beside the works' table: " + moved);
+	}
+
+	/** The ground round the works before it is levelled (logged). */
+	private void groundMap() {
+		StringBuilder map = new StringBuilder("survey8: ground (top block y, ~~ water), x -480..-360, z 1040..1180 every 4:");
+		server.runCommand("forceload add -480 1040 -360 1180");
 		context.waitTicks(60);
-		for (int z = 980; z <= 1140; z += 4) {
+		for (int z = 1040; z <= 1180; z += 4) {
 			map.append(String.format(Locale.ROOT, "%n  z %4d ", z));
-			for (int x = -400; x <= -240; x += 4) {
+			for (int x = -480; x <= -360; x += 4) {
 				final int fx = x, fz = z;
 				int[] top = server.computeOnServer(srv -> {
 					var level = srv.overworld();
@@ -4056,7 +4116,10 @@ final class Bfs08Episode {
 			}
 		}
 		log(map.toString());
-		server.runCommand("forceload remove -400 980 -240 1140");
+		server.runCommand("forceload remove -480 1040 -360 1180");
+	}
+
+	private void survey8() {
 		// the dome's caprock: each layer's sulfur and calcite within 6 of the centre
 		server.runCommand("forceload add " + (DOME_X - 8) + " " + (DOME_Z - 8) + " " + (DOME_X + 8) + " " + (DOME_Z + 8));
 		context.waitTicks(80);
@@ -4107,7 +4170,7 @@ final class Bfs08Episode {
 		utilities = true;
 		// medium voltage: dry run 1 takes it off episode 6's rig feeder (the rig is moving to the dome), up and over to the works
 		BlockPos corner = new BlockPos(-442, 67, 995);
-		List<BlockPos> feed = path(corner.above(), new BlockPos(-442, WG + RMV, 995), new BlockPos(WX + 60, WG + RMV, 995), new BlockPos(WX + 60, WG + RMV, WZ - 10));
+		List<BlockPos> feed = path(corner.above(), new BlockPos(-442, WG + RMV, 995), new BlockPos(WX + 60, WG + RMV, 995), new BlockPos(WX + 60, WG + RMV, WZ - 10));   // x -400: west of episode 7's first H-frame
 		layOff8("wildcatter:cable_mv", feed, "the works' medium-voltage feed off the rig's feeder cable, overhead");
 		layOff8("wildcatter:cable_mv", MAINMV, "the works' medium-voltage main, overhead");
 		bigOff(WildcatterBlocks.UNIT_SUBSTATION, US8, Direction.NORTH, "the works' unit substation, made off camera");
@@ -4117,7 +4180,7 @@ final class Bfs08Episode {
 		sizeCables(join(US8_LV, MAIN480), dev.wildcatter.energy.ConductorSize.KCMIL_500);
 		// pipeline gas: a branch off the gas plant's flare line, overhead to the works' header
 		BlockPos tap = new BlockPos(-449, 67, 1031);
-		List<BlockPos> gas = path(tap, new BlockPos(-449, WG + RGAS, 1031), new BlockPos(-449, WG + RGAS, WZ - 12), new BlockPos(WX + 96, WG + RGAS, WZ - 12));
+		List<BlockPos> gas = path(tap, new BlockPos(-449, WG + RGAS, 1031), new BlockPos(-449, WG + RGAS, WZ - 12), new BlockPos(WX + 70, WG + RGAS, WZ - 12));
 		layOff8("wildcatter:gas_line", gas, "pipeline gas off the gas plant's flare line, overhead to the works");
 		log("utilities: unit substation " + cut(reading(US8)));
 	}
@@ -4312,7 +4375,7 @@ final class Bfs08Episode {
 		for (String id : new String[] {"steam_reformer", "nitrogen_generator", "syngas_compressor"}) {
 			give("wildcatter:" + id, 1, "made off camera");
 		}
-		standAt(K(84, 1, 30), Vec3.atCenterOf(N_CONV));
+		standAt(KN(84, 1, 30), Vec3.atCenterOf(N_CONV));
 		context.waitTicks(wanted(n, "nh3_place") ? 60 : 3);
 		startFilm(n, "nh3_place");
 		cue("N03");
@@ -4323,7 +4386,7 @@ final class Bfs08Episode {
 		placeBig("wildcatter:lpg_bullet", N_BULLET, Direction.NORTH);
 		settle();
 		stopFilm();
-		layOff8("wildcatter:gas_line", join(kp(new int[] {96, RGAS, -12}, new int[] {96, RGAS, 11}, new int[] {96, 2, 11}), N_GAS), "pipeline gas down to the reformer");
+		layOff8("wildcatter:gas_line", join(kpN(new int[] {96, RGAS, -12}, new int[] {96, RGAS, 11}, new int[] {96, 2, 11}), N_GAS), "pipeline gas down to the reformer");
 		layOff8("wildcatter:gas_line", N_H2, "hydrogen, the reformer to the compressor");
 		layOff8("wildcatter:gas_line", N_N2LINE, "nitrogen to the compressor");
 		layOff8("wildcatter:gas_line", N_NH3, "ammonia to the bullet");
@@ -4338,7 +4401,7 @@ final class Bfs08Episode {
 		log("rules: fastProduction " + server.computeOnServer(srv -> dev.wildcatter.Rules.on(dev.wildcatter.Rules.Rule.FAST_PRODUCTION)) + ", time scale "
 				+ server.computeOnServer(srv -> dev.wildcatter.TimeScale.scale()));
 		sprint(() -> false, 1200, "the ammonia plant warming");
-		standAt(K(84, 1, 24), Vec3.atCenterOf(N_CONV));
+		standAt(KN(84, 1, 24), Vec3.atCenterOf(N_CONV));
 		context.waitTicks(wanted(n, "nh3_run") ? 40 : 3);
 		startFilm(n, "nh3_run");
 		cue("N04");
@@ -4380,7 +4443,7 @@ final class Bfs08Episode {
 		for (String id : new String[] {"brine_saturator", "brine_treatment", "chlorine_train", "chlorine_filler", "stock_tank"}) {
 			give("wildcatter:" + id, 1, "made off camera");
 		}
-		standAt(K(108, 1, 26), Vec3.atCenterOf(K_ROOM));
+		standAt(KK(108, 1, 26), Vec3.atCenterOf(K_ROOM));
 		context.waitTicks(wanted(n, "ca_place") ? 60 : 3);
 		startFilm(n, "ca_place");
 		cue("K03");
@@ -4397,13 +4460,13 @@ final class Bfs08Episode {
 		layOff8("wildcatter:gas_line", K_NAOH, "caustic to its tank");
 		layOff8("wildcatter:gas_line", ACID_LINE, "drying acid from the acid plant's tank");
 		layOff8("wildcatter:cable_mv", K_TRAIN_MV, "the chlorine compressor's medium voltage");
-		for (BlockPos box : new BlockPos[] {K(110, 1, 4), K(115, 1, 3), K(115, 1, 21), K(114, 1, 32)}) {
+		for (BlockPos box : new BlockPos[] {KK(110, 1, 4), KK(115, 1, 3), KK(115, 1, 21), KK(114, 1, 32)}) {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
 		layOff8("wildcatter:cable_dist", K_DIST, "the rectifier's distribution feed at the works");
 		// the distribution tier from episode 7's yard: up off the end of its feeder cable (DIST_OUT), overhead east and south to the works
 		BlockPos end = DIST_OUT.get(DIST_OUT.size() - 1);
-		BlockPos k = K(131, 2, 6);
+		BlockPos k = KK(131, 2, 6);
 		int high = WG + 30;
 		layOff8("wildcatter:cable_dist", path(end.above(), new BlockPos(end.getX(), high, end.getZ()), new BlockPos(k.getX(), high, end.getZ()), new BlockPos(k.getX(), high, k.getZ()), k),
 				"distribution cable from episode 7's yard feeder, overhead to the works");
@@ -4425,7 +4488,7 @@ final class Bfs08Episode {
 	/** What goes wrong: the DC run laid with the 4 kA bar in its - run; the rectifier set to the room's current; the bar burns open. */
 	private void caMistake(int n) {
 		give("wildcatter:dc_bus_16k", 16, "made off camera");
-		standAt(K(131, 1, 15), Vec3.atCenterOf(K(127, 2, 12)));
+		standAt(KK(131, 1, 15), Vec3.atCenterOf(KK(127, 2, 12)));
 		context.waitTicks(wanted(n, "ca_mistake") ? 40 : 3);
 		startFilm(n, "ca_mistake");
 		cue("K04");
@@ -4452,7 +4515,7 @@ final class Bfs08Episode {
 	}
 
 	private void caFix(int n) {
-		standAt(K(131, 1, 15), Vec3.atCenterOf(K_WEAK));
+		standAt(KK(131, 1, 15), Vec3.atCenterOf(K_WEAK));
 		context.waitTicks(wanted(n, "ca_fix") ? 40 : 3);
 		startFilm(n, "ca_fix");
 		cue("K05");
@@ -4480,9 +4543,9 @@ final class Bfs08Episode {
 	// ---- oil mud: the OBM package from the bentonite dryer (Tim's fix: it picks OBM when empty with lime and ammonia to hand) ----------
 
 	/** The bentonite dryer at the works beside the ammonia bullet (facing north, x 78-80, rz 40-47), its bagging station south of it. */
-	static final BlockPos O_DRYER = K(78, 1, 40), O_BAGGER = K(78, 1, 48), O_HOPPER = K(79, 5, 41), O_BAG_IN = K(78, 5, 48), O_BAG_OUT = K(78, 0, 48);
-	static final List<BlockPos> O_NH3 = kp(new int[] {89, 1, 39}, new int[] {79, 1, 39});
-	static final List<BlockPos> O_GAS = kp(new int[] {81, RGAS, -12}, new int[] {81, RGAS, 44}, new int[] {81, 1, 44});
+	static final BlockPos O_DRYER = KN(78, 1, 40), O_BAGGER = KN(78, 1, 48), O_HOPPER = KN(79, 5, 41), O_BAG_IN = KN(78, 5, 48), O_BAG_OUT = KN(78, 0, 48);
+	static final List<BlockPos> O_NH3 = kpN(new int[] {89, 1, 39}, new int[] {79, 1, 39});
+	static final List<BlockPos> O_GAS = kpN(new int[] {81, RGAS, -12}, new int[] {81, RGAS, 44}, new int[] {81, 1, 44});
 
 	private void muCraft(int n) {
 		ensureTable8();
@@ -4507,7 +4570,7 @@ final class Bfs08Episode {
 	private void obmPlace(int n) {
 		utilities();
 		give("wildcatter:bagging_station", 1, "made off camera");
-		standAt(K(74, 1, 46), Vec3.atCenterOf(O_DRYER));
+		standAt(KN(74, 1, 46), Vec3.atCenterOf(O_DRYER));
 		context.waitTicks(wanted(n, "obm_place") ? 60 : 3);
 		startFilm(n, "obm_place");
 		cue("M03");
@@ -4517,8 +4580,8 @@ final class Bfs08Episode {
 		stopFilm();
 		layOff8("wildcatter:gas_line", O_NH3, "ammonia from the bullet to the dryer's north side");
 		layOff8("wildcatter:gas_line", O_GAS, "pipeline gas down to the dryer's burner");
-		layOff8("wildcatter:cable_industrial", drop(K(77, 1, 40)), "480 V to the dryer");
-		layOff8("wildcatter:cable_industrial", drop(K(77, 1, 48)), "480 V to the bagging station");
+		layOff8("wildcatter:cable_industrial", drop(KN(77, 1, 40)), "480 V to the dryer");
+		layOff8("wildcatter:cable_industrial", drop(KN(77, 1, 48)), "480 V to the bagging station");
 		set(O_HOPPER, Blocks.HOPPER.defaultBlockState());
 		set(O_BAG_IN, Blocks.HOPPER.defaultBlockState());
 		set(O_BAG_OUT, Blocks.HOPPER.defaultBlockState());
@@ -4529,7 +4592,7 @@ final class Bfs08Episode {
 		give("wildcatter:quicklime_bag", 1, "from episode 6's lime kiln, carried off camera");
 		give("wildcatter:bentonite", 8, "mined off camera");
 		give("wildcatter:empty_bulk_bag", 2, "made off camera");
-		standAt(K(76, 1, 38), Vec3.atCenterOf(O_HOPPER));
+		standAt(KN(76, 1, 38), Vec3.atCenterOf(O_HOPPER));
 		context.waitTicks(wanted(n, "obm_run") ? 40 : 3);
 		startFilm(n, "obm_run");
 		cue("M04");
@@ -4852,8 +4915,8 @@ final class Bfs08Episode {
 	private void views8() {
 		spectator();
 		server.runCommand("time set 6000");
-		for (String[] v : new String[][] {{"-10", "30", "-20", "30", "0", "15", "acid"}, {"45", "30", "45", "60", "0", "15", "coke"}, {"75", "25", "45", "90", "0", "20", "ammonia"},
-				{"105", "25", "45", "120", "0", "15", "chlor"}}) {
+		for (String[] v : new String[][] {{"-10", "30", "-20", "30", "0", "15", "acid"}, {"60", "30", "45", "60", "0", "15", "coke"}, {"5", "25", "100", "20", "0", "65", "ammonia"},
+				{"70", "25", "95", "46", "0", "65", "chlor"}}) {
 			BlockPos from = K(Integer.parseInt(v[0]), Integer.parseInt(v[1]), Integer.parseInt(v[2])), to = K(Integer.parseInt(v[3]), Integer.parseInt(v[4]), Integer.parseInt(v[5]));
 			double dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
 			float yaw = (float) (Math.toDegrees(Math.atan2(-dx, dz))), pitch = (float) (-Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
