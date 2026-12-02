@@ -4016,7 +4016,8 @@ final class Bfs08Episode {
 				if (st.is(b)) {
 					continue;
 				}
-				if (!st.isAir() && !st.canBeReplaced() && st.getFluidState().isEmpty()) {
+				boolean ground = st.is(BlockTags.DIRT) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.SAND) || st.is(Blocks.GRAVEL) || st.is(Blocks.CLAY);
+				if (!st.isAir() && !st.canBeReplaced() && st.getFluidState().isEmpty() && !ground) {
 					held.add(q.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath());
 					continue;
 				}
@@ -4368,11 +4369,15 @@ final class Bfs08Episode {
 		// pipeline gas: a branch off the gas plant's flare line (episode 6's), overhead to the works' header
 		BlockPos tap = new BlockPos(-449, 67, 1031);
 		log("utilities: the gas plant's line under the tap: " + state(tap.below()));
-		List<BlockPos> gas = path(tap, new BlockPos(-449, WG + RGAS, 1031), new BlockPos(-449, WG + RGAS, WZ - 12), new BlockPos(WX + 70, WG + RGAS, WZ - 12));
-		layOff8("wildcatter:gas_line", gas, "pipeline gas off the gas plant's flare line, overhead to the works");
+		layOff8("wildcatter:gas_line", GAS_SPINE, "pipeline gas off the gas plant's flare line, up over the pad and down the works' west side");
+		layOff8("wildcatter:gas_line", kp(new int[] {11, GAS_RY, 5}, new int[] {17, GAS_RY, 5}, new int[] {17, 2, 5}), "start-up gas to the acid plant's melter");
 		context.waitTicks(40);
 		log("utilities: unit substation " + cut(reading(US8)) + " | largest circuit group " + dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
 	}
+
+	/** The gas spine at y 80 (clear of the pad's stabilizer): off the flare line at (-449, 66, 1031), south along x -449 (rx 11). */
+	static final int GAS_RY = 80 - 65;
+	static final List<BlockPos> GAS_SPINE = path(new BlockPos(-449, 67, 1031), new BlockPos(-449, 80, 1031), new BlockPos(-449, 80, 1070 + 89));
 
 	/** The medium-voltage rack: west along rz -10 to the blower's column, east to the corridor (rx 46-48), down it past the coke. */
 	static final List<BlockPos> MV_RACK = kp(new int[] {39, RMV8, -8}, new int[] {39, RMV8, -10}, new int[] {3, RMV8, -10});
@@ -4465,7 +4470,6 @@ final class Bfs08Episode {
 		layOff8("wildcatter:gas_line", A_BURNER, "burner gas, the boiler to the converter");
 		layOff8("wildcatter:gas_line", A_ACID, "acid, the final absorber to the tank");
 		layOff8("wildcatter:gas_line", A_STARTGAS, "start-up gas along the melter's north side");
-		layOff8("wildcatter:gas_line", kp(new int[] {17, RGAS, -12}, new int[] {17, RGAS, 5}, new int[] {17, 2, 5}), "start-up gas down from the header");
 		layOff8("wildcatter:cable_mv", A_BLOWER_MV, "the blower's medium voltage from the main");
 		pumpOff(A_PUMP_B, "the waste heat boiler");
 		pumpOff(A_PUMP_A, "the final absorber");
@@ -4598,7 +4602,7 @@ final class Bfs08Episode {
 		placeBig("wildcatter:lpg_bullet", N_BULLET, Direction.NORTH);
 		settle();
 		stopFilm();
-		layOff8("wildcatter:gas_line", join(kpN(new int[] {96, RGAS, -12}, new int[] {96, RGAS, 11}, new int[] {96, 1, 11}), N_GAS), "pipeline gas down to the reformer");
+		layOff8("wildcatter:gas_line", join(kp(new int[] {11, GAS_RY, 56}, new int[] {26, GAS_RY, 56}, new int[] {26, 1, 56}), N_GAS), "pipeline gas down to the reformer");
 		layOff8("wildcatter:gas_line", N_H2, "hydrogen, the reformer to the compressor");
 		layOff8("wildcatter:gas_line", N_N2LINE, "nitrogen to the compressor");
 		layOff8("wildcatter:gas_line", N_NH3, "ammonia to the bullet");
@@ -4621,6 +4625,7 @@ final class Bfs08Episode {
 		meter(N_BULLET);
 		settle();
 		stopFilm();
+		log("episode 7's gas turbine with the works on the gas: " + cut(reading(C_GT)));
 		log("ammonia: reformer " + cut(reading(N_REFORMER)) + " | n2 " + cut(reading(N_N2)) + " | compressor " + cut(reading(N_COMP)) + " | converter " + cut(reading(N_CONV))
 				+ " | bullet " + cut(reading(N_BULLET)) + " | pump " + cut(reading(N_PUMP)));
 	}
@@ -4754,7 +4759,7 @@ final class Bfs08Episode {
 	/** The bentonite dryer at the works beside the ammonia bullet (facing north, x 78-80, rz 40-47), its bagging station south of it. */
 	static final BlockPos O_DRYER = KN(78, 1, 40), O_BAGGER = KN(78, 1, 48), O_HOPPER = KN(79, 5, 40), O_BAG_IN = KN(78, 5, 48), O_BAG_OUT = KN(78, 0, 48);
 	static final List<BlockPos> O_NH3 = kpN(new int[] {89, 1, 39}, new int[] {79, 1, 39});
-	static final List<BlockPos> O_GAS = kpN(new int[] {81, RGAS, -12}, new int[] {81, RGAS, 44}, new int[] {81, 1, 44});
+	static final List<BlockPos> O_GAS = kp(new int[] {11, GAS_RY, 89}, new int[] {11, 1, 89});
 
 	private void muCraft(int n) {
 		ensureTable8();
@@ -4875,11 +4880,11 @@ final class Bfs08Episode {
 		server.runCommand("forceload add " + (FH.getX() - 22) + " " + (FH.getZ() - 20) + " " + (F_FRAME_X + 6) + " " + (FH.getZ() + 20));
 		context.waitTicks(60);
 		levelSite(FH.getX() - 20, FH.getZ() - 16, FH.getX() + 26, FH.getZ() + 16, FG, 3);
-		int[] last = FRAMES[FRAMES.length - 1];
-		int lastTop = insulatorY(last[0], last[1]);
+		List<BlockPos> strings = lastStrings();
 		int top = hFrameOff(F_FRAME_X, F_FRAME_Z);
-		for (int dz : new int[] {-4, 0, 4}) {
-			BlockPos a = new BlockPos(last[0], lastTop, last[1] + dz), b = new BlockPos(F_FRAME_X, top, F_FRAME_Z + dz);
+		int[] rows = {-4, 0, 4};
+		for (int k = 0; k < 3 && strings.size() == 3; k++) {
+			BlockPos a = strings.get(k), b = new BlockPos(F_FRAME_X, top, F_FRAME_Z + rows[k]);
 			String r = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connect(srv.overworld(), a, b, dev.wildcatter.energy.Voltage.HIGH, false, 1024).toString());
 			log("off camera: a 138 kV span " + a.toShortString() + " to " + b.toShortString() + " (" + Math.round(Math.sqrt(a.distSqr(b))) + " m): " + r);
 		}
@@ -4896,6 +4901,37 @@ final class Bfs08Episode {
 		groundArea(F(10, 0, 6), F(26, 0, 18), "the Frasch dome's step-down and unit substation");
 		log("the Frasch dome's power: step-down " + cut(reading(F_XFMR)) + " | unit substation " + cut(reading(F_UNIT)) + " | largest circuit group "
 				+ dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
+	}
+
+	/** Episode 7's last H-frame by its dome: its three 138 kV strings, found in the world (north to south). */
+	private List<BlockPos> lastStrings() {
+		int x0 = DX + 4, z0 = DZ - 10, x1 = DX + 30, z1 = DZ + 30;
+		server.runCommand("forceload add " + x0 + " " + z0 + " " + x1 + " " + z1);
+		context.waitTicks(60);
+		List<BlockPos> found = server.computeOnServer(srv -> {
+			List<BlockPos> out = new ArrayList<>();
+			for (BlockPos q : BlockPos.betweenClosed(x0, 60, z0, x1, 130, z1)) {
+				if (srv.overworld().getBlockState(q).is(WildcatterBlocks.INSULATOR_HV)) {
+					out.add(q.immutable());
+				}
+			}
+			return out;
+		});
+		// the frame nearest the Frasch dome: the x with three strings, the one with the largest z
+		java.util.Map<Integer, List<BlockPos>> byX = new java.util.TreeMap<>();
+		for (BlockPos q : found) {
+			byX.computeIfAbsent(q.getX(), k -> new ArrayList<>()).add(q);
+		}
+		List<BlockPos> best = List.of();
+		for (List<BlockPos> f : byX.values()) {
+			if (f.size() == 3 && (best.isEmpty() || f.get(0).getZ() > best.get(0).getZ())) {
+				best = f;
+			}
+		}
+		best = new ArrayList<>(best);
+		best.sort(java.util.Comparator.comparingInt(BlockPos::getZ));
+		log("episode 7's strings near its dome: " + found + "; the last frame's: " + best);
+		return best;
 	}
 
 	/** The height of the H-frame's middle string at (x, z): the insulator in its column. */
@@ -4996,7 +5032,7 @@ final class Bfs08Episode {
 				"480 V to the mud hopper");
 		set(F_WATER.below(), Blocks.WATER.defaultBlockState());
 		set(F_WATER, block("wildcatter:process_water_pump").defaultBlockState());
-		layOff8("wildcatter:cable_industrial", path(F_LV.above(4), F(23, 4, -9), F(5, 4, -9), F(5, 4, -7), F_WATER.above()), "480 V to the tanks' water pump");
+		layOff8("wildcatter:cable_industrial", path(F_LV.above(4), F_LV.above(8), F(23, 8, -9), F(5, 8, -9), F(5, 8, -7), F_WATER.above()), "480 V to the tanks' water pump");
 		layOff8("wildcatter:gas_line", path(F_DIESEL.offset(-1, 0, 0), F(6, 0, -10), F(6, 0, -6)), "diesel, the tank to the mud tanks");
 		mark("rig at the dome: " + reading(F_SUB) + " | tanks " + reading(F_TANKS) + " | house " + reading(F_HOUSE));
 	}
@@ -5013,8 +5049,12 @@ final class Bfs08Episode {
 
 	/** The tanks switched to oil mud (empty), the diesel poured, the water to 80/20, the OBM package through the hopper. */
 	private void oilMud(int n) {
+		int buckets = 1;   // 80/20: a bucket of diesel and a quarter of water make 1.25 m3 of oil mud, enough to drill on with one package bag
+		if (litres(DIESEL_TANK) < buckets * 1000) {
+			double sec = sprint(() -> litres(DIESEL_TANK) >= buckets * 1000, 80000, "the crude unit making a bucket of diesel");
+			log(String.format(Locale.ROOT, "CARD: the crude unit's diesel tank filled to a bucket off camera (%.0f min)", sec / 60));
+		}
 		int litres = litres(DIESEL_TANK);
-		int buckets = 4;
 		server.computeOnServer(srv -> {
 			if (dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), DIESEL_TANK) instanceof dev.wildcatter.block.StorageTankBlockEntity tank && tank.amount() >= buckets * 1000) {
 				tank.take(DIESEL_TANK, Direction.UP, dev.wildcatter.fluid.Product.DIESEL, buckets * 1000, dev.wildcatter.block.FluidNode.Pull.MACHINE);
