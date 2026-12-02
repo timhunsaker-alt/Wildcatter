@@ -19,7 +19,24 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** An electric water pump. Put it against water, wire it for 110 V, and run pipes to the boilers. */
-public class PumpBlock extends BaseEntityBlock {
+public class PumpBlock extends BaseEntityBlock implements PipeBlock.Nozzles, TerminalBox {
+	/** Real ports (docs/ports.md): the discharge, top centre of an end-suction pump; the suction is open to the water it stands in. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state, net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.WATER && face == net.minecraft.core.Direction.UP;
+	}
+
+	/** The motor's conduit box, on its right side as you face its front (tools/models/starter_plant.py). */
+	@Override
+	public net.minecraft.core.Direction terminalFace(BlockState state) {
+		return state.getValue(FACING).getClockWise();
+	}
+
+	@Override
+	public net.minecraft.world.phys.Vec3 terminalBox(BlockState state) {
+		return TerminalBox.turned(0.6, 0.28, 0.29, state.getValue(FACING));
+	}
+
 	/** Which way its motor end faces at true size (docs/multiblocks/building-gear.md). */
 	public static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction> FACING = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 

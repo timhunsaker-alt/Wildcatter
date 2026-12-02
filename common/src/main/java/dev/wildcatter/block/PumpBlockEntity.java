@@ -62,12 +62,17 @@ public class PumpBlockEntity extends BlockEntity implements CircuitPart, Inspect
 
 	@Override
 	public boolean hasPort(Direction face, Conductor role, Voltage voltage) {
-		return voltage == motor.voltage() && (motor.threePhase() ? role != Conductor.N : true);
+		return face == boxFace() && voltage == motor.voltage() && (motor.threePhase() ? role != Conductor.N : true);
+	}
+
+	/** The motor's terminal box face: real ports only (docs/ports.md). */
+	private Direction boxFace() {
+		return ((PumpBlock) getBlockState().getBlock()).terminalFace(getBlockState());
 	}
 
 	@Override
 	public void build(Circuit circuit) {
-		motor.build(circuit, worldPosition);
+		motor.build(circuit, worldPosition, List.of(boxFace()));
 	}
 
 	@Override
@@ -151,7 +156,8 @@ public class PumpBlockEntity extends BlockEntity implements CircuitPart, Inspect
 	@Override
 	public Component inspect() {
 		return Component.literal("Water pump (" + Math.round(getBlockState().getBlock() == WildcatterBlocks.PROCESS_WATER_PUMP ? Tuning.PROCESS_PUMP_WATTS : Tuning.PUMP_WATTS) + " W motor, " + motor.voltage().label() + "): " + status + "; "
-				+ (level != null && Grounding.isGrounded(level, worldPosition) ? "grounded" : "UNGROUNDED, touching it can shock you"));
+				+ (level != null && Grounding.isGrounded(level, worldPosition) ? "grounded" : "UNGROUNDED, touching it can shock you")
+				+ "; discharge: top, terminal box: " + PipeBlock.faceName(boxFace()));
 	}
 
 	@Override

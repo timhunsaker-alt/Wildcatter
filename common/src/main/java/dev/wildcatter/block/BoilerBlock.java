@@ -26,7 +26,18 @@ import net.minecraft.world.phys.BlockHitResult;
  * across and 1.4 m tall with its stack, 1 x 2 x 1. It stands on a lit campfire or a firebox; fill it with water. Its pipes and its
  * fire attach at its bottom (main) cell, and a turbine beside that cell draws its steam.
  */
-public class BoilerBlock extends BigPartBlock {
+public class BoilerBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): the feed connection with its check valve, on the left side of the bottom cell. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state, net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.WATER && face == feedFace(state) && BigParts.main(pos, state).equals(pos);
+	}
+
+	/** The feed connection's side: its left as you face its front (the gauge glass side). */
+	public static net.minecraft.core.Direction feedFace(BlockState state) {
+		return LeasePartBlock.world(state, net.minecraft.core.Direction.WEST);
+	}
+
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 	public static final Footprint FOOTPRINT = Footprint.box(1, 2, 1, 0, 0);
 

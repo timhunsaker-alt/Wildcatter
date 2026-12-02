@@ -21,7 +21,30 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-public class SteamTurbineBlock extends BaseEntityBlock {
+public class SteamTurbineBlock extends BaseEntityBlock implements PipeBlock.Nozzles, TerminalBox {
+	/**
+	 * Real ports (docs/ports.md): the exhaust and drain, off the casing's left side; the steam comes straight from the boiler beside it.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state, net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.WATER && face == exhaustFace(state);
+	}
+
+	public static net.minecraft.core.Direction exhaustFace(BlockState state) {
+		return state.getValue(FACING).getCounterClockWise();
+	}
+
+	/** The generator's terminal box, on its right side as you face its front (tools/models/starter_plant.py). */
+	@Override
+	public net.minecraft.core.Direction terminalFace(BlockState state) {
+		return state.getValue(FACING).getClockWise();
+	}
+
+	@Override
+	public net.minecraft.world.phys.Vec3 terminalBox(BlockState state) {
+		return TerminalBox.turned(0.66, 0.36, 0.27, state.getValue(FACING));
+	}
+
 	public static final BooleanProperty RUNNING = BooleanProperty.create("running");
 	/** Part of a medium voltage generator (a 3x3x3 cube of turbines). */
 

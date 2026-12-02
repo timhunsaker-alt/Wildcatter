@@ -50,6 +50,29 @@ public class PipeBlock extends Block {
 		WATER, GAS, AIR, NETWORK, SLURRY, AIR_HEADER
 	}
 
+	/**
+	 * A machine with real nozzles (docs/ports.md): a pipe joins it only on a face where it has one. {@code face} is the face of the
+	 * machine's cell at {@code pos} that the pipe touches (it points from the machine to the pipe). The same check decides the drawn
+	 * arm and the flow ({@link Lines}, {@link Plumbing}), so the two always agree.
+	 */
+	public interface Nozzles {
+		boolean nozzleAt(BlockGetter level, BlockPos pos, BlockState state, Direction face, Kind kind);
+	}
+
+	/**
+	 * True if the machine at {@code pos} takes a pipe of {@code kind} on {@code face}: always, for a machine without real nozzles
+	 * (its old any-face behaviour); otherwise only at one of them.
+	 */
+	public static boolean port(BlockGetter level, BlockPos pos, Direction face, Kind kind) {
+		BlockState state = level.getBlockState(pos);
+		return !(state.getBlock() instanceof Nozzles nozzles) || nozzles.nozzleAt(level, pos, state, face, kind);
+	}
+
+	/** How a face reads in a machine's readout: "top", "bottom" or the compass side. */
+	public static String faceName(Direction face) {
+		return face == Direction.UP ? "top" : face == Direction.DOWN ? "bottom" : face.getName();
+	}
+
 	/** Another mod's block that draws an arm toward a pipe of these kinds (a slurry pump's nozzle, a blower's outlet). */
 	public interface Joins {
 		boolean joinsPipe(BlockState state, Kind kind);
@@ -241,10 +264,14 @@ public class PipeBlock extends Block {
 		return !(level.getBlockEntity(pos) instanceof dev.wildcatter.control.ValveBlockEntity valve) || valve.position() > 0.001;
 	}
 
-	private boolean joins(BlockState neighbour) {
+	/** True if this pipe joins {@code neighbour}, the block at {@code there} on its {@code side}: a pipe of its kind, or a machine's nozzle. */
+	private boolean joins(BlockGetter level, BlockPos there, BlockState neighbour, Direction side) {
 		Block block = neighbour.getBlock();
 		if (block instanceof PipeBlock pipe) {
 			return pipe.kind == kind;
+		}
+		if (block instanceof Nozzles nozzles) {   // real ports only (docs/ports.md)
+			return nozzles.nozzleAt(level, there, neighbour, side.getOpposite(), kind);
 		}
 		if (block instanceof Joins other && other.joinsPipe(neighbour, kind)) {
 			return true;
@@ -292,7 +319,7 @@ public class PipeBlock extends Block {
 	/** The arm on {@code side} as the neighbour there makes it. */
 	private BlockState armToward(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
 		BlockState there = level.getBlockState(pos.relative(side));
-		End end = !joins(there) ? End.NONE : there.getBlock() instanceof PipeBlock || kind == Kind.NETWORK || kind == Kind.AIR ? End.PIPE : End.FLANGE;
+		End end = !joins(level, pos.relative(side), there, side) ? End.NONE : there.getBlock() instanceof PipeBlock || kind == Kind.NETWORK || kind == Kind.AIR ? End.PIPE : End.FLANGE;
 		return state.setValue(ENDS.get(side), end);
 	}
 

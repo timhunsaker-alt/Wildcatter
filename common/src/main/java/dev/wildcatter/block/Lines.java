@@ -59,7 +59,8 @@ public final class Lines {
 		public boolean touches(Level level, Class<? extends Block> kind) {
 			for (BlockPos pipe : pipes) {
 				for (Direction side : Direction.values()) {
-					if (PipeBlock.open(level, pipe, side) && kind.isInstance(level.getBlockState(pipe.relative(side)).getBlock())) {
+					if (PipeBlock.open(level, pipe, side) && kind.isInstance(level.getBlockState(pipe.relative(side)).getBlock())
+							&& PipeBlock.port(level, pipe.relative(side), side.getOpposite(), PipeBlock.Kind.GAS)) {
 						return true;
 					}
 				}
@@ -177,7 +178,7 @@ public final class Lines {
 		for (BlockPos pipe : pipes) {
 			for (Direction side : Direction.values()) {
 				BlockPos cell = pipe.relative(side);
-				if (pipes.contains(cell) || !PipeBlock.open(level, pipe, side)) {
+				if (pipes.contains(cell) || !PipeBlock.open(level, pipe, side) || !PipeBlock.port(level, cell, side.getOpposite(), kind)) {
 					continue;
 				}
 				FluidNode node = node(level, cell);
@@ -198,7 +199,8 @@ public final class Lines {
 		Set<BlockPos> seen = new HashSet<>();
 		for (Face face : faces) {
 			BlockPos pipe = face.pipe();
-			if (!seen.contains(pipe) && runKind(level, pipe) != null && PipeBlock.open(level, pipe, face.side().getOpposite())) {
+			PipeBlock.Kind kind = runKind(level, pipe);
+			if (!seen.contains(pipe) && kind != null && PipeBlock.open(level, pipe, face.side().getOpposite()) && PipeBlock.port(level, face.cell(), face.side(), kind)) {
 				Line line = line(level, pipe);
 				seen.addAll(line.pipes());
 				out.add(line);

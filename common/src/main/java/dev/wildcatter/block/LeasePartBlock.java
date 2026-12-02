@@ -27,7 +27,13 @@ import net.minecraft.world.phys.BlockHitResult;
  * One part of a lease at true size (docs/multiblocks/lease.md): the separator, a stock or water tank, the flare stack or the
  * injection pump. Each stands on its own and is joined to the others by steel pipe on its nozzles.
  */
-public class LeasePartBlock extends BigPartBlock {
+public class LeasePartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): each part's own nozzles, as its block entity names them (docs/multiblocks/lease.md). */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state, Direction face, PipeBlock.Kind kind) {
+		return !(level.getBlockEntity(BigParts.main(pos, state)) instanceof PipePorts ports) ? kind == PipeBlock.Kind.GAS : ports.pipePort(pos, face, kind);
+	}
+
 	public enum Part {
 		SEPARATOR("separator", Footprint.box(2, 2, 4, 0, 0)),
 		STOCK_TANK("stock_tank", Footprint.box(4, 6, 4, 0, 0)),
