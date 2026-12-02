@@ -19,10 +19,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
  * there (the world as episode 6's film code left it, nothing changed by hand) and reopens it; BFS07_WORLD_ONLY stops there.</li>
  * <li>BFS07_WORLD (a folder holding such an exported save) copies it into the game's saves and opens it, so a run starts where episode 6
  * ended without playing four episodes again (about an hour and a half of the run).</li>
+ * <li>BFS07_END_EXPORT (a folder): at the end, the world as episode 7 left it is saved and copied there as {@code bfs07-episode7-end},
+ * for episode 8.</li>
  * </ul>
  */
 public class Bfs07Films extends TrailerClientGameTest {
-	static final String SAVE_NAME = "bfs07-episode6-end";
+	static final String SAVE_NAME = "bfs07-episode6-end", END_NAME = "bfs07-episode7-end";
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -43,11 +45,21 @@ public class Bfs07Films extends TrailerClientGameTest {
 		if (world == null) {
 			return;
 		}
-		try (TestSingleplayerContext w = world) {
-			server = w.getServer();
-			context.waitTicks(40);
-			server.runCommand("gamerule send_command_feedback false");
+		server = world.getServer();
+		context.waitTicks(40);
+		server.runCommand("gamerule send_command_feedback false");
+		try {
 			new Bfs07Episode(this).run();
+		} finally {
+			var save = world.getWorldSave();
+			world.close();   // saves the world and leaves it
+			String end = System.getenv("BFS07_END_EXPORT");
+			if (end != null && !end.isBlank()) {
+				// the world as episode 7's film code leaves it, for episode 8 to start in
+				Path dest = Path.of(end).resolve(END_NAME);
+				copy(save.getSaveDirectory(), dest);
+				Bfs07Episode.log("exported the world episode 7 left to " + dest);
+			}
 		}
 	}
 
