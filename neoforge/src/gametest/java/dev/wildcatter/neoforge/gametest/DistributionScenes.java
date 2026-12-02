@@ -44,9 +44,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * pole_transformer_energised.</li>
  * <li>{@code house_earth}: a service with a ground rod at its load centre reads SERVICE (bonded and earthed); with the service
  * neutral cut the lamp stays lit through the earth; with the rod gone too it goes dark.</li>
- * <li>{@code big_radial_grid_solves}: one radial 480 V grid past the old 4,000-node cap: the set feeds a trunk of cable with 24 branches
- * off it (a comb, no loops) and a three-phase heater at the far end of the last branch. The group is solved, not skipped: the heater
- * runs at its rating, and one solve stays inside the tick's solve budget (Tim, 2026-12-02; docs/grid-performance.md).</li>
+ * <li>{@code big_radial_grid_solves}: one radial 480 V grid past the old 8,000-node cap: the set feeds a trunk of cable with 24 branches
+ * off it (a comb, no loops) and a three-phase heater at the far end of the last branch; a riser at the trunk's end feeds a second comb
+ * two blocks above, on the same footprint. The group is solved, not skipped: the heater runs at its rating, and one solve stays inside
+ * the tick's solve budget (Tim, 2026-12-02; cap 12,000 nodes; docs/grid-performance.md).</li>
  * </ul>
  */
 final class DistributionScenes {
@@ -255,10 +256,12 @@ final class DistributionScenes {
 	}
 
 	// ---- big_radial_grid_solves ------------------------------------------------------------------------------------------------------
-	/** The cap before 2026-12-02: a group this big was not simulated. */
-	private static final int OLD_NODE_CAP = 4000;
+	/** The cap before the second raise (2026-12-02): a group this big was not simulated. */
+	private static final int OLD_NODE_CAP = 8000;
 	private static final int BRANCHES = 24;
 	private static final int BRANCH_LENGTH = 44;
+	/** The upper comb's branches: shorter, so the whole grid is about 9,000 nodes: one solve in game costs about 1 µs a node, and it must stay inside the 10 ms budget. */
+	private static final int UPPER_BRANCH_LENGTH = 27;
 
 	static void bigRadialGrid(GameTestHelper helper) {
 		String scene = "big_radial_grid_solves";
@@ -271,6 +274,19 @@ final class DistributionScenes {
 		for (int b = 0; b < BRANCHES; b++) {
 			for (int z = 1; z <= BRANCH_LENGTH; z++) {
 				put(helper, "cable_industrial", 13 + 2 * b, U, z);   // a branch every second cell, so no two touch: radial
+			}
+		}
+		int riser = last + 2;                            // past the last branch, so the riser touches nothing else
+		for (int x = last + 1; x <= riser; x++) {
+			put(helper, "cable_industrial", x, U, 0);     // the trunk runs on to the riser
+		}
+		put(helper, "cable_industrial", riser, U + 1, 0);
+		for (int x = 13; x <= riser; x++) {
+			put(helper, "cable_industrial", x, U + 2, 0); // the upper trunk, back over the lower one (an air gap between them)
+		}
+		for (int b = 0; b < BRANCHES; b++) {
+			for (int z = 1; z <= UPPER_BRANCH_LENGTH; z++) {
+				put(helper, "cable_industrial", 13 + 2 * b, U + 2, z);   // the upper comb: still no loops
 			}
 		}
 		int hz = BRANCH_LENGTH + 1;
