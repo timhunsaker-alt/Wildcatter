@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Changes (Built From Scratch ep 7, Tim 2026-12-02)
+- **The dry-type transformer is delta-wye:** its 480 V side is a delta and its 208Y/120 V side a grounded wye that makes its own
+  neutral, as a real general-purpose dry-type (NEMA ST 20; a separately derived system, NEC 250.30). Fed forwards, its 120 V loads now
+  work behind an ungrounded delta: on the dome's 10 MVA step-down (whose 4.16 kV side is an ungrounded delta) and a wye-wye unit
+  substation, a 120 V load drew nothing before, as its current had no way back to a neutral. Its readout says "Delta-wye
+  transformer (high side +30 degrees)" and labels its high side line to line. Side effects, both real:
+  - **Fed backwards** (a steam set on its 208Y/120 V side), its 480 V side is an ungrounded delta. Three-phase loads (the rig, the
+    pumpjack, the three-phase heater) are unaffected; a 277 V load there has no neutral, and a ground fault there draws nothing.
+  - **30 degrees:** its 480 V side is 30 degrees ahead of its low side. A steam set through a dry-type paralleled with a wye-fed
+    480 V bus (a genset's) now circulates current and overloads the dry-type: never parallel a delta-wye with a wye-wye.
+  - **Existing worlds:** a genset that synchronised at 0 degrees onto a bus a dry-type feeds: open and reclose its breaker so it
+    synchronises again.
+  - The phase-shift readout of every delta-wye unit now takes out the neutral displacement of an ungrounded bus upstream (it read
+    +26 instead of +30 degrees behind one); grounded systems read as before.
+  Proofs: unit test `deltaWyeMakesItsOwnNeutralBehindAnUngroundedSource`; scenes `dry_type_delta_makes_neutral`,
+  `dry_type_delta_compact`, `dry_type_step_up_delta`, `dry_type_no_parallel`. Field Manual: DRY-TYPE TRANSFORMER.
+
+### Fixes (Built From Scratch ep 8, Tim 2026-12-02)
+- The bentonite dryer now switches to the oil-mud package when it has quicklime and ammonia. Before, it always chose plain
+  bentonite as it loaded its first block, so the OBM package could never be made (scene `bentonite_dryer_obm`).
+
 ### Changes (Tim 2026-12-01)
 - **High-voltage shocks arc:** from 4.16 kV up (by tier), a shock that lands jumps the air gap as an arc: a jagged channel of light
   from the conductor's nearest point to the body, and the arc flash at the body (its bang, blue-white glare, sparks and light, smaller
