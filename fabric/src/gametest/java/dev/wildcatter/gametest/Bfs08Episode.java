@@ -4120,6 +4120,62 @@ final class Bfs08Episode {
 	}
 
 	private void survey8() {
+		// the electrical groups as episode 7 left them: the solver takes a group of at most Tuning.MAX_CIRCUIT_NODES
+		dev.wildcatter.circuit.CircuitManager.largestNodes = 0;
+		context.waitTicks(100);
+		log("survey8: the largest circuit group is " + dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes (the solver takes up to "
+				+ dev.wildcatter.Tuning.MAX_CIRCUIT_NODES + ")");
+		// the dome site as episode 7 left it: what stands above its ground, and each column's caprock (calcite or sulfur) and caves
+		server.runCommand("forceload add " + (DOME_X - 26) + " " + (DOME_Z - 26) + " " + (DOME_X + 26) + " " + (DOME_Z + 26));
+		context.waitTicks(80);
+		String site = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			StringBuilder b = new StringBuilder();
+			java.util.Map<String, Character> legend = new java.util.LinkedHashMap<>();
+			for (int dz = -24; dz <= 24; dz++) {
+				b.append(String.format(Locale.ROOT, "%n  dz %3d ", dz));
+				for (int dx = -24; dx <= 24; dx++) {
+					String top = ".";
+					for (int y = DG + 14; y > DG; y--) {
+						BlockPos q = new BlockPos(DOME_X + dx, y, DOME_Z + dz);
+						var st = level.getBlockState(q);
+						if (!st.isAir() && !st.is(BlockTags.LEAVES) && !st.is(BlockTags.LOGS) && !st.canBeReplaced()) {
+							String id = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+							top = id;
+							break;
+						}
+					}
+					if (top.equals(".")) {
+						b.append('.');
+					} else {
+						char c = legend.computeIfAbsent(top, k -> (char) ('A' + legend.size() % 26));
+						b.append(c);
+					}
+				}
+			}
+			b.append("\n  legend: ").append(legend);
+			return b.toString();
+		});
+		log("survey8: the dome site (x " + (DOME_X - 24) + ".." + (DOME_X + 24) + " west to east), what stands on its ground (. nothing):" + site);
+		String cols = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			StringBuilder b = new StringBuilder();
+			for (int dz = -8; dz <= 8; dz++) {
+				b.append(String.format(Locale.ROOT, "%n  dz %3d ", dz));
+				for (int dx = -8; dx <= 8; dx++) {
+					int caprock = 0, sulfur = 0, caves = 0;
+					for (int y = DG; y >= -10; y--) {
+						String id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(DOME_X + dx, y, DOME_Z + dz)).getBlock()).getPath();
+						caprock += id.equals("calcite") || id.equals("sulfur_ore") ? 1 : 0;
+						sulfur += id.equals("sulfur_ore") ? 1 : 0;
+						caves += y < DG - 3 && (id.equals("air") || id.equals("cave_air") || id.equals("water")) ? 1 : 0;
+					}
+					b.append(caprock).append(sulfur).append(caves > 0 ? '~' : ' ').append(' ');
+				}
+			}
+			return b.toString();
+		});
+		log("survey8: the dome's columns, dx -8..8 west to east: caprock blocks, sulfur blocks, ~ a cave above:" + cols);
 		// the dome's caprock: each layer's sulfur and calcite within 6 of the centre
 		server.runCommand("forceload add " + (DOME_X - 8) + " " + (DOME_Z - 8) + " " + (DOME_X + 8) + " " + (DOME_Z + 8));
 		context.waitTicks(80);
