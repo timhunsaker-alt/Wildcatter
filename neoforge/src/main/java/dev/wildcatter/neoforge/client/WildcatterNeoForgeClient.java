@@ -31,6 +31,7 @@ public final class WildcatterNeoForgeClient {
 					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.STEAM_PLUME, dev.wildcatter.client.SteamPlumeParticle.Provider::new);
 					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.BLOWOUT_SPRAY, dev.wildcatter.client.BlowoutSprayParticle.Provider::new);
 					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.ARC_FLASH, dev.wildcatter.client.ArcFlashParticle.Provider::new);
+					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.ARC_CHANNEL, dev.wildcatter.client.ArcChannelParticle.Provider::new);
 				});
 		// The PLC payload goes both ways. This NeoForge wants the client's handler for a clientbound payload registered here as well, or a
 		// client refuses to start: "Some clientbound payloads are missing client-side handlers: [wildcatter:plc]" (found by Farmings, 2026-11-12).

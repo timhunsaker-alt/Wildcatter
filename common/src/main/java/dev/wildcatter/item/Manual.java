@@ -67,7 +67,10 @@ public final class Manual {
 
 				"10. SHOCKS\n\nBare live wire shocks anything near it. " + Voltage.LOW.label() + ": you must touch it. " + Voltage.MEDIUM.label() + ": " + (int) Tuning.BARE_REACH_MEDIUM + " blocks. " + Voltage.HIGH.label() + ": "
 						+ (int) Tuning.BARE_REACH_HIGH + " blocks, so keep bare lines up on tall poles.\n\n" + Voltage.LOW.label() + ": " + hearts(Tuning.SHOCK_DAMAGE_LOW) + " heart. " + Voltage.MEDIUM.label() + ": "
-						+ hearts(Tuning.SHOCK_DAMAGE_MEDIUM) + " hearts. " + Voltage.HIGH.label() + ": " + hearts(Tuning.SHOCK_DAMAGE_HIGH) + ".\nDouble if you are wet.",
+						+ hearts(Tuning.SHOCK_DAMAGE_MEDIUM) + " hearts. " + Voltage.HIGH.label() + ": " + hearts(Tuning.SHOCK_DAMAGE_HIGH) + ".\nDouble if you are wet.\n\n"
+						+ "From " + Voltage.MEDIUM.label() + " up the shock is an arc: it jumps the gap to you with a flash and a bang (from "
+						+ Voltage.DISTRIBUTION.label() + " up a blast like a thunderclap), and from "
+						+ Voltage.DISTRIBUTION.label() + " up it sets you alight (not when you are wet).",
 
 				"11. GROUNDING\n\nPut a Ground Rod in the earth against a machine, or run Ground Wire from the machine to a rod. On a big machine (a rig, a pumpjack) any part will do. A grounded machine is safe to touch.\n\n"
 						+ "An ungrounded machine with power in it may bite when you touch it: " + Math.round(Tuning.TOUCH_SHOCK_CHANCE_LOW * 100) + "% at " + Voltage.LOW.label() + ", "

@@ -69,6 +69,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(RelayScenes.scenes());
 		GRID_SCENES.putAll(MiscGapScenes.scenes());
 		GRID_SCENES.putAll(DifferentialScenes.scenes());
+		GRID_SCENES.putAll(ArcShockScenes.scenes());
 		GRID_SCENES.putAll(PanelScenes.scenes());
 		GRID_SCENES.putAll(DistributionScenes.scenes());
 		GRID_SCENES.putAll(PlcLimitScenes.scenes());
