@@ -3956,7 +3956,9 @@ final class Bfs08Episode {
 	}
 
 	static final BlockPos T8 = K(-4, 1, -2);
-	static final int R480 = 24, RMV = 26, RGAS = 28;   // the overhead heights of the 480 V main, the medium-voltage main and the gas header
+	static final int R480 = 24, RMV = 26, RGAS = 28;
+	/** The rack heights: medium voltage at ry 6, distribution at ry 7, 480 V at ry 8 (over the parts at the ground, short drops). */
+	static final int RMV8 = 6, RDIST8 = 7, RLV8 = 8;   // the overhead heights of the 480 V main, the medium-voltage main and the gas header
 
 	// the acid plant, every part facing west (the client acidPlant, its z at the works' rz 12)
 	static final BlockPos A_TOWER = K(0, 1, 12), A_BLOWER = K(3, 1, 12), A_FURNACE = K(8, 1, 12), A_BOILER = K(18, 1, 12), A_MELTER = K(18, 1, 9), A_CONV = K(27, 1, 12),
@@ -3965,7 +3967,7 @@ final class Bfs08Episode {
 	static final List<BlockPos> A_BURNER = kp(new int[] {26, 1, 11});
 	static final List<BlockPos> A_ACID = kp(new int[] {30, 1, 6});
 	static final List<BlockPos> A_STARTGAS = kp(new int[] {25, 1, 5}, new int[] {17, 1, 5});
-	static final List<BlockPos> A_BLOWER_MV = kp(new int[] {3, 1, 13}, new int[] {3, RMV, 13}, new int[] {3, RMV, -10});
+	static final List<BlockPos> A_BLOWER_MV = mvDrop(K(3, 1, 13));
 
 	// the coke ovens (the client cokeOvens, its x 0 at the works' rx 55)
 	static final BlockPos C_BATTERY = K(55, 1, 4), C_TOWER = K(58, 1, 0), C_PUSHER = K(51, 1, 5), C_QUENCH = K(69, 1, 13), C_PLANT = K(57, 1, 22), C_FLARE = K(59, 1, 31),
@@ -3973,7 +3975,7 @@ final class Bfs08Episode {
 	static final List<BlockPos> C_RAW = kp(new int[] {58, 1, 20}, new int[] {58, 1, 21});
 	static final List<BlockPos> C_COG = kp(new int[] {59, 1, 30});
 	static final List<BlockPos> C_TARLINE = kp(new int[] {62, 1, 28}, new int[] {63, 1, 28});
-	static final List<BlockPos> C_EXH_MV = kp(new int[] {56, 1, 22}, new int[] {56, RMV, 22}, new int[] {56, RMV, -10});
+	static final List<BlockPos> C_EXH_MV = kp(new int[] {39, RMV8, -10}, new int[] {48, RMV8, -10}, new int[] {48, RMV8, 22}, new int[] {56, RMV8, 22}, new int[] {56, 1, 22});
 
 	// the ammonia plant (AmmoniaPlantScenes.ammoniaLoop, its (x, z) at the works' (x + 80, z + 12))
 	static final BlockPos N_REFORMER = KN(93, 1, 12), N_N2 = KN(93, 1, 19), N_COMP = KN(88, 1, 18), N_CONV = KN(88, 1, 23), N_BULLET = KN(88, 1, 27), N_PUMP = KN(96, 1, 14);
@@ -3981,7 +3983,7 @@ final class Bfs08Episode {
 	static final List<BlockPos> N_H2 = kpN(new int[] {94, 1, 16}, new int[] {94, 1, 17}, new int[] {91, 1, 17}, new int[] {91, 1, 18});
 	static final List<BlockPos> N_N2LINE = kpN(new int[] {93, 1, 22}, new int[] {91, 1, 22});
 	static final List<BlockPos> N_NH3 = kpN(new int[] {89, 1, 26});
-	static final List<BlockPos> N_SPINE = join(kpN(new int[] {87, R480, -6}, new int[] {87, R480, 1}, new int[] {87, 1, 1}, new int[] {87, 1, 23}),
+	static final List<BlockPos> N_SPINE = join(kp(new int[] {46, RLV8, 44}, new int[] {17, RLV8, 44}, new int[] {17, 1, 44}, new int[] {17, 1, 45}), kpN(new int[] {87, 1, 1}, new int[] {87, 1, 23}),
 			kpN(new int[] {88, 1, 11}, new int[] {92, 1, 11}, new int[] {92, 1, 16}), kpN(new int[] {92, 2, 16}, new int[] {92, 2, 18}), kpN(new int[] {92, 1, 18}, new int[] {92, 1, 19}));
 
 	// chlor-alkali (ChemicalScenes.chlorAlkali, its (x, z) at the works' (x + 115, z + 4)); the rectifier stands clear of the room, east of
@@ -3995,23 +3997,13 @@ final class Bfs08Episode {
 	static final BlockPos K_WEAK = KK(127, 1, 12);
 	static final List<BlockPos> K_CL2 = kpK(new int[] {119, 1, 20}, new int[] {119, 1, 21}, new int[] {118, 1, 21});
 	static final List<BlockPos> K_NAOH = kpK(new int[] {123, 1, 20});
-	static final List<BlockPos> K_TRAIN_MV = kpK(new int[] {114, 1, 22}, new int[] {114, RMV, 22}, new int[] {114, RMV, -10});
+	static final List<BlockPos> K_TRAIN_MV = mvDrop(KK(114, 1, 22));
 	static final List<BlockPos> K_DIST = kpK(new int[] {125, 1, 8}, new int[] {125, 1, 6}, new int[] {131, 1, 6});   // a stub: the distribution feed comes with episode 7's yard
 	/** The acid line: the acid plant's tank east and south, along rz 40, up to the chlorine train's drying acid (its east side). */
 	static final List<BlockPos> ACID_LINE = kp(new int[] {35, 1, 5}, new int[] {35, 1, 45}, new int[] {60, 1, 45}, new int[] {60, 1, 74}, new int[] {44, 1, 74});
 
 	/** The works' unit substation (facing north: medium voltage in west of its main cell, 480 V out east of its front east cell). */
 	static final BlockPos US8 = K(40, 1, -8);
-	static final List<BlockPos> US8_MV = kp(new int[] {39, 1, -8}, new int[] {39, RMV, -8}, new int[] {39, RMV, -10});
-	static final List<BlockPos> US8_LV = kp(new int[] {44, 1, -8}, new int[] {44, R480, -8}, new int[] {44, R480, -6});
-	static final List<BlockPos> MAIN480 = kp(new int[] {0, R480, -6}, new int[] {72, R480, -6});
-	static final List<BlockPos> MAINMV = kp(new int[] {0, RMV, -10}, new int[] {72, RMV, -10});
-
-	/** A 480 V drop from the main down to {@code to} (a box or the top of a pump). */
-	static List<BlockPos> drop(BlockPos to) {
-		int rx = to.getX() - WX, rz = to.getZ() - WZ, ry = to.getY() - WG;
-		return kp(new int[] {rx, R480, -6}, new int[] {rx, R480, rz}, new int[] {rx, ry, rz});
-	}
 
 	/** Sets a run off camera (logged) without breaking anything in its way: a cell held by something else is left and listed. */
 	private void layOff8(String id, List<BlockPos> cells, String why) {
@@ -4176,6 +4168,32 @@ final class Bfs08Episode {
 			return b.toString();
 		});
 		log("survey8: the dome's columns, dx -8..8 west to east: caprock blocks, sulfur blocks, ~ a cave above:" + cols);
+		// the Frasch dome (Tim, 2026-12-02): its columns the same way, from its ground
+		server.runCommand("forceload add " + (FDX - 10) + " " + (FDZ - 10) + " " + (FDX + 10) + " " + (FDZ + 10));
+		context.waitTicks(80);
+		String fcols = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			StringBuilder b = new StringBuilder();
+			for (int dz = -8; dz <= 8; dz++) {
+				b.append(String.format(Locale.ROOT, "%n  dz %3d ", dz));
+				for (int dx = -8; dx <= 8; dx++) {
+					int caprock = 0, sulfur = 0, caves = 0, top = 999;
+					int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, FDX + dx, FDZ + dz) - 1;
+					for (int y = ground; y >= -10; y--) {
+						String id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(FDX + dx, y, FDZ + dz)).getBlock()).getPath();
+						boolean cap = id.equals("calcite") || id.equals("sulfur_ore");
+						caprock += cap ? 1 : 0;
+						top = cap && top == 999 ? y : top;
+						sulfur += id.equals("sulfur_ore") ? 1 : 0;
+						caves += y < ground - 3 && (id.equals("air") || id.equals("cave_air") || id.equals("water")) ? 1 : 0;
+					}
+					b.append(caprock).append(sulfur).append(caves > 0 ? '~' : ' ').append(' ');
+				}
+			}
+			return b.toString();
+		});
+		log("survey8: the Frasch dome's columns round (" + FDX + ", " + FDZ + "), dx -8..8: caprock blocks, sulfur blocks, ~ a cave above:" + fcols);
+		log("survey8: the Frasch hole's column at " + FH.toShortString() + ": caprock top y " + capTop() + ", ground " + groundAt(FH.getX(), FH.getZ()));
 		// the dome's caprock: each layer's sulfur and calcite within 6 of the centre
 		server.runCommand("forceload add " + (DOME_X - 8) + " " + (DOME_Z - 8) + " " + (DOME_X + 8) + " " + (DOME_Z + 8));
 		context.waitTicks(80);
@@ -4224,27 +4242,44 @@ final class Bfs08Episode {
 			return;
 		}
 		utilities = true;
-		// medium voltage: dry run 1 takes it off episode 6's rig feeder (the rig is moving to the dome), up and over to the works
-		BlockPos corner = new BlockPos(-442, 67, 995);
-		List<BlockPos> feed = path(corner.above(), new BlockPos(-442, WG + RMV, 995), new BlockPos(WX + 60, WG + RMV, 995), new BlockPos(WX + 60, WG + RMV, WZ - 10));   // x -400: west of episode 7's first H-frame
-		layOff8("wildcatter:cable_mv", feed, "the works' medium-voltage feed off the rig's feeder cable, overhead");
-		layOff8("wildcatter:cable_mv", MAINMV, "the works' medium-voltage main, overhead");
+		// medium voltage: a branch off episode 7's station cable (the UAT's 4.16 kV, along z 1046), up to the works' rack and down onto the
+		// unit substation's medium-voltage terminal (west of its main cell)
+		BlockPos st = new BlockPos(-420, 64, 1046);
+		log("utilities: episode 7's station cable at " + st.toShortString() + ": " + state(st));
+		BlockPos term = US8.west();
+		layOff8("wildcatter:cable_mv", path(st.above(), new BlockPos(st.getX(), WG + RMV8, st.getZ()), new BlockPos(st.getX(), WG + RMV8, US8.getZ() - 1),
+				new BlockPos(term.getX(), WG + RMV8, US8.getZ() - 1), new BlockPos(term.getX(), WG + RMV8, term.getZ()), term), "the works' medium voltage off episode 7's station cable");
 		bigOff(WildcatterBlocks.UNIT_SUBSTATION, US8, Direction.NORTH, "the works' unit substation, made off camera");
-		layOff8("wildcatter:cable_mv", US8_MV, "the unit substation's medium-voltage drop");
-		layOff8("wildcatter:cable_industrial", US8_LV, "the unit substation's 480 V up to the main");
-		layOff8("wildcatter:cable_industrial", MAIN480, "the works' 480 V main, overhead");
-		sizeCables(join(US8_LV, MAIN480), dev.wildcatter.energy.ConductorSize.KCMIL_500);
-		// pipeline gas: a branch off the gas plant's flare line, overhead to the works' header
-		StringBuilder near = new StringBuilder();
-		for (BlockPos q : new BlockPos[] {new BlockPos(-445, 64, 1031), new BlockPos(-445, 65, 1031), new BlockPos(-445, 66, 1031), new BlockPos(-446, 66, 1031),
-				new BlockPos(-449, 66, 1031), new BlockPos(-449, 67, 1031)}) {
-			near.append(q.toShortString()).append(' ').append(BuiltInRegistries.BLOCK.getKey(state(q).getBlock()).getPath()).append(" | ");
-		}
-		log("utilities: the gas plant's line at the old flare: " + near);
+		layOff8("wildcatter:cable_mv", MV_RACK, "the works' medium-voltage rack");
+		layOff8("wildcatter:cable_industrial", LV_RACK, "the works' 480 V rack");
+		sizeCables(LV_RACK, dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		// pipeline gas: a branch off the gas plant's flare line (episode 6's), overhead to the works' header
 		BlockPos tap = new BlockPos(-449, 67, 1031);
+		log("utilities: the gas plant's line under the tap: " + state(tap.below()));
 		List<BlockPos> gas = path(tap, new BlockPos(-449, WG + RGAS, 1031), new BlockPos(-449, WG + RGAS, WZ - 12), new BlockPos(WX + 70, WG + RGAS, WZ - 12));
 		layOff8("wildcatter:gas_line", gas, "pipeline gas off the gas plant's flare line, overhead to the works");
-		log("utilities: unit substation " + cut(reading(US8)));
+		context.waitTicks(40);
+		log("utilities: unit substation " + cut(reading(US8)) + " | largest circuit group " + dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
+	}
+
+	/** The medium-voltage rack: west along rz -10 to the blower's column, east to the corridor (rx 46-48), down it past the coke. */
+	static final List<BlockPos> MV_RACK = kp(new int[] {39, RMV8, -8}, new int[] {39, RMV8, -10}, new int[] {3, RMV8, -10});
+	static final List<BlockPos> LV_RACK = join(kp(new int[] {44, 1, -8}, new int[] {44, RLV8, -8}, new int[] {44, RLV8, -4}, new int[] {0, RLV8, -4}),
+			kp(new int[] {45, RLV8, -4}, new int[] {70, RLV8, -4}), kp(new int[] {46, RLV8, -3}, new int[] {46, RLV8, 93}));
+
+	/** A 480 V drop off the rack to {@code to}: from the front run (rz -4) or the corridor spine (rx 46), whichever is nearer. */
+	static List<BlockPos> drop(BlockPos to) {
+		int rx = to.getX() - WX, rz = to.getZ() - WZ, ry = to.getY() - WG;
+		if (rz > 30) {
+			return kp(new int[] {46, RLV8, rz}, new int[] {rx, RLV8, rz}, new int[] {rx, ry, rz});
+		}
+		return kp(new int[] {rx, RLV8, -4}, new int[] {rx, RLV8, rz}, new int[] {rx, ry, rz});
+	}
+
+	/** A medium-voltage drop off the rack to {@code to}: along rz -10 to its column, at rack height to its row, down. */
+	static List<BlockPos> mvDrop(BlockPos to) {
+		int rx = to.getX() - WX, rz = to.getZ() - WZ, ry = to.getY() - WG;
+		return kp(new int[] {39, RMV8, -10}, new int[] {rx, RMV8, -10}, new int[] {rx, RMV8, rz}, new int[] {rx, ry, rz});
 	}
 
 	private void scint(int n) {
@@ -4526,12 +4561,16 @@ final class Bfs08Episode {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
 		layOff8("wildcatter:cable_dist", K_DIST, "the rectifier's distribution feed at the works");
-		// the distribution tier from episode 7's yard: up off the end of its feeder cable (DIST_OUT), overhead east and south to the works
+		// the distribution tier from episode 7's yard: up off the end of its feeder cable (DIST_OUT), west to the strip between episode 6's
+		// pad and episode 7's site (x -436), south at rack height to the works, along its corridor (rx 49) and east onto the rectifier's feed
 		BlockPos end = DIST_OUT.get(DIST_OUT.size() - 1);
-		BlockPos k = KK(131, 2, 6);
-		int high = WG + 30;
-		layOff8("wildcatter:cable_dist", path(end.above(), new BlockPos(end.getX(), high, end.getZ()), new BlockPos(k.getX(), high, end.getZ()), new BlockPos(k.getX(), high, k.getZ()), k),
-				"distribution cable from episode 7's yard feeder, overhead to the works");
+		BlockPos k = KK(131, 1, 6);
+		int high = WG + RDIST8;
+		layOff8("wildcatter:cable_dist", path(end.above(), new BlockPos(end.getX(), high, end.getZ()), new BlockPos(-436, high, end.getZ()), new BlockPos(-436, high, WZ - 6),
+				new BlockPos(WX + 49, high, WZ - 6), new BlockPos(WX + 49, high, k.getZ()), new BlockPos(k.getX(), high, k.getZ()), k.above()),
+				"distribution cable from episode 7's yard feeder to the works");
+		context.waitTicks(40);
+		log("works wired: largest circuit group " + dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
 		log("the yard's feeder: " + cut(reading(Y_DISTB)) + " | its cable's end " + end.toShortString() + " " + state(end));
 		pumpOff(K_PUMP, "the brine saturator");
 		server.computeOnServer(srv -> {
@@ -4695,18 +4734,72 @@ final class Bfs08Episode {
 
 	// ---- the land rig moved to the dome (off camera, Tim 2026-12-02), on oil mud --------------------------------------------------------
 
-	/** The Frasch hole at the dome: BFS08_FRASCH "dx,dz" from the dome's centre (default 0, -5: in the caprock, its substructure clear of
-	 * episode 7's storage wellhead at the centre). */
+	/** The Frasch dome (Tim, 2026-12-02): the next drawn dome, at (-1073, 1064), its top free (episode 7's has its storage wellhead);
+	 *  plains, ground 65, caprock y 19-22, no oil in it (bfs07_scout). Its site is levelled at FG. */
+	static final int FDX = -1073, FDZ = 1064, FG = 65;
+
+	/** The Frasch hole: BFS08_FRASCH "dx,dz" from the dome's centre (default its centre, where the caprock is thickest). */
 	static final BlockPos FH = frasch();
 
 	private static BlockPos frasch() {
 		String f = System.getenv("BFS08_FRASCH");
-		int dx = 0, dz = -5;
+		int dx = 0, dz = 0;
 		if (f != null && !f.isBlank()) {
 			dx = Integer.parseInt(f.split(",")[0].trim());
 			dz = Integer.parseInt(f.split(",")[1].trim());
 		}
-		return D(dx, 1, dz);
+		return new BlockPos(FDX + dx, FG + 1, FDZ + dz);
+	}
+
+	/** Power at the Frasch dome: a 138 kV span per phase off episode 7's last H-frame to a new frame east of the site, risers down to a
+	 *  10 MVA step-down (138 kV / 4.16 kV) and a unit substation for 480 V. */
+	static final BlockPos F_XFMR = F(14, 0, 12), F_UNIT = F(19, 0, 9);
+	static final int F_FRAME_X = FH.getX() + 30, F_FRAME_Z = FH.getZ() + 12;
+	static final BlockPos F_LV = F(23, 0, 9);
+
+	private boolean fraschPower;
+
+	private void fraschPowerOff() {
+		if (fraschPower) {
+			return;
+		}
+		fraschPower = true;
+		server.runCommand("forceload add " + (FH.getX() - 22) + " " + (FH.getZ() - 20) + " " + (F_FRAME_X + 6) + " " + (FH.getZ() + 20));
+		context.waitTicks(60);
+		levelSite(FH.getX() - 20, FH.getZ() - 16, FH.getX() + 26, FH.getZ() + 16, FG, 3);
+		int[] last = FRAMES[FRAMES.length - 1];
+		int lastTop = insulatorY(last[0], last[1]);
+		int top = hFrameOff(F_FRAME_X, F_FRAME_Z);
+		for (int dz : new int[] {-4, 0, 4}) {
+			BlockPos a = new BlockPos(last[0], lastTop, last[1] + dz), b = new BlockPos(F_FRAME_X, top, F_FRAME_Z + dz);
+			String r = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connect(srv.overworld(), a, b, dev.wildcatter.energy.Voltage.HIGH, false, 1024).toString());
+			log("off camera: a 138 kV span " + a.toShortString() + " to " + b.toShortString() + " (" + Math.round(Math.sqrt(a.distSqr(b))) + " m): " + r);
+		}
+		bigOff(WildcatterBlocks.SUBSTATION_TRANSFORMER_10, F_XFMR, Direction.EAST, "a second 10 MVA step-down at the Frasch dome");
+		BlockPos bush = F_XFMR.offset(4, 4, 0);
+		risers(F_FRAME_X - 1, F_FRAME_Z, top, path(bush, new BlockPos(F_FRAME_X - 2, bush.getY(), bush.getZ()), new BlockPos(F_FRAME_X - 2, bush.getY(), F_FRAME_Z)));
+		bigOff(WildcatterBlocks.UNIT_SUBSTATION, F_UNIT, Direction.NORTH, "the Frasch dome's unit substation, made off camera");
+		layOff8("wildcatter:cable_mv", path(F_XFMR.west(), F(13, 0, 9), F_UNIT.west()), "the step-down's 4.16 kV to the unit substation");
+		server.computeOnServer(srv -> {
+			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
+			return null;
+		});
+		context.waitTicks(60);
+		groundArea(F(10, 0, 6), F(26, 0, 18), "the Frasch dome's step-down and unit substation");
+		log("the Frasch dome's power: step-down " + cut(reading(F_XFMR)) + " | unit substation " + cut(reading(F_UNIT)) + " | largest circuit group "
+				+ dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
+	}
+
+	/** The height of the H-frame's middle string at (x, z): the insulator in its column. */
+	private int insulatorY(int x, int z) {
+		return server.computeOnServer(srv -> {
+			for (int y = 140; y > 40; y--) {
+				if (srv.overworld().getBlockState(new BlockPos(x, y, z)).is(WildcatterBlocks.INSULATOR_HV)) {
+					return y;
+				}
+			}
+			return groundAt(x, z - 6) + 19;
+		});
 	}
 
 	static BlockPos F(int dx, int dy, int dz) {
@@ -4717,7 +4810,7 @@ final class Bfs08Episode {
 	static final BlockPos F_SUB = F(-4, 0, -4), F_MAST = F(-1, 6, -1), F_DRAW = F(-3, 6, 2), F_TANKS = F(6, 0, -5), F_PUMP1 = F(10, 0, -4), F_PUMP2 = F(10, 0, 0),
 			F_HOUSE = F(-6, 0, 7), F_ACCUM = F(-12, 0, -12), F_BOP = F(0, 1, 0), F_MHOPPER = F(10, 0, 5), F_CONSOLE = F(-2, 5, 2), F_DIESEL = F(14, 0, -10), F_WATER = F(5, 0, -7);
 	// the Frasch well round its wellhead at FH (OilfieldFollowOnScenes.frasch at ground level): the vat east, the heater and the air west
-	static final BlockPos F_VAT = F(8, 0, -6), F_HEATER = F(-16, 0, -4), F_AIR = F(-11, 0, -4), F_HPUMP = F(-14, 0, 4), F_BLEED = F(-4, 0, -12);
+	static final BlockPos F_VAT = F(8, 0, -6), F_HEATER = F(-16, 0, -4), F_AIR = F(-11, 0, -4), F_HPUMP = F(-14, 0, 4), F_BLEED = F(3, 0, 3);
 	static final List<BlockPos> F_MOLTEN = path(F(1, 0, 0), F(7, 0, 0), F(7, 0, -1));
 	static final List<BlockPos> F_HOT = path(F(-1, 0, 0), F(-12, 0, 0));
 
@@ -4761,12 +4854,7 @@ final class Bfs08Episode {
 			}
 			return b.toString();
 		}));
-		// episode 7's leach plant, finished with, taken down off camera so the rig has room (its storage wellhead and compressor stay)
-		for (BlockPos q : new BlockPos[] {INJ, D_PUMP, D_TURB, D_BOIL, D_FIRE, DISPOSAL}) {
-			server.computeOnServer(srv -> srv.overworld().destroyBlock(q, false));
-		}
-		layOff8Air(join(D_BRINE, D_INJECT, D_LV_PUMP, D_LV_RIG), "episode 7's leach pipes and cables");
-		levelSite(FH.getX() - 14, FH.getZ() - 14, FH.getX() + 16, FH.getZ() + 9, DG, 2);
+		fraschPowerOff();
 		stashJunk();
 		for (String part : new String[] {"rig_substructure", "rig_mast", "rig_drawworks", "mud_tanks", "mud_pump", "mud_pump", "rig_drive_house", "top_drive", "bop_stack",
 				"bop_accumulator", "mud_hopper", "stock_tank"}) {
@@ -4793,15 +4881,12 @@ final class Bfs08Episode {
 		placeBig("wildcatter:stock_tank", F_DIESEL, Direction.NORTH);
 		// power, water and the diesel line, off camera: the drive house on the dome's step-down (4.16 kV), the mud hopper and a water pump
 		// at the tanks on its unit substation (480 V), a pipe from the diesel tank to the mud tanks
-		layOff8("wildcatter:cable_mv", path(D_XFMR.offset(-1, 0, -1), new BlockPos(D_XFMR.getX() - 1, DG + 8, D_XFMR.getZ() - 1), new BlockPos(F_HOUSE.getX() - 1, DG + 8,
-				D_XFMR.getZ() - 1), new BlockPos(F_HOUSE.getX() - 1, DG + 8, F_HOUSE.getZ()), new BlockPos(F_HOUSE.getX() - 1, DG + 1, F_HOUSE.getZ())), "the drive house's 4.16 kV off the dome's step-down");
-		BlockPos lv = D_UNIT.offset(4, 0, 0);
-		layOff8("wildcatter:cable_industrial", path(lv, new BlockPos(lv.getX(), DG + 9, lv.getZ()), new BlockPos(F_MHOPPER.getX() + 3, DG + 9, lv.getZ()),
-				new BlockPos(F_MHOPPER.getX() + 3, DG + 9, F_MHOPPER.getZ()), new BlockPos(F_MHOPPER.getX() + 3, DG + 1, F_MHOPPER.getZ())), "480 V to the mud hopper");
+		layOff8("wildcatter:cable_mv", path(F_XFMR.west(), F(13, 0, 12), F(-7, 0, 12), F(-7, 0, 7)), "the drive house's 4.16 kV off the step-down");
+		layOff8("wildcatter:cable_industrial", path(F_LV, F_LV.above(4), new BlockPos(F(11, 0, 0).getX(), F_LV.getY() + 4, F_LV.getZ()), F(11, 4, 5), F(11, 0, 5)),
+				"480 V to the mud hopper");
 		set(F_WATER.below(), Blocks.WATER.defaultBlockState());
 		set(F_WATER, block("wildcatter:process_water_pump").defaultBlockState());
-		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_MHOPPER.getX() + 3, DG + 9, F_MHOPPER.getZ()), new BlockPos(F_MHOPPER.getX() + 3, DG + 9, F_WATER.getZ()),
-				new BlockPos(F_WATER.getX(), DG + 9, F_WATER.getZ()), F_WATER.above()), "480 V to the tanks' water pump");
+		layOff8("wildcatter:cable_industrial", path(F_LV.above(4), F(23, 4, -9), F(5, 4, -9), F(5, 4, -7), F_WATER.above()), "480 V to the tanks' water pump");
 		layOff8("wildcatter:gas_line", path(F_DIESEL.offset(-1, 0, 0), F(6, 0, -10), F(6, 0, -6)), "diesel, the tank to the mud tanks");
 		mark("rig at the dome: " + reading(F_SUB) + " | tanks " + reading(F_TANKS) + " | house " + reading(F_HOUSE));
 	}
@@ -4916,12 +5001,12 @@ final class Bfs08Episode {
 
 	private void frPlace(int n) {
 		// the rig taken down off the hole (off camera), the bleed well's hole drilled off camera into the same caprock
-		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", FH.getX() - 13, DG + 1, FH.getZ() - 13, FH.getX() + 13, DG + 16, FH.getZ() + 9));
+		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", FH.getX() - 13, FG + 1, FH.getZ() - 13, FH.getX() + 12, FG + 16, FH.getZ() + 10));
 		log("CARD: the rig taken down off the hole, off camera; the hole's casing stays: " + holeBottom(FH));
 		int top = capTop();
 		server.computeOnServer(srv -> {
 			var level = srv.overworld();
-			for (int y = DG; y >= top; y--) {
+			for (int y = FG; y >= top; y--) {
 				level.setBlock(new BlockPos(F_BLEED.getX(), y, F_BLEED.getZ()), block("wildcatter:casing").defaultBlockState(), 3);
 			}
 			return null;
@@ -4945,17 +5030,20 @@ final class Bfs08Episode {
 		layOff8("wildcatter:gas_line", F_MOLTEN, "molten sulfur to the vat");
 		layOff8("wildcatter:gas_line", F_HOT, "hot water and lift air, the heater and the compressor to the wellhead");
 		BlockPos dpipe = deliveryPipe().get(0);
-		layOff8("wildcatter:gas_line", path(dpipe.above(), new BlockPos(dpipe.getX(), DG + 10, dpipe.getZ()), new BlockPos(F(-12, 0, 3).getX(), DG + 10, dpipe.getZ()),
-				new BlockPos(F(-12, 0, 3).getX(), DG + 10, F(-12, 0, 3).getZ()), F(-12, 0, 3)), "pipeline gas from the delivery station to the heater's burner");
-		BlockPos lv = D_UNIT.offset(4, 0, 0);
-		layOff8("wildcatter:cable_industrial", path(new BlockPos(lv.getX(), DG + 9, lv.getZ()), new BlockPos(lv.getX(), DG + 9, F(-12, 0, -6).getZ()),
-				new BlockPos(F(-17, 0, -6).getX(), DG + 9, F(-12, 0, -6).getZ()), F(-17, 0, -6), F(-17, 0, -4)), "480 V to the heater");
-		layOff8("wildcatter:cable_industrial", path(new BlockPos(F(-12, 0, -6).getX(), DG + 9, F(-12, 0, -6).getZ()), F(-12, 0, -6), F(-12, 0, -4)), "480 V to the compressor");
-		sizeCables(path(new BlockPos(F(-12, 0, -6).getX(), DG + 9, F(-12, 0, -6).getZ()), F(-12, 0, -6), F(-12, 0, -4)), dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		BlockPos burner = F(-12, 0, 3);
+		int gy = Math.max(DG, FG) + 10;
+		layOff8("wildcatter:gas_line", path(dpipe.above(), new BlockPos(dpipe.getX(), gy, dpipe.getZ()), new BlockPos(burner.getX(), gy, dpipe.getZ()), new BlockPos(burner.getX(), gy,
+				burner.getZ()), burner), "pipeline gas from episode 7's delivery station to the heater's burner, about 200 m");
+		int ry = F_LV.getY() + 8;
+		layOff8("wildcatter:cable_industrial", path(F_LV.above(), new BlockPos(F_LV.getX(), ry, F_LV.getZ()), new BlockPos(F_LV.getX(), ry, F(0, 0, -6).getZ()),
+				new BlockPos(F(-17, 0, 0).getX(), ry, F(0, 0, -6).getZ()), new BlockPos(F(-17, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-17, 0, -4)), "480 V to the heater");
+		List<BlockPos> air = path(new BlockPos(F(-12, 0, 0).getX(), ry, F(0, 0, -6).getZ()), new BlockPos(F(-12, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-12, 0, -4));
+		layOff8("wildcatter:cable_industrial", air, "480 V to the compressor");
+		sizeCables(air, dev.wildcatter.energy.ConductorSize.KCMIL_500);
 		set(F_HPUMP.below(), Blocks.WATER.defaultBlockState());
 		set(F_HPUMP, block("wildcatter:process_water_pump").defaultBlockState());
-		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_HPUMP.getX(), DG + 9, F(-12, 0, -6).getZ()), new BlockPos(F_HPUMP.getX(), DG + 9, F_HPUMP.getZ()), F_HPUMP.above()),
-				"480 V to the heater's water pump");
+		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F(0, 0, -6).getZ()), new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F_HPUMP.getZ()),
+				F_HPUMP.above()), "480 V to the heater's water pump");
 		log("Frasch: wellhead " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | bleed " + cut(reading(F_BLEED.above())));
 	}
 
