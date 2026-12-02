@@ -2288,6 +2288,10 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
 - **Tests:** NeoForge `dry_type_runs_rig` (one campfire set trips, one firebox set starts the rig and drills; the dry-type's 480 V side live and
   `transformer_energised`), `quest_pumpjack_milestone`, `quest_well_struck_milestone`; client `dryType` (two screenshots) and the
   `questBook` screenshots re-shot with the new quest (`wildcatter-quest-screen-step-up`).
+- **Delta-wye (Tim, 2026-12-02):** the dry-type is a 480 V delta / 208Y/120 V grounded wye unit, as a real general-purpose dry-type;
+  its wye makes its own neutral, so its 120 V loads work behind an ungrounded delta (the dome's 10 MVA step-down). Fed backwards, its
+  480 V side has no neutral and leads by 30 degrees. Unit substations stay wye-wye. Proofs `dry_type_delta_makes_neutral`,
+  `dry_type_delta_compact`, `dry_type_step_up_delta`, `dry_type_no_parallel`.
 - **Known gaps:** no new placeholders. At full load a firebox boiler empties its 4,000 units of water in about 45 s without a drain and
   a pump (20 steam a unit, unchanged; decision 21).
 - **Existing worlds:** nothing changes; the new quest and tasks fill in from what a player has.
