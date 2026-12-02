@@ -3817,8 +3817,8 @@ final class Bfs07Episode {
 			return null;
 		});
 		context.waitTicks(80);
-		log("the stations' 120 V: receipt's pole unit " + reading(RECEIPT.west(3)) + " | delivery's pole unit " + reading(delivery().west(3)) + " | its wire "
-				+ reading(delivery().west(4)));
+		log("the stations' 120 V: receipt's pole unit " + reading(RECEIPT.west(3)) + " | delivery's dry-type " + reading(delivery().west(3)) + " | its 480 V "
+				+ reading(delivery().west(4)) + " | its 120 V " + reading(delivery().west(2)));
 		log("the sales line: receipt " + reading(RECEIPT) + " | delivery " + reading(delivery()) + " | gt " + reading(C_GT));
 	}
 
@@ -3839,18 +3839,19 @@ final class Bfs07Episode {
 		sizeCables(List.of(xf.east(), xf.east(2)), dev.wildcatter.energy.ConductorSize.AWG_10);
 	}
 
-	/** The delivery station's 120 V: medium-voltage cable up off the dome's step-down cable, over the compressor, to a 4.16 kV pole unit. */
+	/**
+	 * The delivery station's 120 V. The dome's step-down is delta on its 4.16 kV side, so a line-to-neutral pole unit there has no return
+	 * and draws nothing (dry run 15: 2.4 kV at its bushing, 0 A). So: 480 V off the dome's unit substation (on industrial cable up and
+	 * over the compressor's place) into a 75 kVA dry-type, grounded wye on both sides, its 208Y/120 V side on low-voltage cable to the box.
+	 */
 	private void deliveryPower() {
 		BlockPos box = delivery().west(), xf = delivery().west(3);
 		levelSite(DX - 15, DZ + 6, DX - 10, DZ + 12, DG, 1);
-		// down beside the wire, then onto it sideways (a bare wire takes a cable on its side, as the line's risers do)
-		List<BlockPos> mv = path(D(2, 2, 9), D(2, 6, 9), new BlockPos(xf.getX() - 2, D(0, 6, 0).getY(), xf.getZ()), new BlockPos(xf.getX() - 2, D(0, 1, 0).getY(), xf.getZ()));
-		layOff("wildcatter:cable_mv", mv, "medium-voltage cable off the step-down's cable to the delivery station's pole unit");
-		BlockPos wire = new BlockPos(xf.getX() - 1, D(0, 1, 0).getY(), xf.getZ());
-		server.runCommand("setblock " + wire.getX() + " " + wire.getY() + " " + wire.getZ() + " wildcatter:mv_wire_hot");
-		server.runCommand("setblock " + xf.getX() + " " + xf.getY() + " " + (xf.getZ() - 1) + " wildcatter:pole");
-		server.runCommand("setblock " + xf.getX() + " " + xf.getY() + " " + xf.getZ() + " wildcatter:pole_transformer_mv[facing=west]");
-		layOff("wildcatter:cable_lv", List.of(box.west(), box), "120/240 V to the delivery station's meter building");
+		List<BlockPos> lv480 = path(D(12, 2, 9), D(12, 6, 9), new BlockPos(xf.getX() - 2, D(0, 6, 0).getY(), xf.getZ()), new BlockPos(xf.getX() - 2, D(0, 1, 0).getY(), xf.getZ()),
+				new BlockPos(xf.getX() - 1, D(0, 1, 0).getY(), xf.getZ()));
+		layOff("wildcatter:cable_industrial", lv480, "480 V off the dome's unit substation to the delivery station's dry-type");
+		server.runCommand("setblock " + xf.getX() + " " + xf.getY() + " " + xf.getZ() + " wildcatter:dry_type_transformer[facing=west]");
+		layOff("wildcatter:cable_lv", List.of(box.west(), box), "120 V to the delivery station's meter building");
 		sizeCables(List.of(box.west(), box), dev.wildcatter.energy.ConductorSize.AWG_10);   // 2 kW at 120 V is 21 A: 12 AWG is too small
 	}
 }
