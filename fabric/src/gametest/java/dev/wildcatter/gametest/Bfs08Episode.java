@@ -3960,7 +3960,7 @@ final class Bfs08Episode {
 
 	// the acid plant, every part facing west (the client acidPlant, its z at the works' rz 12)
 	static final BlockPos A_TOWER = K(0, 1, 12), A_BLOWER = K(3, 1, 12), A_FURNACE = K(8, 1, 12), A_BOILER = K(18, 1, 12), A_MELTER = K(18, 1, 9), A_CONV = K(27, 1, 12),
-			A_INTERPASS = K(32, 1, 12), A_ABSORBER = K(27, 1, 7), A_TANK = K(31, 1, 6), A_HOPPER = K(20, 4, 9), A_PUMP_B = K(22, 1, 13), A_PUMP_A = K(28, 1, 4);
+			A_INTERPASS = K(32, 1, 12), A_ABSORBER = K(27, 1, 7), A_TANK = K(31, 1, 6), A_HOPPER = K(19, 4, 6), A_PUMP_B = K(22, 1, 13), A_PUMP_A = K(28, 1, 4);
 	static final List<BlockPos> A_MOLTEN = join(kp(new int[] {26, 1, 7}, new int[] {26, 4, 7}, new int[] {8, 4, 7}, new int[] {8, 4, 9}, new int[] {8, 1, 9}));
 	static final List<BlockPos> A_BURNER = kp(new int[] {26, 1, 11});
 	static final List<BlockPos> A_ACID = kp(new int[] {30, 1, 6});
@@ -4327,7 +4327,7 @@ final class Bfs08Episode {
 	}
 
 	private void acidRun(int n) {
-		standAt(K(22, 1, 3), Vec3.atCenterOf(A_HOPPER));
+		standAt(K(19, 1, 4), Vec3.atCenterOf(A_HOPPER));
 		context.waitTicks(wanted(n, "acid_run") ? 40 : 3);
 		startFilm(n, "acid_run");
 		cue("A04");
@@ -4416,7 +4416,7 @@ final class Bfs08Episode {
 
 	private void nh3Craft(int n) {
 		ensureTable8();
-		give("wildcatter:steel_ingot", 3, "made off camera");
+		give("wildcatter:steel_ingot", 4, "made off camera");
 		give("minecraft:iron_block", 11, "made off camera");
 		give("minecraft:blast_furnace", 1, "made off camera");
 		give("wildcatter:gas_line", 2, "made off camera");
@@ -4605,7 +4605,7 @@ final class Bfs08Episode {
 	// ---- oil mud: the OBM package from the bentonite dryer (Tim's fix: it picks OBM when empty with lime and ammonia to hand) ----------
 
 	/** The bentonite dryer at the works beside the ammonia bullet (facing north, x 78-80, rz 40-47), its bagging station south of it. */
-	static final BlockPos O_DRYER = KN(78, 1, 40), O_BAGGER = KN(78, 1, 48), O_HOPPER = KN(79, 5, 41), O_BAG_IN = KN(78, 5, 48), O_BAG_OUT = KN(78, 0, 48);
+	static final BlockPos O_DRYER = KN(78, 1, 40), O_BAGGER = KN(78, 1, 48), O_HOPPER = KN(79, 5, 40), O_BAG_IN = KN(78, 5, 48), O_BAG_OUT = KN(78, 0, 48);
 	static final List<BlockPos> O_NH3 = kpN(new int[] {89, 1, 39}, new int[] {79, 1, 39});
 	static final List<BlockPos> O_GAS = kpN(new int[] {81, RGAS, -12}, new int[] {81, RGAS, 44}, new int[] {81, 1, 44});
 
@@ -4654,7 +4654,7 @@ final class Bfs08Episode {
 		give("wildcatter:quicklime_bag", 1, "from episode 6's lime kiln, carried off camera");
 		give("wildcatter:bentonite", 8, "mined off camera");
 		give("wildcatter:empty_bulk_bag", 2, "made off camera");
-		standAt(KN(76, 1, 38), Vec3.atCenterOf(O_HOPPER));
+		standAt(KN(79, 1, 38), Vec3.atCenterOf(O_HOPPER));
 		context.waitTicks(wanted(n, "obm_run") ? 40 : 3);
 		startFilm(n, "obm_run");
 		cue("M04");
@@ -4666,6 +4666,8 @@ final class Bfs08Episode {
 		openBlock(O_HOPPER);
 		shift(slotOf(item("wildcatter:bentonite"), 1));
 		closeScreen();
+		standAt(KN(77, 1, 46), Vec3.atCenterOf(O_BAG_IN));
+		context.waitTicks(6);
 		openBlock(O_BAG_IN);
 		shift(slotOf(item("wildcatter:empty_bulk_bag"), 1));
 		closeScreen();
@@ -4836,6 +4838,8 @@ final class Bfs08Episode {
 			put(item("wildcatter:diesel_bucket"), F_DIESEL, faceToward(F_DIESEL));
 		}
 		mark("diesel tank: " + reading(F_DIESEL));
+		standAt(F(10, 0, 8), Vec3.atCenterOf(F_MHOPPER.above(3)));
+		context.waitTicks(6);
 		openBlock(F_MHOPPER.above(3));
 		shift(slotOf(item("wildcatter:obm_package"), 1));
 		closeScreen();
