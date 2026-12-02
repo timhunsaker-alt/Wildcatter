@@ -3817,6 +3817,10 @@ final class Bfs07Episode {
 			return null;
 		});
 		context.waitTicks(80);
+		BlockPos xfd = delivery().west(3);
+		log("the delivery's 480 V cable: at the unit substation " + reading(D(12, 1, 9)) + " | up " + reading(D(12, 2, 9)) + " | top " + reading(D(12, 6, 9)) + " | over "
+				+ reading(D(0, 6, 9)) + " | down " + reading(new BlockPos(xfd.getX() - 2, D(0, 6, 0).getY(), xfd.getZ())) + " | foot "
+				+ reading(new BlockPos(xfd.getX() - 2, D(0, 1, 0).getY(), xfd.getZ())) + " | last " + reading(new BlockPos(xfd.getX() - 1, D(0, 1, 0).getY(), xfd.getZ())));
 		log("the stations' 120 V: receipt's pole unit " + reading(RECEIPT.west(3)) + " | delivery's dry-type " + reading(delivery().west(3)) + " | its 480 V "
 				+ reading(delivery().west(4)) + " | its 120 V " + reading(delivery().west(2)));
 		log("the sales line: receipt " + reading(RECEIPT) + " | delivery " + reading(delivery()) + " | gt " + reading(C_GT));
