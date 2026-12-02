@@ -649,6 +649,10 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
 - NeoForge scenes `casing_lot`, `oil_mud`, `choke_kill`, `gas_storage`, `frasch`; unit tests `WellControlTest`, `CavernTest`.
 
 ## Ideas (not scheduled)
+- Raised by real ports only (Tim, 2026-12-02; docs/ports.md, "Not changed yet"): real nozzles for the machines that still join a pipe
+  on every face (firebox gas inlet, day tank, tower basin, wellheads, the rig's mud tanks, the steam plant's condenser and burner, the
+  gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower), and a terminal face for the air
+  compressor, the 24 V control supply and the motor-operated valve's actuator (each needs a facing and a model change first).
 - Raised by the pipe wrench (Tim, 2026-12-02): a way to close one side of instrument air tubing (a plug or cap) and of network cable
   (an unplugged port); both push-fit, so the wrench leaves them alone.
 - Raised by the delta-wye dry-type (Tim, 2026-12-02): a delta-wye unit substation (it stays wye-wye for now: it is backfed 480 V to

@@ -324,8 +324,11 @@ final class PlcPowerScenes {
 		put(helper, "plastic_wire_neutral", -2, U, 4);
 		put(helper, "plastic_wire_neutral", -3, U, 4);
 		put(helper, "plastic_wire_neutral", -4, U, 4);
-		put(helper, "plastic_wire_neutral", -5, U, 4);
-		put(helper, "plastic_wire_neutral", -5, U, 5);
+		// the lamp's neutral from the single-phase cable on the turbine's terminal box, over the hot (it ran from the turbine's north
+		// face: real ports only, docs/ports.md)
+		put(helper, "plastic_wire_neutral", -4, U + 1, 6);
+		put(helper, "plastic_wire_neutral", -4, U + 1, 5);
+		put(helper, "plastic_wire_neutral", -4, U + 1, 4);
 		helper.runAfterDelay(20, () -> {
 			GasPowerScenes.panel(helper, 8, 0).setGasForTest(200);   // its gas, as if piped
 			GasPowerScenes.panel(helper, 8, 0).setWantRun(true);

@@ -31,16 +31,16 @@ final class PlcKit {
 	}
 
 	/**
-	 * The starter plant and supply along x from (x, y, z): a campfire under a boiler at x, its turbine at x + 1, the hot wire at x + 2, the supply
-	 * at x + 3, the neutral along z + 1. The supply's 24 V leaves by its east face, at x + 4.
+	 * The starter plant and supply along x from (x, y, z): a campfire under a boiler at x, its turbine at x + 1, single-phase cable on its terminal
+	 * box at x + 2, the supply at x + 3, the neutral along z + 1 from the cable. The supply's 24 V leaves by its east face, at x + 4.
 	 */
 	static void supply(GameTestHelper helper, int x, int y, int z) {
 		helper.getLevel().setBlock(abs(helper, x, y - 1, z), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true), 3);
 		put(helper, "boiler", x, y, z);
 		put(helper, "steam_turbine", x + 1, y, z);
-		put(helper, "plastic_wire_hot", x + 2, y, z);
+		put(helper, "single_phase_cable", x + 2, y, z);   // on the turbine's terminal box, its neutral split off south (docs/ports.md)
 		put(helper, "control_supply", x + 3, y, z);
-		for (int xx = x + 1; xx <= x + 3; xx++) {
+		for (int xx = x + 2; xx <= x + 3; xx++) {
 			put(helper, "plastic_wire_neutral", xx, y, z + 1);
 		}
 		if (helper.getLevel().getBlockEntity(abs(helper, x, y, z)) instanceof BoilerBlockEntity boiler) {

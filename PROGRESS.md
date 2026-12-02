@@ -2568,3 +2568,20 @@ Viewers' request: a run past several machines joined every one. Spec `docs/wrenc
 - **Recipes:** pipe wrench `SS·` / `·S·` / `·I·`; screwdriver `S` / `C` / `T` (tools/wrench_assets.py).
 - **Tests:** NeoForge `wrench_pipe_blind`, `wrench_flare_run`, `wrench_water_blind`, `wrench_cable_lifted`, `wrench_persists`; unit
   test `BlueprintTest.liftedLeadsAreKeptAndTurn`.
+
+## Real ports only (Tim, 2026-12-02; branch `ports-wrench`)
+Viewers' feedback: the pump and small turbine did not look connected, and a run joined any face it touched. Spec `docs/ports.md`.
+- **Pipes:** `PipeBlock.Nozzles#nozzleAt` decides both the arm and the flow (`Lines.line` ports, `Lines.lines`, `Line.touches`,
+  `Plumbing.network` seeds, `boilers`, `machines`). Pump: discharge on top. Steam turbine: exhaust and drain on its left. Boiler: feed
+  on the left of its bottom cell. Lease parts: their existing nozzle lists, through `PipePorts` on the separator, tanks, flare and
+  injection pump (whose suction also takes a water pump's water pipe now, with a flange).
+- **Cables:** the pump and the steam turbine land wire and cable only on their terminal box face (their right side); the
+  `TerminalBox` interface gives the box centre and `TerminalRenderer` draws a galvanized conduit from the cell face to it.
+- **Readouts** name the ports (`discharge: top, terminal box: east`; `exhaust: west, terminal box: east`; `feedwater: west side of
+  the bottom`). Field Manual page PORTS.
+- **Models:** `tools/models/starter_plant.py` (only the pump and turbine regenerated): the pump's discharge ends on the top face's
+  centre, the turbine's exhaust leaves the casing's left side to the left face's centre (its steam particles follow).
+- **Not changed yet** (ROADMAP Ideas): the other machines that join a pipe on every face, and a terminal face for the air
+  compressor, the control supply and the motor-operated valve.
+- **Tests:** NeoForge `machine_ports`; Fabric client `wireLook` adds `ports-pump-turbine`, `ports-terminal-box-close` and
+  `ports-blind-tee`. Scenes re-routed to the real ports are listed in the commit "Re-route scene setups to real ports".

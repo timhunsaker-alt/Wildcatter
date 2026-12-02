@@ -7,6 +7,13 @@
   off); right-click the side of a wire or cable with the terminal screwdriver to lift its lead off the terminal (or land it). Nothing
   passes a blind or a lifted lead, so a run laid past several machines can leave one out. The screwdriver will not touch a live lead.
   The Power Meter says `blind: east` or `not landed: north`. Field Manual: PIPE WRENCH AND SCREWDRIVER (docs/wrench.md).
+- **Real ports only:** pipes join a machine only at its real nozzles and cables only at its terminal box, and what is drawn is what
+  flows. The water pump: discharge on top, terminal box on its right. The small steam turbine: exhaust and drain on its left, terminal
+  box on its right (a conduit is drawn to the box). The boiler: feedwater on the left of its bottom block. The lease's parts: their
+  own nozzles, as before for flow (now their arms agree). Field Manual: PORTS (docs/ports.md).
+  - **Existing worlds:** a pipe or cable on a face that is not a port stops connecting. Right-click the machine to see its ports and
+    move the run. A turbine's hot and neutral now leave together: run single-phase cable from its terminal box and split it further
+    on.
 
 ### Changes (Built From Scratch ep 8, Tim 2026-12-02)
 - **Bigger grids are simulated:** the circuit size limit is 8,000 nodes (was 4,000). A radial grid that size solves in 1-2 ms

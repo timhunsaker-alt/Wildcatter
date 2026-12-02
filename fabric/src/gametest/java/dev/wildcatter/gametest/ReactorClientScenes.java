@@ -120,10 +120,10 @@ final class ReactorClientScenes {
 		put("boiler", 8, 2, 14);
 		put("steam_turbine", 9, 2, 14);
 		on(level -> ((BoilerBlockEntity) level.getBlockEntity(at(8, 2, 14))).addWater(4000));
-		put("wool_wire_hot", 10, 2, 14);
+		put("single_phase_cable", 10, 2, 14);   // on the turbine's terminal box, split into hot and neutral (docs/ports.md)
 		put("wool_wire_hot", 11, 2, 14);
 		put("hydrogen_igniter", 12, 2, 14);
-		for (int x = 9; x <= 12; x++) {
+		for (int x = 10; x <= 12; x++) {
 			put("wool_wire_neutral", x, 2, 15);
 		}
 		place(WildcatterBlocks.CONTAINMENT_MONITOR, 16, 1, 2);            // reads the air from (16, 1, 1)

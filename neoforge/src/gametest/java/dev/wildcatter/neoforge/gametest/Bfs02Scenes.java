@@ -103,13 +103,16 @@ final class Bfs02Scenes {
 		for (int i = 0; i < 4; i++) {
 			check(helper, boiler.addWater(dev.wildcatter.Tuning.WATER_PER_BUCKET) == dev.wildcatter.Tuning.WATER_PER_BUCKET, "each bucket should fit");
 		}
-		// a stone pad for the turbine (and later the breaker and the ground rod), the turbine against the boiler, facing east
+		// a stone pad for the turbine (and later the ground rod), the turbine against the boiler, facing north: its terminal box on its
+		// east side (real ports only, docs/ports.md: re-routed from the episode's layout, which ran the hot out of its east face and the
+		// neutral out of its north face, and set the breaker at the turbine)
 		helper.setBlock(1, 1, 0, Blocks.SMOOTH_STONE);
 		helper.setBlock(2, 1, 0, Blocks.SMOOTH_STONE);
 		helper.setBlock(1, 1, 1, Blocks.SMOOTH_STONE);
-		helper.setBlock(1, 2, 0, WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(SteamTurbineBlock.FACING, Direction.EAST));
-		// the hot wire out of its east face, across the pad, down and on to the lamp
-		int[][] hot = {{2, 2, 0}, {3, 2, 0}, {3, 1, 0}, {4, 1, 0}};
+		helper.setBlock(1, 2, 0, WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(SteamTurbineBlock.FACING, Direction.NORTH));
+		// single-phase cable on the terminal box, then the hot wire across the pad, down and on to the lamp
+		put(helper, "single_phase_cable", 2, 2, 0);
+		int[][] hot = {{3, 2, 0}, {3, 1, 0}, {4, 1, 0}};
 		for (int[] c : hot) {
 			put(helper, "wool_wire_hot", c[0], c[1], c[2]);
 		}
@@ -121,7 +124,7 @@ final class Bfs02Scenes {
 		give(player, "wildcatter:wool_wire_neutral", 4);
 		give(player, "wildcatter:electric_lamp", 1);
 		BlockPos lampAt = abs(helper, 5, 1, 0), turbineAt = abs(helper, 1, 2, 0);
-		int[][] neutral = {{1, 2, -1}, {1, 1, -1}, {2, 1, -1}, {3, 1, -1}, {4, 1, -1}, {5, 1, -1}};
+		int[][] neutral = {{2, 2, -1}, {2, 1, -1}, {3, 1, -1}, {4, 1, -1}, {5, 1, -1}};   // split off the cable
 		helper.runAfterDelay(260, () -> {
 			// what goes wrong: one wire is a dead end
 			LoadBlockEntity lamp = helper.getBlockEntity(new BlockPos(5, 1, 0), LoadBlockEntity.class);
@@ -160,8 +163,8 @@ final class Bfs02Scenes {
 			QuestTracker.check(player);
 			check(helper, done(server, player, "protection"), "breaker, fuse, ground rod and meter should finish Protect the circuit");
 			check(helper, !done(server, player, "firebox"), "A firebox should not be done yet");
-			// the breaker in the hot wire right at the turbine: in at the back (the turbine, west), out at the front (east); on the pad, floor mount
-			helper.setBlock(2, 2, 0, WildcatterBlocks.BREAKER.defaultBlockState().setValue(BreakerBlock.FACING, Direction.EAST).setValue(GearMount.MOUNT, GearMount.FLOOR));
+			// the breaker in the hot wire at the lamp: in at the back (west), out at the front (east, the lamp); floor mount
+			helper.setBlock(4, 1, 0, WildcatterBlocks.BREAKER.defaultBlockState().setValue(BreakerBlock.FACING, Direction.EAST).setValue(GearMount.MOUNT, GearMount.FLOOR));
 			player.getInventory().removeItem(player.getInventory().findSlotMatchingItem(new ItemStack(item("wildcatter:breaker"))), 1);
 			// a ground rod on the pad against the turbine, one in the earth beside the lamp
 			put(helper, "ground_rod", 1, 2, 1);
@@ -169,7 +172,7 @@ final class Bfs02Scenes {
 		});
 		helper.runAfterDelay(500, () -> {
 			check(helper, helper.getBlockState(new BlockPos(5, 1, 0)).getValue(LoadBlock.LIT), "the lamp should stay lit through the breaker");
-			BreakerBlockEntity breaker = helper.getBlockEntity(new BlockPos(2, 2, 0), BreakerBlockEntity.class);
+			BreakerBlockEntity breaker = helper.getBlockEntity(new BlockPos(4, 1, 0), BreakerBlockEntity.class);
 			String br = breaker.inspect().getString();
 			check(helper, br.contains("ON, carrying") && breaker.amps() > 0.2, "the breaker should carry the lamp's current: " + br);
 			check(helper, Grounding.isGrounded(helper.getLevel(), turbineAt) && Grounding.isGrounded(helper.getLevel(), lampAt), "the rods should ground the turbine and the lamp");

@@ -598,11 +598,28 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		server.runCommand("setblock " + x + " " + yy + " " + z + " " + block);
 	}
 
+	/**
+	 * The 120 V starter set: a campfire under a boiler at x 9, the turbine at x 10 facing north, and on its terminal box (its east side,
+	 * real ports only: docs/ports.md) a 4/0 single-phase cable at x 11, where the scenes' wires join it on every side as they joined the
+	 * old turbine's every face.
+	 */
 	private void plant(TestServerContext server, int z) {
-		put(server, 10, y, z, "minecraft:campfire[lit=true]");
-		put(server, 10, up, z, "wildcatter:boiler");
-		put(server, 11, up, z, "wildcatter:steam_turbine");
-		server.computeOnServer(srv -> ((BoilerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(10, up, z))).addWater(4000));
+		plant(server, z, "wildcatter:single_phase_cable");
+	}
+
+	/** The same, with {@code pigtail} (three-phase cable for a scene that takes all three phases) on the terminal box. */
+	private void plant(TestServerContext server, int z, String pigtail) {
+		put(server, 9, y, z, "minecraft:campfire[lit=true]");
+		put(server, 9, up, z, "wildcatter:boiler");
+		put(server, 10, up, z, "wildcatter:steam_turbine[facing=north]");
+		put(server, 11, up, z, pigtail);
+		server.computeOnServer(srv -> {
+			((BoilerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(9, up, z))).addWater(4000);
+			if (srv.overworld().getBlockEntity(new BlockPos(11, up, z)) instanceof dev.wildcatter.block.MultiCableBlockEntity cable) {
+				cable.setSize(dev.wildcatter.energy.ConductorSize.AWG_4_0);
+			}
+			return null;
+		});
 	}
 
 	private boolean lit(TestServerContext server, int x, int z) {
@@ -687,37 +704,41 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		server.runCommand("fill 46 " + (y - 1) + " 44 58 " + (y + 4) + " 54 minecraft:air");
 		server.runCommand("fill 46 " + (y - 1) + " 44 58 " + (y - 1) + " 54 minecraft:stone");
 		server.runCommand("tp @p 52 " + up + " 56 180 20");
-		put(server, 50, y, 50, "minecraft:campfire[lit=true]");
-		put(server, 50, up, 50, "wildcatter:boiler");
-		put(server, 51, up, 50, "wildcatter:steam_turbine");
-		put(server, 52, up, 50, "wildcatter:wool_wire_hot");
-		put(server, 53, up, 50, "wildcatter:pump");
-		for (int x = 51; x <= 53; x++) {
-			put(server, x, up, 51, "wildcatter:wool_wire_neutral");
-		}
+		// real ports only (docs/ports.md): the turbine faces north, its terminal box on its east side and its exhaust (the drain) on its
+		// west; its boiler stands south of it, its feed nozzle on its west side. Single-phase cable from the box to the pump (facing south,
+		// its box on its west side), whose discharge is its top.
+		put(server, 51, y, 51, "minecraft:campfire[lit=true]");
+		put(server, 51, up, 51, "wildcatter:boiler[facing=north]");
+		put(server, 51, up, 50, "wildcatter:steam_turbine[facing=north]");
+		put(server, 52, up, 50, "wildcatter:single_phase_cable");
+		put(server, 53, up, 50, "wildcatter:single_phase_cable");
+		put(server, 53, up, 51, "wildcatter:wool_wire_neutral");
+		put(server, 54, up, 50, "wildcatter:pump[facing=south]");
 		// the pump drinks from a pond that is walled in so it cannot run away
-		put(server, 55, up, 50, "minecraft:stone");
-		put(server, 54, up, 49, "minecraft:stone");
-		put(server, 54, up, 51, "minecraft:stone");
-		put(server, 54, up + 1, 50, "minecraft:stone");
-		put(server, 54, up, 50, "minecraft:water");
-		// its pipes run to a second boiler
-		put(server, 53, up, 49, "wildcatter:pipe");
-		put(server, 53, up, 48, "wildcatter:pipe");
-		put(server, 53, up, 47, "wildcatter:boiler");
-		server.computeOnServer(srv -> ((BoilerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(50, up, 50))).addWater(4000));
+		put(server, 56, up, 50, "minecraft:stone");
+		put(server, 55, up, 49, "minecraft:stone");
+		put(server, 55, up, 51, "minecraft:stone");
+		put(server, 55, up + 1, 50, "minecraft:stone");
+		put(server, 55, up, 50, "minecraft:water");
+		// its pipes run from its discharge, on top, to a second boiler (facing west: its feed nozzle on its south side)
+		put(server, 54, up + 1, 50, "wildcatter:pipe");
+		put(server, 54, up + 1, 49, "wildcatter:pipe");
+		put(server, 54, up + 1, 48, "wildcatter:pipe");
+		put(server, 54, up, 48, "wildcatter:pipe");
+		put(server, 54, up, 47, "wildcatter:boiler[facing=west]");
+		server.computeOnServer(srv -> ((BoilerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(51, up, 51))).addWater(4000));
 		context.waitTicks(120);
 
-		String pump = read(server, 53, up, 50);
+		String pump = read(server, 54, up, 50);
 		check(pump.contains("pumping") || pump.contains("boilers are full"), "a wired pump touching water with a pipe to a boiler should pump: " + pump);
 		float[] rpm = context.computeOnClient(client -> new float[] {
 				client.level.getBlockEntity(new BlockPos(51, up, 50)) instanceof dev.wildcatter.block.SteamTurbineBlockEntity t ? t.spin().rpm() : -1F,
-				client.level.getBlockEntity(new BlockPos(53, up, 50)) instanceof dev.wildcatter.block.PumpBlockEntity p ? p.spin().rpm() : -1F});
+				client.level.getBlockEntity(new BlockPos(54, up, 50)) instanceof dev.wildcatter.block.PumpBlockEntity p ? p.spin().rpm() : -1F});
 		check(rpm[0] > 1000 && Math.abs(rpm[1] - Tuning.STARTER_PUMP_RPM) < 1, "the client should see the turbine's coupling and the pump's turning: " + rpm[0] + " / " + rpm[1] + " rpm");
 		// the boiler's stack smokes and the turbine's exhaust blows steam while they run: the client sees both running and ticks both
 		String vents = context.computeOnClient(client -> {
 			var level = client.level;
-			BlockPos b = new BlockPos(50, up, 50), t = new BlockPos(51, up, 50);
+			BlockPos b = new BlockPos(51, up, 51), t = new BlockPos(51, up, 50);
 			var bs = level.getBlockState(b);
 			var ts = level.getBlockState(t);
 			return bs.getValue(dev.wildcatter.block.BoilerBlock.LIT) + " " + ts.getValue(dev.wildcatter.block.SteamTurbineBlock.RUNNING) + " "
@@ -725,20 +746,20 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 					+ (ts.getTicker(level, dev.wildcatter.WildcatterBlocks.STEAM_TURBINE_ENTITY) != null);
 		});
 		check(vents.equals("true true true true"), "the client should see the boiler lit and the turbine running, and tick both for their smoke and steam: " + vents);
-		String tank = read(server, 53, up, 47);
+		String tank = read(server, 54, up, 47);
 		check(tank.matches(".*water [1-9]\\d*/.*"), "the pipe should have carried water into the second boiler: " + tank);
 		String noDrain = read(server, 51, up, 50);
 		check(noDrain.contains("no drain pipe"), "a turbine with no pipe should say it has no drain: " + noDrain);
 
-		// The drain: a pipe touching the turbine that reaches the boiler it takes steam from
-		put(server, 51, up, 49, "wildcatter:pipe");
-		put(server, 50, up, 49, "wildcatter:pipe");
+		// The drain: a pipe on the turbine's exhaust (its west side) that reaches the feed nozzle of the boiler it takes steam from
+		put(server, 50, up, 50, "wildcatter:pipe");
+		put(server, 50, up, 51, "wildcatter:pipe");
 		context.waitTicks(60);
 		String drain = read(server, 51, up, 50);
 		check(drain.contains("drain connected"), "a pipe on the turbine should connect its drain: " + drain);
-		int before = waterIn(server, 50, up, 50);
+		int before = waterIn(server, 51, up, 51);
 		context.waitTicks(400);
-		int after = waterIn(server, 50, up, 50);
+		int after = waterIn(server, 51, up, 51);
 		check(before - after <= 4, "with the drain, the boiler should get its condensate back: " + before + " -> " + after);
 		context.takeScreenshot("wildcatter-pump-and-pipes");
 		System.out.println("[wildcatter-test] steam loop ok: " + pump + " | " + tank + " | " + drain + " | boiler water " + before + " -> " + after);
@@ -781,7 +802,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		String open = read(server, 52, up, 50);
 		check(open.contains("OPEN") && open.contains("NO protection"), "an open switch should say so: " + open);
-		check(read(server, 53, up, 50).contains("NO POWER"), "an open switch should cut the pump off: " + read(server, 53, up, 50));
+		check(read(server, 54, up, 50).contains("NO POWER"), "an open switch should cut the pump off: " + read(server, 54, up, 50));
 		System.out.println("[wildcatter-test] switch ok: " + closed + " | " + open);
 	}
 
@@ -1051,13 +1072,13 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		System.out.println("[wildcatter-test] standards ok: " + iec);
 
 		// 3. The boiler and turbine must not flicker while they run.
-		boolean boilerLit = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(10, up, 10)).getValue(BoilerBlock.LIT));
-		boolean running = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(11, up, 10)).getValue(SteamTurbineBlock.RUNNING));
+		boolean boilerLit = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(9, up, 10)).getValue(BoilerBlock.LIT));
+		boolean running = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(10, up, 10)).getValue(SteamTurbineBlock.RUNNING));
 		int flips = 0;
 		for (int i = 0; i < 80; i++) {
 			context.waitTicks(1);
-			boolean b = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(10, up, 10)).getValue(BoilerBlock.LIT));
-			boolean t = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(11, up, 10)).getValue(SteamTurbineBlock.RUNNING));
+			boolean b = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(9, up, 10)).getValue(BoilerBlock.LIT));
+			boolean t = server.computeOnServer(srv -> srv.overworld().getBlockState(new BlockPos(10, up, 10)).getValue(SteamTurbineBlock.RUNNING));
 			if (b != boilerLit || t != running) {
 				flips++;
 			}
@@ -1339,7 +1360,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			put(server, 12, up + 1, z + 1, neutral);
 			server.runCommand("tp @p 14 " + (up + 2) + " " + (z + 6) + " 180 25");
 			context.waitTicks(120);
-			String quiet = read(server, 11, up, z);
+			String quiet = read(server, 10, up, z);
 			check(quiet.matches(".*\\b(59\\.9|60\\.0|60\\.1) Hz.*"), "a lightly loaded island should sit at 60 Hz: " + quiet);
 
 			// a bank of three heaters, 4.5 kW on a 2 kW turbine
@@ -1351,28 +1372,28 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (withRelay) {
 				context.waitTicks(60);
 				String relay = read(server, 13, up, z);
-				String turbine = read(server, 11, up, z);
+				String turbine = read(server, 10, up, z);
 				check(relay.contains("TRIPPED") && relay.contains("under-frequency"), "the relay should shed the heaters on under-frequency: " + relay);
 				check(!turbine.contains("TRIPPED"), "with the heaters shed the turbine should stay on line: " + turbine);
 				context.takeScreenshot("wildcatter-load-shedding");
 				context.waitTicks(400);
-				String recovered = read(server, 11, up, z);
+				String recovered = read(server, 10, up, z);
 				check(recovered.matches(".*\\b(59\\.[89]|60\\.[01]) Hz.*"), "after shedding the frequency should recover: " + recovered);
 				System.out.println("[wildcatter-test] load shedding ok: " + relay + " | " + recovered);
 			} else {
 				context.waitTicks(100);
-				String turbine = read(server, 11, up, z);
+				String turbine = read(server, 10, up, z);
 				check(turbine.contains("TRIPPED on frequency"), "without a relay the overloaded turbine should trip on under-frequency: " + turbine);
 				// restart it (right-click does this), remove the heaters, and it runs again
 				for (int k = 0; k < 3; k++) {
 					put(server, 15, up + k, z, "minecraft:air");
 				}
 				server.computeOnServer(srv -> {
-					((SteamTurbineBlockEntity) srv.overworld().getBlockEntity(new BlockPos(11, up, z))).resetTrip();
+					((SteamTurbineBlockEntity) srv.overworld().getBlockEntity(new BlockPos(10, up, z))).resetTrip();
 					return null;
 				});
 				context.waitTicks(120);
-				String restarted = read(server, 11, up, z);
+				String restarted = read(server, 10, up, z);
 				check(!restarted.contains("TRIPPED"), "after the restart the turbine should be back on line: " + restarted);
 				System.out.println("[wildcatter-test] generator trip ok: " + turbine + " | " + restarted);
 			}
@@ -1397,7 +1418,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		context.waitTicks(160);
 		String line = read(server, 19, up, z);
 		check(line.contains("12.47 kV") && line.matches(".*\\b7[12]\\d\\d V,.*"), "the distribution line should hold about 7.2 kV line to neutral: " + line
-				+ " | turbine " + read(server, 11, up, z) + " | pad-mount " + read(server, 13, up, z));
+				+ " | turbine " + read(server, 10, up, z) + " | pad-mount " + read(server, 13, up, z));
 		String transformer = read(server, 13, up, z);
 		check(transformer.contains("12.47 kV") && transformer.contains("120 V"), "the pad-mount should name its two voltages: " + transformer);
 		context.takeScreenshot("wildcatter-distribution");
@@ -4327,7 +4348,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		put(server, 20, up, z, "wildcatter:pole_transformer[facing=west]");
 		put(server, 21, up, z, "wildcatter:electric_lamp");
 		context.waitTicks(120);
-		String quiet = read(server, 11, up, z);
+		String quiet = read(server, 10, up, z);
 		check(quiet.matches(".*\\b(59\\.9|60\\.0|60\\.1) Hz.*"), "the feeder should sit at 60 Hz before the overload: " + quiet);
 		// three heaters (4.5 kW) behind the pole transformer overload the 2 kW turbine
 		put(server, 21, up, z, "wildcatter:electric_heater");
@@ -4335,7 +4356,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		put(server, 20, y, z, "wildcatter:electric_heater");
 		context.waitTicks(80);
 		String relay = read(server, 17, up, z - 2);
-		String turbine = read(server, 11, up, z);
+		String turbine = read(server, 10, up, z);
 		check(relay.contains("TRIPPED") && relay.contains("81U under-frequency"), "the cabinet's 81U should shed the overload: " + relay);
 		check(read(server, 17, up, z - 1).contains("TRIPPED"), "81U should open the breaker: " + read(server, 17, up, z - 1));
 		check(!turbine.contains("TRIPPED"), "with the feeder shed the turbine should stay on line: " + turbine);
@@ -4350,7 +4371,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		});
 		context.waitTicks(60);
 		String reclosed = read(server, 17, up, z - 2);
-		check(reclosed.contains("CLOSED") && reclosed.contains("last trip"), "the cabinet's reset should reclose the breaker: " + reclosed + " | " + read(server, 11, up, z));
+		check(reclosed.contains("CLOSED") && reclosed.contains("last trip"), "the cabinet's reset should reclose the breaker: " + reclosed + " | " + read(server, 10, up, z));
 		System.out.println("[wildcatter-test] feeder relay ok: " + relay + " | " + reclosed);
 	}
 
@@ -4361,13 +4382,14 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * A three-phase turbine with one lamp on each phase (A east, B north, C south) and a shared neutral above:
+	 * A three-phase turbine with three-phase cable on its terminal box, one lamp on each phase off it (A east, B north, C south) and a
+	 * shared neutral above:
 	 * balanced, the neutral carries almost nothing; with one lamp gone it carries the imbalance.
 	 */
 	private void threePhase(ClientGameTestContext context, TestServerContext server) {
 		int z = -156;
 		server.runCommand("fill 8 " + y + " " + (z - 4) + " 20 " + (y + 5) + " " + (z + 4) + " minecraft:air");
-		plant(server, z);
+		plant(server, z, "wildcatter:cable_lv");   // three-phase cable on its terminal box: A, B and C split off it (docs/ports.md)
 		put(server, 12, up, z, "wildcatter:wool_wire_hot[conductor=a]");
 		put(server, 13, up, z, "wildcatter:electric_lamp");
 		put(server, 11, up, z - 1, "wildcatter:wool_wire_hot[conductor=b]");
@@ -8036,17 +8058,18 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			// water: a 120 V starter plant runs a pump from a pond, its pipe to the mud tanks' east side
 			put(server, 42, pad, hz + 9, "minecraft:campfire[lit=true]");
 			put(server, 42, pad + 1, hz + 9, "wildcatter:boiler");
-			put(server, 41, pad + 1, hz + 9, "wildcatter:steam_turbine");
-			put(server, 40, pad + 1, hz + 9, "wildcatter:wool_wire_hot");
-			put(server, 39, pad + 1, hz + 9, "wildcatter:pump");
-			for (int x = 39; x <= 41; x++) {
-				put(server, x, pad + 1, hz + 10, "wildcatter:wool_wire_neutral");
-			}
+			// real ports only (docs/ports.md): the turbine faces south, its terminal box on its west side; single-phase cable from it to the
+			// pump's box (the pump faces north: its box on its east side); the pump's discharge on its top
+			put(server, 41, pad + 1, hz + 9, "wildcatter:steam_turbine[facing=south]");
+			put(server, 40, pad + 1, hz + 9, "wildcatter:single_phase_cable");
+			put(server, 39, pad + 1, hz + 9, "wildcatter:pump[facing=north]");
 			put(server, 37, pad + 1, hz + 9, "minecraft:stone");
 			put(server, 38, pad + 1, hz + 8, "minecraft:stone");
 			put(server, 38, pad + 1, hz + 10, "minecraft:stone");
 			put(server, 38, pad + 2, hz + 9, "minecraft:stone");
 			put(server, 38, pad + 1, hz + 9, "minecraft:water");
+			put(server, 39, pad + 2, hz + 9, "wildcatter:pipe");
+			put(server, 39, pad + 2, hz + 8, "wildcatter:pipe");
 			for (int z = hz + 8; z >= hz + 6; z--) {
 				put(server, 39, pad + 1, z, "wildcatter:pipe");
 			}

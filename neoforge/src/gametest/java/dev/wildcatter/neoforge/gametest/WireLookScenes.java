@@ -143,12 +143,15 @@ final class WireLookScenes {
 	static void undersized(GameTestHelper helper) {
 		ground(helper);
 		plant(helper, true);
+		// real ports only (docs/ports.md): single-phase cable on the turbine's terminal box (its east side), split into hot and neutral
+		put(helper, "single_phase_cable", 2, 2, 0);
 		for (int x = 2; x <= 4; x++) {
-			put(helper, "wire_hot", x, 2, 0);
+			if (x > 2) {
+				put(helper, "wire_hot", x, 2, 0);
+			}
 			put(helper, "wire_neutral", x, 2, 2);
 		}
-		put(helper, "wire_neutral", 1, 2, 1);
-		put(helper, "wire_neutral", 1, 2, 2);
+		put(helper, "wire_neutral", 2, 2, 1);
 		put(helper, "electric_heater", 3, 2, 1);
 		put(helper, "electric_heater", 4, 2, 1);
 		String plain = ConductorSize.AWG_12.undersized(48);
@@ -156,7 +159,7 @@ final class WireLookScenes {
 		check(helper, ConductorSize.AWG_12.undersized(19).isEmpty(), "19 A on 12 AWG is within its rating");
 		check(helper, ConductorSize.KCMIL_500.undersized(500).contains("more than any one 500 kcmil"), "nothing single carries 500 A of building wire");
 		helper.runAfterDelay(400, () -> {
-			WireBlockEntity wire = helper.getBlockEntity(new BlockPos(2, 2, 0), WireBlockEntity.class);
+			WireBlockEntity wire = helper.getBlockEntity(new BlockPos(3, 2, 0), WireBlockEntity.class);
 			String reading = wire.inspect().getString();
 			double amps = Double.parseDouble(reading.replaceAll("(?s).*?([0-9.]+) A of 20.*", "$1"));
 			check(helper, amps > 20 && amps <= 30, "two heaters should put 20 to 30 A on the hot wire: " + reading);
@@ -184,8 +187,9 @@ final class WireLookScenes {
 		placeFrom(helper, player, sized("wire_hot", ConductorSize.AWG_2, 1), 2, 3);
 		placeFrom(helper, player, sized("wire_hot", ConductorSize.KCMIL_500, 1), 3, 3);
 		helper.setBlock(1, 1, 5, WildcatterBlocks.BOILER);
-		placeFrom(helper, player, new ItemStack(WildcatterBlocks.PIPE), 2, 5);
-		placeFrom(helper, player, new ItemStack(WildcatterBlocks.PIPE), 3, 5);
+		// the boiler's feed nozzle is on its west (left) side (real ports only, docs/ports.md)
+		placeFrom(helper, player, new ItemStack(WildcatterBlocks.PIPE), 0, 5);
+		placeFrom(helper, player, new ItemStack(WildcatterBlocks.PIPE), -1, 5);
 		helper.runAfterDelay(5, () -> {
 			BlockState cable = helper.getBlockState(new BlockPos(2, 1, 1));
 			check(helper, cable.getValue(WireShape.GAUGE) == ConductorSize.Gauge.LARGE, "4/0 cable is drawn large: " + cable);
@@ -196,10 +200,10 @@ final class WireLookScenes {
 			check(helper, wire.getValue(WireShape.GAUGE) == ConductorSize.Gauge.MEDIUM && wire.getValue(WireShape.ARMS.get(Direction.WEST)), "2 AWG wire is medium and reaches the turbine: " + wire);
 			check(helper, WireShape.terminals(helper.getLevel(), abs(helper, 2, 1, 3), wire) == 1 << Direction.WEST.ordinal(), "a terminal at the turbine, none at the next wire");
 			check(helper, helper.getBlockState(new BlockPos(3, 1, 3)).getValue(WireShape.GAUGE) == ConductorSize.Gauge.VERY_LARGE, "500 kcmil is drawn very large");
-			BlockState pipe = helper.getBlockState(new BlockPos(2, 1, 5));
-			check(helper, PipeBlock.end(pipe, Direction.WEST) == PipeBlock.End.FLANGE, "the pipe is flanged to the boiler's nozzle: " + pipe);
-			check(helper, PipeBlock.end(pipe, Direction.EAST) == PipeBlock.End.PIPE, "and joined plain to the next pipe: " + pipe);
-			check(helper, PipeBlock.end(helper.getBlockState(new BlockPos(3, 1, 5)), Direction.WEST) == PipeBlock.End.PIPE, "the next pipe joins back");
+			BlockState pipe = helper.getBlockState(new BlockPos(0, 1, 5));
+			check(helper, PipeBlock.end(pipe, Direction.EAST) == PipeBlock.End.FLANGE, "the pipe is flanged to the boiler's nozzle: " + pipe);
+			check(helper, PipeBlock.end(pipe, Direction.WEST) == PipeBlock.End.PIPE, "and joined plain to the next pipe: " + pipe);
+			check(helper, PipeBlock.end(helper.getBlockState(new BlockPos(-1, 1, 5)), Direction.EAST) == PipeBlock.End.PIPE, "the next pipe joins back");
 			log("fittings_on_placement", "ok");
 			helper.succeed();
 		});
