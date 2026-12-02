@@ -44,6 +44,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * pole_transformer_energised.</li>
  * <li>{@code house_earth}: a service with a ground rod at its load centre reads SERVICE (bonded and earthed); with the service
  * neutral cut the lamp stays lit through the earth; with the rod gone too it goes dark.</li>
+ * <li>{@code big_radial_grid_solves}: one radial 480 V grid past the old 4,000-node cap: the set feeds a trunk of cable with 24 branches
+ * off it (a comb, no loops) and a three-phase heater at the far end of the last branch. The group is solved, not skipped: the heater
+ * runs at its rating, and one solve stays inside the tick's solve budget (Tim, 2026-12-02; docs/grid-performance.md).</li>
  * </ul>
  */
 final class DistributionScenes {
@@ -58,6 +61,7 @@ final class DistributionScenes {
 		scenes.put("span_burns", DistributionScenes::spanBurns);
 		scenes.put("mv_span_flashover", DistributionScenes::mvSpanFlashover);
 		scenes.put("house_earth", DistributionScenes::houseEarth);
+		scenes.put("big_radial_grid_solves", DistributionScenes::bigRadialGrid);
 		return scenes;
 	}
 
@@ -248,5 +252,68 @@ final class DistributionScenes {
 				});
 			});
 		}));
+	}
+
+	// ---- big_radial_grid_solves ------------------------------------------------------------------------------------------------------
+	/** The cap before 2026-12-02: a group this big was not simulated. */
+	private static final int OLD_NODE_CAP = 4000;
+	private static final int BRANCHES = 24;
+	private static final int BRANCH_LENGTH = 44;
+
+	static void bigRadialGrid(GameTestHelper helper) {
+		String scene = "big_radial_grid_solves";
+		int last = 13 + 2 * (BRANCHES - 1);             // the last branch's x
+		floor(helper, -2, -6, last + 3, BRANCH_LENGTH + 3);
+		genset(helper, 10, U, 0);                        // its 480 V terminal at x 11
+		for (int x = 11; x <= last; x++) {
+			put(helper, "cable_industrial", x, U, 0);     // the trunk
+		}
+		for (int b = 0; b < BRANCHES; b++) {
+			for (int z = 1; z <= BRANCH_LENGTH; z++) {
+				put(helper, "cable_industrial", 13 + 2 * b, U, z);   // a branch every second cell, so no two touch: radial
+			}
+		}
+		int hz = BRANCH_LENGTH + 1;
+		put(helper, "three_phase_heater", last, U, hz);  // at the far end of the last branch
+		CircuitManager.watchPos = abs(helper, last, U, hz);
+		CircuitManager.watchNodes = 0;
+		CircuitManager.watchSkipped = false;
+		CircuitManager.watchNanos = 0;
+		start(helper, 10, U, 0, () -> helper.runAfterDelay(60, () -> {
+			int nodes = CircuitManager.watchNodes;
+			boolean skipped = CircuitManager.watchSkipped;
+			double ms = CircuitManager.watchNanos / 1e6;
+			dev.wildcatter.block.ThreePhaseHeaterBlockEntity heater = (dev.wildcatter.block.ThreePhaseHeaterBlockEntity) helper.getLevel().getBlockEntity(abs(helper, last, U, hz));
+			String reading = read(helper, last, U, hz);
+			log(scene, nodes + " nodes, solved in " + String.format("%.2f", ms) + " ms (cap " + dev.wildcatter.Tuning.MAX_CIRCUIT_NODES + "); heater " + reading);
+			CircuitManager.watchPos = null;
+			check(helper, nodes > OLD_NODE_CAP && nodes <= dev.wildcatter.Tuning.MAX_CIRCUIT_NODES,
+					"the grid should be one group past the old " + OLD_NODE_CAP + "-node cap and inside the new one: " + nodes + " nodes");
+			check(helper, !skipped, "the group should be simulated, not skipped as over the cap: " + nodes + " nodes");
+			check(helper, lit(helper, last, U, hz), "the heater at the far end should run: " + reading);
+			double volts = Voltage.INDUSTRIAL.lineToLine();
+			check(helper, GridSceneKit.near(heater.watts(), dev.wildcatter.Tuning.THREE_PHASE_HEATER_WATTS, 0.2),
+					"the heater should draw about its rating at " + String.format("%.0f", volts) + " V line to line: " + reading);
+			check(helper, CircuitManager.watchNanos < dev.wildcatter.Tuning.SOLVE_BUDGET_NANOS, "one solve of the radial grid should fit the tick's solve budget: " + ms + " ms");
+			clearScene(helper, -2, -6, last + 3, BRANCH_LENGTH + 3, 0, U + 4);
+			log(scene, "ok: " + nodes + " nodes, " + String.format("%.2f", ms) + " ms, heater " + String.format("%.0f", heater.watts()) + " W");
+			helper.succeed();
+		}));
+	}
+
+	/** Takes the scene down before it succeeds (as OilfieldScenes does): everything between the corners back to air. */
+	private static void clearScene(GameTestHelper helper, int x1, int z1, int x2, int z2, int y1, int y2) {
+		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+		for (int x = x1; x <= x2; x++) {
+			for (int z = z1; z <= z2; z++) {
+				for (int y = y1; y <= y2; y++) {
+					at.set(abs(helper, x, y, z));
+					if (!helper.getLevel().getBlockState(at).isAir()) {
+						helper.getLevel().removeBlockEntity(at);
+						helper.getLevel().setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
+					}
+				}
+			}
+		}
 	}
 }
