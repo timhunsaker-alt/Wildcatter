@@ -3070,17 +3070,36 @@ final class Bfs07Episode {
 		useOn(panel, faceToward(panel));
 		context.waitTicks(10);
 		mark("start: " + reading(C_GT) + " | " + overlay());
-		// 12x: the purge and run-up go by at the server's pace while the film shows every twelfth frame (the edit speeds it)
-		for (int i = 0; i < 6000 && !reading(C_GT).contains("breaker CLOSED"); i += 20) {
-			context.waitTicks(20);
-			if (reading(C_GT).contains("STOPPED")) {
-				break;   // it will not start: the step says why below
-			}
-			if (i % 600 == 0) {
-				mark("starting: " + reading(C_GT));
-				plantCare();
+		// 12x: the purge and run-up go by at the server's pace while the film shows every twelfth frame (the edit speeds it). The camera
+		// lifts off as a drone round the turbine (take 1 stared at its casing for the whole three minutes), eased over the 3,620 ticks the
+		// proof took from the click to on line, then hands back to the player for the meter (P22).
+		spectator();
+		t.ox = C_GT.getX();
+		t.gy = C_GT.getY() - 1;
+		t.oz = C_GT.getZ();
+		Bfs07Films.Cam ca = cam(-12.0, 9.0, 12.0, 2.0, 3.0, 0.0), cb = cam(4.0, 15.0, 20.0, -2.0, 3.0, -2.0);
+		t.camera(ca, true);
+		final int RUN_UP = 3620;
+		for (int i = 0; i < 6000; i++) {
+			double s = Math.min(1.0, (double) i / RUN_UP);
+			s = s * s * (3 - 2 * s);
+			t.camera(ca.lerp(cb, s), false);
+			context.waitTick();
+			if (i % 20 == 0) {
+				String r = reading(C_GT);
+				if (r.contains("breaker CLOSED")) {
+					break;
+				}
+				if (r.contains("STOPPED")) {
+					break;   // it will not start: the step says why below
+				}
+				if (i % 600 == 0) {
+					mark("starting: " + r);
+					plantCare();
+				}
 			}
 		}
+		survival();
 		settle();
 		cue("P22");
 		at(0.2);
