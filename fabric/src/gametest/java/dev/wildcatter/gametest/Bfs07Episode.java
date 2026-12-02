@@ -3404,6 +3404,7 @@ final class Bfs07Episode {
 			give("wildcatter:drilling_rig", 1, "episode three's small rig, carried from the oil lease");
 		}
 		give("wildcatter:cable_industrial[wildcatter:conductor_size=\"awg_4_0\"]", 8, "made off camera");
+		give("wildcatter:ground_rod", 1, "made off camera");
 		if (carried("minecraft:iron_pickaxe") == 0) {
 			give("minecraft:iron_pickaxe", 1, "carried");
 		}
@@ -3414,6 +3415,17 @@ final class Bfs07Episode {
 		placeAs("wildcatter:drilling_rig", HOLE, Direction.NORTH);
 		lay("wildcatter:cable_industrial", D_LV_RIG);
 		sizeCables(D_LV_RIG, dev.wildcatter.energy.ConductorSize.AWG_4_0);
+		// a ground rod against the rig's frame, so its readout says grounded (Grounding: a rod in the earth touching any cell of it)
+		BlockPos rod = rodCellBeside(HOLE, feet(DX + 4, DZ - 3));
+		if (rod == null) {
+			log("WARNING: no cell beside the rig for its ground rod");
+		} else {
+			putBlock("wildcatter:ground_rod", rod);
+		}
+		if (reading(HOLE).contains("UNGROUNDED")) {
+			log("WARNING: the rig still reads UNGROUNDED: " + reading(HOLE));
+		}
+		mark("the rig grounded: " + reading(HOLE));
 		meter(HOLE);
 		java.util.regex.Pattern down = java.util.regex.Pattern.compile("(\\d+) blocks down");
 		for (int i = 0; i < 40000 && !(reading(HOLE).contains("TOO DEEP") || reading(HOLE).contains("DRY HOLE") || reading(HOLE).contains("BLOCKED")); i += 20) {
@@ -3712,12 +3724,46 @@ final class Bfs07Episode {
 	 * Ground rods driven off camera (labelled; episode 5 drove its own on camera): one against every part in the box whose readout says
 	 * UNGROUNDED, in a free cell beside it on firm ground, off the runs still to be laid.
 	 */
-	private void groundArea(BlockPos a, BlockPos b, String where) {
+	/** The cells later steps lay pipe or cable in or set parts on: never a ground rod there. */
+	private java.util.Set<BlockPos> keepCells() {
 		java.util.Set<BlockPos> keep = new java.util.HashSet<>();
 		for (List<BlockPos> run : List.of(D_BRINE, D_INJECT, D_LV_RIG, D_DEBRINE, D_GAS_IN, deliveryPipe(), receiptPipe(), List.of(HOLE, DISPOSAL, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_COMP,
 				D_COMP.south(), D_COMP.east(), D_COMP.west(), INJ, D_TABLE), DIST_OUT, MV_STATION, MV_UNIT, LV_FANS, LV_PUMP, BUS_ST, BUS_UAT, HV_YARD)) {
 			keep.addAll(run);
 		}
+		return keep;
+	}
+
+	/** A cell beside {@code part} (any of its cells, at its base) where a ground rod can stand in the earth, nearest {@code near}; null if none. */
+	private BlockPos rodCellBeside(BlockPos part, BlockPos near) {
+		java.util.Set<BlockPos> keep = keepCells();
+		return server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			BlockPos best = null;
+			double bestD = 1e9;
+			for (BlockPos cell : dev.wildcatter.multiblock.BigParts.cellsAt(level, part)) {
+				if (cell.getY() != part.getY()) {
+					continue;
+				}
+				for (Direction d : Direction.Plane.HORIZONTAL) {
+					BlockPos c = cell.relative(d);
+					if (keep.contains(c) || !level.getBlockState(c).isAir() || !level.getBlockState(c.above()).isAir()
+							|| !level.getBlockState(c.below()).isFaceSturdy(level, c.below(), Direction.UP)) {
+						continue;
+					}
+					double dd = c.distSqr(near);
+					if (dd < bestD) {
+						bestD = dd;
+						best = c.immutable();
+					}
+				}
+			}
+			return best;
+		});
+	}
+
+	private void groundArea(BlockPos a, BlockPos b, String where) {
+		java.util.Set<BlockPos> keep = keepCells();
 		String done = server.computeOnServer(srv -> {
 			ServerLevel level = srv.overworld();
 			java.util.Set<net.minecraft.world.level.block.entity.BlockEntity> seen = new java.util.HashSet<>();
