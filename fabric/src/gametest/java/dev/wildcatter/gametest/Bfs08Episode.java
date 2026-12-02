@@ -1466,8 +1466,9 @@ final class Bfs08Episode {
 	/** Waits until the world in view is drawn (FilmGround.waitDrawn), and logs the wait. */
 	private void drawn(String why) {
 		long t0 = System.nanoTime();
-		int ticks = FilmGround.waitDrawn(context, 1200, 20);
-		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s; heap peak %d MB", why, ticks, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
+		int[] w = FilmGround.waitDrawn(context, 1200, 20, FilmGround.expectedChunks(RD), 200);
+		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", why, w[0], (System.nanoTime() - t0) / 1e9,
+				w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
 	}
 
 	// ---- walking the survey --------------------------------------------------------------------------------------------------------------
@@ -2621,28 +2622,6 @@ final class Bfs08Episode {
 		return pick == null || pick.isBlank() ? all : pick.split(",");
 	}
 
-	/**
-	 * One-off (BFS08_STEPS=pregen, then BFS07_END_EXPORT): the world round the base, along the line and at the dome generated and drawn
-	 * at the film's render distance, so the takes never generate chunks. The salt domes' rule goes on first, as setup does, so the dome's
-	 * salt is in the chunks made here. Spectator, high over each point, each waited on until drawn.
-	 */
-	private void pregen() {
-		server.computeOnServer(srv -> {
-			dev.wildcatter.Rules.set(dev.wildcatter.Rules.Rule.SALT_DOME_GRID_192, true);
-			return null;
-		});
-		spectator();
-		int[][] at = {{-440, 1010}, {-560, 980}, {-700, 950}, {-860, 915}, {-1018, 876}, {-470, 900}, {-470, 1100}, {-1018, 1000}, {-1018, 760}};
-		for (int[] a : at) {
-			stand(a[0] + 0.5, 110, a[1] + 0.5, 0, 30);
-			long t0 = System.nanoTime();
-			int ticks = FilmGround.waitDrawn(context, 12000, 100);
-			int chunks = context.computeOnClient(c -> c.level.getChunkSource().getLoadedChunksCount());
-			log(String.format(Locale.ROOT, "pregen at %d %d: %d ticks, %.0f s, %d chunks loaded on the client; heap peak %d MB", a[0], a[1], ticks,
-					(System.nanoTime() - t0) / 1e9, chunks, FilmGround.peak()));
-		}
-		survival();
-	}
 
 	private void setup7() {
 		// salt domes on their grid, as a new world has them (the film's world starts with every rule off; episode 6 turned its oilfield rules
@@ -5293,15 +5272,22 @@ final class Bfs08Episode {
 	/** One-off (BFS08_STEPS=pregen8, then BFS08_EXPORT): the works, the pole line from the yard, the Frasch dome and the 138 kV tap to it
 	 *  generated and drawn at the film's render distance, so the takes never generate chunks. */
 	private void pregen8() {
+		log("heap max " + FilmGround.maxHeapMb() + " MB (the job's CLIENT_XMX should reach the JVM)");
+		// every chunk within the render distance of every place a camera goes: the works, the pole line from the yard (x -480..-380,
+		// z 990..1170) and the Frasch dome with the 138 kV tap to it (x -1090..-995, z 870..1090), generated server side
+		int r = RD + 2;
+		long t0 = System.nanoTime();
+		int done = FilmGround.generate(context, server, (-480 >> 4) - r, (990 >> 4) - r, (-380 >> 4) + r, (1170 >> 4) + r, 32, Bfs08Episode::log);
+		done += FilmGround.generate(context, server, (-1090 >> 4) - r, (870 >> 4) - r, (-995 >> 4) + r, (1090 >> 4) + r, 32, Bfs08Episode::log);
+		log(String.format(Locale.ROOT, "pregen8: %d chunks generated or loaded in %.0f s; heap peak %d MB", done, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
 		spectator();
-		int[][] at = {{-420, 1110}, {-436, 1030}, {-460, 1160}, {-1073, 1064}, {-1040, 975}, {-1003, 888}};
+		int[][] at = {{-420, 1110}, {-436, 1030}, {-1073, 1064}};
 		for (int[] a : at) {
 			stand(a[0] + 0.5, 110, a[1] + 0.5, 0, 30);
-			long t0 = System.nanoTime();
-			int ticks = FilmGround.waitDrawn(context, 12000, 100);
-			int chunks = context.computeOnClient(c -> c.level.getChunkSource().getLoadedChunksCount());
-			log(String.format(Locale.ROOT, "pregen8 at %d %d: %d ticks, %.0f s, %d chunks loaded on the client; heap peak %d MB", a[0], a[1], ticks,
-					(System.nanoTime() - t0) / 1e9, chunks, FilmGround.peak()));
+			long t1 = System.nanoTime();
+			int[] w = FilmGround.waitDrawn(context, 6000, 40, FilmGround.expectedChunks(RD), 600);
+			log(String.format(Locale.ROOT, "pregen8 view at %d %d: %d ticks, %.0f s, %d chunks on the client (expected %d); heap peak %d MB", a[0], a[1], w[0],
+					(System.nanoTime() - t1) / 1e9, w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
 		}
 		survival();
 	}
