@@ -15,7 +15,7 @@ when energised from the low-voltage side.
 | Impedance | 5 %Z, X/R about 5 | a ventilated dry-type of 75 kVA is 4.5 to 6 % |
 | Low side (fed) | the LOW tier, three-phase: 208Y/120 V (NA), 400Y/230 V (IEC) | the steam turbines' tier |
 | High side (out) | the INDUSTRIAL tier: 480Y/277 V (NA), 400Y/230 V (IEC) | the rig's and the pumpjack's tier |
-| Connection | grounded wye on both sides, as the pad-mounts | see "Simplified" below |
+| Connection | delta on the INDUSTRIAL side, grounded wye on the LOW side (Tim, 2026-12-02; was wye-wye) | NEMA ST 20 general-purpose units are 480 V delta / 208Y/120 V; the wye is bonded as a separately derived system (NEC 250.30) |
 | Size | one block: about 0.76 W x 1.0 H x 0.6 D m | a 75 kVA ventilated enclosure (about 30 x 40 x 24 in) |
 | Overload | IEEE C57.109, as every rated transformer | docs/ELECTRICAL_MODEL.md, "Short-time rule" |
 
@@ -23,17 +23,33 @@ The voltages come from the world's standard and are never written in code: the b
 Under IEC both tiers are 400Y/230 V, so there it is a 1:1 isolation transformer; it still joins the two tiers, and the Field Manual
 says so.
 
+### Delta-wye (Tim, 2026-12-02)
+- Like a real general-purpose unit, the INDUSTRIAL side is a delta and the LOW side a grounded wye whose neutral is bonded at the
+  transformer (a separately derived system, NEC 250.30; NEC 450.11(B) allows a dry-type to be fed from either side). The wye makes its
+  own neutral: fed forwards, its line-to-neutral loads work even behind an ungrounded delta. That is what episode 7's dome needed: its
+  power comes through the 10 MVA step-down, whose 4.16 kV side is an ungrounded delta, and a wye-wye unit substation; through a wye-wye
+  dry-type a 120 V load needed a ground return all the way up at 4.16 kV and drew nothing.
+- The high side leads by 30 degrees (IEEE C57.12.00 / ANSI angular displacement, the same convention as the GSU and the substation
+  units). The readout says "Delta-wye transformer (high side +30 degrees)" and gives the high side's volts line to line.
+- **Fed backwards** (steam sets on the LOW side), the INDUSTRIAL side is an ungrounded delta: three-phase loads (the rig, the pumpjack,
+  the three-phase heater) run as before; a 277 V load has no neutral there, and a ground fault there draws nothing, as on a real
+  ungrounded system.
+- **Never parallel it with an unshifted supply:** a steam set through a dry-type is 30 degrees ahead of a wye-fed 480 V bus (a genset's);
+  tied together, current circulates and overloads the dry-type (`dry_type_no_parallel`).
+- **Existing worlds:** a placed dry-type becomes delta-wye on load. A genset that synchronised at 0 degrees onto a bus a dry-type feeds:
+  open and reclose its breaker so it synchronises again.
+- Unit substations stay wye-wye (ROADMAP, Ideas).
+- Sources: NEMA ST 20 (dry-type transformers for general applications), IEEE C57.12.00 (angular displacement), NEC 250.30 (separately
+  derived systems), NEC 450.11(B) (reverse feeding).
+
 ### Simplified
-- A real general-purpose unit is delta on its 480 V side and grounded wye on its 208Y/120 V side. Here it is grounded wye on both,
-  as the pad-mounts are: the rig and the pumpjack use A, B and C only, so the 480 V neutral changes nothing they do, and an
-  ungrounded delta fed from the low side would leave its 480 V side floating in the solve.
 - The higher inrush on energising from the low side is not modelled (no transformer's magnetising inrush is).
 
 ## The block
-- `wildcatter:dry_type_transformer`, a `TransformerBlock` built with its three-phase constructor (`TransformerBlock.threePhase`:
-  rated VA, %Z, no delta) and the existing `TransformerBlockEntity`.
+- `wildcatter:dry_type_transformer`, a `TransformerBlock` built with `TransformerBlock.deltaWyeStepDown` (rated VA, %Z, delta on the
+  high side) and the existing `TransformerBlockEntity`.
 - One block, facing the way the player faces when placing it. As every one-block transformer: the INDUSTRIAL side on its front and
-  top, the LOW side on the other four faces. Each side carries A, B, C and N.
+  top, the LOW side on the other four faces. The LOW side carries A, B, C and N; the INDUSTRIAL side (a delta) A, B and C.
 - Power flows either way through every transformer in the solve (an ideal transformer behind its series impedance), so feeding the
   low side and taking power from the high side needs no new code. The `dry_type_runs_rig` scene checks it.
 - Fires `wildcatter:transformer_energised` when its high side is live, as every transformer does.

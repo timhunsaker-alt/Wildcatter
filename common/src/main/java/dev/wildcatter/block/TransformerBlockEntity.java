@@ -401,8 +401,10 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 			va += lowVolts[k] * lowAmps[k];
 			lossWatts += highAmps[k] * highAmps[k] * seriesOhms;
 		}
-		if (delta || deltaHigh) {   // how far the high side's phase A leads the low side's (to earth): 30 degrees for a delta-wye either way
-			double shift = circuit.voltagePhasor(highPort[0]).degrees() - circuit.voltagePhasor(lowPort[0]).degrees();
+		if (delta || deltaHigh) {   // how far the high side's phase A leads the low side's: 30 degrees for a delta-wye either way
+			// each side's phase A with its neutral displacement taken out: an ungrounded bus upstream (passed through wye-wye units) floats
+			// all three phases to earth together, which turns phase A to earth but not the bank's own shift
+			double shift = phaseA(circuit, highPort).degrees() - phaseA(circuit, lowPort).degrees();
 			shiftDegrees = ((shift + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
 		}
 		lowBVolts = split ? circuit.across(lowBPort, lowNeutral) : 0;
@@ -423,6 +425,13 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 		if (rated > 0 && heating.step(perUnit(rated, delta, deltaHigh), ticks / 20.0)) {
 			failed = true;   // IEEE C57.109: its windings' (I² - 1)·t has reached its limit
 		}
+	}
+
+	/** Phase A to earth less the three phases' common part (the zero sequence): phase A as the lines alone set it. */
+	private static dev.wildcatter.solver.Complex phaseA(Circuit circuit, int[] ports) {
+		dev.wildcatter.solver.Complex a = circuit.voltagePhasor(ports[0]);
+		dev.wildcatter.solver.Complex zero = a.plus(circuit.voltagePhasor(ports[1])).plus(circuit.voltagePhasor(ports[2])).times(1.0 / 3);
+		return a.minus(zero);
 	}
 
 	/** The most loaded low-side winding's current over its rated current: a split-phase leg, a delta winding or a wye phase. */
@@ -483,10 +492,13 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 		String rating = ratedVa() > 0 ? String.format("rated %.0f kVA, %s; ", ratedVa() / 1000.0, heatText()) : "";
 		String legB = split ? String.format("leg B %.0f V %.1f A (A to B %.0f V), ", lowBVolts, lowBAmps, legsVolts) : "";
 		String bc = phases == 3 ? String.format("B %.0f V %.1f A, C %.0f V %.1f A, ", lowVolts[1], lowAmps[1], lowVolts[2], lowAmps[2]) : "";
+		boolean oneBlockDeltaHigh = block().deltaHigh() && !(block() instanceof dev.wildcatter.multiblock.BigPart);   // the dry-type
 		String kind = block().deltaLow() ? String.format("Delta-wye generator step-up (line side %+.0f degrees) ", shiftDegrees)
+				: oneBlockDeltaHigh ? String.format("Delta-wye transformer (high side %+.0f degrees) ", shiftDegrees)
 				: block().deltaHigh() ? String.format("Delta-wye power transformer (high side %+.0f degrees) ", shiftDegrees)
 				: phases == 3 ? "Three-phase transformer " : "Transformer ";
-		return Component.literal(kind + block().low().label() + (block().deltaLow() ? " (line to line)" : "") + " / " + block().high().label() + ": " + differentialText() + rating + legB + bc
+		return Component.literal(kind + block().low().label() + (block().deltaLow() ? " (line to line)" : "") + " / " + block().high().label()
+				+ (oneBlockDeltaHigh ? " (line to line)" : "") + ": " + differentialText() + rating + legB + bc
 				+ String.format("%s%.0f V %.1f A on the %s side, %.0f V %.2f A on the %s side, losing %.0f W as heat; ",
 						phases == 3 ? "A " : "", lowVolts[0], lowAmps[0], block().low().label(), highVolts[0], highAmps[0], block().high().label(), lossWatts)
 				+ (level != null && Grounding.isGrounded(level, worldPosition) ? "grounded" : "UNGROUNDED, touching it can shock you"));

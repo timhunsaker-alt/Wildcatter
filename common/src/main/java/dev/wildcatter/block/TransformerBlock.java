@@ -63,6 +63,15 @@ public class TransformerBlock extends BaseEntityBlock {
 		return new TransformerBlock(properties, low, high, ratedVa, percentZ, true, true);
 	}
 
+	/**
+	 * A general-purpose dry-type step-down (docs/dry-type-transformer.md): delta on the high side, grounded wye on the low side,
+	 * which makes its own neutral (a separately derived system), so its line-to-neutral loads work even behind an ungrounded
+	 * delta. The high side leads by 30 degrees (ANSI C57.12.00, the same convention as the GSU and the substation units).
+	 */
+	public static TransformerBlock deltaWyeStepDown(Properties properties, Voltage low, Voltage high, double ratedVa, double percentZ) {
+		return new TransformerBlock(properties, low, high, ratedVa, percentZ, true, false, true);
+	}
+
 	private TransformerBlock(Properties properties, Voltage low, Voltage high, double ratedVa, double percentZ, boolean threePhase) {
 		this(properties, low, high, ratedVa, percentZ, threePhase, false);
 	}
