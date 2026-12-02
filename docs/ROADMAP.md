@@ -649,6 +649,10 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
 - NeoForge scenes `casing_lot`, `oil_mud`, `choke_kill`, `gas_storage`, `frasch`; unit tests `WellControlTest`, `CavernTest`.
 
 ## Ideas (not scheduled)
+- **Faster in-game grid solve (2026-12-02):** in game a radial grid's solve costs about 1 µs a node (9,036 nodes: medians of 8.6-11.0 ms,
+  scene `big_radial_grid_solves`), about 6x the benchmark's three-phase feeders (`GridSolveBenchmark`, 1.6 ms at 12,000 nodes).
+  Investigate the node ordering the circuit build gives the banded solver and the band width it makes (for example a
+  bandwidth-reducing ordering such as reverse Cuthill-McKee). docs/grid-performance.md.
 - Raised by the delta-wye dry-type (Tim, 2026-12-02): a delta-wye unit substation (it stays wye-wye for now: it is backfed 480 V to
   4.16 kV in many scenes and blueprints, and a delta would unground every backfed 4.16 kV bus); a zig-zag grounding transformer for an
   ungrounded bus; a ground detector (three lamps) for ungrounded buses (NEC 250.21(B)).
