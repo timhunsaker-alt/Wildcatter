@@ -190,13 +190,48 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		Voltage voltage = wire.block().voltage();
 		// Measured from the wire itself (its thin core and arms), not from the whole block.
 		double reach = Shock.reach(voltage);
-		List<AABB> metal = WireShape.of(state).toAabbs().stream().map(box -> box.move(pos).inflate(reach)).toList();
+		List<AABB> bare = WireShape.of(state).toAabbs().stream().map(box -> box.move(pos)).toList();
+		List<AABB> metal = bare.stream().map(box -> box.inflate(reach)).toList();
 		AABB search = new AABB(pos).inflate(reach);
 		for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, search, e -> e.isAlive() && !e.isSpectator())) {
 			if (metal.stream().anyMatch(zone -> zone.intersects(victim.getBoundingBox()))) {
-				Shock.zap(server, victim, voltage, pos, wire.volts);
+				// the shock comes from the piece of the run nearest the body, and its arc leaves the metal at that piece's nearest point
+				net.minecraft.world.phys.Vec3 chest = victim.position().add(0, victim.getBbHeight() * 0.6, 0);
+				net.minecraft.world.phys.Vec3 from = nearestPoint(bare, chest);
+				if (closerNeighbour(server, pos, state, chest, from.distanceToSqr(chest))) {
+					continue;
+				}
+				Shock.zap(server, victim, voltage, pos, wire.volts, from);
 			}
 		}
+	}
+
+	private static net.minecraft.world.phys.Vec3 nearestPoint(List<AABB> boxes, net.minecraft.world.phys.Vec3 to) {
+		net.minecraft.world.phys.Vec3 best = null;
+		for (AABB box : boxes) {
+			net.minecraft.world.phys.Vec3 p = Shock.nearest(box, to);
+			if (best == null || p.distanceToSqr(to) < best.distanceToSqr(to)) {
+				best = p;
+			}
+		}
+		return best != null ? best : net.minecraft.world.phys.Vec3.atCenterOf(BlockPos.ZERO);
+	}
+
+	/** True if a bare live piece of the same wire next to this one is nearer the body (a tie goes to the lower position): it shocks instead. */
+	private static boolean closerNeighbour(ServerLevel level, BlockPos pos, BlockState state, net.minecraft.world.phys.Vec3 chest, double mine) {
+		for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+			BlockPos n = pos.relative(d);
+			BlockState ns = level.getBlockState(n);
+			if (ns.getBlock() != state.getBlock() || !(level.getBlockEntity(n) instanceof WireBlockEntity other) || !other.exposed()
+					|| Math.abs(other.volts) < Tuning.SHOCK_MIN_VOLTS) {
+				continue;
+			}
+			double theirs = nearestPoint(WireShape.of(ns).toAabbs().stream().map(box -> box.move(n)).toList(), chest).distanceToSqr(chest);
+			if (theirs < mine - 1e-9 || Math.abs(theirs - mine) <= 1e-9 && n.asLong() < pos.asLong()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override

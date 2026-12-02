@@ -30,10 +30,15 @@ public final class ArcFlash {
 	}
 
 	public static void at(ServerLevel level, BlockPos pos) {
+		at(level, pos, 1.0F);
+	}
+
+	/** An arc whose bang and glare are {@code scale} (0 to 1) of a full one: a shock's arc at a lower tier is smaller. */
+	public static void at(ServerLevel level, BlockPos pos, float scale) {
 		double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
-		level.playSound(null, pos, WildcatterSounds.FLASHOVER, SoundSource.BLOCKS, 2.5F, 1.0F);
-		level.sendParticles(WildcatterParticles.ARC_FLASH, x, y + 0.2, z, 6, 0.2, 0.2, 0.2, 0);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 90, 0.3, 0.3, 0.3, 0.6);
+		level.playSound(null, pos, WildcatterSounds.FLASHOVER, SoundSource.BLOCKS, 2.5F * scale, 1.0F + 0.3F * (1 - scale));
+		level.sendParticles(WildcatterParticles.ARC_FLASH, x, y + 0.2, z, Math.max(1, Math.round(6 * scale)), 0.2, 0.2, 0.2, 0);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, Math.max(10, Math.round(90 * scale)), 0.3, 0.3, 0.3, 0.6);
 		level.sendParticles(ParticleTypes.LAVA, x, y, z, 3, 0.2, 0.2, 0.2, 0.1);
 		level.sendParticles(ParticleTypes.SMOKE, x, y + 0.3, z, 16, 0.2, 0.2, 0.2, 0.04);
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, x, y + 0.4, z, 3, 0.15, 0.15, 0.15, 0.02);
