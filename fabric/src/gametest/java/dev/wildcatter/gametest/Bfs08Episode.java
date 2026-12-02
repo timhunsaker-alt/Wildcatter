@@ -100,13 +100,16 @@ final class Bfs08Episode {
 		context.runOnClient(client -> {
 			var o = client.options;
 			o.applyGraphicsPreset(net.minecraft.client.GraphicsPreset.FANCY);
-			o.renderDistance().set(12);
+			o.renderDistance().set(RD);
+			o.simulationDistance().set(12);
 			o.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
 			o.bobView().set(false);
 			o.fov().set(70);
 			o.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);   // no 10 fps AFK cap through the long off-camera waits
 			o.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
 		});
+		correctionsHook();
+		log("render distance " + RD + ", simulation 12, heap max " + FilmGround.maxHeapMb() + " MB");
 		cursorHook();
 		tickHook();
 		pinHook();
@@ -205,6 +208,7 @@ final class Bfs08Episode {
 					case "frPlace" -> frPlace(n);
 					case "frRun" -> frRun(n);
 					case "views8" -> views8();
+					case "pregen8" -> pregen8();
 					case "finish8" -> finish8(n);
 					default -> {
 					}
@@ -231,7 +235,47 @@ final class Bfs08Episode {
 				break;
 			}
 		}
+		log("on-camera corrections (moved wrongly / too quickly while filming): " + correctionsFilming + "; off camera " + correctionsOff + "; heap peak "
+				+ FilmGround.peak() + " MB of " + FilmGround.maxHeapMb());
+		if (correctionsFilming > 0) {
+			log("WARNING: " + correctionsFilming + " server corrections while filming: the take fails");
+		}
 	}
+
+	/** The render distance the films are made at (BFS08_RD; 32 by default, 24 the fallback). */
+	static final int RD = Integer.parseInt(System.getenv().getOrDefault("BFS08_RD", "32"));
+
+	static volatile int correctionsFilming, correctionsOff, correctionsThisFilm;
+	private static boolean correctionsHooked;
+
+	/** Counts the server's "moved wrongly" and "moved too quickly" lines (a correction the client then snaps to), in and out of films. */
+	private void correctionsHook() {
+		if (correctionsHooked) {
+			return;
+		}
+		correctionsHooked = true;
+		var ctx = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+		var a = new org.apache.logging.log4j.core.appender.AbstractAppender("bfs-corrections", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+			@Override
+			public void append(org.apache.logging.log4j.core.LogEvent e) {
+				String m = e.getMessage() == null ? "" : e.getMessage().getFormattedMessage();
+				if (m.contains("moved wrongly") || m.contains("moved too quickly")) {
+					if (filmingNow) {
+						correctionsFilming++;
+						correctionsThisFilm++;
+					} else {
+						correctionsOff++;
+					}
+				}
+			}
+		};
+		a.start();
+		ctx.getConfiguration().getRootLogger().addAppender(a, null, null);
+		ctx.updateLoggers();
+	}
+
+	static volatile boolean filmingNow;
+	private long filmWall0;
 
 	// ---- positions ---------------------------------------------------------------------------------------------------------------------
 	// The layouts are the proof scenes' (neoforge Bfs06Scenes). The ground at the gas well is levelled at top 63 (stand at y 64); the
@@ -494,8 +538,19 @@ final class Bfs08Episode {
 			return;
 		}
 		filmId = String.format(Locale.ROOT, "bfs08__%02d_%s", n, name);
+		int items = server.computeOnServer(srv -> {
+			Vec3 at = sp(srv).position();
+			return FilmGround.clearItems(srv.overworld(), new net.minecraft.world.phys.AABB(at, at).inflate(160, 96, 160));
+		});
+		if (items > 0) {
+			log("off camera: " + items + " loose items taken away before " + filmId);
+		}
+		drawn("before " + filmId);
 		clearReadout();
 		context.waitTicks(2);
+		correctionsThisFilm = 0;
+		filmWall0 = System.nanoTime();
+		filmingNow = true;
 		film = context.computeOnClient(client -> Filming.start(client, filmId));
 		filmTick0 = clientTicks;
 		filming = true;
@@ -506,7 +561,12 @@ final class Bfs08Episode {
 			settle();
 			context.waitTicks(10);
 			film.stop();
-			log(String.format(Locale.ROOT, "filmed %s (%.2f s)", filmId, filmTime()));
+			filmingNow = false;
+			log(String.format(Locale.ROOT, "filmed %s (%.2f s); wall %.1f s; corrections %d; heap peak %d MB", filmId, filmTime(),
+					(System.nanoTime() - filmWall0) / 1e9, correctionsThisFilm, FilmGround.peak()));
+			if (correctionsThisFilm > 0) {
+				log("WARNING: " + correctionsThisFilm + " server corrections in " + filmId);
+			}
 			film = null;
 		}
 		filming = false;
@@ -594,7 +654,11 @@ final class Bfs08Episode {
 			client.player.snapTo(x, y, z, yaw, pitch);
 			client.player.setDeltaMovement(Vec3.ZERO);
 		});
-		context.waitTicks(far ? 40 : 3);   // a long way: the chunks there drawn first
+		if (far) {
+			drawn("after a teleport to " + String.format(Locale.ROOT, "%.0f %.0f %.0f", x, y, z));
+		} else {
+			context.waitTicks(3);
+		}
 	}
 
 	private void standAt(BlockPos feet, Vec3 lookAt) {
@@ -708,18 +772,13 @@ final class Bfs08Episode {
 			log("a drop at " + drop + " out of reach");
 			return;
 		}
-		Vec3 to = new Vec3(drop.x, home.y, drop.z);
-		for (int i = 1; i <= 8; i++) {
-			Vec3 p = home.lerp(to, i / 8.0);
-			context.runOnClient(c -> c.player.setPos(p.x, p.y, p.z));
-			context.waitTick();
+		BlockPos back = BlockPos.containing(home.x, home.y + 0.01, home.z);
+		if (!walkTo(cell)) {
+			log("a drop at " + drop + " left (no walk to it)");
+			return;
 		}
 		context.waitTicks(6);
-		for (int i = 1; i <= 8; i++) {
-			Vec3 p = to.lerp(home, i / 8.0);
-			context.runOnClient(c -> c.player.setPos(p.x, p.y, p.z));
-			context.waitTick();
-		}
+		walkTo(back);
 		mark("stepped over for a drop");
 	}
 
@@ -1181,17 +1240,6 @@ final class Bfs08Episode {
 
 
 
-	/** Walks the player in a straight line to {@code to} (feet), a step a block, as a player walks on level ground. */
-	private void walk(BlockPos to) {
-		Vec3 from = context.computeOnClient(c -> c.player.position()), end = Vec3.atBottomCenterOf(to);
-		int steps = (int) Math.max(1, from.distanceTo(end) * 5);
-		for (int i = 1; i <= steps; i++) {
-			Vec3 p = from.lerp(end, (double) i / steps);
-			context.runOnClient(c -> c.player.setPos(p.x, p.y, p.z));
-			context.waitTick();
-		}
-	}
-
 	private boolean pathClear(BlockPos a, BlockPos b) {
 		Vec3 va = Vec3.atBottomCenterOf(a), vb = Vec3.atBottomCenterOf(b);
 		int n = (int) Math.ceil(va.distanceTo(vb) * 2);
@@ -1406,78 +1454,23 @@ final class Bfs08Episode {
 	 * {@code top} (cut down or filled with dirt, grass on top), short plants cleared.
 	 */
 	private void levelSite(int x1, int z1, int x2, int z2, int top, int margin) {
-		int cells = server.computeOnServer(srv -> {
-			ServerLevel level = srv.overworld();
-			int n = 0;
-			for (BlockPos p : BlockPos.betweenClosed(x1 - margin, top - 4, z1 - margin, x2 + margin, top + 32, z2 + margin)) {
-				BlockState s = level.getBlockState(p);
-				if (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || p.getY() > top && p.getY() <= top + 2 && (s.canBeReplaced() && !s.isAir() && s.getFluidState().isEmpty()
-						|| s.is(BlockTags.FLOWERS))) {
-					level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-					n++;
-				}
-			}
-			for (int x = x1; x <= x2; x++) {
-				for (int z = z1; z <= z2; z++) {
-					for (int yy = top + 1; yy <= top + 32; yy++) {
-						BlockPos p = new BlockPos(x, yy, z);
-						if (!level.getBlockState(p).isAir()) {
-							level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-							n++;
-						}
-					}
-					for (int yy = top - 4; yy < top; yy++) {
-						BlockPos p = new BlockPos(x, yy, z);
-						BlockState s = level.getBlockState(p);
-						if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced()) {
-							level.setBlock(p, Blocks.DIRT.defaultBlockState(), 2);
-							n++;
-						}
-					}
-					BlockPos topAt = new BlockPos(x, top, z);
-					if (!level.getBlockState(topAt).is(Blocks.GRASS_BLOCK)) {
-						level.setBlock(topAt, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
-						n++;
-					}
-				}
-			}
-			return n;
-		});
-		log("site levelled off camera: x " + x1 + ".." + x2 + ", z " + z1 + ".." + z2 + " at ground top " + top + ", trees within " + margin + " cleared (" + cells + " cells)");
+		int cells = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), x1, z1, x2, z2, top, margin, BAND));
+		log("site levelled off camera: x " + x1 + ".." + x2 + ", z " + z1 + ".." + z2 + " at ground top " + top + ", trees within " + margin
+				+ " cleared, edges sloped 1 in 1 out to " + BAND + " (" + cells + " cells)");
+		FilmGround.redraw(context);
+		drawn("after levelling");
+	}
+
+	static final int BAND = 16;
+
+	/** Waits until the world in view is drawn (FilmGround.waitDrawn), and logs the wait. */
+	private void drawn(String why) {
+		long t0 = System.nanoTime();
+		int ticks = FilmGround.waitDrawn(context, 1200, 20);
+		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s; heap peak %d MB", why, ticks, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
 	}
 
 	// ---- walking the survey --------------------------------------------------------------------------------------------------------------
-
-	/** Walks over the ground to {@code to} (feet), about four blocks a second, easing in and out, the head turned the way it goes. */
-	private void walkGround(int toX, int toZ) {
-		walkGround(toX, toZ, 0);
-	}
-
-	/** As walkGround(toX, toZ), over {@code ticks} ticks (0: about four blocks a second). */
-	private void walkGround(int toX, int toZ, int ticks) {
-		Vec3 from = context.computeOnClient(c -> c.player.position());
-		Vec3 end = new Vec3(toX + 0.5, from.y, toZ + 0.5);
-		double dist = Math.hypot(end.x - from.x, end.z - from.z);
-		if (dist < 0.3) {
-			return;
-		}
-		face(new Vec3(end.x, from.y + 1.5, end.z), 10);
-		int steps = ticks > 0 ? ticks : (int) Math.max(6, dist * 5);
-		double y = from.y;
-		for (int i = 1; i <= steps; i++) {
-			double s = (double) i / steps;
-			s = s * s * (3 - 2 * s);
-			double x = from.x + (end.x - from.x) * s, z = from.z + (end.z - from.z) * s;
-			int ground = feet((int) Math.floor(x), (int) Math.floor(z)).getY();
-			y += Math.max(-0.25, Math.min(0.25, ground - y));
-			final double fx = x, fy = y, fz = z;
-			context.runOnClient(c -> {
-				c.player.setPos(fx, fy, fz);
-				c.player.setDeltaMovement(Vec3.ZERO);
-			});
-			context.waitTick();
-		}
-	}
 
 	private void lookDown(double ahead, int ticks) {
 		Vec3 eye = context.computeOnClient(c -> c.player.getEyePosition());
@@ -1800,12 +1793,35 @@ final class Bfs08Episode {
 
 	/** Walks to {@code stand} (feet); where parts block the way and the walk ends short, the player is set there (a cut). */
 	private void goTo(BlockPos stand, Vec3 look) {
-		walkGround(stand.getX(), stand.getZ());
-		context.waitTicks(4);   // the server may put the player back (a walk through a part); look after it has
-		Vec3 me = context.computeOnClient(c -> c.player.position());
-		if (Math.hypot(me.x - (stand.getX() + 0.5), me.z - (stand.getZ() + 0.5)) > 1.0 || Math.abs(me.y - stand.getY()) > 1.1) {
+		if (!walkTo(stand)) {
 			standAt(stand, look);
 		}
+	}
+
+	/**
+	 * Walks to {@code stand} (feet) over a route of standable cells (FilmGround.route), with the movement keys, so the server never
+	 * corrects the player. False, with nothing walked, when there is no route (the caller cuts to the stand before any walk); false
+	 * also when the walk made no headway (logged as a WARNING).
+	 */
+	private boolean walkTo(BlockPos stand) {
+		Vec3 me = context.computeOnClient(c -> c.player.position());
+		if (Math.hypot(me.x - (stand.getX() + 0.5), me.z - (stand.getZ() + 0.5)) < 0.5 && Math.abs(me.y - stand.getY()) < 0.6) {
+			return true;
+		}
+		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
+		List<Vec3> wp = server.computeOnServer(srv -> {
+			List<BlockPos> cells = FilmGround.route(srv.overworld(), from, stand, 6000);
+			return cells == null ? null : FilmGround.waypoints(srv.overworld(), cells);
+		});
+		if (wp == null) {
+			log("no route from " + from.toShortString() + " to " + stand.toShortString() + ": a cut to it" + (filming ? " in " + filmId : ""));
+			return false;
+		}
+		if (!FilmGround.walk(context, wp, Bfs08Episode::log)) {
+			log("WARNING: the walk to " + stand.toShortString() + " stopped short" + (filming ? " in " + filmId : "") + "; a cut to it");
+			return false;
+		}
+		return true;
 	}
 
 	/** A cell to stand in on {@code side} of {@code main}, 2 to 6 blocks out, in line with it (so the head turns straight at it). */
@@ -2125,8 +2141,6 @@ final class Bfs08Episode {
 
 	private double sprint(java.util.function.BooleanSupplier done, int maxTicks, String what) {
 		long t0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
-		int rd = context.computeOnClient(c -> c.options.renderDistance().get());
-		context.runOnClient(c -> c.options.renderDistance().set(2));   // the client draws next to nothing while the server runs ahead
 		long now = t0;
 		long wall = System.nanoTime();
 		for (int i = 0; i < 2000000 && !done.getAsBoolean() && now - t0 < maxTicks; i++) {
@@ -2153,8 +2167,7 @@ final class Bfs08Episode {
 				log(String.format(Locale.ROOT, "waiting (%s): %d ticks, %.0f a second", what, now - t0, (now - t0) / Math.max(1e-3, (System.nanoTime() - wall) / 1e9)));
 			}
 		}
-		context.runOnClient(c -> c.options.renderDistance().set(rd));
-		context.waitTicks(10);
+		drawn("after the wait (" + what + ")");
 		now = server.computeOnServer(srv -> srv.overworld().getGameTime());
 		double sec = (now - t0) / 20.0;
 		log(String.format(Locale.ROOT, "off camera: %.0f s of game time (%s)", sec, what));
@@ -2608,6 +2621,29 @@ final class Bfs08Episode {
 		return pick == null || pick.isBlank() ? all : pick.split(",");
 	}
 
+	/**
+	 * One-off (BFS08_STEPS=pregen, then BFS07_END_EXPORT): the world round the base, along the line and at the dome generated and drawn
+	 * at the film's render distance, so the takes never generate chunks. The salt domes' rule goes on first, as setup does, so the dome's
+	 * salt is in the chunks made here. Spectator, high over each point, each waited on until drawn.
+	 */
+	private void pregen() {
+		server.computeOnServer(srv -> {
+			dev.wildcatter.Rules.set(dev.wildcatter.Rules.Rule.SALT_DOME_GRID_192, true);
+			return null;
+		});
+		spectator();
+		int[][] at = {{-440, 1010}, {-560, 980}, {-700, 950}, {-860, 915}, {-1018, 876}, {-470, 900}, {-470, 1100}, {-1018, 1000}, {-1018, 760}};
+		for (int[] a : at) {
+			stand(a[0] + 0.5, 110, a[1] + 0.5, 0, 30);
+			long t0 = System.nanoTime();
+			int ticks = FilmGround.waitDrawn(context, 12000, 100);
+			int chunks = context.computeOnClient(c -> c.level.getChunkSource().getLoadedChunksCount());
+			log(String.format(Locale.ROOT, "pregen at %d %d: %d ticks, %.0f s, %d chunks loaded on the client; heap peak %d MB", a[0], a[1], ticks,
+					(System.nanoTime() - t0) / 1e9, chunks, FilmGround.peak()));
+		}
+		survival();
+	}
+
 	private void setup7() {
 		// salt domes on their grid, as a new world has them (the film's world starts with every rule off; episode 6 turned its oilfield rules
 		// on the same way). Set before any chunk near the dome west of the base is drawn, so its salt is there.
@@ -2916,6 +2952,11 @@ final class Bfs08Episode {
 
 	private void siteGround() {
 		levelSite(OX - 8, OZ - 49, OX + 29, OZ + 2, G, 4);
+		// the strip between it and episode 6's pad (x -488..-440) at the same ground top: no ridge or trench between the two
+		int joined = server.computeOnServer(srv -> FilmGround.join(srv.overworld(), -440, OZ - 49, OX - 9, OZ - 14, G, BAND));
+		log("off camera: the ground between episode 6's pad and the yard joined at top " + G + " (" + joined + " cells; built columns left)");
+		FilmGround.redraw(context);
+		drawn("after joining the sites");
 		server.runCommand("forceload add " + (OX - 12) + " " + (OZ - 58) + " " + (OX + 33) + " " + (OZ + 6));
 	}
 
@@ -5247,6 +5288,22 @@ final class Bfs08Episode {
 		waitQuest("frasch");
 		sprint(() -> false, 2400, "the vat filling two minutes");
 		log("Frasch running: " + cut(reading(FH)) + " | vat " + cut(reading(F_VAT)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)));
+	}
+
+	/** One-off (BFS08_STEPS=pregen8, then BFS08_EXPORT): the works, the pole line from the yard, the Frasch dome and the 138 kV tap to it
+	 *  generated and drawn at the film's render distance, so the takes never generate chunks. */
+	private void pregen8() {
+		spectator();
+		int[][] at = {{-420, 1110}, {-436, 1030}, {-460, 1160}, {-1073, 1064}, {-1040, 975}, {-1003, 888}};
+		for (int[] a : at) {
+			stand(a[0] + 0.5, 110, a[1] + 0.5, 0, 30);
+			long t0 = System.nanoTime();
+			int ticks = FilmGround.waitDrawn(context, 12000, 100);
+			int chunks = context.computeOnClient(c -> c.level.getChunkSource().getLoadedChunksCount());
+			log(String.format(Locale.ROOT, "pregen8 at %d %d: %d ticks, %.0f s, %d chunks loaded on the client; heap peak %d MB", a[0], a[1], ticks,
+					(System.nanoTime() - t0) / 1e9, chunks, FilmGround.peak()));
+		}
+		survival();
 	}
 
 	private void views8() {
