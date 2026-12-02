@@ -155,6 +155,7 @@ final class Bfs07Episode {
 					case "sonar" -> sonar(n);
 					case "debrine" -> debrine(n);
 					case "views" -> views(n);
+					case "ends" -> ends(n);
 					case "finish" -> finish(n);
 					case "well6" -> well6(n);
 					default -> {
@@ -3575,6 +3576,20 @@ final class Bfs07Episode {
 		droneAt(n, "view", C_HRSG, cam(-30.0, 28.0, 20.0, 0.0, 4.0, 0.0), cam(-60.0, 40.0, -30.0, 0.0, 0.0, -20.0), "P40");
 		server.runCommand("time set 1500");
 		droneAt(n, "hook", C_GT, cam(-14.0, 6.0, 10.0, 0.0, 3.0, 4.0), cam(-10.0, 8.0, -6.0, 0.0, 3.0, 6.0), "P01");
+		survival();
+		ends(n);
+	}
+
+	/** The title card's footage (the yard, the combined cycle and the steam plant from high in the south-east, morning) and the outro's
+	 * (the H-frame line from its first frame, west toward the dome into the sunset): cues "title" and "outro", their own films. */
+	private void ends(int n) {
+		spectator();
+		server.runCommand("forceload add -500 955 -390 1070");
+		server.runCommand("time set 2500");
+		droneAt(n, "title_card", C_HRSG, cam(34.0, 36.0, 44.0, -14.0, 0.0, -18.0), cam(14.0, 42.0, 54.0, -26.0, 0.0, -20.0), "title");
+		server.runCommand("time set 12100");
+		BlockPos frame = new BlockPos(-390, 69, 1012);   // the line's first H-frame (FRAMES[0]; set in setup, a literal here for a pickup run)
+		droneAt(n, "outro", frame, cam(26.0, 28.0, 8.0, -60.0, 14.0, -12.0), cam(6.0, 24.0, 3.0, -120.0, 12.0, -22.0), "outro");
 		survival();
 	}
 
