@@ -64,6 +64,11 @@ The 110 V devices go in the hot wire: in at the back, out at the front. Sneak an
 - `./gradlew test` runs 10 JUnit checks (Ohm, series/parallel, lagging PF, 3φ balanced and unbalanced, split-phase, Delta-Y +30°, power conservation, frequency). A 1,000-node three-phase network solves in about 0.4 ms (budget 5 ms).
 - Not wired into the game yet: the blocks still use the real-valued `Solver`; wiring comes with 1c.
 - Factorization caching is deferred: the budget is met without it.
+- **Circuit size limit 8,000 nodes (Tim, 2026-12-02; was 4,000):** long-form worlds grow one radial grid past 4,000 nodes (Built From
+  Scratch episode 7 leaves 3,178; episode 8 adds about 2,000). The benchmark on the Mac, rerun: radial feeders 0.73 ms at 4,000 nodes
+  and 1.7 ms at 8,000, a dense mesh 17 ms and 67 ms (docs/grid-performance.md). A group over the limit is still skipped with a warning.
+  NeoForge scene `big_radial_grid_solves`: a set, a 480 V trunk with 24 branches (5,536 nodes) and a three-phase heater at the far end,
+  which runs at its rating; the group is solved, not skipped. `CircuitManager.watchPos` is its test hook (node count, skipped, solve time).
 
 ## Phase 1b: electrical standard (part 1)
 - `energy/ElectricalStandard` (North American 60 Hz or IEC 50 Hz) holds every voltage and the frequency; `Voltage` (LOW/MEDIUM/HIGH) reads its volts and label from the active standard. Low is 120 V or 230 V, medium 4.16 kV or 3.3 kV, high 138 kV or 132 kV. The distribution, generator-terminal and industrial/commercial low-voltage rows are in the table as data; their equipment, and a distribution tier, come in Phase 2.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changes (Built From Scratch ep 8, Tim 2026-12-02)
+- **Bigger grids are simulated:** the circuit size limit is 8,000 nodes (was 4,000). A radial grid that size solves in 1-2 ms
+  in the benchmark; a group over the limit is still skipped with a warning. Scene `big_radial_grid_solves`.
+
 ### Changes (Built From Scratch ep 7, Tim 2026-12-02)
 - **The dry-type transformer is delta-wye:** its 480 V side is a delta and its 208Y/120 V side a grounded wye that makes its own
   neutral, as a real general-purpose dry-type (NEMA ST 20; a separately derived system, NEC 250.30). Fed forwards, its 120 V loads now

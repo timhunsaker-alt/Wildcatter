@@ -144,6 +144,15 @@ public final class CircuitManager {
 	public static volatile int largestNodes;
 	public static volatile long largestNanos;
 
+	/**
+	 * Test hook: while set, the group holding this position records its node count, whether it was skipped as over the node cap, and
+	 * its last solve time. Null (the default) records nothing.
+	 */
+	public static volatile BlockPos watchPos;
+	public static volatile int watchNodes;
+	public static volatile boolean watchSkipped;
+	public static volatile long watchNanos;
+
 	public static void resetSolveStats() {
 		largestNodes = 0;
 		largestNanos = 0;
@@ -180,6 +189,11 @@ public final class CircuitManager {
 					part.build(circuit);
 				}
 			}
+			boolean watched = watchPos != null && group.contains(watchPos);
+			if (watched) {
+				watchNodes = circuit.nodes();
+				watchSkipped = circuit.nodes() > Tuning.MAX_CIRCUIT_NODES;
+			}
 			if (circuit.nodes() > Tuning.MAX_CIRCUIT_NODES) {
 				Wildcatter.LOGGER.warn("A circuit near {} has {} nodes, more than the {} allowed; it is not simulated", group.get(0), circuit.nodes(), Tuning.MAX_CIRCUIT_NODES);
 				return;
@@ -187,6 +201,9 @@ public final class CircuitManager {
 			long started = System.nanoTime();
 			boolean solved = circuit.solve();
 			long took = System.nanoTime() - started;
+			if (watched) {
+				watchNanos = took;
+			}
 			if (circuit.nodes() >= largestNodes) {
 				largestNodes = circuit.nodes();
 				largestNanos = took;
