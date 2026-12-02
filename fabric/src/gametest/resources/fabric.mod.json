@@ -18,6 +18,7 @@
 			"dev.wildcatter.gametest.Bfs04Films",
 			"dev.wildcatter.gametest.Bfs05Films",
 			"dev.wildcatter.gametest.Bfs06Films",
+			"dev.wildcatter.gametest.Bfs08Films",
 			"dev.wildcatter.gametest.Film60ProofClientGameTest"
 		],
 		"main": [
