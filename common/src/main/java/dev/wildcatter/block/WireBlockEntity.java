@@ -190,11 +190,16 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		Voltage voltage = wire.block().voltage();
 		// Measured from the wire itself (its thin core and arms), not from the whole block.
 		double reach = Shock.reach(voltage);
-		List<AABB> metal = WireShape.of(state).toAabbs().stream().map(box -> box.move(pos).inflate(reach)).toList();
+		List<AABB> bare = WireShape.of(state).toAabbs().stream().map(box -> box.move(pos)).toList();
+		List<AABB> metal = bare.stream().map(box -> box.inflate(reach)).toList();
 		AABB search = new AABB(pos).inflate(reach);
 		for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, search, e -> e.isAlive() && !e.isSpectator())) {
 			if (metal.stream().anyMatch(zone -> zone.intersects(victim.getBoundingBox()))) {
-				Shock.zap(server, victim, voltage, pos, wire.volts);
+				// an arc leaves the metal at its point nearest the body
+				net.minecraft.world.phys.Vec3 chest = victim.position().add(0, victim.getBbHeight() * 0.6, 0);
+				net.minecraft.world.phys.Vec3 from = bare.stream().map(box -> Shock.nearest(box, chest))
+						.min(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(chest))).orElse(null);
+				Shock.zap(server, victim, voltage, pos, wire.volts, from);
 			}
 		}
 	}

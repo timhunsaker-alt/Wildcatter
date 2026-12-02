@@ -1537,6 +1537,14 @@ public final class Tuning {
 	public static final double BARE_REACH_HIGH = 4.0;
 	public static final double BARE_REACH_INDUSTRIAL = 0.5;
 
+	// From 4.16 kV up a shock that lands is an arc across the air gap (Shock.arcs, by tier): a channel of light from the conductor to the
+	// body and the arc flash at the body (ArcFlash). From 12.47 kV up it sets the victim alight (Shock.ignites), unless they are wet.
+	public static final int ARC_IGNITE_SECONDS = 3;            // NFPA 70E: an arc flash ignites clothing; how long it burns is proposed
+	public static final double ARC_CHANNEL_POINTS_PER_BLOCK = 4.0;   // proposed, for the look: a continuous line at the particle's size
+	public static final double ARC_JITTER = 0.12;              // blocks each point is pushed aside at random: a jagged channel (proposed)
+	public static final float ARC_SCALE_MEDIUM = 0.5F;         // the arc flash's bang and glare at 4.16 kV, of a 138 kV one (proposed)
+	public static final float ARC_SCALE_DISTRIBUTION = 0.75F;  // and at 12.47 kV and 13.8 kV (proposed)
+
 	// Touching a live machine that has no ground connection: the chance it bites.
 	public static final double TOUCH_SHOCK_CHANCE_LOW = 0.15;
 	public static final double TOUCH_SHOCK_CHANCE_MEDIUM = 0.6;

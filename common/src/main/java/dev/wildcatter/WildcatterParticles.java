@@ -24,6 +24,14 @@ public final class WildcatterParticles {
 			new SimpleParticleType(true) {
 			});
 
+	/**
+	 * A point of a shock's arc channel (safety/Shock): a small blue-white spark at full brightness, gone in two or three ticks. The
+	 * server sends a jagged line of them from the conductor to the body.
+	 */
+	public static final SimpleParticleType ARC_CHANNEL = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Wildcatter.id("arc_channel"),
+			new SimpleParticleType(true) {
+			});
+
 	private WildcatterParticles() {
 	}
 

@@ -311,7 +311,11 @@ public class InsulatorBlockEntity extends BlockEntity implements CircuitPart, In
 				Vec3 at = from.lerp(to, i / (double) steps);
 				AABB zone = new AABB(at, at).inflate(reach);
 				for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, zone, e -> e.isAlive() && !e.isSpectator())) {
-					Shock.zap(server, victim, insulator.lineTier(), pos, insulator.volts);
+					// the arc leaves the span at its point nearest the body
+					Vec3 chest = victim.position().add(0, victim.getBbHeight() * 0.6, 0);
+					Vec3 d = to.subtract(from);
+					double k = d.lengthSqr() < 1e-9 ? 0 : Math.max(0, Math.min(1, chest.subtract(from).dot(d) / d.lengthSqr()));
+					Shock.zap(server, victim, insulator.lineTier(), pos, insulator.volts, from.add(d.scale(k)));
 				}
 			}
 		}

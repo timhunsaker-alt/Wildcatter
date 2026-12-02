@@ -1,5 +1,6 @@
 package dev.wildcatter.safety;
 
+import dev.wildcatter.WildcatterParticles;
 import dev.wildcatter.WildcatterSounds;
 import dev.wildcatter.Tuning;
 import dev.wildcatter.energy.Voltage;
@@ -10,7 +11,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** Electric shocks: how hard, and what it looks and sounds like. */
 public final class Shock {
@@ -53,7 +56,15 @@ public final class Shock {
 
 	/** Shocks with whatever fraction of the full voltage is actually present. */
 	public static void zap(ServerLevel level, LivingEntity victim, Voltage voltage, BlockPos source, double volts) {
-		zapScaled(level, victim, voltage, source, (float) Math.min(1.0, Math.abs(volts) / voltage.nominal()));
+		zap(level, victim, voltage, source, volts, null);
+	}
+
+	/**
+	 * As {@link #zap(ServerLevel, LivingEntity, Voltage, BlockPos, double)}, with the point of the conductor nearest the victim (where an
+	 * arc leaves the metal: on a bare wire's own shape, or along a span); null takes the point of {@code source}'s cell nearest the body.
+	 */
+	public static void zap(ServerLevel level, LivingEntity victim, Voltage voltage, BlockPos source, double volts, @Nullable Vec3 conductor) {
+		zapScaled(level, victim, voltage, source, (float) Math.min(1.0, Math.abs(volts) / voltage.nominal()), conductor, true);
 	}
 
 	/**
@@ -64,26 +75,87 @@ public final class Shock {
 		if (Math.abs(volts) < Tuning.DC_SHOCK_MIN_VOLTS) {
 			return;
 		}
-		zapScaled(level, victim, Voltage.INDUSTRIAL, source, (float) (Math.min(1.0, Math.abs(volts) / Tuning.DC_SHOCK_FULL_VOLTS) * Tuning.DC_SHOCK_FACTOR));
+		zapScaled(level, victim, Voltage.INDUSTRIAL, source, (float) (Math.min(1.0, Math.abs(volts) / Tuning.DC_SHOCK_FULL_VOLTS) * Tuning.DC_SHOCK_FACTOR), null, false);
 	}
 
 	/** Shocks {@code victim} at full strength. */
 	public static void zap(ServerLevel level, LivingEntity victim, Voltage voltage, BlockPos source) {
-		zapScaled(level, victim, voltage, source, 1.0F);
+		zapScaled(level, victim, voltage, source, 1.0F, null, true);
 	}
 
-	/** Shocks {@code victim}: damage (doubled when wet), a crack of sparks and a sting of sound. Creative players are skipped. */
-	private static void zapScaled(ServerLevel level, LivingEntity victim, Voltage voltage, BlockPos source, float fraction) {
+	/**
+	 * Shocks {@code victim}: damage (doubled when wet). Below 4.16 kV (and on DC) a crack of sparks and a sting of sound. From the medium
+	 * tier up, a shock that lands is an arc across the air gap ({@link #arcs}): a jagged channel of light from the conductor to the body, and
+	 * at the body the arc flash's bang, glare and light ({@link ArcFlash#at}, smaller at the lower tiers); from the distribution tier up it
+	 * sets the victim alight ({@link #ignites}), unless they are wet. Creative players are skipped.
+	 */
+	private static void zapScaled(ServerLevel level, LivingEntity victim, Voltage voltage, BlockPos source, float fraction, @Nullable Vec3 conductor,
+			boolean ac) {
 		if (victim instanceof Player player && (player.isCreative() || player.isSpectator())) {
 			return;
 		}
 		BodyContact.touched(level, source);   // the body is a path to earth: a GFCI upstream sees it
-		float amount = damage(voltage) * fraction * (victim.isInWaterOrRain() ? Tuning.WET_SHOCK_MULTIPLIER : 1.0F);
-		victim.hurtServer(level, level.damageSources().lightningBolt(), amount);
+		boolean wet = victim.isInWaterOrRain();
+		float amount = damage(voltage) * fraction * (wet ? Tuning.WET_SHOCK_MULTIPLIER : 1.0F);
+		boolean landed = victim.hurtServer(level, level.damageSources().lightningBolt(), amount);
+		if (ac && landed && arcs(voltage)) {
+			Vec3 chest = new Vec3(victim.getX(), victim.getY() + victim.getBbHeight() * 0.6, victim.getZ());
+			Vec3 from = conductor != null ? conductor : nearest(new AABB(source), chest);
+			arcChannel(level, from, chest);
+			ArcFlash.at(level, BlockPos.containing(chest), arcScale(voltage));
+			if (ignites(voltage) && !wet) {
+				victim.igniteForSeconds(Tuning.ARC_IGNITE_SECONDS);
+			}
+			return;
+		}
 		Vec3 at = Vec3.atCenterOf(source);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 12, 0.3, 0.3, 0.3, 0.2);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY() + 1.0, victim.getZ(), 8, 0.3, 0.5, 0.3, 0.2);
 		level.playSound(null, source, WildcatterSounds.ZAP, SoundSource.BLOCKS, 0.9F, 1.0F);
+	}
+
+	/** From 4.16 kV up a shock is an arc across the gap; below it (110 V, 480 V) the current only flows by contact. By tier, not by volts. */
+	public static boolean arcs(Voltage voltage) {
+		return switch (voltage) {
+			case MEDIUM, DISTRIBUTION, HIGH, GENERATOR -> true;
+			case LOW, INDUSTRIAL -> false;
+		};
+	}
+
+	/** From the distribution tier up the arc's heat sets clothing alight (NFPA 70E: arc flash ignites clothing). */
+	public static boolean ignites(Voltage voltage) {
+		return switch (voltage) {
+			case DISTRIBUTION, HIGH, GENERATOR -> true;
+			case LOW, INDUSTRIAL, MEDIUM -> false;
+		};
+	}
+
+	/** How big the arc's flash and bang are, 0 to 1, by tier. */
+	static float arcScale(Voltage voltage) {
+		return switch (voltage) {
+			case MEDIUM -> Tuning.ARC_SCALE_MEDIUM;
+			case DISTRIBUTION, GENERATOR -> Tuning.ARC_SCALE_DISTRIBUTION;
+			case HIGH -> 1.0F;
+			case LOW, INDUSTRIAL -> 0.0F;
+		};
+	}
+
+	/** The arc's channel: a jagged line of light, {@link Tuning#ARC_CHANNEL_POINTS_PER_BLOCK} points a block, each pushed a little aside. */
+	private static void arcChannel(ServerLevel level, Vec3 from, Vec3 to) {
+		double length = from.distanceTo(to);
+		int points = Math.max(2, (int) Math.ceil(length * Tuning.ARC_CHANNEL_POINTS_PER_BLOCK));
+		var random = level.getRandom();
+		for (int i = 0; i <= points; i++) {
+			Vec3 p = from.lerp(to, i / (double) points);
+			double j = i == 0 || i == points ? 0 : Tuning.ARC_JITTER;
+			level.sendParticles(WildcatterParticles.ARC_CHANNEL, true, true, p.x + (random.nextDouble() - 0.5) * 2 * j, p.y + (random.nextDouble() - 0.5) * 2 * j,
+					p.z + (random.nextDouble() - 0.5) * 2 * j, 1, 0, 0, 0, 0);
+		}
+	}
+
+	/** The point of {@code box} nearest {@code to}. */
+	public static Vec3 nearest(AABB box, Vec3 to) {
+		return new Vec3(Math.clamp(to.x, box.minX, box.maxX), Math.clamp(to.y, box.minY, box.maxY), Math.clamp(to.z, box.minZ, box.maxZ));
 	}
 
 	/**
