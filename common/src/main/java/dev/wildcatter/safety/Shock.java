@@ -86,7 +86,8 @@ public final class Shock {
 	/**
 	 * Shocks {@code victim}: damage (doubled when wet). Below 4.16 kV (and on DC) a crack of sparks and a sting of sound. From the medium
 	 * tier up, a shock that lands is an arc across the air gap ({@link #arcs}): a jagged channel of light from the conductor to the body, and
-	 * at the body the arc flash's bang, glare and light ({@link ArcFlash#at}, smaller at the lower tiers); from the distribution tier up it
+	 * at the body the arc flash's bang, glare and light ({@link ArcFlash#at}, smaller at the lower tiers) and the arc blast's boom
+	 * ({@link #arcBlast}); from the distribution tier up it
 	 * sets the victim alight ({@link #ignites}), unless they are wet. Creative players are skipped.
 	 */
 	private static void zapScaled(ServerLevel level, LivingEntity victim, Voltage voltage, BlockPos source, float fraction, @Nullable Vec3 conductor,
@@ -103,6 +104,7 @@ public final class Shock {
 			Vec3 from = conductor != null ? conductor : nearest(new AABB(source), chest);
 			arcChannel(level, from, chest);
 			ArcFlash.at(level, BlockPos.containing(chest), arcScale(voltage));
+			arcBlast(level, BlockPos.containing(chest), voltage);
 			if (ignites(voltage) && !wet) {
 				victim.igniteForSeconds(Tuning.ARC_IGNITE_SECONDS);
 			}
@@ -138,6 +140,28 @@ public final class Shock {
 			case HIGH -> 1.0F;
 			case LOW, INDUSTRIAL -> 0.0F;
 		};
+	}
+
+	/** Where the last arc blasts played, newest last (test hook: the scenes check a 138 kV shock booms and a 480 V one does not). */
+	public static final java.util.Deque<BlockPos> BLASTS = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
+	/**
+	 * The arc blast (IEEE 1584, NFPA 70E: an arc's pressure wave, a bang far over 140 dB up close): from the distribution tier up, a
+	 * sharp crack (the vanilla lightning impact) and a thunder-like boom under the arc flash's own crack; at 4.16 kV a single short bang.
+	 * Louder (heard further) the higher the tier.
+	 */
+	private static void arcBlast(ServerLevel level, BlockPos at, Voltage voltage) {
+		float scale = arcScale(voltage);
+		BLASTS.addLast(at.immutable());
+		while (BLASTS.size() > 64) {
+			BLASTS.pollFirst();
+		}
+		if (ignites(voltage)) {
+			level.playSound(null, at, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, Tuning.ARC_BLAST_CRACK_VOLUME * scale, Tuning.ARC_BLAST_CRACK_PITCH);
+			level.playSound(null, at, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.BLOCKS, Tuning.ARC_BLAST_BOOM_VOLUME * scale, Tuning.ARC_BLAST_BOOM_PITCH);
+		} else {
+			level.playSound(null, at, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, Tuning.ARC_BLAST_BANG_VOLUME_MEDIUM, Tuning.ARC_BLAST_BANG_PITCH_MEDIUM);
+		}
 	}
 
 	/** The arc's channel: a jagged line of light, {@link Tuning#ARC_CHANNEL_POINTS_PER_BLOCK} points a block, each pushed a little aside. */

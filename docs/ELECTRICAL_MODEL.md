@@ -187,7 +187,8 @@ voltage transformers (wye-grounded, 1 MΩ a phase) give the 13.8 kV bus its grou
 - Shocks as arcs (2026-12-01): from the medium tier (4.16 kV) up, by tier, a shock that lands is drawn as an arc across the air
   gap (safety/Shock): a jagged channel of `arc_channel` particles from the conductor's nearest point (a bare run shocks from its piece
   nearest the body, on that piece's shape; a span from its nearest point along the line) to the body, and the arc flash at the
-  body (ArcFlash: bang, glare, sparks, light; half size at 4.16 kV, three quarters at 12.47/13.8 kV). From 12.47 kV up it sets the victim alight for ARC_IGNITE_SECONDS (NFPA 70E: arc flash ignites clothing), not when
+  body (ArcFlash: bang, glare, sparks, light; half size at 4.16 kV, three quarters at 12.47/13.8 kV); the arc blast: from 12.47 kV up
+  the lightning impact's crack and the thunder's boom, at 4.16 kV one short bang, volumes in Tuning ARC_BLAST_*). From 12.47 kV up it sets the victim alight for ARC_IGNITE_SECONDS (NFPA 70E: arc flash ignites clothing), not when
   wet (the wet doubling stays). Damage, reach and touch chance are unchanged; 120 V, 480 V and DC shocks keep the sparks and zap.
 - Frequency relays for load shedding and generator protection (see above).
 - Coordination: the device closest to a fault should trip first. The Power Meter or a relay screen

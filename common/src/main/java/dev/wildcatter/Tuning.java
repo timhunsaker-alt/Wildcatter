@@ -1544,6 +1544,15 @@ public final class Tuning {
 	public static final double ARC_JITTER = 0.12;              // blocks each point is pushed aside at random: a jagged channel (proposed)
 	public static final float ARC_SCALE_MEDIUM = 0.5F;         // the arc flash's bang and glare at 4.16 kV, of a 138 kV one (proposed)
 	public static final float ARC_SCALE_DISTRIBUTION = 0.75F;  // and at 12.47 kV and 13.8 kV (proposed)
+	// The arc blast (IEEE 1584 / NFPA 70E: an arc's pressure wave, a bang far over 140 dB close by). Sound volumes are the game's: 1 is
+	// heard 16 blocks away, each unit 16 more. From 12.47 kV up a crack (lightning impact) and a boom (thunder), times ARC_SCALE_*; at
+	// 4.16 kV a single short bang. Volumes and pitches proposed, for a blast heard across a site.
+	public static final float ARC_BLAST_CRACK_VOLUME = 4.0F;   // at 138 kV: heard 64 blocks away
+	public static final float ARC_BLAST_CRACK_PITCH = 0.9F;
+	public static final float ARC_BLAST_BOOM_VOLUME = 6.0F;    // at 138 kV: heard 96 blocks away
+	public static final float ARC_BLAST_BOOM_PITCH = 0.85F;
+	public static final float ARC_BLAST_BANG_VOLUME_MEDIUM = 1.5F;   // 4.16 kV: one short bang, heard 24 blocks away
+	public static final float ARC_BLAST_BANG_PITCH_MEDIUM = 1.3F;
 
 	// Touching a live machine that has no ground connection: the chance it bites.
 	public static final double TOUCH_SHOCK_CHANCE_LOW = 0.15;

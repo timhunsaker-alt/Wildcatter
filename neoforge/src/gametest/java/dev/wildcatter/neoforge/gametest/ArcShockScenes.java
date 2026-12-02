@@ -59,6 +59,11 @@ final class ArcShockScenes {
 		return zombie;
 	}
 
+	/** An arc blast played within 3 blocks of {@code at} (Shock.BLASTS). */
+	private static boolean blastNear(BlockPos at) {
+		return Shock.BLASTS.stream().anyMatch(p -> p.distManhattan(at) <= 3);
+	}
+
 	/** Any light block within 2 of {@code at}. */
 	private static boolean light(GameTestHelper helper, BlockPos at) {
 		for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, -2, -2), at.offset(2, 2, 2))) {
@@ -126,6 +131,7 @@ final class ArcShockScenes {
 			check(helper, seen[0] >= 0, "the zombie near the live 138 kV wire should be shocked");
 			check(helper, seen[1] >= 0 && seen[1] <= seen[0] + 1, "the arc flash's light should appear beside the zombie at the shock");
 			check(helper, !stillLit, "the arc's light should be gone within a few ticks");
+			check(helper, blastNear(zombie.blockPosition()), "the 138 kV arc should play its arc blast (crack and boom) at the zombie");
 			if (wet) {
 				check(helper, hp[1] >= Tuning.SHOCK_DAMAGE_HIGH * 0.9, "wet, the shock's damage should double (the zombie dies at once): " + hp[1]);
 				check(helper, hp[2] <= 0, "wet, the arc should not set the zombie alight: " + hp[2]);
@@ -150,6 +156,7 @@ final class ArcShockScenes {
 				+ b.getHealth() + " (fire " + b.getRemainingFireTicks() + "), any arc light " + lit[0]);
 		check(helper, a.getHealth() < startA && b.getHealth() < b.getMaxHealth(), "both zombies should be shocked");
 		check(helper, !lit[0], "a 480 V or 120 V shock should draw no arc (no arc light)");
+		check(helper, !blastNear(a.blockPosition()) && !blastNear(b.blockPosition()), "a 480 V or 120 V shock should make no arc blast");
 		check(helper, a.getRemainingFireTicks() <= 0 && b.getRemainingFireTicks() <= 0, "a 480 V or 120 V shock should set nothing alight");
 		helper.succeed();
 	}

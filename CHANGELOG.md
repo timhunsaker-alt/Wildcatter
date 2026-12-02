@@ -7,7 +7,9 @@
   from the conductor's nearest point to the body, and the arc flash at the body (its bang, blue-white glare, sparks and light, smaller
   at 4.16 kV and 12.47 kV than at 138 kV). From 12.47 kV up the arc sets the victim alight for 3 s (NFPA 70E: an arc flash ignites
   clothing), unless they are wet; water still doubles the damage. Damage, reach and the chance a touch bites are unchanged; 120 V,
-  480 V and DC shocks keep their sparks. New particle `arc_channel`; settings `ARC_IGNITE_SECONDS`, `ARC_CHANNEL_POINTS_PER_BLOCK`,
+  480 V and DC shocks keep their sparks. The arc blast is heard (IEEE 1584 / NFPA 70E: an arc's pressure wave, far over 140 dB close
+  by): from 12.47 kV up a sharp crack and a thunder-like boom under the arc's own crack, carrying 64 to 96 blocks at 138 kV; at 4.16 kV
+  one short bang. New particle `arc_channel`; settings `ARC_IGNITE_SECONDS`, `ARC_CHANNEL_POINTS_PER_BLOCK`,
   `ARC_JITTER`, `ARC_SCALE_*`; Field Manual page 10. Proofs `arc_shock_high`, `arc_shock_wet`, `low_shock_no_arc`.
 
 ### Changes (Built From Scratch ep 7, Tim 2026-12-01)
