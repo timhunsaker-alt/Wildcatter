@@ -4016,7 +4016,7 @@ final class Bfs08Episode {
 				if (st.is(b)) {
 					continue;
 				}
-				boolean ground = st.is(BlockTags.DIRT) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.SAND) || st.is(Blocks.GRAVEL) || st.is(Blocks.CLAY);
+				boolean ground = st.is(BlockTags.DIRT) || st.is(Blocks.GRASS_BLOCK) || st.is(BlockTags.MINEABLE_WITH_SHOVEL) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(Blocks.STONE);
 				if (!st.isAir() && !st.canBeReplaced() && st.getFluidState().isEmpty() && !ground) {
 					held.add(q.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath());
 					continue;
@@ -4367,21 +4367,41 @@ final class Bfs08Episode {
 		layOff8("wildcatter:cable_industrial", LV_RACK, "the works' 480 V rack");
 		sizeCables(LV_RACK, dev.wildcatter.energy.ConductorSize.KCMIL_500);
 		// pipeline gas: a branch off the gas plant's flare line (episode 6's), overhead to the works' header
-		BlockPos tap = new BlockPos(-449, 67, 1031);
-		log("utilities: the gas plant's line under the tap: " + state(tap.below()));
-		layOff8("wildcatter:gas_line", GAS_SPINE, "pipeline gas off the gas plant's flare line, up over the pad and down the works' west side");
+		// pipeline gas: a delivery meter station on episode 7's sales line (its receipt at the gas plant books only the plant's surplus, so the
+		// works never starve the turbine), on real 120 V from a dry-type off the 480 V rack; its outlet feeds the works' own gas spine
+		bigOff(WildcatterBlocks.METER_BUILDING, W_STATION, Direction.NORTH, "the works' delivery meter building, made off camera");
+		bigOff(WildcatterBlocks.ULTRASONIC_METER_RUN, W_STATION.offset(3, 0, 0), Direction.NORTH, "its ultrasonic meter run, made off camera");
+		bigOff(WildcatterBlocks.REGULATOR_SKID, W_STATION.offset(4, 0, 0), Direction.NORTH, "its regulator skid, made off camera");
+		bigOff(WildcatterBlocks.PIPELINE_TAP, W_STATION.offset(4, 0, 7), Direction.NORTH, "its pipeline tap, made off camera");
+		server.computeOnServer(srv -> {
+			if (srv.overworld().getBlockEntity(W_STATION) instanceof dev.wildcatter.block.MeterBuildingBlockEntity m) {
+				m.setMode(dev.wildcatter.block.MeterBuildingBlockEntity.Mode.DELIVERY);
+			}
+			return null;
+		});
+		BlockPos xf = W_STATION.west(3);
+		layOff8("wildcatter:cable_industrial", kp(new int[] {22, RLV8, -4}, new int[] {-12, RLV8, -4}, new int[] {-12, RLV8, -2}, new int[] {-12, 1, -2}), "480 V to the station's dry-type");
+		bigOff(WildcatterBlocks.DRY_TYPE_TRANSFORMER, xf, Direction.WEST, "the station's dry-type (480 V delta, 208Y/120 V), made off camera");
+		layOff8("wildcatter:cable_lv", List.of(W_STATION.west(2), W_STATION.west()), "120 V to the meter building");
+		sizeCables(List.of(W_STATION.west(2), W_STATION.west()), dev.wildcatter.energy.ConductorSize.AWG_10);
+		layOff8("wildcatter:gas_line", GAS_SPINE, "the works' gas spine off the station's regulator skid");
 		layOff8("wildcatter:gas_line", kp(new int[] {11, GAS_RY, 5}, new int[] {17, GAS_RY, 5}, new int[] {17, 2, 5}), "start-up gas to the acid plant's melter");
+		context.waitTicks(40);
+		log("utilities: the works' delivery station " + cut(reading(W_STATION)) + " | its dry-type " + cut(reading(xf)));
 		context.waitTicks(40);
 		log("utilities: unit substation " + cut(reading(US8)) + " | largest circuit group " + dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
 	}
 
 	/** The gas spine at y 80 (clear of the pad's stabilizer): off the flare line at (-449, 66, 1031), south along x -449 (rx 11). */
-	static final int GAS_RY = 80 - 65;
-	static final List<BlockPos> GAS_SPINE = path(new BlockPos(-449, 67, 1031), new BlockPos(-449, 80, 1031), new BlockPos(-449, 80, 1070 + 89));
+	static final int GAS_RY = 4;
+	/** The works' delivery meter station (sales-gas.md, facing north: building x 0-2 z 0-3, meter run x 3, regulator skid x 4-5, tap x 4 z 7),
+	 *  west of the acid plant; the skid's outlet (the south face of its back cells) at (5, 0, 5) from the building. */
+	static final BlockPos W_STATION = K(-8, 1, -2);
+	static final List<BlockPos> GAS_SPINE = join(kp(new int[] {-3, 1, 3}, new int[] {-3, GAS_RY, 3}, new int[] {11, GAS_RY, 3}, new int[] {11, GAS_RY, 89}));
 
 	/** The medium-voltage rack: west along rz -10 to the blower's column, east to the corridor (rx 46-48), down it past the coke. */
 	static final List<BlockPos> MV_RACK = kp(new int[] {39, RMV8, -8}, new int[] {39, RMV8, -10}, new int[] {3, RMV8, -10});
-	static final List<BlockPos> LV_RACK = join(kp(new int[] {44, 1, -8}, new int[] {44, RLV8, -8}, new int[] {44, RLV8, -4}, new int[] {0, RLV8, -4}),
+	static final List<BlockPos> LV_RACK = join(kp(new int[] {44, 1, -8}, new int[] {44, RLV8, -8}, new int[] {44, RLV8, -4}, new int[] {22, RLV8, -4}),
 			kp(new int[] {45, RLV8, -4}, new int[] {70, RLV8, -4}), kp(new int[] {46, RLV8, -3}, new int[] {46, RLV8, 93}));
 
 	/** A 480 V drop off the rack to {@code to}: from the front run (rz -4) or the corridor spine (rx 46), whichever is nearer. */
