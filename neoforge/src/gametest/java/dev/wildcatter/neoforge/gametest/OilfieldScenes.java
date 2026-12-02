@@ -40,6 +40,8 @@ import net.minecraft.world.level.block.Blocks;
  * and falls under half of it once its first 10 % is gone (drained by hook).</li>
  * <li>{@code mud_plant}: the barite mill and the bentonite dryer on a 480 V diesel set, their minerals by hopper, the dryer on gas; each
  * grinds, and a bagging station against each fills bulk bags of barite and of bentonite.</li>
+ * <li>{@code bentonite_dryer_obm} (23a): the bentonite dryer with a bag of quicklime and liquid ammonia piped to its north end picks
+ * the OBM package before it loads its bentonite, makes it on gas, and its bagging station fills an OBM package.</li>
  * <li>{@code rig_mud}: a land rig with a mud hopper against its tanks: the hopper on its own 480 V set mixes a bag of barite a minute;
  * weighted by hook the mud goes from 8.34 to over 13.8 ppg, gelled with bentonite it is not LOW GEL; with fresh mud the rig drilling
  * into a placed rock-salt layer reads WASHOUT and stops; salt-saturated, it drills on through the salt.</li>
@@ -58,6 +60,7 @@ final class OilfieldScenes {
 		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
 		scenes.put("salt_dome", OilfieldScenes::saltDome);
 		scenes.put("mud_plant", OilfieldScenes::mudPlant);
+		scenes.put("bentonite_dryer_obm", OilfieldScenes::bentoniteDryerObm);
 		scenes.put("rig_mud", OilfieldScenes::rigMud);
 		scenes.put("well_control", h -> wellControl(h, false));
 		scenes.put("blowout", h -> wellControl(h, true));
@@ -317,6 +320,48 @@ final class OilfieldScenes {
 				log(scene, "barite station | " + b1 + " | bentonite station | " + b2);
 				check(helper, holds(barite, dev.wildcatter.WildcatterItems.BARITE_BAG), "the station against the mill should fill a bag of barite: " + b1);
 				check(helper, holds(bentonite, dev.wildcatter.WildcatterItems.BENTONITE_BAG), "the station against the dryer should fill a bag of bentonite: " + b2);
+				log(scene, "ok");
+				clear(helper, -10, -4, 14, 22, y - 1, y + 8);
+				helper.succeed();
+			});
+		}));
+	}
+
+	static void bentoniteDryerObm(GameTestHelper helper) {
+		String scene = "bentonite_dryer_obm";
+		BlockPos o = abs(helper, 0, 0, 0);
+		int y = FLOOR_Y - o.getY() + 1;
+		floor(helper, -10, -4, 14, 22, y - 1);
+		GridSceneKit.genset(helper, 0, y, 0);                                       // its terminal at (1, y, 0)
+		put(helper, "cable_industrial", 1, y, 0);
+		cableL(helper, "cable_industrial", 1, 0, 3, 16, y);                         // down x 3, as mud_plant
+		for (int z = 0; z <= 16; z++) {
+			size(helper, z == 0 ? 1 : 3, y, z);
+			size(helper, z == 0 ? 2 : 3, y, z);
+			size(helper, 3, y, z);
+		}
+		place(helper, WildcatterBlocks.BENTONITE_DRYER, 4, y, 8, Direction.NORTH);  // x 4-6, z 8-15, 4 high
+		place(helper, WildcatterBlocks.BAGGING_STATION, 4, y, 16, Direction.NORTH); // against the dryer's south end
+		TestGasSource.SourceEntity gas = gasSource(helper, 8, y, 10, dev.wildcatter.fluid.Product.PIPELINE_GAS, 1.0);
+		put(helper, "gas_line", 7, y, 10);                                          // to the dryer's burner
+		TestGasSource.SourceEntity nh3 = gasSource(helper, 5, y, 6, dev.wildcatter.fluid.Product.AMMONIA, 1.0);
+		put(helper, "gas_line", 5, y, 7);                                           // liquid ammonia to the north face of its bottom cells
+		hopper(helper, 5, y + 4, 12, dev.wildcatter.WildcatterItems.QUICKLIME_BAG, 2);
+		helper.runAfterDelay(200, () -> hopper(helper, 5, y + 4, 10, OreBlocks.MINERALS.get(Ore.BENTONITE), 4));   // the lime is in first
+		hopper(helper, 4, y + 4, 16, dev.wildcatter.WildcatterItems.EMPTY_BULK_BAG, 4);
+		dev.wildcatter.block.MudMillBlockEntity dryer = GridSceneKit.entity(helper, 4, y, 8, dev.wildcatter.block.MudMillBlockEntity.class);
+		GridSceneKit.start(helper, 0, y, 0, () -> helper.runAfterDelay(600, () -> {
+			String d = read(helper, 4, y, 8);
+			log(scene, "dryer | " + d + " | gas " + gas.taken + " | ammonia " + nh3.taken + " | set | " + read(helper, 0, y, 0));
+			check(helper, dryer.made() > 1 && d.contains("making the OBM package") && gas.taken > 0 && nh3.taken > 0,
+					"with quicklime and ammonia the bentonite dryer should make the OBM package on gas: " + d + " | ammonia " + nh3.taken);
+			check(helper, dryer.bagItem() == dev.wildcatter.WildcatterItems.OBM_PACKAGE, "its product should be the OBM package: " + dryer.bagItem());
+			dryer.testGround(dev.wildcatter.Tuning.BULK_BAG_KG);                    // a package's worth by hook, then the station fills it
+			helper.runAfterDelay(120, () -> {
+				var station = (net.minecraft.world.Container) GridSceneKit.entity(helper, 4, y, 16, dev.wildcatter.block.BaggingStationBlockEntity.class);
+				String b = read(helper, 4, y, 16);
+				log(scene, "station | " + b);
+				check(helper, holds(station, dev.wildcatter.WildcatterItems.OBM_PACKAGE), "the station against the dryer should fill an OBM package: " + b);
 				log(scene, "ok");
 				clear(helper, -10, -4, 14, 22, y - 1, y + 8);
 				helper.succeed();

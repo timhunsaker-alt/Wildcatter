@@ -129,26 +129,27 @@ public class MudMillBlockEntity extends UnitMotorBlockEntity implements HopperFe
 	protected void work(Level level) {
 		double rate = dryer() ? Tuning.BENTONITE_DRYER_KGS : Tuning.BARITE_MILL_KGS;
 		double max = rate * seconds();
-		if (feed < max && fed() > 0) {
-			ItemStack next = slots.get(0);
-			boolean alt = calcite(next);
-			if (feed < 0.01 && ground < 0.01) {
-				second = alt;   // the mill changes over only when empty
-			}
-			if (alt == second || dryer()) {
-				useOne();
-				feed += alt ? Ore.LIMESTONE.kgPerBlock() : ore().kgPerBlock();
-			}
-		}
+		boolean empty = feed < 0.01 && ground < 0.01;   // either machine changes over only when empty
 		if (dryer()) {
+			// the dryer picks its recipe before it loads the next block: with quicklime and ammonia it makes the OBM package
 			if (lime < Tuning.BULK_BAG_KG * Tuning.OBM_LIME && !slots.get(1).isEmpty()) {
 				slots.get(1).shrink(1);
 				lime += Tuning.BULK_BAG_KG;
 				setChanged();
 			}
-			boolean obm = lime > 1 && Lines.available(level, ammonia(), Product.AMMONIA, Pull.MACHINE, this) > 0.01;
-			if (feed < 0.01 && ground < 0.01) {
-				second = obm;
+			if (empty) {
+				second = lime > 1 && Lines.available(level, ammonia(), Product.AMMONIA, Pull.MACHINE, this) > 0.01;
+			}
+		}
+		if (feed < max && fed() > 0) {
+			ItemStack next = slots.get(0);
+			boolean alt = calcite(next);
+			if (empty && !dryer()) {
+				second = alt;
+			}
+			if (alt == second || dryer()) {
+				useOne();
+				feed += alt ? Ore.LIMESTONE.kgPerBlock() : ore().kgPerBlock();
 			}
 		}
 		String name = dryer() ? "BENTONITE" : "BARITE";
