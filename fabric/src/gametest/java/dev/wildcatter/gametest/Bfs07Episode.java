@@ -2846,7 +2846,8 @@ final class Bfs07Episode {
 	}
 
 	/** Parts that face the way the placing player looks (their bushings away): placeBig is asked for the opposite to get {@code facing}. */
-	static final java.util.Set<String> LOOK_FACING = java.util.Set.of("wildcatter:gsu_transformer", "wildcatter:gsu_25", "wildcatter:unit_auxiliary_transformer");
+	static final java.util.Set<String> LOOK_FACING = java.util.Set.of("wildcatter:gsu_transformer", "wildcatter:gsu_25", "wildcatter:unit_auxiliary_transformer",
+			"wildcatter:dry_type_transformer");
 
 	/** placeBig for a part that must end up facing {@code facing}; a part that came out another way is logged. */
 	private void placeAs(String id, BlockPos main, Direction facing) {
@@ -3363,6 +3364,7 @@ final class Bfs07Episode {
 		double ex = b[0] - a[0], ez = b[1] - a[1];
 		droneAt(n, "line", o, cam(6.0, 30.0, 18.0, -20.0, 18.0, -4.0), cam(ex + 30.0, 34.0, ez + 26.0, ex, 10.0, ez), "P30");
 		survival();
+		deliveryStation(n);
 	}
 
 	/** P31 (6x): episode three's small rig over the dome's middle, on the unit substation's 480 V; it stops at its depth, cased in salt. */
@@ -3514,7 +3516,6 @@ final class Bfs07Episode {
 
 	/** P37-P39: the compressor crafted and set on the step-down's cable, started across the line, debrining (8x) to CAVERN DRY. */
 	private void debrine(int n) {
-		deliveryOff();
 		give("wildcatter:steel_ingot", 4, "made off camera");
 		give("wildcatter:gas_line", 8, "made off camera");
 		give("minecraft:piston", 2, "made off camera");
@@ -3810,7 +3811,7 @@ final class Bfs07Episode {
 		station(RECEIPT, true);
 		receiptPower();
 		layOff("wildcatter:gas_line", receiptPipe(), "the receipt station's inlet off the turbine's fuel line");
-		// the delivery station goes in just before the compressor (deliveryOff), on its RTU's battery: see there
+		// the delivery station at the dome is built on camera after the line's drone (P30b, delivery())
 		server.computeOnServer(srv -> {
 			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
 			return null;
@@ -3837,16 +3838,48 @@ final class Bfs07Episode {
 		sizeCables(List.of(xf.east(), xf.east(2)), dev.wildcatter.energy.ConductorSize.AWG_10);
 	}
 
+
 	/**
-	 * The delivery station at the dome, built off camera just before the storage compressor, on its RTU's battery (8 game hours: 8,000
-	 * ticks, more than the debrining takes). The dome has no 120 V with a neutral to give it: its step-down is delta on the 4.16 kV side, and
-	 * the unit substation and a dry-type off it are wye-wye, so a line-to-neutral load there draws nothing (dry runs 15-17; NeoForge probes
-	 * on a grounded source draw 20.7 A). Logged for Tim as a weak spot.
+	 * P30b: the delivery meter station at the dome, set down on camera (its building, meter run, regulator skid and pipeline tap, sneak-clicked
+	 * to DELIVERY), on real power: 480 V off the dome's unit substation (cable laid off camera) into a dry-type, delta on its 480 V side and
+	 * grounded wye on its 208Y/120 V side (Tim, 2026-12-02: it makes its own neutral), 120 V on to the meter building's box.
 	 */
-	private void deliveryOff() {
-		station(delivery(), false);
-		layOff("wildcatter:gas_line", deliveryPipe(), "the delivery station's outlet to the storage compressor's inlet");
-		context.waitTicks(20);
-		log("the delivery station (on its RTU's battery): " + reading(delivery()));
+	private void deliveryStation(int n) {
+		BlockPos main = delivery(), box = main.west(), xf = main.west(3);
+		levelSite(DX - 15, DZ + 6, DX - 10, DZ + 12, DG, 1);
+		List<BlockPos> lv480 = path(D(12, 2, 9), D(12, 6, 9), new BlockPos(xf.getX() - 2, D(0, 6, 0).getY(), xf.getZ()), new BlockPos(xf.getX() - 2, D(0, 1, 0).getY(), xf.getZ()),
+				new BlockPos(xf.getX() - 1, D(0, 1, 0).getY(), xf.getZ()));
+		layOff("wildcatter:cable_industrial", lv480, "480 V off the dome's unit substation to the delivery station's dry-type");
+		layOff("wildcatter:gas_line", deliveryPipe(), "the delivery station's outlet to the storage compressor's place");
+		for (Block b : new Block[] {WildcatterBlocks.METER_BUILDING, WildcatterBlocks.ULTRASONIC_METER_RUN, WildcatterBlocks.REGULATOR_SKID, WildcatterBlocks.PIPELINE_TAP}) {
+			give(id(b), 1, "the delivery station's parts, made off camera");
+		}
+		give("wildcatter:dry_type_transformer", 1, "made off camera");
+		give("wildcatter:cable_lv[wildcatter:conductor_size=\"awg_10\"]", 2, "made off camera");
+		standAt(feet(main.getX() + 3, main.getZ() - 3), Vec3.atCenterOf(main));
+		server.runCommand("time set 5200");
+		context.waitTicks(wanted(n, "delivery") ? 60 : 3);
+		startFilm(n, "delivery");
+		cue("P30b");
+		placeAs(id(WildcatterBlocks.METER_BUILDING), main, Direction.NORTH);
+		placeAs(id(WildcatterBlocks.ULTRASONIC_METER_RUN), main.offset(3, 0, 0), Direction.NORTH);
+		placeAs(id(WildcatterBlocks.REGULATOR_SKID), main.offset(4, 0, 0), Direction.NORTH);
+		placeAs(id(WildcatterBlocks.PIPELINE_TAP), main.offset(4, 0, 7), Direction.NORTH);
+		placeAs("wildcatter:dry_type_transformer", xf, Direction.WEST);
+		lay("wildcatter:cable_lv", List.of(box.west(), box));
+		sizeCables(List.of(box.west(), box), dev.wildcatter.energy.ConductorSize.AWG_10);
+		reach(main);
+		for (int i = 0; i < 2 && !reading(main).contains("DELIVERY"); i++) {
+			sneakClick(main);
+			context.waitTicks(8);
+		}
+		mark("delivery station: " + reading(main));
+		settle();
+		stopFilm();
+		if (!reading(main).contains("DELIVERY")) {
+			throw new IllegalStateException("the station is not set to DELIVERY: " + reading(main));
+		}
+		context.waitTicks(80);
+		log("the delivery station's 120 V: dry-type " + reading(xf) + " | station " + reading(main));
 	}
 }
