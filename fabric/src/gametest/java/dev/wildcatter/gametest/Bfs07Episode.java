@@ -156,6 +156,7 @@ final class Bfs07Episode {
 					case "debrine" -> debrine(n);
 					case "views" -> views(n);
 					case "ends" -> ends(n);
+					case "pair" -> pair(n);
 					case "finish" -> finish(n);
 					case "well6" -> well6(n);
 					default -> {
@@ -3098,6 +3099,16 @@ final class Bfs07Episode {
 		if (!reading(C_GT).contains("breaker CLOSED") || !reading(C_ST).contains("breaker CLOSED")) {
 			throw new IllegalStateException("the cycle is not on line: gt " + reading(C_GT) + " | st " + reading(C_ST) + " | plant " + reading(GEN));
 		}
+		pair(n);
+	}
+
+	/** P24: the pair running, flown past from the east (the gas turbine, the HRSG behind it, the steam turbine and its condenser). */
+	private void pair(int n) {
+		spectator();
+		server.runCommand("forceload add -500 955 -390 1070");
+		droneAt(n, "cc_pair", C_HRSG, cam(24.0, 14.0, 14.0, -6.0, 3.0, 0.0), cam(20.0, 16.0, -12.0, -8.0, 3.0, 2.0), "P24");
+		mark("the pair: gt " + reading(C_GT) + " | st " + reading(C_ST));
+		survival();
 	}
 
 	// ---- the cavern at the dome (Bfs07Scenes.grid's cavern, turned half round: its west is the dome site's east) ----------------------
