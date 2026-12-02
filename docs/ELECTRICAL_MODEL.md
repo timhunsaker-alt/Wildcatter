@@ -179,16 +179,16 @@ voltage transformers (wye-grounded, 1 MΩ a phase) give the 13.8 kV bus its grou
     87G on the big generators (0.1 pu, 10 % slope). 86B transfer-trips the 138 kV breakers of a GSU straight off a generator bus.
   - The grounding clamp set is ASTM F855 grade 3 (35 kA for 15 cycles, I²t 3.06 x 10^8 A²s) and burns off past it.
   - GFCI/RCD: a shock puts a 1,000 ohm body path (IEC 60479-1) from the touched conductor to earth.
-- Shocks as arcs (2026-12-01): from the medium tier (4.16 kV) up, by tier, a shock that lands is drawn as an arc across the air
-  gap (safety/Shock): a jagged channel of `arc_channel` particles from the conductor's nearest point (a bare run shocks from its piece
-  nearest the body, on that piece's shape; a span from its nearest point along the line) to the body, and the arc flash at the body (ArcFlash: bang, glare, sparks, light; half size at 4.16 kV, three quarters at
-  12.47/13.8 kV). From 12.47 kV up it sets the victim alight for ARC_IGNITE_SECONDS (NFPA 70E: arc flash ignites clothing), not when
-  wet (the wet doubling stays). Damage, reach and touch chance are unchanged; 120 V, 480 V and DC shocks keep the sparks and zap.
   - Current-limiting fuses (class J, E-rated) clear inside half a cycle above 15 x or 20 x their rating; peak let-through
     sqrt(2) x Ith x (I/Ith)^(1/3). On a fault only the fastest timed devices act (magnetic 1 cycle, GFCI 1.5, current-limiting fuse under
     0.5); relays act as before. Breaker and fuse readouts give the selectivity limit against the device upstream.
   - ATS: factory timers; open, in-phase (15 degrees) or closed (5 degrees, 0.2 Hz, 5 % V, at most 100 ms) transition, limited by one
     frequency per connected group.
+- Shocks as arcs (2026-12-01): from the medium tier (4.16 kV) up, by tier, a shock that lands is drawn as an arc across the air
+  gap (safety/Shock): a jagged channel of `arc_channel` particles from the conductor's nearest point (a bare run shocks from its piece
+  nearest the body, on that piece's shape; a span from its nearest point along the line) to the body, and the arc flash at the
+  body (ArcFlash: bang, glare, sparks, light; half size at 4.16 kV, three quarters at 12.47/13.8 kV). From 12.47 kV up it sets the victim alight for ARC_IGNITE_SECONDS (NFPA 70E: arc flash ignites clothing), not when
+  wet (the wet doubling stays). Damage, reach and touch chance are unchanged; 120 V, 480 V and DC shocks keep the sparks and zap.
 - Frequency relays for load shedding and generator protection (see above).
 - Coordination: the device closest to a fault should trip first. The Power Meter or a relay screen
   shows which device tripped and why.
