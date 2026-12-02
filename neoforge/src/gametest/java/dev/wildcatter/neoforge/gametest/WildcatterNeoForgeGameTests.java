@@ -128,6 +128,7 @@ public class WildcatterNeoForgeGameTests {
 		QUEST_MACHINE_SCENES.putAll(Bfs03Scenes.machineScenes());
 		QUEST_MACHINE_SCENES.putAll(Bfs04Scenes.machineScenes());   // Built From Scratch ep 4: the gas genset, the rig on a starter, the pole line
 		QUEST_MACHINE_SCENES.putAll(Bfs05Scenes.machineScenes());   // Built From Scratch ep 5: the unit substation in the stand-in's place, feeding the line
+		QUEST_MACHINE_SCENES.putAll(WrenchScenes.scenes());   // the pipe wrench and the terminal screwdriver (docs/wrench.md)
 		QUEST_MACHINE_SCENES.putAll(WireLookScenes.scenes());   // single-phase cable, sizes drawn, the undersized warning, fittings on placement   // Built From Scratch ep 3: the lease on the dry-type, no flare then a flare, crude
 	}
 

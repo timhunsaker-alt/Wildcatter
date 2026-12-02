@@ -1528,6 +1528,7 @@ public final class Tuning {
 	public static final float WET_SHOCK_MULTIPLIER = 2.0F;
 	public static final int SHOCK_INTERVAL = 10;              // ticks between shocks from a live wire
 	public static final double SHOCK_MIN_VOLTS = 30.0;        // under this you feel nothing
+	public static final double LIVE_WORK_VOLTS = 50.0;        // NFPA 70E's shock-protection threshold: above it a lead is live work (the clamp set, the screwdriver)
 
 	// A bare live wire shocks anyone this close (blocks, measured from the wire to the player's body).
 	// Higher voltage arcs further, so bare lines have to be up on tall poles.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### New (viewers' request, Tim 2026-12-02)
+- **Pipe wrench and terminal screwdriver:** right-click the side of a pipe with the pipe wrench to put a blind on it (or take it
+  off); right-click the side of a wire or cable with the terminal screwdriver to lift its lead off the terminal (or land it). Nothing
+  passes a blind or a lifted lead, so a run laid past several machines can leave one out. The screwdriver will not touch a live lead.
+  The Power Meter says `blind: east` or `not landed: north`. Field Manual: PIPE WRENCH AND SCREWDRIVER (docs/wrench.md).
+
 ### Changes (Built From Scratch ep 8, Tim 2026-12-02)
 - **Bigger grids are simulated:** the circuit size limit is 8,000 nodes (was 4,000). A radial grid that size solves in 1-2 ms
   in the benchmark; a group over the limit is still skipped with a warning. Scene `big_radial_grid_solves`.

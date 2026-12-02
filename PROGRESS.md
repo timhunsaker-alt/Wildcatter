@@ -1462,6 +1462,9 @@ sized for a 40-pot line.
 - Tests: `TimeScaleTest`; `world_rules`, `time_scale_holds`; the Fabric client's Create World check.
 
 ## Known gaps
+- Pipe wrench and terminal screwdriver (2026-12-02, docs/wrench.md): the two item icons are placeholders drawn by script,
+  `pipe_wrench_placeholder` and `terminal_screwdriver_placeholder` (tools/wrench_assets.py), until Ludo art is made. Instrument air
+  tubing and network cable take no blind.
 - Phase 23 (oilfield follow-ons): the six new item icons are Ludo art (3 credits); the parts are true-size models in existing
   materials. Four Ludo running loops (0.10.1: the choke manifold's flow, the mud-gas separator, the storage compressor, the Frasch
   wellhead); the spec's other sounds (the hydraulic pump, the gauge's tick, the burners, the vat's pour, the breach's rumble, the sonar
@@ -2552,3 +2555,16 @@ Tim's four changes; the details in `docs/phase4-conductors.md` ("How conductors 
   Fabric client `wireLook` (screenshots; checks the lamp lights and the arms join).
 - **Known gaps:** see Known gaps (the single-phase cable's placeholder texture).
 
+## Pipe wrench and terminal screwdriver (Tim, 2026-12-02; branch `ports-wrench`)
+Viewers' request: a run past several machines joined every one. Spec `docs/wrench.md`.
+- **Pipe wrench** (`item/PipeWrenchItem`): a `blind` end on the side of a water, steel or slurry pipe, the air header or a valve
+  (`PipeBlock.End.BLIND`, a block state, so old saves load); pipe to pipe both lengths take it. `PipeBlock.open` is honoured by
+  `Lines.line`, `Lines.lines`, `Line.touches` and `Plumbing.network`, `boilers` and `machines`. Model `{pipe}_blind` (blind plate,
+  flange, hub) from `tools/wire_look.py` (pipes only). Pipes turn their ends with a blueprint (`PipeBlock#rotate`).
+- **Terminal screwdriver** (`item/TerminalScrewdriverItem`, `block/Leads`): a `lifted` mask in `WireBlockEntity` and
+  `MultiCableBlockEntity`, skipped in `withArms`, `hasPort` and `build`; refuses a live lead (over `Tuning.LIVE_WORK_VOLTS`, 50 V, the
+  same check as the grounding clamp set). Kept in blueprints (`lifted`, turned with them).
+- **Readouts:** `blind: east` on a pipe, `not landed: north` on a wire or cable. Field Manual page PIPE WRENCH AND SCREWDRIVER.
+- **Recipes:** pipe wrench `SS·` / `·S·` / `·I·`; screwdriver `S` / `C` / `T` (tools/wrench_assets.py).
+- **Tests:** NeoForge `wrench_pipe_blind`, `wrench_flare_run`, `wrench_water_blind`, `wrench_cable_lifted`, `wrench_persists`; unit
+  test `BlueprintTest.liftedLeadsAreKeptAndTurn`.

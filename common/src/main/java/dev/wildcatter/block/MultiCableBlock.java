@@ -119,10 +119,10 @@ public class MultiCableBlock extends BaseEntityBlock {
 	}
 
 	/** An arm toward every neighbour with a terminal of any conductor at this voltage. */
-	private BlockState withArms(BlockState state, BlockGetter level, BlockPos pos) {
+	BlockState withArms(BlockState state, BlockGetter level, BlockPos pos) {
 		for (Direction side : Direction.values()) {
 			boolean joins = false;
-			if (!joins(state, side)) {
+			if (!joins(state, side) || Leads.liftedAt(level, pos, side)) {
 				state = state.setValue(WireShape.ARMS.get(side), false);
 				continue;
 			}

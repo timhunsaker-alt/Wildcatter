@@ -122,9 +122,9 @@ public class CableBlock extends BaseEntityBlock {
 		CircuitManager.markDirty(level);
 	}
 
-	private BlockState withArms(BlockState state, BlockGetter level, BlockPos pos) {
+	BlockState withArms(BlockState state, BlockGetter level, BlockPos pos) {
 		for (Direction side : Direction.values()) {
-			boolean joins = CircuitPart.portAt(level, pos.relative(side), side.getOpposite(), state.getValue(CONDUCTOR), voltage);
+			boolean joins = !Leads.liftedAt(level, pos, side) && CircuitPart.portAt(level, pos.relative(side), side.getOpposite(), state.getValue(CONDUCTOR), voltage);
 			state = state.setValue(WireShape.ARMS.get(side), joins);
 		}
 		return state;
