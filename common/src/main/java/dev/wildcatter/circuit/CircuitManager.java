@@ -146,12 +146,14 @@ public final class CircuitManager {
 
 	/**
 	 * Test hook: while set, the group holding this position records its node count, whether it was skipped as over the node cap, and
-	 * its last solve time. Null (the default) records nothing.
+	 * its last solve time, and keeps its last {@link #WATCH_HISTORY} solve times (oldest first). Null (the default) records nothing.
 	 */
 	public static volatile BlockPos watchPos;
 	public static volatile int watchNodes;
 	public static volatile boolean watchSkipped;
 	public static volatile long watchNanos;
+	public static final int WATCH_HISTORY = 16;
+	public static final java.util.concurrent.ConcurrentLinkedDeque<Long> watchHistory = new java.util.concurrent.ConcurrentLinkedDeque<>();
 
 	public static void resetSolveStats() {
 		largestNodes = 0;
@@ -203,6 +205,10 @@ public final class CircuitManager {
 			long took = System.nanoTime() - started;
 			if (watched) {
 				watchNanos = took;
+				watchHistory.addLast(took);
+				while (watchHistory.size() > WATCH_HISTORY) {
+					watchHistory.pollFirst();
+				}
 			}
 			if (circuit.nodes() >= largestNodes) {
 				largestNodes = circuit.nodes();

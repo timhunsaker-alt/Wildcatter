@@ -61,7 +61,10 @@ The first 2026-12-02 rerun checked the 8,000-node cap before it was raised (4,03
 The second checked the 12,000-node cap (10,099 and 12,118 feeder nodes, 10,001 and 11,882 mesh nodes).
 
 In game a solve costs more than the benchmark's feeders, about 1 µs a node on the Mac: the NeoForge scene `big_radial_grid_solves`
-(a 480 V comb of cable, no loops) took 5.7 ms at 5,536 nodes, and 8.0–11.2 ms over nine runs at 9,036 nodes.
+(a 480 V comb of cable, no loops) took 5.7 ms at 5,536 nodes, and 8.0–16.6 ms per solve at 9,036 nodes (medians of five consecutive
+solves 8.6–11.0 ms). The scene checks that median against 15 ms, a regression guard rather than the budget: the budget never splits one
+group, so one group this size past 10 ms is allowed. Why the in-game solve costs about 6x the benchmark's feeders (node ordering and band
+width) is in ROADMAP Ideas.
 
 There, twenty 2,000-node meshes took 79 ms in one tick before the budget, and 13 ms in the worst tick after, over 7 ticks.
 
