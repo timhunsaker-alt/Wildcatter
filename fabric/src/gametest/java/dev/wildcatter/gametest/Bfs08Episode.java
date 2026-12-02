@@ -193,6 +193,17 @@ final class Bfs08Episode {
 					case "caMistake" -> caMistake(n);
 					case "caFix" -> caFix(n);
 					case "caRun" -> caRun(n);
+					case "muBook" -> book(n, "mud_book", "oil_mud", "M01", T8);
+					case "muCraft" -> muCraft(n);
+					case "obmPlace" -> obmPlace(n);
+					case "obmRun" -> obmRun(n);
+					case "rigMove" -> rigMove(n);
+					case "oilMud" -> oilMud(n);
+					case "frBook" -> book(n, "frasch_book", "frasch", "F01", T8);
+					case "frDrill" -> frDrill(n);
+					case "frCraft" -> frCraft(n);
+					case "frPlace" -> frPlace(n);
+					case "frRun" -> frRun(n);
 					case "views8" -> views8();
 					case "finish8" -> finish8(n);
 					default -> {
@@ -3961,7 +3972,7 @@ final class Bfs08Episode {
 	static final List<BlockPos> K_TRAIN_MV = kp(new int[] {114, 1, 22}, new int[] {114, RMV, 22}, new int[] {114, RMV, -10});
 	static final List<BlockPos> K_DIST = kp(new int[] {125, 1, 8}, new int[] {125, 1, 6}, new int[] {131, 1, 6});   // a stub: the distribution feed comes with episode 7's yard
 	/** The acid line: the acid plant's tank east and south, along rz 40, up to the chlorine train's drying acid (its east side). */
-	static final List<BlockPos> ACID_LINE = kp(new int[] {35, 1, 5}, new int[] {35, 1, 40}, new int[] {119, 1, 40}, new int[] {119, 1, 23});
+	static final List<BlockPos> ACID_LINE = kp(new int[] {35, 1, 5}, new int[] {35, 1, 52}, new int[] {119, 1, 52}, new int[] {119, 1, 23});
 
 	/** The works' unit substation (facing north: medium voltage in west of its main cell, 480 V out east of its front east cell). */
 	static final BlockPos US8 = K(40, 1, -8);
@@ -4012,10 +4023,10 @@ final class Bfs08Episode {
 			return null;
 		});
 		server.runCommand("effect give @p minecraft:slow_falling infinite 0 true");
-		server.runCommand("forceload add " + (WX - 12) + " " + (WZ - 16) + " " + (WX + 140) + " " + (WZ + 48));
+		server.runCommand("forceload add " + (WX - 12) + " " + (WZ - 16) + " " + (WX + 140) + " " + (WZ + 60));
 		fuelPlant = true;
 		survival();
-		levelSite(WX - 8, WZ - 12, WX + 136, WZ + 44, WG, 4);
+		levelSite(WX - 8, WZ - 12, WX + 136, WZ + 56, WG, 4);
 		standAt(K(-2, 1, -4), Vec3.atCenterOf(K(20, 1, 10)));
 		context.waitTicks(80);
 		if (!state(T8).is(Blocks.CRAFTING_TABLE)) {
@@ -4459,6 +4470,378 @@ final class Bfs08Episode {
 				+ cut(reading(A_TANK)));
 	}
 
+	// ---- oil mud: the OBM package from the bentonite dryer (Tim's fix: it picks OBM when empty with lime and ammonia to hand) ----------
+
+	/** The bentonite dryer at the works beside the ammonia bullet (facing north, x 78-80, rz 40-47), its bagging station south of it. */
+	static final BlockPos O_DRYER = K(78, 1, 40), O_BAGGER = K(78, 1, 48), O_HOPPER = K(79, 5, 41), O_BAG_IN = K(78, 5, 48), O_BAG_OUT = K(78, 0, 48);
+	static final List<BlockPos> O_NH3 = kp(new int[] {89, 1, 39}, new int[] {79, 1, 39});
+	static final List<BlockPos> O_GAS = kp(new int[] {81, RGAS, -12}, new int[] {81, RGAS, 44}, new int[] {81, 1, 44});
+
+	private void muCraft(int n) {
+		ensureTable8();
+		give("wildcatter:steel_ingot", 8, "made off camera");
+		give("minecraft:hopper", 2, "made off camera");
+		give("wildcatter:gas_line", 3, "made off camera");
+		give("minecraft:cauldron", 1, "made off camera");
+		give("minecraft:piston", 1, "made off camera");
+		give("minecraft:bricks", 2, "made off camera");
+		give("minecraft:blast_furnace", 1, "made off camera");
+		atTable(n, "mud_craft", 3000, T8);
+		openBlock(T8);
+		cue("M02");
+		Item st = item("wildcatter:steel_ingot"), gl = item("wildcatter:gas_line");
+		tableCraftBy(by(0.45), 3, new String[] {"SHS", "PCP", "SXS"}, keys('S', st, 'H', Items.HOPPER, 'P', gl, 'C', Items.CAULDRON, 'X', Items.PISTON), 1, "calcium chloride unit");
+		tableCraftBy(by(0.9), 3, new String[] {"SHS", "BPB", "SXS"}, keys('S', st, 'H', Items.HOPPER, 'B', Items.BRICKS, 'P', gl, 'X', Items.BLAST_FURNACE), 1, "bentonite dryer");
+		closeScreen();
+		settle();
+		stopFilm();
+	}
+
+	private void obmPlace(int n) {
+		utilities();
+		give("wildcatter:bagging_station", 1, "made off camera");
+		standAt(K(74, 1, 46), Vec3.atCenterOf(O_DRYER));
+		context.waitTicks(wanted(n, "obm_place") ? 60 : 3);
+		startFilm(n, "obm_place");
+		cue("M03");
+		placeBig("wildcatter:bentonite_dryer", O_DRYER, Direction.NORTH);
+		placeBig("wildcatter:bagging_station", O_BAGGER, Direction.NORTH);
+		settle();
+		stopFilm();
+		layOff8("wildcatter:gas_line", O_NH3, "ammonia from the bullet to the dryer's north side");
+		layOff8("wildcatter:gas_line", O_GAS, "pipeline gas down to the dryer's burner");
+		layOff8("wildcatter:cable_industrial", drop(K(77, 1, 40)), "480 V to the dryer");
+		layOff8("wildcatter:cable_industrial", drop(K(77, 1, 48)), "480 V to the bagging station");
+		set(O_HOPPER, Blocks.HOPPER.defaultBlockState());
+		set(O_BAG_IN, Blocks.HOPPER.defaultBlockState());
+		set(O_BAG_OUT, Blocks.HOPPER.defaultBlockState());
+		log("dryer: " + cut(reading(O_DRYER)) + " | bagger " + cut(reading(O_BAGGER)));
+	}
+
+	private void obmRun(int n) {
+		give("wildcatter:quicklime_bag", 1, "from episode 6's lime kiln, carried off camera");
+		give("wildcatter:bentonite", 8, "mined off camera");
+		give("wildcatter:empty_bulk_bag", 2, "made off camera");
+		standAt(K(76, 1, 38), Vec3.atCenterOf(O_HOPPER));
+		context.waitTicks(wanted(n, "obm_run") ? 40 : 3);
+		startFilm(n, "obm_run");
+		cue("M04");
+		// the lime first, into an empty dryer with ammonia at its side: it takes up the OBM package (then the bentonite)
+		openBlock(O_HOPPER);
+		shift(slotOf(item("wildcatter:quicklime_bag"), 1));
+		closeScreen();
+		context.waitTicks(40);
+		openBlock(O_HOPPER);
+		shift(slotOf(item("wildcatter:bentonite"), 1));
+		closeScreen();
+		openBlock(O_BAG_IN);
+		shift(slotOf(item("wildcatter:empty_bulk_bag"), 1));
+		closeScreen();
+		for (int i = 0; i < 40 && !reading(O_DRYER).contains("OBM"); i++) {
+			context.waitTicks(10);
+		}
+		meter(O_DRYER);
+		settle();
+		stopFilm();
+		log("dryer: " + cut(reading(O_DRYER)) + " | bullet " + cut(reading(N_BULLET)));
+		sprint(() -> hopperCount(O_BAG_OUT, "wildcatter:obm_package") > 0, 30000, "the first bag of OBM package");
+		log("OBM: out " + hopperCount(O_BAG_OUT, "wildcatter:obm_package") + " | dryer " + cut(reading(O_DRYER)) + " | bagger " + cut(reading(O_BAGGER)));
+		server.computeOnServer(srv -> {
+			if (srv.overworld().getBlockEntity(O_BAG_OUT) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
+				for (int i = 0; i < h.getContainerSize(); i++) {
+					if (h.getItem(i).is(item("wildcatter:obm_package"))) {
+						sp(srv).getInventory().add(h.removeItem(i, 64));
+					}
+				}
+			}
+			return null;
+		});
+		log("OBM package carried: " + carried("wildcatter:obm_package"));
+	}
+
+	// ---- the land rig moved to the dome (off camera, Tim 2026-12-02), on oil mud --------------------------------------------------------
+
+	/** The Frasch hole at the dome: BFS08_FRASCH "dx,dz" from the dome's centre (default 0, -5: in the caprock, its substructure clear of
+	 * episode 7's storage wellhead at the centre). */
+	static final BlockPos FH = frasch();
+
+	private static BlockPos frasch() {
+		String f = System.getenv("BFS08_FRASCH");
+		int dx = 0, dz = -5;
+		if (f != null && !f.isBlank()) {
+			dx = Integer.parseInt(f.split(",")[0].trim());
+			dz = Integer.parseInt(f.split(",")[1].trim());
+		}
+		return D(dx, 1, dz);
+	}
+
+	static BlockPos F(int dx, int dy, int dz) {
+		return FH.offset(dx, dy, dz);
+	}
+
+	// the rig laid round FH as episode 6 laid it round H (land-rig.md)
+	static final BlockPos F_SUB = F(-4, 0, -4), F_MAST = F(-1, 6, -1), F_DRAW = F(-3, 6, 2), F_TANKS = F(6, 0, -5), F_PUMP1 = F(10, 0, -4), F_PUMP2 = F(10, 0, 0),
+			F_HOUSE = F(-6, 0, 7), F_ACCUM = F(-12, 0, -12), F_BOP = F(0, 1, 0), F_MHOPPER = F(10, 0, 5), F_CONSOLE = F(-2, 5, 2), F_DIESEL = F(14, 0, -10), F_WATER = F(5, 0, -7);
+	// the Frasch well round its wellhead at FH (OilfieldFollowOnScenes.frasch at ground level): the vat east, the heater and the air west
+	static final BlockPos F_VAT = F(8, 0, -6), F_HEATER = F(-16, 0, -4), F_AIR = F(-11, 0, -4), F_HPUMP = F(-14, 0, 4), F_BLEED = F(-4, 0, -12);
+	static final List<BlockPos> F_MOLTEN = path(F(1, 0, 0), F(7, 0, 0), F(7, 0, -1));
+	static final List<BlockPos> F_HOT = path(F(-1, 0, 0), F(-12, 0, 0));
+
+	private dev.wildcatter.block.RigSubstructureBlockEntity frig() {
+		return server.computeOnServer(srv -> srv.overworld().getBlockEntity(F_SUB) instanceof dev.wildcatter.block.RigSubstructureBlockEntity r ? r : null);
+	}
+
+	/** The first block under the hole that is not casing, and its y. */
+	private String holeBottom(BlockPos top) {
+		return server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			for (int y = top.getY(); y > -64; y--) {
+				BlockPos q = new BlockPos(top.getX(), y, top.getZ());
+				String id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath();
+				if (y < top.getY() - 1 && !id.equals("casing")) {
+					return id + " at y " + y;
+				}
+			}
+			return "none";
+		});
+	}
+
+	private void rigMove(int n) {
+		// episode 6's rig taken down at the deep field and carried to the dome, off camera (the card says so)
+		server.runCommand("forceload add " + (H.getX() - 16) + " " + (H.getZ() - 16) + " " + (H.getX() + 14) + " " + (H.getZ() + 12));
+		context.waitTicks(40);
+		log("off camera: episode 6's rig before the move: " + cut(reading(SUB)));
+		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", H.getX() - 13, S, H.getZ() - 13, H.getX() + 13, S + 16, H.getZ() + 9));
+		log("CARD: the land rig taken down at the deep field and moved to the dome off camera");
+		server.runCommand("forceload add " + (FH.getX() - 20) + " " + (FH.getZ() - 20) + " " + (FH.getX() + 20) + " " + (FH.getZ() + 16));
+		context.waitTicks(80);
+		log("the Frasch hole's column at " + FH.toShortString() + ": " + server.computeOnServer(srv -> {
+			StringBuilder b = new StringBuilder();
+			String last = "";
+			for (int y = FH.getY() + 2; y >= -10; y--) {
+				String id = BuiltInRegistries.BLOCK.getKey(srv.overworld().getBlockState(new BlockPos(FH.getX(), y, FH.getZ())).getBlock()).getPath();
+				if (!id.equals(last)) {
+					b.append(" y").append(y).append(' ').append(id);
+					last = id;
+				}
+			}
+			return b.toString();
+		}));
+		// episode 7's leach plant, finished with, taken down off camera so the rig has room (its storage wellhead and compressor stay)
+		for (BlockPos q : new BlockPos[] {INJ, D_PUMP, D_TURB, D_BOIL, D_FIRE, DISPOSAL}) {
+			server.computeOnServer(srv -> srv.overworld().destroyBlock(q, false));
+		}
+		layOff8Air(join(D_BRINE, D_INJECT, D_LV_PUMP, D_LV_RIG), "episode 7's leach pipes and cables");
+		levelSite(FH.getX() - 14, FH.getZ() - 14, FH.getX() + 16, FH.getZ() + 9, DG, 2);
+		stashJunk();
+		for (String part : new String[] {"rig_substructure", "rig_mast", "rig_drawworks", "mud_tanks", "mud_pump", "mud_pump", "rig_drive_house", "top_drive", "bop_stack",
+				"bop_accumulator", "mud_hopper", "stock_tank"}) {
+			give("wildcatter:" + part, 1, "episode 6's rig part, carried to the dome off camera");
+		}
+		give("minecraft:hopper", 1, "made off camera");
+		// set up at the dome through the client, as episode 6 built it at the deep field (unfilmed: the card covers it)
+		placeBig("wildcatter:rig_substructure", F_SUB, Direction.NORTH);
+		BlockPos front = F(1, 0, 6);
+		rigPart("wildcatter:rig_mast", front, F_MAST);
+		rigPart("wildcatter:rig_drawworks", front, F_DRAW);
+		rigPart("wildcatter:mud_tanks", F_TANKS, F_TANKS);
+		rigPart("wildcatter:mud_pump", F_PUMP1, F_PUMP1);
+		rigPart("wildcatter:mud_pump", F_PUMP2, F_PUMP2);
+		rigPart("wildcatter:rig_drive_house", F_HOUSE, F_HOUSE);
+		placeBig("wildcatter:bop_accumulator", F_ACCUM, Direction.NORTH);
+		placeBig("wildcatter:mud_hopper", F_MHOPPER, Direction.SOUTH);
+		putBlock("minecraft:hopper", F_MHOPPER.above(3));
+		hold(item("wildcatter:top_drive"));
+		reach(F_TANKS);
+		useOn(F_TANKS, faceToward(F_TANKS));
+		context.waitTicks(6);
+		rigPart("wildcatter:bop_stack", F(1, 0, 6), F_BOP);
+		placeBig("wildcatter:stock_tank", F_DIESEL, Direction.NORTH);
+		// power, water and the diesel line, off camera: the drive house on the dome's step-down (4.16 kV), the mud hopper and a water pump
+		// at the tanks on its unit substation (480 V), a pipe from the diesel tank to the mud tanks
+		layOff8("wildcatter:cable_mv", path(D_XFMR.offset(-1, 0, -1), new BlockPos(D_XFMR.getX() - 1, DG + 8, D_XFMR.getZ() - 1), new BlockPos(F_HOUSE.getX() - 1, DG + 8,
+				D_XFMR.getZ() - 1), new BlockPos(F_HOUSE.getX() - 1, DG + 8, F_HOUSE.getZ()), new BlockPos(F_HOUSE.getX() - 1, DG + 1, F_HOUSE.getZ())), "the drive house's 4.16 kV off the dome's step-down");
+		BlockPos lv = D_UNIT.offset(4, 0, 0);
+		layOff8("wildcatter:cable_industrial", path(lv, new BlockPos(lv.getX(), DG + 9, lv.getZ()), new BlockPos(F_MHOPPER.getX() + 3, DG + 9, lv.getZ()),
+				new BlockPos(F_MHOPPER.getX() + 3, DG + 9, F_MHOPPER.getZ()), new BlockPos(F_MHOPPER.getX() + 3, DG + 1, F_MHOPPER.getZ())), "480 V to the mud hopper");
+		set(F_WATER.below(), Blocks.WATER.defaultBlockState());
+		set(F_WATER, block("wildcatter:process_water_pump").defaultBlockState());
+		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_MHOPPER.getX() + 3, DG + 9, F_MHOPPER.getZ()), new BlockPos(F_MHOPPER.getX() + 3, DG + 9, F_WATER.getZ()),
+				new BlockPos(F_WATER.getX(), DG + 9, F_WATER.getZ()), F_WATER.above()), "480 V to the tanks' water pump");
+		layOff8("wildcatter:gas_line", path(F_DIESEL.offset(-1, 0, 0), F(6, 0, -10), F(6, 0, -6)), "diesel, the tank to the mud tanks");
+		mark("rig at the dome: " + reading(F_SUB) + " | tanks " + reading(F_TANKS) + " | house " + reading(F_HOUSE));
+	}
+
+	private void layOff8Air(List<BlockPos> cells, String why) {
+		server.computeOnServer(srv -> {
+			for (BlockPos q : cells) {
+				srv.overworld().setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+			}
+			return null;
+		});
+		log("off camera: " + cells.size() + " cells taken up (" + why + ")");
+	}
+
+	/** The tanks switched to oil mud (empty), the diesel poured, the water to 80/20, the OBM package through the hopper. */
+	private void oilMud(int n) {
+		int litres = litres(DIESEL_TANK);
+		int buckets = 4;
+		server.computeOnServer(srv -> {
+			if (dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), DIESEL_TANK) instanceof dev.wildcatter.block.StorageTankBlockEntity tank && tank.amount() >= buckets * 1000) {
+				tank.take(DIESEL_TANK, Direction.UP, dev.wildcatter.fluid.Product.DIESEL, buckets * 1000, dev.wildcatter.block.FluidNode.Pull.MACHINE);
+			}
+			return null;
+		});
+		log("the lease's diesel tank had " + litres + " L; " + buckets + " buckets drawn off camera (now " + litres(DIESEL_TANK) + " L)");
+		give("wildcatter:diesel_bucket", buckets, "drawn from the lease's diesel tank and carried off camera");
+		standAt(F(4, 0, -12), Vec3.atCenterOf(F_TANKS));
+		context.waitTicks(wanted(n, "oil_mud") ? 40 : 3);
+		startFilm(n, "oil_mud");
+		cue("M05");
+		sneakClick(F_TANKS);
+		mark("tanks: " + reading(F_SUB));
+		for (int i = 0; i < buckets; i++) {
+			put(item("wildcatter:diesel_bucket"), F_DIESEL, faceToward(F_DIESEL));
+		}
+		mark("diesel tank: " + reading(F_DIESEL));
+		openBlock(F_MHOPPER.above(3));
+		shift(slotOf(item("wildcatter:obm_package"), 1));
+		closeScreen();
+		settle();
+		stopFilm();
+		sprint(() -> reading(F_SUB).contains("ES ok"), 6000, "the oil mud mixed");
+		log("oil mud: " + cut(reading(F_SUB)) + " | hopper " + cut(reading(F_MHOPPER)) + " | water pump " + cut(reading(F_WATER)) + " | diesel " + cut(reading(F_DIESEL)));
+	}
+
+	/** Drilling on oil mud (oil_mud_drilling) down through the dome's cover into the caprock, stopped at the console with its bottom there. */
+	private void frDrill(int n) {
+		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
+		context.waitTicks(wanted(n, "fr_drill") ? 40 : 3);
+		startFilm(n, "fr_drill");
+		cue("F02");
+		click(F_CONSOLE);
+		mark("drilling: " + reading(F_SUB));
+		settle();
+		stopFilm();
+		waitQuest("oil_mud");
+		java.util.function.BooleanSupplier near = () -> {
+			String b = holeBottom(FH);
+			int y = b.contains(" at y ") ? Integer.parseInt(b.substring(b.lastIndexOf(' ') + 1)) : 999;
+			return y <= capTop() + 3;
+		};
+		sprint(near, 120000, "drilling on oil mud to three metres above the caprock");
+		log("near the caprock: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
+		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
+		startFilm(n, "fr_stop");
+		cue("F03");
+		for (int i = 0; i < 6000; i += 2) {
+			String b = holeBottom(FH);
+			if (b.startsWith("calcite") || b.startsWith("sulfur_ore")) {
+				break;
+			}
+			context.waitTicks(2);
+		}
+		click(F_CONSOLE);
+		mark("stopped: " + holeBottom(FH) + " | " + reading(F_SUB));
+		settle();
+		stopFilm();
+		String b = holeBottom(FH);
+		if (!(b.startsWith("calcite") || b.startsWith("sulfur_ore"))) {
+			throw new IllegalStateException("the hole's bottom is not in the caprock: " + b);
+		}
+	}
+
+	/** The top of the caprock under the hole (the highest calcite or sulfur in its column). */
+	private int capTop() {
+		return server.computeOnServer(srv -> {
+			for (int y = FH.getY(); y > -60; y--) {
+				String id = BuiltInRegistries.BLOCK.getKey(srv.overworld().getBlockState(new BlockPos(FH.getX(), y, FH.getZ())).getBlock()).getPath();
+				if (id.equals("calcite") || id.equals("sulfur_ore")) {
+					return y;
+				}
+			}
+			return -64;
+		});
+	}
+
+	private void frCraft(int n) {
+		ensureTable8();
+		give("wildcatter:gas_line", 3, "made off camera");
+		give("wildcatter:steel_ingot", 3, "made off camera");
+		give("minecraft:lever", 1, "made off camera");
+		atTable(n, "frasch_craft", 3000, T8);
+		openBlock(T8);
+		cue("F04");
+		tableCraftBy(by(0.8), 3, new String[] {"PPP", "SVS", " S "}, keys('P', item("wildcatter:gas_line"), 'S', item("wildcatter:steel_ingot"), 'V', Items.LEVER), 1, "Frasch wellhead");
+		closeScreen();
+		settle();
+		stopFilm();
+	}
+
+	private void frPlace(int n) {
+		// the rig taken down off the hole (off camera), the bleed well's hole drilled off camera into the same caprock
+		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", FH.getX() - 13, DG + 1, FH.getZ() - 13, FH.getX() + 13, DG + 16, FH.getZ() + 9));
+		log("CARD: the rig taken down off the hole, off camera; the hole's casing stays: " + holeBottom(FH));
+		int top = capTop();
+		server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			for (int y = DG; y >= top; y--) {
+				level.setBlock(new BlockPos(F_BLEED.getX(), y, F_BLEED.getZ()), block("wildcatter:casing").defaultBlockState(), 3);
+			}
+			return null;
+		});
+		log("CARD: the bleed water well's hole drilled off camera at " + F_BLEED.toShortString() + " to y " + top + ": bottom " + holeBottom(F_BLEED));
+		for (String id : new String[] {"frasch_water_heater", "lift_air_compressor", "sulfur_vat", "disposal_wellhead"}) {
+			give("wildcatter:" + id, 1, "made off camera");
+		}
+		standAt(F(-4, 0, 6), Vec3.atCenterOf(FH));
+		context.waitTicks(wanted(n, "frasch_place") ? 60 : 3);
+		startFilm(n, "frasch_place");
+		cue("F05");
+		placeLooking("wildcatter:frasch_wellhead", FH, Direction.EAST);
+		mark("wellhead: " + state(FH) + " | " + reading(FH));
+		placeBig("wildcatter:sulfur_vat", F_VAT, Direction.NORTH);
+		placeBig("wildcatter:frasch_water_heater", F_HEATER, Direction.NORTH);
+		placeBig("wildcatter:lift_air_compressor", F_AIR, Direction.NORTH);
+		putBlock("wildcatter:disposal_wellhead", F_BLEED.above());
+		settle();
+		stopFilm();
+		layOff8("wildcatter:gas_line", F_MOLTEN, "molten sulfur to the vat");
+		layOff8("wildcatter:gas_line", F_HOT, "hot water and lift air, the heater and the compressor to the wellhead");
+		BlockPos dpipe = deliveryPipe().get(0);
+		layOff8("wildcatter:gas_line", path(dpipe.above(), new BlockPos(dpipe.getX(), DG + 10, dpipe.getZ()), new BlockPos(F(-12, 0, 3).getX(), DG + 10, dpipe.getZ()),
+				new BlockPos(F(-12, 0, 3).getX(), DG + 10, F(-12, 0, 3).getZ()), F(-12, 0, 3)), "pipeline gas from the delivery station to the heater's burner");
+		BlockPos lv = D_UNIT.offset(4, 0, 0);
+		layOff8("wildcatter:cable_industrial", path(new BlockPos(lv.getX(), DG + 9, lv.getZ()), new BlockPos(lv.getX(), DG + 9, F(-12, 0, -6).getZ()),
+				new BlockPos(F(-17, 0, -6).getX(), DG + 9, F(-12, 0, -6).getZ()), F(-17, 0, -6), F(-17, 0, -4)), "480 V to the heater");
+		layOff8("wildcatter:cable_industrial", path(new BlockPos(F(-12, 0, -6).getX(), DG + 9, F(-12, 0, -6).getZ()), F(-12, 0, -6), F(-12, 0, -4)), "480 V to the compressor");
+		sizeCables(path(new BlockPos(F(-12, 0, -6).getX(), DG + 9, F(-12, 0, -6).getZ()), F(-12, 0, -6), F(-12, 0, -4)), dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		set(F_HPUMP.below(), Blocks.WATER.defaultBlockState());
+		set(F_HPUMP, block("wildcatter:process_water_pump").defaultBlockState());
+		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_HPUMP.getX(), DG + 9, F(-12, 0, -6).getZ()), new BlockPos(F_HPUMP.getX(), DG + 9, F_HPUMP.getZ()), F_HPUMP.above()),
+				"480 V to the heater's water pump");
+		log("Frasch: wellhead " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | bleed " + cut(reading(F_BLEED.above())));
+	}
+
+	private void frRun(int n) {
+		for (int i = 0; i < 120 && !reading(FH).contains("lifting"); i++) {
+			context.waitTicks(20);
+			if (i % 10 == 0) {
+				log("Frasch waiting: " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | delivery " + cut(reading(delivery())));
+			}
+		}
+		standAt(F(4, 0, 4), Vec3.atCenterOf(FH));
+		context.waitTicks(wanted(n, "frasch_run") ? 40 : 3);
+		startFilm(n, "frasch_run");
+		cue("F06");
+		meter(FH);
+		settle();
+		stopFilm();
+		waitQuest("frasch");
+		sprint(() -> false, 2400, "the vat filling two minutes");
+		log("Frasch running: " + cut(reading(FH)) + " | vat " + cut(reading(F_VAT)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)));
+	}
+
 	private void views8() {
 		spectator();
 		server.runCommand("time set 6000");
@@ -4482,7 +4865,8 @@ final class Bfs08Episode {
 	private static String[] stepList8() {
 		String pick = System.getenv("BFS08_STEPS");
 		String[] all = {"setup8", "survey8", "scint", "acidBook", "acidCraft", "acidPlace", "acidRun", "cokeBook", "cokeCraft", "cokePlace", "cokeRun", "nh3Book", "nh3Craft",
-				"nh3Place", "nh3Run", "caBook", "caCraft", "caPlace", "caMistake", "caFix", "caRun", "views8", "finish8"};
+				"nh3Place", "nh3Run", "caBook", "caCraft", "caPlace", "caMistake", "caFix", "caRun", "muBook", "muCraft", "obmPlace", "obmRun", "rigMove", "oilMud", "frBook", "frDrill",
+				"frCraft", "frPlace", "frRun", "views8", "finish8"};
 		return pick == null || pick.isBlank() ? all : pick.split(",");
 	}
 }
