@@ -8932,7 +8932,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		put(server, 8, up, z + 2, "wildcatter:pump[facing=east]");
 		context.waitTicks(160);
 		check(lit(server, 15, z), "the lamp should light through the wall breaker: " + read(server, 15, up, z) + " | " + read(server, 13, up, z));
-		check(stateAt(server, new BlockPos(10, up + 1, z)).is(WildcatterBlocks.BOILER), "the boiler should stand 2 m over its campfire");
+		check(stateAt(server, new BlockPos(9, up + 1, z)).is(WildcatterBlocks.BOILER), "the boiler should stand 2 m over its campfire");
 		server.runCommand("tp @p 18 " + (up + 1) + " " + (z + 4) + " 180 12");
 		context.waitTicks(3);
 		context.takeScreenshot("wildcatter-building-gear");
