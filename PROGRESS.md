@@ -2288,6 +2288,10 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
 - **Tests:** NeoForge `dry_type_runs_rig` (one campfire set trips, one firebox set starts the rig and drills; the dry-type's 480 V side live and
   `transformer_energised`), `quest_pumpjack_milestone`, `quest_well_struck_milestone`; client `dryType` (two screenshots) and the
   `questBook` screenshots re-shot with the new quest (`wildcatter-quest-screen-step-up`).
+- **Delta-wye (Tim, 2026-12-02):** the dry-type is a 480 V delta / 208Y/120 V grounded wye unit, as a real general-purpose dry-type;
+  its wye makes its own neutral, so its 120 V loads work behind an ungrounded delta (the dome's 10 MVA step-down). Fed backwards, its
+  480 V side has no neutral and leads by 30 degrees. Unit substations stay wye-wye. Proofs `dry_type_delta_makes_neutral`,
+  `dry_type_delta_compact`, `dry_type_step_up_delta`, `dry_type_no_parallel`.
 - **Known gaps:** no new placeholders. At full load a firebox boiler empties its 4,000 units of water in about 45 s without a drain and
   a pump (20 steam a unit, unchanged; decision 21).
 - **Existing worlds:** nothing changes; the new quest and tasks fill in from what a player has.
@@ -2397,6 +2401,8 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
   The barite mill grinds calcite or limestone to LCM; the bentonite dryer makes the OBM package (quicklime bags and ammonia). Items:
   casing joint, oilwell cement, LCM bag, CaCl2 bag, OBM package. NeoForge scenes `casing_lot`, `oil_mud`; unit test `WellControlTest`.
   Field Manual: CASING AND LOSSES, OIL MUD.
+  Fix (2026-12-02): the dryer picks the OBM package before loading its next block when empty; it could never switch before.
+  Scene `bentonite_dryer_obm`.
 - **23b, the choke kill:** `well/KillModel` (mud segments, a rising and expanding gas slug, choke back pressure, the late drill pipe
   gauge, influx, losses at the shoe). New parts: the choke manifold (2 x 2 x 4, piped from the BOP stack's choke line within 12 blocks),
   the remote choke panel (1 x 2 x 1 on the rig floor, 0.2 kW residential hydraulic pump; its screen `ChokePanelScreen`: kill sheet,

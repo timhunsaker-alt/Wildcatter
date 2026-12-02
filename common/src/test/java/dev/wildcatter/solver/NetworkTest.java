@@ -158,4 +158,43 @@ class NetworkTest {
 			assertEquals(30.0, shift, 0.01, "phase " + k + " leads by 30 degrees");
 		}
 	}
+	/**
+	 * The dry-type behind an ungrounded delta (a substation's 4.16 kV side): a line-to-neutral load needs its current back to the
+	 * source. Through a wye-wye bank that return is the earth, and the ungrounded source has none, so the load draws nothing. A
+	 * delta-wye bank's grounded wye makes its own neutral (a separately derived system), so the same load draws its full current.
+	 */
+	@Test
+	void deltaWyeMakesItsOwnNeutralBehindAnUngroundedSource() {
+		double loadOhms = 120 * 120 / 1500.0;
+		assertEquals(0.0, lineToNeutralAmpsBehindUngroundedSource(false), 0.01, "wye-wye: no return path, no current");
+		assertEquals(120.0 / loadOhms, lineToNeutralAmpsBehindUngroundedSource(true), 120.0 / loadOhms * 0.02, "delta-wye: the full current");
+	}
+
+	/** An ungrounded 480 V wye source, a 480 V to 120 V bank (delta-wye or wye-wye), and an A-to-neutral resistor on its low side. */
+	private static double lineToNeutralAmpsBehindUngroundedSource(boolean deltaHigh) {
+		Network net = new Network(0.01, 0.01);
+		double lineToLine = 480;
+		int floatingStar = net.node();   // never grounded
+		int[] hot = new int[3];
+		for (int k = 0; k < 3; k++) {
+			hot[k] = net.node();
+			net.source(hot[k], floatingStar, lineToLine / Math.sqrt(3), DEGREES[k]);
+		}
+		int highNeutral = net.node();
+		int lowNeutral = net.node();
+		net.ground(highNeutral);
+		net.ground(lowNeutral);
+		int[] low = new int[3];
+		for (int k = 0; k < 3; k++) {
+			low[k] = net.node();
+			if (deltaHigh) {
+				net.transformer(hot[k], hot[(k + 2) % 3], low[k], lowNeutral, lineToLine / 120);
+			} else {
+				net.transformer(hot[k], highNeutral, low[k], lowNeutral, lineToLine / Math.sqrt(3) / 120);
+			}
+		}
+		int heater = net.resistor(low[0], lowNeutral, 120 * 120 / 1500.0);
+		assertTrue(net.solve());
+		return net.current(heater);
+	}
 }

@@ -649,6 +649,9 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
 - NeoForge scenes `casing_lot`, `oil_mud`, `choke_kill`, `gas_storage`, `frasch`; unit tests `WellControlTest`, `CavernTest`.
 
 ## Ideas (not scheduled)
+- Raised by the delta-wye dry-type (Tim, 2026-12-02): a delta-wye unit substation (it stays wye-wye for now: it is backfed 480 V to
+  4.16 kV in many scenes and blueprints, and a delta would unground every backfed 4.16 kV bus); a zig-zag grounding transformer for an
+  ungrounded bus; a ground detector (three lamps) for ungrounded buses (NEC 250.21(B)).
 - **Time scale (Tim, 2026-11-10):** a world setting with presets 1:1, 5:1, 10:1, 20:1 and 50:1 that shortens the long waits (reactor heat-up
   and cooldown, residence holds, cask cooling, Tailings' paste cure), chosen on the Create World screen with the world rules. Spec and
   questions: `docs/time-scale.md`. **Built on `w-timescale` for 0.7.0** (Tailings' side after 0.7.0).
