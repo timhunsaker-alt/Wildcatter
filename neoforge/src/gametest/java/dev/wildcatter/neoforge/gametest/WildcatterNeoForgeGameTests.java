@@ -117,6 +117,7 @@ public class WildcatterNeoForgeGameTests {
 		QUEST_SCENES.putAll(Bfs03Scenes.scenes());   // Built From Scratch ep 3: the seismograph's readings and Find a field
 		QUEST_SCENES.putAll(Bfs04Scenes.scenes());   // Built From Scratch ep 4: the episode's crafting grids
 		QUEST_SCENES.putAll(Bfs05Scenes.scenes());   // Built From Scratch ep 5: the episode's crafting grids
+		QUEST_SCENES.putAll(Bfs08Scenes.scenes());   // Built From Scratch ep 8: the episode's crafting grids
 		QUEST_SCENES.putAll(RecipeScenes.scenes());   // no two crafting recipes give different things for the same grid
 	}
 	/** Phase 21.2's milestone scenes (QuestScenes.machineScenes): a plant each, so room round them and time for a set to start. */
