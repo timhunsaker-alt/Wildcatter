@@ -19,6 +19,10 @@
   Proofs: unit test `deltaWyeMakesItsOwnNeutralBehindAnUngroundedSource`; scenes `dry_type_delta_makes_neutral`,
   `dry_type_delta_compact`, `dry_type_step_up_delta`, `dry_type_no_parallel`. Field Manual: DRY-TYPE TRANSFORMER.
 
+### Fixes (Built From Scratch ep 8, Tim 2026-12-02)
+- The bentonite dryer now switches to the oil-mud package when it has quicklime and ammonia. Before, it always chose plain
+  bentonite as it loaded its first block, so the OBM package could never be made (scene `bentonite_dryer_obm`).
+
 ### Changes (Tim 2026-12-01)
 - **High-voltage shocks arc:** from 4.16 kV up (by tier), a shock that lands jumps the air gap as an arc: a jagged channel of light
   from the conductor's nearest point to the body, and the arc flash at the body (its bang, blue-white glare, sparks and light, smaller

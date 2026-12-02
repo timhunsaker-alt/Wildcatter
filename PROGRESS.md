@@ -2401,6 +2401,8 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
   The barite mill grinds calcite or limestone to LCM; the bentonite dryer makes the OBM package (quicklime bags and ammonia). Items:
   casing joint, oilwell cement, LCM bag, CaCl2 bag, OBM package. NeoForge scenes `casing_lot`, `oil_mud`; unit test `WellControlTest`.
   Field Manual: CASING AND LOSSES, OIL MUD.
+  Fix (2026-12-02): the dryer picks the OBM package before loading its next block when empty; it could never switch before.
+  Scene `bentonite_dryer_obm`.
 - **23b, the choke kill:** `well/KillModel` (mud segments, a rising and expanding gas slug, choke back pressure, the late drill pipe
   gauge, influx, losses at the shoe). New parts: the choke manifold (2 x 2 x 4, piped from the BOP stack's choke line within 12 blocks),
   the remote choke panel (1 x 2 x 1 on the rig floor, 0.2 kW residential hydraulic pump; its screen `ChokePanelScreen`: kill sheet,
