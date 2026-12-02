@@ -4400,7 +4400,14 @@ final class Bfs08Episode {
 		for (BlockPos box : new BlockPos[] {K(110, 1, 4), K(115, 1, 3), K(115, 1, 21), K(114, 1, 32)}) {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
-		layOff8("wildcatter:cable_dist", K_DIST, "the rectifier's distribution feed (a stub until episode 7's yard)");
+		layOff8("wildcatter:cable_dist", K_DIST, "the rectifier's distribution feed at the works");
+		// the distribution tier from episode 7's yard: up off the end of its feeder cable (DIST_OUT), overhead east and south to the works
+		BlockPos end = DIST_OUT.get(DIST_OUT.size() - 1);
+		BlockPos k = K(131, 2, 6);
+		int high = WG + 30;
+		layOff8("wildcatter:cable_dist", path(end.above(), new BlockPos(end.getX(), high, end.getZ()), new BlockPos(k.getX(), high, end.getZ()), new BlockPos(k.getX(), high, k.getZ()), k),
+				"distribution cable from episode 7's yard feeder, overhead to the works");
+		log("the yard's feeder: " + cut(reading(Y_DISTB)) + " | its cable's end " + end.toShortString() + " " + state(end));
 		pumpOff(K_PUMP, "the brine saturator");
 		server.computeOnServer(srv -> {
 			if (dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), K_SAT) instanceof dev.wildcatter.block.BrineSaturatorBlockEntity sat) {
