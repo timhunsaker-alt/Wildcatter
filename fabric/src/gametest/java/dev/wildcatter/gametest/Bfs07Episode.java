@@ -1421,8 +1421,9 @@ final class Bfs07Episode {
 	/** Waits until the world in view is drawn (FilmGround.waitDrawn), and logs the wait. */
 	private void drawn(String why) {
 		long t0 = System.nanoTime();
-		int ticks = FilmGround.waitDrawn(context, 1200, 20);
-		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s; heap peak %d MB", why, ticks, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
+		int[] w = FilmGround.waitDrawn(context, 1200, 20, FilmGround.expectedChunks(RD), 200);
+		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", why, w[0], (System.nanoTime() - t0) / 1e9,
+				w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
 	}
 
 	// ---- walking the survey --------------------------------------------------------------------------------------------------------------
@@ -2586,15 +2587,21 @@ final class Bfs07Episode {
 			dev.wildcatter.Rules.set(dev.wildcatter.Rules.Rule.SALT_DOME_GRID_192, true);
 			return null;
 		});
+		// every chunk within the render distance of every place a camera goes (the base at x -500..-380, z 900..1100; the line and the
+		// dome west to x -1040, z 760..1000), generated server side
+		int r = RD + 2;
+		long t0 = System.nanoTime();
+		int done = FilmGround.generate(context, server, (-1040 >> 4) - r, (760 >> 4) - r, (-380 >> 4) + r, (1100 >> 4) + r, 32, Bfs07Episode::log);
+		log(String.format(Locale.ROOT, "pregen: %d chunks generated or loaded in %.0f s; heap peak %d MB", done, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
+		// then the client's view checked at three of the camera's places: does it get its whole render distance?
 		spectator();
-		int[][] at = {{-440, 1010}, {-560, 980}, {-700, 950}, {-860, 915}, {-1018, 876}, {-470, 900}, {-470, 1100}, {-1018, 1000}, {-1018, 760}};
+		int[][] at = {{-440, 1010}, {-700, 950}, {-1018, 876}};
 		for (int[] a : at) {
 			stand(a[0] + 0.5, 110, a[1] + 0.5, 0, 30);
-			long t0 = System.nanoTime();
-			int ticks = FilmGround.waitDrawn(context, 12000, 100);
-			int chunks = context.computeOnClient(c -> c.level.getChunkSource().getLoadedChunksCount());
-			log(String.format(Locale.ROOT, "pregen at %d %d: %d ticks, %.0f s, %d chunks loaded on the client; heap peak %d MB", a[0], a[1], ticks,
-					(System.nanoTime() - t0) / 1e9, chunks, FilmGround.peak()));
+			long t1 = System.nanoTime();
+			int[] w = FilmGround.waitDrawn(context, 6000, 40, FilmGround.expectedChunks(RD), 600);
+			log(String.format(Locale.ROOT, "pregen view at %d %d: %d ticks, %.0f s, %d chunks on the client (expected %d); heap peak %d MB", a[0], a[1], w[0],
+					(System.nanoTime() - t1) / 1e9, w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
 		}
 		survival();
 	}

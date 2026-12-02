@@ -384,27 +384,67 @@ final class FilmGround {
 		context.runOnClient(c -> c.levelRenderer.invalidateCompiledGeometry(c.level, c.options, c.gameRenderer.mainCamera(), c.getBlockColors()));
 	}
 
+	/** The chunks a client holds at render distance {@code rd} once everything has arrived (its circle, with a margin). */
+	static int expectedChunks(int rd) {
+		return (int) (0.85 * Math.PI * rd * rd);
+	}
+
 	/**
-	 * Waits until the client has its chunks and the renderer has compiled every section in view: the loaded chunk count unchanged and
-	 * the compile queue empty for {@code steady} ticks in a row, at most {@code maxTicks}. Returns the ticks waited.
+	 * Waits until the client has its chunks and the renderer has compiled every section in view: at least {@code expected} chunks loaded
+	 * (or the count unchanged for {@code stall} ticks: the world ends nearer, or the server stopped sending) and the compile queue empty,
+	 * held for {@code steady} ticks in a row; at most {@code maxTicks}. Returns {ticks waited, chunks loaded}.
 	 */
-	static int waitDrawn(ClientGameTestContext context, int maxTicks, int steady) {
-		int last = -1, same = 0, t = 0;
+	static int[] waitDrawn(ClientGameTestContext context, int maxTicks, int steady, int expected, int stall) {
+		int last = -1, same = 0, ok = 0, t = 0, chunks = 0;
 		for (; t < maxTicks; t++) {
 			int[] s = context.computeOnClient(c -> new int[] {c.level == null ? 0 : c.level.getChunkSource().getLoadedChunksCount(),
 					c.levelRenderer.hasRenderedAllSections() && c.levelRenderer.sectionRenderDispatcher().getCompileQueueSize() == 0 ? 1 : 0});
-			if (s[0] == last && s[1] == 1) {
-				if (++same >= steady) {
-					break;
-				}
-			} else {
-				same = 0;
-			}
+			chunks = s[0];
+			same = s[0] == last ? same + 1 : 0;
 			last = s[0];
+			boolean arrived = s[0] >= expected || same >= stall;
+			ok = arrived && s[1] == 1 ? ok + 1 : 0;
+			if (ok >= steady) {
+				break;
+			}
 			context.waitTick();
 		}
 		peak();
-		return t;
+		return new int[] {t, chunks};
+	}
+
+	/**
+	 * Generates (or loads) every chunk in the rectangle of chunk coordinates, at full status, server side, {@code batch} at a time with a
+	 * tick between batches; {@code log} gets the progress. Returns the chunks done.
+	 */
+	static int generate(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, int cx1, int cz1,
+			int cx2, int cz2, int batch, Consumer<String> log) {
+		List<int[]> all = new ArrayList<>();
+		for (int cx = cx1; cx <= cx2; cx++) {
+			for (int cz = cz1; cz <= cz2; cz++) {
+				all.add(new int[] {cx, cz});
+			}
+		}
+		long t0 = System.nanoTime();
+		for (int i = 0; i < all.size(); i += batch) {
+			List<int[]> part = all.subList(i, Math.min(all.size(), i + batch));
+			server.computeOnServer(srv -> {
+				for (int[] c : part) {
+					srv.overworld().getChunk(c[0], c[1]);
+				}
+				return null;
+			});
+			context.waitTick();
+			if ((i / batch) % 20 == 0) {
+				log.accept(String.format(Locale.ROOT, "pregen: %d of %d chunks, %.0f s, heap peak %d MB", Math.min(all.size(), i + batch), all.size(),
+						(System.nanoTime() - t0) / 1e9, peak()));
+			}
+		}
+		server.computeOnServer(srv -> {
+			srv.overworld().getChunkSource().save(true);
+			return null;
+		});
+		return all.size();
 	}
 
 	// ---- memory ----------------------------------------------------------------------------------------------------------------------
