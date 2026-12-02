@@ -107,6 +107,9 @@ final class Bfs07Episode {
 			o.fov().set(70);
 			o.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);   // no 10 fps AFK cap through the long off-camera waits
 			o.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
+			// the server sends chunks out to the view distance the client last told it (the world opened at 5): tell it the new one,
+			// as closing the options screen does, or the client keeps about 157 chunks whatever the render distance
+			o.broadcastOptions();
 		});
 		correctionsHook();
 		log("render distance " + RD + ", simulation 12, heap max " + FilmGround.maxHeapMb() + " MB");
