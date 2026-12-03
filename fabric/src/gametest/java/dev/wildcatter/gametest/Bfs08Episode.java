@@ -3976,7 +3976,7 @@ final class Bfs08Episode {
 		return path(b);
 	}
 
-	static final BlockPos T8 = K(-4, 1, -2);
+	static final BlockPos T8 = K(-2, 1, -8);   // north of the delivery station (dry 14: at K(-4, 1, -2) it was the regulator skid's cell, and ensureTable8 replaced the skid with a table)
 	static final int R480 = 24, RMV = 26, RGAS = 28;
 	/** The rack heights: medium voltage at ry 6, distribution at ry 7, 480 V at ry 8 (over the parts at the ground, short drops). */
 	static final int RMV8 = 6, RDIST8 = 7, RLV8 = 8;   // the overhead heights of the 480 V main, the medium-voltage main and the gas header
@@ -4867,6 +4867,7 @@ final class Bfs08Episode {
 		set(O_HOPPER, Blocks.HOPPER.defaultBlockState());
 		set(O_BAG_IN, Blocks.HOPPER.defaultBlockState());
 		set(O_BAG_OUT, Blocks.HOPPER.defaultBlockState());
+		log("the grid at the dryer: gas turbine " + cut(reading(C_GT)) + " | steam plant " + cut(reading(GEN)) + " | the works' unit substation " + cut(reading(US8)));
 		log("dryer: " + cut(reading(O_DRYER)) + " | bagger " + cut(reading(O_BAGGER)) + " | its 480 V at the box " + cut(reading(KN(77, 1, 40))) + " | at the spine "
 				+ cut(reading(K(46, RLV8, 85))) + " | the spine's foot " + cut(reading(K(46, RLV8, -3))));
 	}
