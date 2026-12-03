@@ -140,6 +140,9 @@ final class Bfs07Episode {
 				context.waitTicks(40);
 				context.setScreen(() -> null);
 			}
+			if (fuelPlant) {
+				plantCare();   // the plants kept in coal and water before every step, not only through the waits (the starting set's boiler, unpiped, boils dry otherwise)
+			}
 			try {
 				switch (steps[i]) {
 					case "setup" -> setup7();
@@ -204,8 +207,11 @@ final class Bfs07Episode {
 		if (GEN != null) {
 			log("at the end, the gas chain: separator " + reading(SEP4) + " | gas plant " + reading(COMP) + " | gas turbine " + reading(C_GT) + " | field "
 					+ fieldLeft(new BlockPos(-478, 64, 980)));
+			if (fuelPlant) {
+				plantCare();   // topped up once more, so the world episode 8 opens has the starting set's boiler full
+			}
 			log("at the end, the steam plant: " + reading(GEN) + " | its feed pump " + reading(Bfs05Episode.FEED) + " | episode 5's starting set "
-					+ reading(Bfs05Episode.SMALL));
+					+ reading(Bfs05Episode.SMALL) + " | its boiler " + reading(Bfs05Episode.BOILER));
 		}
 		log("on-camera corrections (moved wrongly / too quickly while filming): " + correctionsFilming + "; off camera " + correctionsOff + "; heap peak "
 				+ FilmGround.peak() + " MB of " + FilmGround.maxHeapMb());
