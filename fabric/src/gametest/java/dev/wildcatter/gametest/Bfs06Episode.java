@@ -1684,24 +1684,7 @@ final class Bfs06Episode {
 		if (walkTo(stand)) {
 			return;
 		}
-		Vec3 me = context.computeOnClient(c -> c.player.position());
-		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
-		BlockPos alt = server.computeOnServer(srv -> {
-			ServerLevel level = srv.overworld();
-			BlockPos best = null;
-			double bestD = 1e9;
-			for (BlockPos p : BlockPos.betweenClosed(stand.offset(-2, -1, -2), stand.offset(2, 1, 2))) {
-				if (p.equals(stand) || !FilmGround.standable(level, p) || nearRiser(p) || Vec3.atBottomCenterOf(p).add(0, 1.62, 0).distanceTo(look) > 4.4) {
-					continue;
-				}
-				double d = p.distSqr(stand);
-				if (d < bestD && FilmGround.route(level, from, p.immutable(), 6000) != null) {
-					bestD = d;
-					best = p.immutable();
-				}
-			}
-			return best;
-		});
+		BlockPos alt = walkableStand(look, 4.3, stand);
 		if (alt != null && walkTo(alt)) {
 			log("walked to " + alt.toShortString() + " in place of " + stand.toShortString() + " (no route there)");
 			face(look, 8);
@@ -1709,6 +1692,43 @@ final class Bfs06Episode {
 		}
 		log("WARNING: a cut to " + stand.toShortString() + (filming ? " in " + filmId : "") + " (no walk there)");
 		standAt(stand, look);
+	}
+
+	/**
+	 * A cell the player can walk to now (a route from where it stands) with {@code look} within {@code reach} of the eye and in plain
+	 * sight, the nearest to {@code near} (or to the player); null if none within five blocks of {@code look}.
+	 */
+	private BlockPos walkableStand(Vec3 look, double reach, BlockPos near) {
+		Vec3 me = context.computeOnClient(c -> c.player.position());
+		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
+		BlockPos target = BlockPos.containing(look);
+		BlockPos pref = near != null ? near : from;
+		return server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			List<BlockPos> ok = new ArrayList<>();
+			for (BlockPos p : BlockPos.betweenClosed(target.offset(-5, -3, -5), target.offset(5, 2, 5))) {
+				if (!FilmGround.standable(level, p) || nearRiser(p)) {
+					continue;
+				}
+				Vec3 eye = Vec3.atBottomCenterOf(p).add(0, FilmGround.low(level, p) ? 2.12 : 1.62, 0);
+				double d = eye.distanceTo(look);
+				if (d > reach || d < 1.2 || BlockPos.containing(look).equals(p) || BlockPos.containing(look).equals(p.above())) {
+					continue;
+				}
+				ok.add(p.immutable());
+			}
+			ok.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(pref) + 0.3 * p.distSqr(from)));
+			int tried = 0;
+			for (BlockPos p : ok) {
+				if (tried++ > 40) {
+					break;
+				}
+				if (p.equals(from) || FilmGround.route(level, from, p, 6000) != null) {
+					return p;
+				}
+			}
+			return null;
+		});
 	}
 
 	/**
@@ -1907,15 +1927,16 @@ final class Bfs06Episode {
 			Vec3 eye = context.computeOnClient(c -> c.player.getEyePosition());
 			Vec3 face = Vec3.atCenterOf(p).add(Vec3.atLowerCornerOf(from.getUnitVec3i()).scale(0.5));
 			if (eye.distanceTo(face) > 4.0) {
-				goTo(besideRun(p), face);
+				BlockPos st = walkableStand(face, 4.0, null);
+				goTo(st != null ? st : besideRun(p), face);
 			}
 			quickSneakPut(it, p.relative(from), from.getOpposite());
 			if (!state(p).is(block(id))) {
 				Vec3 me = context.computeOnClient(c -> c.player.position());
 				String held = context.computeOnClient(c -> c.player.getMainHandItem().toString());
 				log("lay retry at " + p.toShortString() + ": player " + me + " holding " + held + " | " + overlay());
-				BlockPos st = besideRun(p);
-				goTo(st, face);
+				BlockPos st = walkableStand(face, 3.6, null);
+				goTo(st != null ? st : besideRun(p), face);
 				quickSneakPut(it, p.relative(from), from.getOpposite());
 			}
 			if (!state(p).is(block(id))) {
@@ -1930,7 +1951,10 @@ final class Bfs06Episode {
 	private void reach(BlockPos at) {
 		Vec3 eye = context.computeOnClient(c -> c.player.getEyePosition());
 		if (eye.distanceTo(Vec3.atCenterOf(at)) > 4.2) {
-			BlockPos st = standFor(at, at.offset(2, 0, 2), 4.0);
+			BlockPos st = walkableStand(Vec3.atCenterOf(at), 4.0, null);
+			if (st == null) {
+				st = standFor(at, at.offset(2, 0, 2), 4.0);
+			}
 			goTo(st != null ? st : besideRun(at.above()), Vec3.atCenterOf(at));
 		}
 	}
@@ -2026,8 +2050,6 @@ final class Bfs06Episode {
 
 	private double sprint(java.util.function.BooleanSupplier done, int maxTicks, String what) {
 		long t0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
-		int rd = context.computeOnClient(c -> c.options.renderDistance().get());
-		context.runOnClient(c -> c.options.renderDistance().set(2));   // the client draws next to nothing while the server runs ahead
 		long now = t0;
 		long wall = System.nanoTime();
 		for (int i = 0; i < 2000000 && !done.getAsBoolean() && now - t0 < maxTicks; i++) {
@@ -2054,9 +2076,7 @@ final class Bfs06Episode {
 				log(String.format(Locale.ROOT, "waiting (%s): %d ticks, %.0f a second", what, now - t0, (now - t0) / Math.max(1e-3, (System.nanoTime() - wall) / 1e9)));
 			}
 		}
-		context.runOnClient(c -> c.options.renderDistance().set(rd));
 		context.waitTicks(10);
-		drawn("after the wait (" + what + ")");
 		now = server.computeOnServer(srv -> srv.overworld().getGameTime());
 		double sec = (now - t0) / 20.0;
 		log(String.format(Locale.ROOT, "off camera: %.0f s of game time (%s)", sec, what));
@@ -2428,6 +2448,37 @@ final class Bfs06Episode {
 						.append(" to face west; ");
 				level.setBlock(Bfs05Episode.SMALL, t.setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.WEST), 3);
 			}
+			// episodes 2 and 3's small sets (the base, the gas and oil sites): each turbine turned so its terminal box meets the dry-type or
+			// breaker beside it (they were set facing the player, wired on whatever face touched); the lease's pumpjack runs on the oil site's
+			for (int[] box : new int[][] {{-575, 60, 935, -555, 75, 955}, {-490, 60, 970, -455, 72, 992}, {-705, 68, 850, -655, 82, 890}}) {
+				for (BlockPos q : BlockPos.betweenClosed(box[0], box[1], box[2], box[3], box[4], box[5])) {
+					BlockState qs = level.getBlockState(q);
+					if (!(qs.getBlock() instanceof dev.wildcatter.block.SteamTurbineBlock tb) || q.equals(Bfs05Episode.SMALL)) {
+						continue;
+					}
+					boolean small = false;   // a small set's turbine: a boiler beside it (not a plant's generator)
+					for (Direction d : Direction.Plane.HORIZONTAL) {
+						small |= level.getBlockState(q.relative(d)).getBlock() instanceof dev.wildcatter.block.BoilerBlock;
+					}
+					if (!small) {
+						continue;
+					}
+					Direction now = qs.getValue(dev.wildcatter.block.SteamTurbineBlock.FACING), best = null;
+					int bestLoad = loadAt(level, q.relative(tb.terminalFace(qs)));
+					for (Direction f : Direction.Plane.HORIZONTAL) {
+						int l = loadAt(level, q.relative(f.getClockWise()));
+						if (l > bestLoad) {
+							bestLoad = l;
+							best = f;
+						}
+					}
+					if (best != null) {
+						level.setBlock(q, qs.setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, best), 3);
+						b.append("turbine at ").append(q.toShortString()).append(" turned from ").append(now).append(" to face ").append(best).append(" (its box against the ")
+								.append(BuiltInRegistries.BLOCK.getKey(level.getBlockState(q.relative(best.getClockWise())).getBlock()).getPath()).append("); ");
+					}
+				}
+			}
 			BlockPos pump = Bfs05Episode.PUMP, pipe = Bfs05Episode.PIPE;
 			if (level.getBlockState(pump).getBlock() instanceof dev.wildcatter.block.PumpBlock) {
 				level.setBlock(pump, Blocks.AIR.defaultBlockState(), 3);
@@ -2446,6 +2497,12 @@ final class Bfs06Episode {
 		context.waitTicks(100);
 		log("off camera: episode 5's starting set on real ports: " + (done.isEmpty() ? "nothing to change" : done) + "now: turbine " + reading(Bfs05Episode.SMALL)
 				+ " | water pump " + reading(Bfs05Episode.PIPE) + " | feed pump " + reading(Bfs05Episode.FEED) + " | plant " + reading(GEN));
+	}
+
+	/** What a small set's terminal box should meet at {@code p}: a dry-type (2) or a breaker (1); 0 for anything else. */
+	private static int loadAt(ServerLevel level, BlockPos p) {
+		String id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).getPath();
+		return id.contains("transformer") ? 2 : id.contains("breaker") ? 1 : 0;
 	}
 
 	/**
@@ -2519,7 +2576,7 @@ final class Bfs06Episode {
 			keep.addAll(run);
 		}
 		// the plant's gas set and its unit substation, the rig's site, the plants' pad, and the stands beside the gas set
-		for (int[] b : new int[][] {{-479, 971, -465, 978}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}, {-468, 978, -464, 982}, {-475, 978, -472, 980}}) {
+		for (int[] b : new int[][] {{-479, 971, -465, 978}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}}) {
 			for (BlockPos p : BlockPos.betweenClosed(b[0], S - 1, b[1], b[2], S + 6, b[3])) {
 				keep.add(p.immutable());
 			}
