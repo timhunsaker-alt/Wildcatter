@@ -143,7 +143,47 @@ public final class Network {
 
 	/** A transformer with its leakage impedance {@code z} (ohms, seen from winding A). */
 	public int transformer(int aPlus, int aMinus, int bPlus, int bMinus, double ratio, Complex z) {
-		return solver.transformer(aPlus, aMinus, bPlus, bMinus, new Complex(ratio, 0), z.abs() < IDEAL_OHMS ? new Complex(IDEAL_OHMS, 0) : z);
+		int id = solver.transformer(aPlus, aMinus, bPlus, bMinus, new Complex(ratio, 0), z.abs() < IDEAL_OHMS ? new Complex(IDEAL_OHMS, 0) : z);
+		for (int node : new int[] {aPlus, aMinus, bPlus, bMinus}) {
+			transformersAt.computeIfAbsent(node, k -> new ArrayList<>()).add(new int[] {id, aPlus, aMinus, bPlus, bMinus});
+		}
+		return id;
+	}
+
+	private final Map<Integer, List<int[]>> transformersAt = new HashMap<>();
+
+	/**
+	 * True if {@code from} reaches one of {@code targets} through resistors, impedances and the windings of any transformer but those in
+	 * {@code skip}: not through the ground or a source. Asked after {@link #solve}, when the terminals are joined.
+	 */
+	public boolean reachesAcross(int from, java.util.Set<Integer> targets, java.util.Set<Integer> skip) {
+		if (targets.isEmpty()) {
+			return false;
+		}
+		java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+		java.util.Set<Integer> seen = new java.util.HashSet<>();
+		queue.add(from);
+		seen.add(from);
+		while (!queue.isEmpty()) {
+			int node = queue.poll();
+			if (targets.contains(node)) {
+				return true;
+			}
+			List<Integer> next = new ArrayList<>(neighbours.getOrDefault(node, List.of()));
+			for (int[] t : transformersAt.getOrDefault(node, List.of())) {
+				if (!skip.contains(t[0])) {
+					for (int k = 1; k < 5; k++) {
+						next.add(t[k]);
+					}
+				}
+			}
+			for (int n : next) {
+				if (n != PhasorSolver.GROUND && seen.add(n)) {
+					queue.add(n);
+				}
+			}
+		}
+		return false;
 	}
 
 	/** Bonds a node to the ground (0 V). */

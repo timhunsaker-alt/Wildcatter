@@ -22,8 +22,9 @@
   12.47 kV wye`) in place of "(line to line)". Before, a GSU's 12.47 kV side showed 7177 V with no label, which read as a fault.
 - **A delta-wye unit is named by its use:** "generator step-up" only when a running generator is wired straight to its low side;
   "step-up" when power flows from its low side to its high side otherwise; "step-down" when it flows from the high side (or, with no
-  power through it, when its high side is live without a generator on its low side). The dome's 10 MVA 138 kV to 4.16 kV unit, which
-  is the GSU's block, now reads "step-down". The power transformers and the dry-type say their use the same way.
+  power through it, by where the running generators are, looking across other transformers but not through this one). The dome's
+  10 MVA 138 kV to 4.16 kV unit, which is the GSU's block, now reads "step-down"; episode 7's yard, fed from 12.47 kV behind the GSU,
+  reads "step-up". The power transformers and the dry-type say their use the same way.
 - **Injection pump:** its suction (the back end) and its discharge (on top by the thrust chamber) are drawn at the centre of its main
   column's cell and are ports only there; they were drawn on the seam between its two columns, so a pipe on either cell landed half a
   block off. **Existing worlds:** a pipe on the other column's cell stops connecting; move it one block over.

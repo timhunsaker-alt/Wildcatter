@@ -446,7 +446,9 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 	/**
 	 * What a delta-wye unit is doing, by the way real power flows through it: from its low side to its high side it is a step-up (a
 	 * generator step-up if a running generator is wired straight to its low side), the other way a step-down. With no power through it,
-	 * a generator wired to its low side alone makes it a generator step-up, and a live high side without one makes it a step-down.
+	 * by where the running generators are: reached from its low side by any path not through this unit (other transformers crossed)
+	 * and not from its high side, a step-up (generator step-up if wired straight to it); reached from its high side only, a step-down.
+	 * With none, or generators both ways, it names no use.
 	 */
 	private String use(Circuit circuit, boolean deltaHigh) {
 		double highToLow = 0;   // real power into the high windings from the high side's lines
@@ -462,11 +464,16 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 		if (highToLow > least) {
 			return "step-down";
 		}
-		boolean generatorHigh = circuit.generatorReaches(highPort[0]);
-		if (generatorLow && !generatorHigh) {
-			return "generator step-up";
+		java.util.Set<Integer> self = new java.util.HashSet<>();
+		for (int k = 0; k < phases; k++) {
+			self.add(highWinding[k]);
 		}
-		return generatorHigh || highLineToLine[0] > block().high().lineToLine() * 0.5 ? "step-down" : "";
+		boolean fedLow = generatorLow || circuit.generatorReachesAcross(lowPort[0], self);
+		boolean fedHigh = circuit.generatorReachesAcross(highPort[0], self);
+		if (fedLow && !fedHigh) {
+			return generatorLow ? "generator step-up" : "step-up";
+		}
+		return fedHigh && !fedLow ? "step-down" : "";
 	}
 
 	/** "12,431 V L-L (7,177 V L-N)" on a wye side, "4,147 V L-L" on a delta, which has no neutral. */

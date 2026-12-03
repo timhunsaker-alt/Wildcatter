@@ -36,6 +36,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
  * <li>{@code readout_step_down_ll_ln}: episode 7's dome: a genset, a unit substation backwards to 4.16 kV, a 10 MVA unit up to 138 kV, a
  * second 10 MVA unit (the GSU's block) down to 4.16 kV, a unit substation forwards, the dry-type and a heater. Power flows through
  * them: the first reads "step-up" (no generator straight on its low side), the second and the dry-type "step-down".</li>
+ * <li>{@code readout_episode7_chain}: episode 7's chain. The 4.16 kV steam plant, the GSU (4.16 kV delta to 12.47 kV wye) against it, the
+ * substation yard stepping 12.47 kV UP to 138 kV (in at its feeder breaker, out at its 138 kV breaker), a 10 MVA unit down to 4.16 kV and
+ * a unit substation to 480 V. With no load, by where the generator is: the GSU generator step-up, the yard step-up (its generator is
+ * behind the GSU), the 10 MVA unit step-down; and the same once a three-phase heater on the 480 V side draws power through them.</li>
  * </ul>
  */
 final class ReadoutScenes {
@@ -49,6 +53,13 @@ final class ReadoutScenes {
 		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
 		scenes.put("readout_gsu_ll_ln", ReadoutScenes::gsu);
 		scenes.put("readout_step_down_ll_ln", ReadoutScenes::stepDown);
+		return scenes;
+	}
+
+	/** The scenes that need more room and time than a grid scene: episode 7's chain from a steam plant. */
+	static Map<String, Consumer<GameTestHelper>> bigScenes() {
+		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
+		scenes.put("readout_episode7_chain", ReadoutScenes::episode7Chain);
 		return scenes;
 	}
 
@@ -181,5 +192,90 @@ final class ReadoutScenes {
 			log(scene, "ok");
 			helper.succeed();
 		}));
+	}
+
+	// ---- readout_episode7_chain ---------------------------------------------------------------------------------------------------------
+	/** The yard's power transformer's main cell (its yard faces north: 138 kV in at x TX - 7, 12.47 kV out at x TX + 10, both at z TZ). */
+	private static final int TX = -4, TZ = 1;
+
+	static void episode7Chain(GameTestHelper helper) {
+		String scene = "readout_episode7_chain";
+		floor(helper, -24, -5, 16, 8);
+		// the plant round its generator at (10, 1, 0), as the Fabric steamPlant scene: generator x 10-12, z 0-1; feed pump x 10-11, z 2
+		net.minecraft.core.BlockPos gen = GridSceneKit.abs(helper, 10, 1, 0);
+		dev.wildcatter.block.SteamPlantLayout.layout().build(helper.getLevel(), gen, NORTH, 0);
+		// the GSU against the generator's west end, its 12.47 kV bushings at x 7; cable down and west to the yard's feeder breaker
+		place(helper, WildcatterBlocks.GSU_TRANSFORMER, 9, 1, 1, Direction.WEST);
+		for (int y = 1; y <= 3; y++) {
+			put(helper, "cable_dist", 7, y, 1);
+		}
+		put(helper, "cable_dist", 6, 1, 1);
+		// the yard (docs/multiblocks/substation.md), x -10..5, z -3..5, built by its layout
+		dev.wildcatter.block.SubstationLayout.layout().build(helper.getLevel(), GridSceneKit.abs(helper, TX, 1, TZ - 2), NORTH, 0);
+		// 138 kV west out of its breaker, up to the 10 MVA unit's bushings (x -16..-13, facing east, bushings' face at x -12)
+		put(helper, "cable_hv", TX - 7, 1, TZ);
+		for (int y = 1; y <= 5; y++) {
+			put(helper, "cable_hv", TX - 8, y, TZ);
+		}
+		place(helper, WildcatterBlocks.SUBSTATION_TRANSFORMER_10, -16, 1, TZ, Direction.EAST);   // its 4.16 kV delta out at x -17
+		put(helper, "cable_mv", -17, 1, TZ);
+		place(helper, WildcatterBlocks.UNIT_SUBSTATION, -18, 1, TZ, Direction.SOUTH);   // forwards, x -21..-18: 4.16 kV in at x -17, 480 V out at x -22
+		put(helper, "cable_industrial", -22, 1, TZ);
+		// station service: a genset black-starts the feed pump, 480 V cable to its motor's terminal box (its own island)
+		genset(helper, 8, 2, 6);
+		put(helper, "cable_industrial", 9, 2, 6);
+		put(helper, "cable_industrial", 10, 2, 6);
+		for (int z = 6; z >= 3; z--) {
+			put(helper, "cable_industrial", 10, 1, z);
+		}
+		helper.runAfterDelay(20, () -> {
+			var plant = (dev.wildcatter.block.TurbineGeneratorBlockEntity) helper.getLevel().getBlockEntity(gen);
+			((dev.wildcatter.block.SteamPlantPartBlockEntity) helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 9, 1, -3)))
+					.insertFuel(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 64));
+			plant.setWaterForTest(dev.wildcatter.Tuning.DRUM_WATER_KG * 0.48, dev.wildcatter.Tuning.HOTWELL_KG);
+			plant.setWantRun(true);
+			helper.runAfterDelay(100, () -> plant.setHeatForTest(0.99));
+		});
+		start(helper, 8, 2, 6, () -> waitRunning(helper, scene, 0));
+	}
+
+	/** Every 40 ticks until the plant runs with its breaker closed, then the readings with no load. */
+	private static void waitRunning(GameTestHelper helper, String scene, int waited) {
+		helper.runAfterDelay(40, () -> {
+			String g = read(helper, 10, 1, 0);
+			if (!(g.contains("RUNNING") && g.contains("breaker CLOSED"))) {
+				check(helper, waited < 2000, "the plant should roll up and close its breaker: " + g + " | feed pump " + read(helper, 10, 1, 2));
+				waitRunning(helper, scene, waited + 40);
+				return;
+			}
+			helper.runAfterDelay(60, () -> {
+				chainChecks(helper, scene, "no load");
+				put(helper, "three_phase_heater", -23, 1, TZ);
+				helper.runAfterDelay(80, () -> {
+					String heater = read(helper, -23, 1, TZ);
+					check(helper, heater.contains("running"), "the heater at the end of the chain should run: " + heater);
+					chainChecks(helper, scene, "under load");
+					log(scene, "ok");
+					helper.succeed();
+				});
+			});
+		});
+	}
+
+	private static void chainChecks(GameTestHelper helper, String scene, String when) {
+		String gsu = read(helper, 9, 1, 1);
+		String yard = read(helper, TX, 1, TZ - 2);
+		String down = read(helper, -16, 1, TZ);
+		log(scene, when + " | plant " + read(helper, 10, 1, 0) + " | GSU " + gsu + " | yard " + yard + " | 10 MVA " + down);
+		check(helper, gsu.startsWith("Delta-wye generator step-up (line side +30 degrees) " + Voltage.MEDIUM.label() + " delta / " + Voltage.DISTRIBUTION.label() + " wye"),
+				when + ", the GSU, its generator straight on its low side, should read generator step-up: " + gsu);
+		check(helper, reads(side(gsu, "A ", Voltage.MEDIUM), Voltage.MEDIUM, false) && reads(side(gsu, ", ", Voltage.DISTRIBUTION), Voltage.DISTRIBUTION, true),
+				when + ", the GSU should read 4.16 kV L-L and 12.47 kV L-L (L-N): " + gsu);
+		check(helper, yard.contains("Delta-wye step-up power transformer (high side +30 degrees) " + Voltage.DISTRIBUTION.label() + " wye / " + Voltage.HIGH.label() + " delta"),
+				when + ", the yard, fed through the GSU from its 12.47 kV side, should read step-up: " + yard);
+		check(helper, reads(side(yard, "A ", Voltage.DISTRIBUTION), Voltage.DISTRIBUTION, true) && reads(side(yard, ", ", Voltage.HIGH), Voltage.HIGH, false),
+				when + ", the yard should read 12.47 kV L-L (L-N) and 138 kV L-L: " + yard);
+		check(helper, down.startsWith("Delta-wye step-down (line side +30 degrees) " + Voltage.MEDIUM.label() + " delta / " + Voltage.HIGH.label() + " wye"),
+				when + ", the 10 MVA unit off the line should read step-down: " + down);
 	}
 }

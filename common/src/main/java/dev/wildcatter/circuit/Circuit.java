@@ -311,6 +311,14 @@ public final class Circuit {
 		return network.reaches(node, generatorTerminals);
 	}
 
+	/**
+	 * After the solve: true if {@code node} reaches a running generator's terminal by any path that does not pass through the
+	 * transformers {@code skip} (other transformers are crossed).
+	 */
+	public boolean generatorReachesAcross(int node, java.util.Set<Integer> skip) {
+		return network.reachesAcross(node, generatorTerminals, skip);
+	}
+
 	/** How much current is passing through a node: half the sum of everything flowing in and out of it. */
 	public double through(int node) {
 		return network.through(node);

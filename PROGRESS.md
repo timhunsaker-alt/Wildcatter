@@ -2605,15 +2605,25 @@ Episode 7 showed a GSU's 12.47 kV side as "7177 V" with no label (its line-to-ne
   windings). Low to high: "generator step-up" if a running generator's terminal is reached from its low side through conductors alone
   (`Circuit.markGenerator`/`generatorReaches`, set by `ThreePhaseSource` for generators running above 0 V, not a BESS inverter;
   `Network.reaches` never crosses a transformer or a source), else "step-up". High to low: "step-down". Below
-  `Tuning.TRANSFORMER_FLOW_PU` (1e-5 of its rating; readout only) it goes by where the generators are: on its low side alone,
-  "generator step-up"; else "step-down" if its high side is live; else no use is named ("Delta-wye transformer").
+  `Tuning.TRANSFORMER_FLOW_PU` (1e-5 of its rating; readout only) it goes by where the running generators are, searched across other
+  transformers but never through this one (`Circuit.generatorReachesAcross`, `Network.reachesAcross`): reached from its low side only,
+  "step-up" ("generator step-up" if wired straight to it); from its high side only, "step-down"; neither or both, no use is named
+  ("Delta-wye transformer"). So the episode 7 yard, fed from 12.47 kV behind the GSU, reads "step-up" with or without load.
 - **Injection pump ports:** suction (south face, z5) and discharge (top, z3) on the main column's cell only, where
   `tools/models/lease.py` now draws them (at x 0.5, with a dog-leg off the barrel; only the injection pump's models regenerated).
   docs/ports.md. Scenes that piped the other column moved over: NeoForge `isr_operations` (UraniumScenes), Fabric client lease setup
   (WildcatterClientGameTest) and the trailer's lease (TrailerClientGameTest).
+- **Found, not fixed: a floating conductor reads megavolts to earth.** In `gsu_backfeed` the bus duct on a GSU's ungrounded delta read
+  "A 255188120 V" (A to B a true 13,800 V). Cause: a floating island's voltage to earth is held only by `PhasorSolver.LEAK` (1e-12 S a
+  node), and next to bus duct and contact conductances of 1e6 S and more the leak is below double precision on the diagonal, so the
+  elimination rounds it away and the island's common mode comes out of round-off. A unit probe (a 138/13.8 kV delta fed from a grounded
+  wye) reads the delta at 7,985 V to earth bare, 60 MV with 1 µΩ bus pieces, and at 0.01 µΩ even its L-L is wrong (1.25 MV). Shock and
+  arc checks read voltage to earth, so such a bus reads hugely live. Not fixed: raising the leak changes every ungrounded system
+  (ground-fault current, the DC ground detector), and a scaled leak or equilibration is a solver change for Tim.
 - **Not changed** (listed for Tim): the insulator readout and the three-phase cable/busway A/B/C values are to earth, unlabelled,
   beside the tier label; the cable/busway line also mixes them with its L-L "A to B".
-- **Tests:** NeoForge `readout_gsu_ll_ln` (gas turbine, 25 MVA GSU: generator step-up, 13.8 kV delta L-L only, 138 kV L-L with L-N;
+- **Tests:** NeoForge `readout_episode7_chain` (the 4.16 kV steam plant, the GSU, the yard stepping 12.47 kV up to 138 kV, a 10 MVA
+  unit down and a unit substation: generator step-up, step-up and step-down, at no load and with a 15 kW heater on the end), `readout_gsu_ll_ln` (gas turbine, 25 MVA GSU: generator step-up, 13.8 kV delta L-L only, 138 kV L-L with L-N;
   the unloaded 10 MVA unit off the line: step-down), `readout_step_down_ll_ln` (episode 7's dome: the 10 MVA unit up reads step-up,
   down step-down with its 4.16 kV delta L-L and 138 kV L-L (L-N), the dry-type step-down); `dry_type_delta_makes_neutral`,
   `dry_type_runs_rig` and `machine_ports` (the injection pump's ports) updated. Fabric client assertions updated for the new text (not run: no client code changed).
