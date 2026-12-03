@@ -4056,7 +4056,7 @@ final class Bfs08Episode {
 	/** A process water pump over its own water (a pit poured off camera) at {@code pump}, its 480 V dropped onto its top. */
 	private void pumpOff(BlockPos pump, String why) {
 		BlockPos box = pumpSet(pump, Direction.NORTH);
-		layOff8("wildcatter:gas_line", List.of(pump.above()), "the pump's discharge, on its top against " + why);
+		layOff8("wildcatter:pipe", List.of(pump.above()), "the pump's discharge, on its top against " + why);
 		layOff8("wildcatter:cable_industrial", drop(box), "480 V to " + why + "'s pump's terminal box (its right side)");
 		log("off camera: a process water pump at " + pump.toShortString() + " over water (" + why + ")");
 	}
@@ -4532,9 +4532,9 @@ final class Bfs08Episode {
 		pumpOff(A_PUMP_A, "the final absorber");
 		set(A_HOPPER, Blocks.HOPPER.defaultBlockState());
 		context.waitTicks(60);
-		int spine = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(W_STATION.offset(5, 0, 5))).size());
-		int row = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(K(17, 1, 5))).size());
-		log("the works' gas: the network from the outlet pipe " + spine + " pipes, from the melter's start-up row " + row + " pipes (equal when they are one)");
+		int spine = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(W_STATION.offset(5, 0, 4)), dev.wildcatter.block.PipeBlock.Kind.GAS).size());
+		int row = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(K(18, 1, 6)), dev.wildcatter.block.PipeBlock.Kind.GAS).size());
+		log("the works' gas: the gas network from the skid's back cell " + spine + " pipes, from the melter's north-west cell " + row + " pipes (equal when they are one)");
 		log("the works' gas: station " + cut(reading(W_STATION)) + " | skid " + cut(reading(W_STATION.offset(4, 0, 0))) + " | spine network from the skid's outlet "
 				+ spine + " pipes | the outlet cell " + state(W_STATION.offset(5, 0, 5)) + " | melter " + cut(reading(A_MELTER)));
 		log("acid plant: furnace " + cut(reading(A_FURNACE)) + " | converter " + cut(reading(A_CONV)) + " | melter " + cut(reading(A_MELTER)) + " | blower " + cut(reading(A_BLOWER)));
@@ -4602,7 +4602,7 @@ final class Bfs08Episode {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
 		pumpSet(C_PUMP, Direction.NORTH);
-		layOff8("wildcatter:gas_line", List.of(C_PUMP.above()), "the quench pump's discharge, on its top against the tower");
+		layOff8("wildcatter:pipe", List.of(C_PUMP.above()), "the quench pump's discharge, on its top against the tower");
 		layOff8("wildcatter:cable_industrial", kp(new int[] {70, RLV8, -4}, new int[] {71, RLV8, -4}, new int[] {71, RLV8, 14}, new int[] {68, RLV8, 14}, new int[] {68, 1, 14}),
 				"480 V to the quench pump's terminal box, round the tower's east side");
 		set(C_HOPPER, Blocks.HOPPER.defaultBlockState());
@@ -5095,7 +5095,7 @@ final class Bfs08Episode {
 		layOff8("wildcatter:cable_industrial", path(F_LV, F_LV.above(4), new BlockPos(F(11, 0, 0).getX(), F_LV.getY() + 4, F_LV.getZ()), F(11, 4, 5), F(11, 0, 5)),
 				"480 V to the mud hopper");
 		BlockPos wbox = pumpSet(F_WATER, Direction.SOUTH);
-		layOff8("wildcatter:gas_line", path(F_WATER.above(), F(5, 1, -5)), "the tanks' water, the pump's discharge on its top to the tanks");
+		layOff8("wildcatter:pipe", path(F_WATER.above(), F(5, 1, -5)), "the tanks' water, the pump's discharge on its top to the tanks");
 		layOff8("wildcatter:cable_industrial", path(F_LV.above(4), F_LV.above(8), F(23, 8, -9), new BlockPos(wbox.getX(), F_LV.getY() + 8, F(0, 0, -9).getZ()),
 				new BlockPos(wbox.getX(), F_LV.getY() + 8, wbox.getZ()), wbox), "480 V to the tanks' water pump's terminal box");
 		layOff8("wildcatter:gas_line", path(F_DIESEL.offset(-1, 0, 0), F(6, 0, -10), F(6, 0, -6)), "diesel, the tank to the mud tanks");
@@ -5269,7 +5269,7 @@ final class Bfs08Episode {
 		layOff8("wildcatter:cable_industrial", air, "480 V to the compressor");
 		sizeCables(air, dev.wildcatter.energy.ConductorSize.KCMIL_500);
 		BlockPos hbox = pumpSet(F_HPUMP, Direction.NORTH);
-		layOff8("wildcatter:gas_line", List.of(F_HPUMP.above()), "the heater's water, the pump's discharge on its top against the heater");
+		layOff8("wildcatter:pipe", List.of(F_HPUMP.above()), "the heater's water, the pump's discharge on its top against the heater");
 		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F(0, 0, -6).getZ()), new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F_HPUMP.getZ()),
 				new BlockPos(hbox.getX(), F_LV.getY() + 8, F_HPUMP.getZ()), hbox), "480 V to the heater's water pump's terminal box");
 		log("Frasch: wellhead " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | bleed " + cut(reading(F_BLEED)));
