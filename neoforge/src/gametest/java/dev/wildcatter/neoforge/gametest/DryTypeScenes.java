@@ -120,8 +120,8 @@ final class DryTypeScenes {
 			check(helper, near(amps, heaterFullAmps(), 0.15), "behind the ungrounded delta the heater should draw its full " + String.format("%.1f", heaterFullAmps())
 					+ " A on the dry-type's own neutral: " + heater + " | " + dry);
 			check(helper, lit(helper, 32, U, 0), "the heater should be lit: " + heater);
-			check(helper, dry.contains("Delta-wye transformer (high side +30 degrees)") && dry.contains("(line to line)"),
-					"the dry-type should read its high side 30 degrees ahead, line to line: " + dry);
+			check(helper, dry.contains("Delta-wye step-down transformer (high side +30 degrees)") && dry.matches(".* V L-L [\\d.]+ A on the " + Voltage.INDUSTRIAL.label() + " side.*"),
+					"the dry-type should read step-down, its high side 30 degrees ahead, line to line: " + dry);
 			log(scene, "ok");
 			helper.succeed();
 		}));

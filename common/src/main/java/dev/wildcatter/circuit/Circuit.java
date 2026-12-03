@@ -237,6 +237,11 @@ public final class Circuit {
 		return network.transformerCurrent(transformerId);
 	}
 
+	/** Phasor amps into a transformer's winding A (its high side). */
+	public Complex transformerCurrentPhasor(int transformerId) {
+		return network.transformerCurrentPhasor(transformerId);
+	}
+
 	public Complex sourceCurrentPhasor(int sourceId) {
 		return network.sourceCurrentPhasor(sourceId);
 	}
@@ -292,6 +297,26 @@ public final class Circuit {
 	/** After the solve: true if {@code node} is wired to a ramping soft starter. */
 	public boolean softStarted(int node) {
 		return network.reaches(node, softStartOutputs);
+	}
+
+	private final java.util.Set<Integer> generatorTerminals = new java.util.HashSet<>();
+
+	/** A running generator's terminal (ThreePhaseSource): a transformer whose side it reaches is fed by a generator. */
+	public void markGenerator(int node) {
+		generatorTerminals.add(node);
+	}
+
+	/** After the solve: true if {@code node} is wired to a running generator's terminal, not through a transformer or a source. */
+	public boolean generatorReaches(int node) {
+		return network.sameSection(node, generatorTerminals);
+	}
+
+	/**
+	 * After the solve: true if {@code node} reaches a running generator's terminal by any path that does not pass through the
+	 * transformers {@code skip} (other transformers are crossed).
+	 */
+	public boolean generatorReachesAcross(int node, java.util.Set<Integer> skip) {
+		return network.reachesAcross(node, generatorTerminals, skip);
 	}
 
 	/** How much current is passing through a node: half the sum of everything flowing in and out of it. */

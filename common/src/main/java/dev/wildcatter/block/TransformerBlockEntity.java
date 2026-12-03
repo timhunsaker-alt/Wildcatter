@@ -45,6 +45,13 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 	private final double[] highVolts = new double[3];
 	private final double[] lowAmps = new double[3];
 	private final double[] highAmps = new double[3];
+	/** Each side's line-to-line volts (phase k to phase k + 1) and line-to-neutral volts (wye or single-phase only), from the phasors. */
+	private final double[] lowLineToLine = new double[3];
+	private final double[] lowLineToNeutral = new double[3];
+	private final double[] highLineToLine = new double[3];
+	private final double[] highLineToNeutral = new double[3];
+	/** A delta-wye unit's use as of the last solve: "generator step-up", "step-up", "step-down", or "" while nothing decides it. */
+	private String use = "";
 	private int lowNeutral;
 	private int highNeutral;
 	private int phases = 1;
@@ -407,6 +414,15 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 			double shift = phaseA(circuit, highPort).degrees() - phaseA(circuit, lowPort).degrees();
 			shiftDegrees = ((shift + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
 		}
+		for (int k = 0; k < phases; k++) {
+			lowLineToLine[k] = phases == 3 ? circuit.across(lowPort[k], lowPort[(k + 1) % 3]) : 0;
+			highLineToLine[k] = phases == 3 ? circuit.across(highPort[k], highPort[(k + 1) % 3]) : 0;
+			lowLineToNeutral[k] = delta ? 0 : circuit.across(lowPort[k], lowNeutral);
+			highLineToNeutral[k] = deltaHigh ? 0 : circuit.across(highPort[k], highNeutral);
+		}
+		if (delta || deltaHigh) {
+			use = use(circuit, deltaHigh);
+		}
 		lowBVolts = split ? circuit.across(lowBPort, lowNeutral) : 0;
 		lowBAmps = split ? circuit.transformerCurrent(lowBWinding) * ratio : 0;
 		legsVolts = split ? circuit.across(lowPort[0], lowBPort) : 0;
@@ -425,6 +441,44 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 		if (rated > 0 && heating.step(perUnit(rated, delta, deltaHigh), ticks / 20.0)) {
 			failed = true;   // IEEE C57.109: its windings' (I² - 1)·t has reached its limit
 		}
+	}
+
+	/**
+	 * What a delta-wye unit is doing, by the way real power flows through it: from its low side to its high side it is a step-up (a
+	 * generator step-up if a running generator is wired straight to its low side), the other way a step-down. With no power through it,
+	 * by where the running generators are: reached from its low side by any path not through this unit (other transformers crossed)
+	 * and not from its high side, a step-up (generator step-up if wired straight to it); reached from its high side only, a step-down.
+	 * With none, or generators both ways, it names no use.
+	 */
+	private String use(Circuit circuit, boolean deltaHigh) {
+		double highToLow = 0;   // real power into the high windings from the high side's lines
+		for (int k = 0; k < 3; k++) {
+			int minus = deltaHigh ? highPort[(k + 2) % 3] : highNeutral;
+			highToLow += circuit.acrossPhasor(highPort[k], minus).times(circuit.transformerCurrentPhasor(highWinding[k]).conjugate()).re();
+		}
+		boolean generatorLow = circuit.generatorReaches(lowPort[0]);
+		double least = Math.max(1.0, block().ratedVa() * Tuning.TRANSFORMER_FLOW_PU);
+		if (highToLow < -least) {
+			return generatorLow ? "generator step-up" : "step-up";
+		}
+		if (highToLow > least) {
+			return "step-down";
+		}
+		java.util.Set<Integer> self = new java.util.HashSet<>();
+		for (int k = 0; k < phases; k++) {
+			self.add(highWinding[k]);
+		}
+		boolean fedLow = generatorLow || circuit.generatorReachesAcross(lowPort[0], self);
+		boolean fedHigh = circuit.generatorReachesAcross(highPort[0], self);
+		if (fedLow && !fedHigh) {
+			return generatorLow ? "generator step-up" : "step-up";
+		}
+		return fedHigh && !fedLow ? "step-down" : "";
+	}
+
+	/** "12,431 V L-L (7,177 V L-N)" on a wye side, "4,147 V L-L" on a delta, which has no neutral. */
+	private static String sideVolts(double lineToLine, double lineToNeutral, boolean delta) {
+		return delta ? String.format("%,.0f V L-L", lineToLine) : String.format("%,.0f V L-L (%,.0f V L-N)", lineToLine, lineToNeutral);
 	}
 
 	/** Phase A to earth less the three phases' common part (the zero sequence): phase A as the lines alone set it. */
@@ -490,17 +544,25 @@ public class TransformerBlockEntity extends BlockEntity implements CircuitPart, 
 	@Override
 	public Component inspect() {
 		String rating = ratedVa() > 0 ? String.format("rated %.0f kVA, %s; ", ratedVa() / 1000.0, heatText()) : "";
-		String legB = split ? String.format("leg B %.0f V %.1f A (A to B %.0f V), ", lowBVolts, lowBAmps, legsVolts) : "";
-		String bc = phases == 3 ? String.format("B %.0f V %.1f A, C %.0f V %.1f A, ", lowVolts[1], lowAmps[1], lowVolts[2], lowAmps[2]) : "";
-		boolean oneBlockDeltaHigh = block().deltaHigh() && !(block() instanceof dev.wildcatter.multiblock.BigPart);   // the dry-type
-		String kind = block().deltaLow() ? String.format("Delta-wye generator step-up (line side %+.0f degrees) ", shiftDegrees)
-				: oneBlockDeltaHigh ? String.format("Delta-wye transformer (high side %+.0f degrees) ", shiftDegrees)
-				: block().deltaHigh() ? String.format("Delta-wye power transformer (high side %+.0f degrees) ", shiftDegrees)
+		String legB = split ? String.format("leg B %,.0f V L-N %.1f A (A to B %,.0f V), ", lowBVolts, lowBAmps, legsVolts) : "";
+		boolean deltaLow = block().deltaLow();
+		boolean deltaHigh = block().deltaHigh();
+		// each value says what it is: line to line on every three-phase side, line to neutral after it on a wye (Tim, 2026-12-02)
+		String low = phases == 3 ? sideVolts(lowLineToLine[0], lowLineToNeutral[0], deltaLow) : String.format("%,.0f V L-N", lowLineToNeutral[0]);
+		String high = phases == 3 ? sideVolts(highLineToLine[0], highLineToNeutral[0], deltaHigh) : String.format("%,.0f V L-N", highLineToNeutral[0]);
+		String bc = phases == 3 ? String.format("B %s %.1f A, C %s %.1f A, ", sideVolts(lowLineToLine[1], lowLineToNeutral[1], deltaLow), lowAmps[1],
+				sideVolts(lowLineToLine[2], lowLineToNeutral[2], deltaLow), lowAmps[2]) : "";
+		boolean oneBlockDeltaHigh = deltaHigh && !(block() instanceof dev.wildcatter.multiblock.BigPart);   // the dry-type
+		// named by its use (Tim, 2026-12-02): see use()
+		String kind = deltaLow ? String.format("Delta-wye %s (line side %+.0f degrees) ", use.isEmpty() ? "transformer" : use, shiftDegrees)
+				: oneBlockDeltaHigh ? String.format("Delta-wye %stransformer (high side %+.0f degrees) ", use.isEmpty() ? "" : use + " ", shiftDegrees)
+				: deltaHigh ? String.format("Delta-wye %spower transformer (high side %+.0f degrees) ", use.isEmpty() ? "" : use + " ", shiftDegrees)
 				: phases == 3 ? "Three-phase transformer " : "Transformer ";
-		return Component.literal(kind + block().low().label() + (block().deltaLow() ? " (line to line)" : "") + " / " + block().high().label()
-				+ (oneBlockDeltaHigh ? " (line to line)" : "") + ": " + differentialText() + rating + legB + bc
-				+ String.format("%s%.0f V %.1f A on the %s side, %.0f V %.2f A on the %s side, losing %.0f W as heat; ",
-						phases == 3 ? "A " : "", lowVolts[0], lowAmps[0], block().low().label(), highVolts[0], highAmps[0], block().high().label(), lossWatts)
+		String lowName = block().low().label() + (deltaLow ? " delta" : deltaHigh ? " wye" : "");
+		String highName = block().high().label() + (deltaHigh ? " delta" : deltaLow ? " wye" : "");
+		return Component.literal(kind + lowName + " / " + highName + ": " + differentialText() + rating + legB + bc
+				+ String.format("%s%s %.1f A on the %s side, %s %.2f A on the %s side, losing %,.0f W as heat; ",
+						phases == 3 ? "A " : "", low, lowAmps[0], block().low().label(), high, highAmps[0], block().high().label(), lossWatts)
 				+ (level != null && Grounding.isGrounded(level, worldPosition) ? "grounded" : "UNGROUNDED, touching it can shock you"));
 	}
 

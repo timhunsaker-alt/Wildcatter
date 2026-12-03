@@ -394,7 +394,7 @@ final class UraniumScenes {
 		pipe(helper, new int[] {4, 0, 2}, new int[] {5, 0, 2});                                           // the injection header
 		GridSceneKit.put(helper, "isr_wellhead", 6, U, 2);                                                // an injector on it
 		pipe(helper, new int[] {0, 1, 10}, new int[] {0, 1, 11}, new int[] {0, 1, 12}, new int[] {-1, 1, 12}, new int[] {-2, 1, 12}, new int[] {-3, 1, 12},
-				new int[] {-4, 1, 12}, new int[] {-5, 1, 12}, new int[] {-5, 0, 12});                    // the bleed, one up on its back, to the pump's suction
+				new int[] {-4, 1, 12}, new int[] {-5, 1, 12}, new int[] {-6, 1, 12}, new int[] {-6, 0, 12});                    // the bleed, one up on its back, to the pump's suction
 		pipe(helper, new int[] {-6, 1, 9});                                                               // the pump's discharge
 		GridSceneKit.put(helper, "disposal_wellhead", -6, U + 2, 9);
 		pipe(helper, new int[] {28, 0, 11});
