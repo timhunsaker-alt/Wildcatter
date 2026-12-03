@@ -45,7 +45,18 @@ final class FilmGround {
 
 	/** The player can stand with the feet in {@code p}: solid ground under it, two clear cells, no fluid. */
 	static boolean standable(BlockGetter level, BlockPos p) {
+		if (low(level, p)) {
+			return clear(level, p.above()) && clear(level, p.above(2));   // standing on a low part (a cable, a pad): the head a little higher
+		}
 		return clear(level, p) && clear(level, p.above()) && ground(level, p.below());
+	}
+
+	/** A part the player steps up onto without a jump (its top at most 0.5 of a block), with a full top to stand on. */
+	static boolean low(BlockGetter level, BlockPos p) {
+		BlockState s = level.getBlockState(p);
+		var shape = s.getCollisionShape(level, p);
+		return !shape.isEmpty() && shape.max(Direction.Axis.Y) <= 0.5 && s.getFluidState().isEmpty() && !s.is(Blocks.FIRE)
+				&& shape.min(Direction.Axis.X) <= 0.01 && shape.max(Direction.Axis.X) >= 0.99 && shape.min(Direction.Axis.Z) <= 0.01 && shape.max(Direction.Axis.Z) >= 0.99;
 	}
 
 	static boolean clear(BlockGetter level, BlockPos p) {

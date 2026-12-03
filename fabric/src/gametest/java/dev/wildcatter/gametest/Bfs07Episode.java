@@ -109,6 +109,9 @@ final class Bfs07Episode {
 			o.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
 			// the server sends chunks out to the view distance the client last told it (the world opened at 5): tell it the new one,
 			// as closing the options screen does, or the client keeps about 157 chunks whatever the render distance
+			// block changes near the camera rebuilt at once, not in the background: dry22's levelled yard showed holes in the ground
+			// (sky and caves through it) while blocks were set there, the old mesh gone before the new one came
+			o.prioritizeChunkUpdates().set(net.minecraft.client.PrioritizeChunkUpdates.NEARBY);
 			o.broadcastOptions();
 		});
 		correctionsHook();
@@ -3584,6 +3587,7 @@ final class Bfs07Episode {
 		give("wildcatter:boiler", 1, "made off camera");
 		give("wildcatter:pump", 1, "made off camera");
 		give("wildcatter:pipe", 2, "made off camera");
+		give("wildcatter:ground_rod", 1, "made off camera");
 		if (carried("minecraft:iron_pickaxe") == 0) {
 			give("minecraft:iron_pickaxe", 1, "carried");
 		}
@@ -3610,6 +3614,7 @@ final class Bfs07Episode {
 		smallSet(D_FIRE, D_BOIL, D_TURB, D_PUMP, Direction.WEST, D_WATER, D_PIPE);
 		settle();
 		cue("P33");
+		rodOnCamera(INJ, feet(INJ.getX() - 3, INJ.getZ() - 3), "the injection pump");
 		for (int i = 0; i < 1200 && !reading(INJ).contains("injecting"); i += 20) {
 			context.waitTicks(20);
 		}
