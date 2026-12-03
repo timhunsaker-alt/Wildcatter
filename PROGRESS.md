@@ -2593,3 +2593,23 @@ Viewers' feedback: the pump and small turbine did not look connected, and a run 
   compressor, the control supply and the motor-operated valve.
 - **Tests:** NeoForge `machine_ports`; Fabric client `wireLook` adds `ports-pump-turbine`, `ports-terminal-box-close` and
   `ports-blind-tee`. Scenes re-routed to the real ports are listed in the commit "Re-route scene setups to real ports".
+
+## Floating islands' voltage to earth (Tim, 2026-12-03; branch `solver-floating-reference`; plan `solver-floating-island.md`, c/d)
+Fixes the "Found, not fixed" bullet of `readout-ll-ln`: a floating conductor read megavolts to earth (`gsu_backfeed`'s bus duct, "A
+255188120 V"). Cause: `PhasorSolver.LEAK` (1e-12 S a node) is stamped first and rounded away under bus and contact conductances of
+1e6-1e9 S, so a floating island's rows sum to zero and its last pivot was round-off (logged: 2e-10 to 5e-7, or exactly 0, against a
+true 2e-11), which the 1e-60 guard did not catch.
+- **`PhasorSolver` only, API unchanged** (`solver` package still free of Minecraft): union-find over branches, sources and each winding's
+  own terminals finds the galvanic islands (never across a transformer or through earth). A source or winding terminal on earth makes
+  its island hard-grounded; a branch with one end on earth is a tie. An island is floating when it is not hard-grounded and its ties
+  (with n x LEAK) total under τ = √(ulp(1)) ≈ 1.5e-8 times its largest diagonal. Each floating island gets a diagonal anchor the size of
+  its stiffest node's diagonal (inside the band: no cost); after the solve it is shifted by c = -Σ y V / Σ y over its own ties (guarded
+  against ties that cancel). With explicit ties, one refinement step follows: the residual from the components (leak in, anchor out),
+  solved on the same factors (`Banded` now keeps its multipliers: `factor`, then `solveInto` forward and back), then the shift again.
+  The 1e-60 guard stays.
+- **Earth reference:** the equal leak per node, as before, now solved exactly (Tim). Stray capacitance per metre: ROADMAP Ideas.
+- **Tests:** unit `FloatingIslandTest` (an ungrounded delta behind a grounded wye with 0, 1e-6, 1e-8 and 1e-9 Ω bus pieces; a ground on
+  one phase; the DC detector at ±V/2 and with a pole grounded; a bus referenced by its PTs, equal and unequal; continuity across τ), all
+  five failing on master; `GridSolveBenchmark.feederWithFloatingDelta`. NeoForge `FloatingReferenceScenes`: `floating_bus_to_earth`,
+  `ungrounded_delta_ground_fault`, `dc_ground_detector`; `gsu_backfeed` now wants its bus at 7,000-9,000 V to earth.
+- Docs: ELECTRICAL_MODEL (Solver: the floating-island rule), grid-performance.md, CHANGELOG.

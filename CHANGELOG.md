@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixes (Tim, 2026-12-03)
+- **Ungrounded buses read their true voltage to earth:** a bus with no ground of its own, such as the bus duct on a GSU's
+  ungrounded delta, could read megavolts to earth (for example "A 255188120 V") because of a rounding error in the circuit solver. It
+  now reads its line-to-neutral voltage (about 7,967 V on a 13.8 kV delta). A ground on one phase of an ungrounded delta puts that
+  phase at earth and the other two at line-to-line, and nothing trips. The DC ground detector holds its poles at ±V/2 on any bus. Shock,
+  arc and readouts all use the corrected voltage. Scenes `floating_bus_to_earth`, `ungrounded_delta_ground_fault`,
+  `dc_ground_detector`.
+
 ### New (viewers' request, Tim 2026-12-02)
 - **Pipe wrench and terminal screwdriver:** right-click the side of a pipe with the pipe wrench to put a blind on it (or take it
   off); right-click the side of a wire or cable with the terminal screwdriver to lift its lead off the terminal (or land it). Nothing

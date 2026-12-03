@@ -79,6 +79,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(GridAnswerScenes.scenes());
 		GRID_SCENES.putAll(WaveAScenes.scenes());
 		GRID_SCENES.putAll(DryTypeScenes.scenes());   // the dry-type as a delta-wye unit (Tim, 2026-12-02)
+		GRID_SCENES.putAll(FloatingReferenceScenes.scenes());   // floating islands' voltage to earth (PhasorSolver, Tim, 2026-12-03)
 	}
 
 	/** A stand-in for Tailings' zircon concentrate: in #wildcatter:zircon_feed at 50 kg by this mod's data (GridAnswerScenes.zirconFeed). */

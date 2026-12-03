@@ -216,8 +216,8 @@ final class DifferentialScenes {
 			String bus = read(helper, 32, U, 0);
 			log(scene, "up | " + panel + " | " + bus + " | " + read(helper, 19, U, -4));
 			check(helper, panel.contains("1 line-side breaker behind a GSU"), "the panel should find the GSU's line-side breaker: " + panel);
-			check(helper, bus.matches(".*A [1-9][0-9]{3,} V.*"),
-					"the bus should be live from the 138 kV line: " + bus);
+			check(helper, bus.matches(".*A (?:[78][0-9]{3}|9000) V.*"),
+					"the bus should be live from the 138 kV line, its ungrounded delta about 7,967 V to earth: " + bus);
 			grounds(helper, 32, U, 0, true);
 			helper.runAfterDelay(20, () -> {
 				String trip = read(helper, 30, U, 1);
