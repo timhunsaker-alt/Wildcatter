@@ -651,7 +651,8 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
 ## Ideas (not scheduled)
 - Raised by the floating-island solver fix (Tim, 2026-12-03): a floating island's earth reference from stray capacitance to earth per
   metre of conductor (cable, bus duct, overhead line), so an ungrounded system's voltages to earth follow its real charging
-  capacitance rather than an equal leak at every node. Values to be sourced (cable and bus duct charging data) before any code.
+  capacitance rather than an equal leak at every node (today a phase with more nodes, such as one with a longer bare wire, pulls the
+  floating neutral toward itself). Values to be sourced (cable and bus duct charging data) before any code.
 - Raised by real ports only (Tim, 2026-12-02; docs/ports.md, "Not changed yet"): real nozzles for the machines that still join a pipe
   on every face (firebox gas inlet, day tank, tower basin, wellheads, the rig's mud tanks, the steam plant's condenser and burner, the
   gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower, and the sales-gas station's

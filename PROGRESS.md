@@ -2636,8 +2636,16 @@ true 2e-11), which the 1e-60 guard did not catch.
   solved on the same factors (`Banded` now keeps its multipliers: `factor`, then `solveInto` forward and back), then the shift again.
   The 1e-60 guard stays.
 - **Earth reference:** the equal leak per node, as before, now solved exactly (Tim). Stray capacitance per metre: ROADMAP Ideas.
+  A consequence of that model, now visible: a phase with more nodes holds the floating neutral nearer to it. With one bare 4.16 kV
+  phase A wire (4 pieces) on an ungrounded delta the cable read A 1,801 V, B and C 2,752 V to earth; with a wire of the same length on
+  every phase, 2,402 V each (scene `ungrounded_delta_ground_fault` builds the balanced case).
 - **Tests:** unit `FloatingIslandTest` (an ungrounded delta behind a grounded wye with 0, 1e-6, 1e-8 and 1e-9 Ω bus pieces; a ground on
   one phase; the DC detector at ±V/2 and with a pole grounded; a bus referenced by its PTs, equal and unequal; continuity across τ), all
   five failing on master; `GridSolveBenchmark.feederWithFloatingDelta`. NeoForge `FloatingReferenceScenes`: `floating_bus_to_earth`,
   `ungrounded_delta_ground_fault`, `dc_ground_detector`; `gsu_backfeed` now wants its bus at 7,000-9,000 V to earth.
+- **Cost:** feeders 9-10 % more at 8,000-12,000 nodes (interleaved medians), a floating island with ties about 28 % more (its
+  refinement). Rows in docs/grid-performance.md.
+- **Runs (2026-12-03, after merging `readout-ll-ln`):** `:common:test` 476 (2 benchmarks skipped); NeoForge suite all but
+  `mv_span_flashover` (its known full-suite flake, "no spans"; it passes alone); `big_radial_grid_solves` median 10.57 ms at 9,036
+  nodes; Fabric client suite passed (3 h 15 min).
 - Docs: ELECTRICAL_MODEL (Solver: the floating-island rule), grid-performance.md, CHANGELOG.

@@ -60,6 +60,28 @@ The same benchmark on the development Mac (Apple M3 Pro, JDK 25, 2026-11-02):
 The first 2026-12-02 rerun checked the 8,000-node cap before it was raised (4,039 and 8,077 feeder nodes, 3,970 and 7,922 mesh nodes).
 The second checked the 12,000-node cap (10,099 and 12,118 feeder nodes, 10,001 and 11,882 mesh nodes).
 
+### Floating islands (2026-12-03)
+
+The floating-island rule (ELECTRICAL_MODEL, Solver) adds a union-find over the components on every solve, and for an island with
+explicit earth ties a residual and one more forward and back substitution on the same factors. The anchor sits on a diagonal, so the
+band is unchanged. Before and after on the Mac (M3 Pro, JDK 25, the benchmark's best of 7, the same session; the floating-delta
+column is the feeders plus a wye-delta bank into an ungrounded 13.8 kV delta with `n / 10` pieces of 1 nΩ bus a phase and 1 MΩ PTs at
+the far end, `GridSolveBenchmark.feederWithFloatingDelta`):
+
+| nodes | feeders before (ms) | feeders after (ms) | mesh before (ms) | mesh after (ms) | floating delta before (ms) | floating delta after (ms) |
+|------:|----:|----:|----:|----:|----:|----:|
+| 1,009 | 0.34 | 0.43 | 1.4 | 1.5 | 0.45 | 0.91 |
+| 2,017 | 0.55 | 0.59 | 4.3 | 4.7 | 0.54 | 1.1 |
+| 4,039 | 0.84 | 1.1 | 17 | 17 | 1.4 | 1.4 |
+| 8,077 | 1.6 | 1.9 | 60 | 66 | 2.4 | 3.5 |
+| 10,099 | 2.1 | 3.0 | 94 | 97 | 2.1 | 2.7 |
+| 12,118 | 1.6 | 1.7 | 131 | 140 | 2.7 | 3.2 |
+
+Best-of-7 runs of sub-millisecond solves on a shared Mac scatter by 20-40 %. Timed interleaved instead (the old and new solver
+alternately on the same circuits, median of 61, after warm-up), the feeders cost 9-10 % more at 8,000 and 12,000 nodes and the floating
+delta 27-29 % more (its extra substitution). Before the fix the floating delta's answer was wrong (megavolts to earth); a grid
+with no floating island skips everything but the union-find.
+
 In game a solve costs more than the benchmark's feeders, about 1 µs a node on the Mac: the NeoForge scene `big_radial_grid_solves`
 (a 480 V comb of cable, no loops) took 5.7 ms at 5,536 nodes, and 8.0–16.6 ms per solve at 9,036 nodes (medians of five consecutive
 solves 8.6–11.0 ms). The scene checks that median against 15 ms, a regression guard rather than the budget: the budget never splits one
