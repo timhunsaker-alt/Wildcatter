@@ -4434,7 +4434,7 @@ final class Bfs08Episode {
 	/** The works' delivery meter station (sales-gas.md, facing north: building x 0-2 z 0-3, meter run x 3, regulator skid x 4-5, tap x 4 z 7),
 	 *  west of the acid plant; the skid's outlet (the south face of its back cells) at (5, 0, 5) from the building. */
 	static final BlockPos W_STATION = K(-8, 1, -2);
-	static final List<BlockPos> GAS_SPINE = join(kp(new int[] {-3, 1, 3}, new int[] {-3, GAS_RY, 3}, new int[] {11, GAS_RY, 3}, new int[] {11, GAS_RY, 89}));
+	static final List<BlockPos> GAS_SPINE = join(kp(new int[] {-3, 1, 3}, new int[] {-3, GAS_RY - 1, 3}, new int[] {11, GAS_RY - 1, 3}, new int[] {11, GAS_RY, 3}, new int[] {11, GAS_RY, 89}));   // its first leg at 5 m: under the blower's MV drop at x 3, 6 m (dry 13: the gas line held that cell)
 
 	/** The medium-voltage rack: west along rz -10 to the blower's column, east to the corridor (rx 46-48), down it past the coke. */
 	static final List<BlockPos> MV_RACK = kp(new int[] {39, RMV8, -8}, new int[] {39, RMV8, -10}, new int[] {3, RMV8, -10});
@@ -4863,7 +4863,8 @@ final class Bfs08Episode {
 		set(O_HOPPER, Blocks.HOPPER.defaultBlockState());
 		set(O_BAG_IN, Blocks.HOPPER.defaultBlockState());
 		set(O_BAG_OUT, Blocks.HOPPER.defaultBlockState());
-		log("dryer: " + cut(reading(O_DRYER)) + " | bagger " + cut(reading(O_BAGGER)));
+		log("dryer: " + cut(reading(O_DRYER)) + " | bagger " + cut(reading(O_BAGGER)) + " | its 480 V at the box " + cut(reading(KN(77, 1, 40))) + " | at the spine "
+				+ cut(reading(K(46, RLV8, 85))) + " | the spine's foot " + cut(reading(K(46, RLV8, -3))));
 	}
 
 	private void obmRun(int n) {
