@@ -171,6 +171,7 @@ final class Bfs07Episode {
 					case "pair" -> pair(n);
 					case "pregen" -> pregen();
 					case "gasProbe" -> gasProbe();
+					case "portsProbe" -> portsProbe();
 					case "finish" -> finish(n);
 					case "well6" -> well6(n);
 					default -> {
@@ -2240,14 +2241,16 @@ final class Bfs07Episode {
 	 * boiler on it (sneaking), a hole of water poured from its edge, the water pump against the turbine (sneaking), its pipe, and four
 	 * buckets in the boiler.
 	 */
-	private void smallSet(BlockPos fire, BlockPos boil, BlockPos turb, BlockPos pump, Direction pumpSide, BlockPos water, BlockPos pipe) {
+	private void smallSet(BlockPos fire, BlockPos boil, BlockPos turb, BlockPos pump, BlockPos cable, BlockPos water, List<BlockPos> pipe) {
 		set(fire, Blocks.AIR.defaultBlockState());
 		set(water, Blocks.AIR.defaultBlockState());
 		give("minecraft:water_bucket", 5, "water carried off camera");
 		give("minecraft:coal", 64, "coal for the firebox");
-		BlockPos st = standFor(turb, turb.offset(2, 0, 2), 4.0);
-		goTo(st != null ? st : feet(turb.getX() + 2, turb.getZ() + 2), Vec3.atCenterOf(turb));
+		// the turbine set from the south, so it faces south: its left (exhaust, and the boiler) east, its terminal box west
+		BlockPos st = standFor(turb, turb.offset(0, 0, 3), 4.0);
+		goTo(st != null && st.getZ() > turb.getZ() ? st : feet(turb.getX(), turb.getZ() + 3), Vec3.atCenterOf(turb));
 		put(item("wildcatter:steam_turbine"), turb.below(), Direction.UP);
+		mark("turbine: " + state(turb));
 		put(item("wildcatter:firebox"), fire.below(), Direction.UP);
 		mark("firebox placed: " + state(fire) + " from " + context.computeOnClient(c -> c.player.getEyePosition()));
 		if (state(fire).isAir()) {
@@ -2285,9 +2288,14 @@ final class Bfs07Episode {
 		useHeld();
 		context.waitTicks(4);
 		mark("water: " + state(water));
-		sneakPut(item("wildcatter:pump"), turb, pumpSide);
-		putBlock("wildcatter:pipe", pipe);
-		mark("pump " + state(pump) + " | pipe " + state(pipe));
+		// a cell of single-phase cable off the turbine's terminal box, then the pump set against it from the north (so it faces north:
+		// its terminal box east, on the cable), standing in the water; its discharge pipe off its top
+		give("wildcatter:single_phase_cable", 1, "made off camera");
+		lay("wildcatter:single_phase_cable", List.of(cable));
+		goTo(feet(pump.getX(), pump.getZ() - 3), Vec3.atCenterOf(pump));
+		quickSneakPut(item("wildcatter:pump"), cable, Direction.WEST);
+		lay("wildcatter:pipe", pipe);
+		mark("pump " + state(pump) + ": " + reading(pump) + " | turbine " + reading(turb) + " | boiler " + reading(boil));
 		for (int i = 0; i < 4; i++) {
 			put(Items.WATER_BUCKET, boil, faceToward(boil));
 		}
@@ -2617,6 +2625,41 @@ final class Bfs07Episode {
 		String pick = System.getenv("BFS07_STEPS");
 		String[] all = {"setup", "well6", "hvBook", "hvCraft", "yard", "yardMistake", "yardFix", "gsu5", "ccBook", "ccCraft", "ccPlace", "ccBus", "ccAux", "ccGas", "ccStart", "peaker", "cavernBook", "thumps", "line", "drill", "brine", "leach", "sonar", "debrine", "views", "finish"};
 		return pick == null || pick.isBlank() ? all : pick.split(",");
+	}
+
+	/**
+	 * Investigation (real ports, master cb9f1c74): every part the port change touched (pumps, the 2 kW steam turbine, the boiler, the
+	 * separator, tanks, the flare, the injection pump) round the base, the lease and the dome, with its readout (which names its ports),
+	 * so the episode's own world shows what no longer connects.
+	 */
+	private void portsProbe() {
+		java.util.Set<String> ids = java.util.Set.of("pump", "process_water_pump", "steam_turbine", "boiler", "separator", "stock_tank", "water_tank", "lpg_bullet",
+				"flare_stack", "injection_pump");
+		for (int[] box : new int[][] {{-720, 900, -340, 1110}, {-1060, 840, -980, 920}}) {
+			server.runCommand("forceload add " + box[0] + " " + box[1] + " " + box[2] + " " + box[3]);
+			List<String> lines = server.computeOnServer(srv -> {
+				ServerLevel level = srv.overworld();
+				java.util.Set<Object> seen = new java.util.HashSet<>();
+				List<String> out = new ArrayList<>();
+				for (BlockPos p : BlockPos.betweenClosed(box[0], 50, box[1], box[2], 110, box[3])) {
+					BlockState st = level.getBlockState(p);
+					if (!ids.contains(BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath())) {
+						continue;
+					}
+					var be = dev.wildcatter.multiblock.BigParts.entity(level, p);
+					if (be instanceof Inspectable i && seen.add(be)) {
+						out.add(BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath() + " at " + be.getBlockPos().toShortString() + " facing "
+								+ (st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+										? st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) : "-")
+								+ ": " + i.inspect().getString());
+					}
+				}
+				return out;
+			});
+			for (String l : lines) {
+				log("ports probe: " + (l.length() > 500 ? l.substring(0, 500) : l));
+			}
+		}
 	}
 
 	/**
@@ -3303,7 +3346,8 @@ final class Bfs07Episode {
 		return new BlockPos(DX + dx, DG + dy, DZ + dz);
 	}
 
-	static BlockPos HOLE, DISPOSAL, INJ, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_XFMR, D_UNIT, D_COMP, D_TABLE;
+	static BlockPos HOLE, DISPOSAL, INJ, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_XFMR, D_UNIT, D_COMP, D_TABLE, D_CABLE;
+	static List<BlockPos> D_PUMP_PIPE;
 	static List<BlockPos> D_BRINE, D_INJECT, D_MV, D_LV_PUMP, D_LV_RIG, D_DEBRINE, D_GAS_IN;
 	/** The H-frame line: five structures from east of the site to the dome (spans of 150 to 170 m; a 138 kV Linnet span reaches 204 m). */
 	static int[][] FRAMES;
@@ -3318,9 +3362,14 @@ final class Bfs07Episode {
 		HOLE = D(0, 1, 0);
 		DISPOSAL = D(-7, 1, 0);
 		INJ = D(6, 1, 4);
-		D_WATER = D(6, 0, -3);
-		D_PUMP = D(6, 1, -3);
-		D_PIPE = D(6, 1, -2);
+		// real ports (docs/ports.md): the pump one cell west of the turbine, a cell of single-phase cable between its terminal box (its
+		// east, right, side, the pump facing north) and the turbine's (its west, right, side, the turbine facing south, its left and the
+		// boiler east); the pump's discharge off its top, over and down onto the injection pump's suction (the north end of its barrel)
+		D_WATER = D(5, 0, -3);
+		D_PUMP = D(5, 1, -3);
+		D_CABLE = D(6, 1, -3);
+		D_PIPE = D(5, 1, -2);
+		D_PUMP_PIPE = path(D(5, 2, -3), D(5, 2, -2), D(5, 1, -2));
 		D_TURB = D(7, 1, -3);
 		D_FIRE = D(8, 0, -3);
 		D_BOIL = D(8, 1, -3);
@@ -3615,7 +3664,7 @@ final class Bfs07Episode {
 		give("wildcatter:firebox", 1, "made off camera");
 		give("wildcatter:boiler", 1, "made off camera");
 		give("wildcatter:pump", 1, "made off camera");
-		give("wildcatter:pipe", 2, "made off camera");
+		give("wildcatter:pipe", 4, "made off camera");
 		give("wildcatter:ground_rod", 1, "made off camera");
 		if (carried("minecraft:iron_pickaxe") == 0) {
 			give("minecraft:iron_pickaxe", 1, "carried");
@@ -3640,7 +3689,7 @@ final class Bfs07Episode {
 		lay("wildcatter:gas_line", D_INJECT);
 		lay("wildcatter:gas_line", D_BRINE);
 		putBlock("wildcatter:disposal_wellhead", DISPOSAL);
-		smallSet(D_FIRE, D_BOIL, D_TURB, D_PUMP, Direction.WEST, D_WATER, D_PIPE);
+		smallSet(D_FIRE, D_BOIL, D_TURB, D_PUMP, D_CABLE, D_WATER, D_PUMP_PIPE);
 		settle();
 		cue("P33");
 		rodOnCamera(INJ, feet(INJ.getX() - 3, INJ.getZ() - 3), "the injection pump");
@@ -3881,7 +3930,7 @@ final class Bfs07Episode {
 	/** The cells later steps lay pipe or cable in or set parts on: never a ground rod there. */
 	private java.util.Set<BlockPos> keepCells() {
 		java.util.Set<BlockPos> keep = new java.util.HashSet<>();
-		for (List<BlockPos> run : List.of(D_BRINE, D_INJECT, D_LV_RIG, D_DEBRINE, D_GAS_IN, deliveryPipe(), receiptPipe(), List.of(HOLE, DISPOSAL, D_WATER, D_PUMP, D_PIPE, D_TURB, D_FIRE, D_BOIL, D_COMP,
+		for (List<BlockPos> run : List.of(D_BRINE, D_INJECT, D_LV_RIG, D_DEBRINE, D_GAS_IN, deliveryPipe(), receiptPipe(), D_PUMP_PIPE, List.of(HOLE, DISPOSAL, D_WATER, D_PUMP, D_PIPE, D_CABLE, D_TURB, D_FIRE, D_BOIL, D_COMP,
 				D_COMP.south(), D_COMP.east(), D_COMP.west(), INJ, D_TABLE), DIST_OUT, MV_STATION, MV_UNIT, LV_FANS, LV_PUMP, BUS_ST, BUS_UAT, HV_YARD, MV_TO_GSU, distRun())) {
 			keep.addAll(run);
 		}
