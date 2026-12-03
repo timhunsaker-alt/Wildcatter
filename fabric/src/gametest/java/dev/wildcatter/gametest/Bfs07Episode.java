@@ -2773,6 +2773,17 @@ final class Bfs07Episode {
 		tidy();
 		holeColumn();
 		separatorTanks();
+		// an earlier episode's quest never ticked in this world ("Raise steam", episode 2) would toast on camera when the dome's small set
+		// raises steam: ticked off camera here, logged (the coordinator, 2026-12-02)
+		if (!questDone("steam")) {
+			server.computeOnServer(srv -> {
+				var data = dev.wildcatter.quest.QuestData.get(srv);
+				data.of(sp(srv).getStringUUID()).done.add("wildcatter:steam");
+				data.changed();
+				return null;
+			});
+			log("off camera: the quest Raise steam (episode 2's) ticked; it had never ticked in this world");
+		}
 		fuelPlant = true;   // episode 6 kept the steam plant in coal off camera from its switchgear on; so does episode 7 (counted for the card)
 		server.runCommand("forceload add -500 955 -390 1070");
 		server.runCommand("time set 1000");
