@@ -4532,7 +4532,9 @@ final class Bfs08Episode {
 		pumpOff(A_PUMP_A, "the final absorber");
 		set(A_HOPPER, Blocks.HOPPER.defaultBlockState());
 		context.waitTicks(60);
-		int spine = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(W_STATION.offset(5, 0, 4))).size());
+		int spine = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(W_STATION.offset(5, 0, 5))).size());
+		int row = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(K(17, 1, 5))).size());
+		log("the works' gas: the network from the outlet pipe " + spine + " pipes, from the melter's start-up row " + row + " pipes (equal when they are one)");
 		log("the works' gas: station " + cut(reading(W_STATION)) + " | skid " + cut(reading(W_STATION.offset(4, 0, 0))) + " | spine network from the skid's outlet "
 				+ spine + " pipes | the outlet cell " + state(W_STATION.offset(5, 0, 5)) + " | melter " + cut(reading(A_MELTER)));
 		log("acid plant: furnace " + cut(reading(A_FURNACE)) + " | converter " + cut(reading(A_CONV)) + " | melter " + cut(reading(A_MELTER)) + " | blower " + cut(reading(A_BLOWER)));
@@ -4554,6 +4556,7 @@ final class Bfs08Episode {
 		settle();
 		stopFilm();
 		sprint(() -> false, 1200, "the acid plant running a minute");
+		log("the works' gas after the start: station " + cut(reading(W_STATION)) + " | skid " + cut(reading(W_STATION.offset(4, 0, 0))));
 		log("acid plant running: melter " + cut(reading(A_MELTER)) + " | furnace " + cut(reading(A_FURNACE)) + " | boiler " + cut(reading(A_BOILER)) + " | converter "
 				+ cut(reading(A_CONV)) + " | tank " + cut(reading(A_TANK)) + " | blower " + cut(reading(A_BLOWER)) + " | pumps " + cut(reading(A_PUMP_B)) + " / " + cut(reading(A_PUMP_A)));
 	}
