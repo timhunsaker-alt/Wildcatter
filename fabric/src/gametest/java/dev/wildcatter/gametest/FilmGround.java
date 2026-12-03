@@ -84,6 +84,9 @@ final class FilmGround {
 				|| !s.getFluidState().isEmpty() && s.getCollisionShape(level, p).isEmpty()) {
 			return false;
 		}
+		if (s.hasBlockEntity()) {
+			return false;   // never stand on a machine (dry24: a walk tried to climb onto the brine wellhead and stalled against it)
+		}
 		var shape = s.getCollisionShape(level, p);
 		return !shape.isEmpty() && shape.max(Direction.Axis.Y) >= 0.99;
 	}
@@ -282,7 +285,8 @@ final class FilmGround {
 		if (!ok) {
 			Vec3 end = wp.get(wp.size() - 1);
 			Vec3 me = context.computeOnClient(c -> c.player.position());
-			ok = Math.hypot(end.x - me.x, end.z - me.z) < 0.5 && Math.abs(end.y - me.y) < 0.6;
+			// stopped by something the grid does not see (a part drawn wider than its cell) within a block of the stand: near enough
+			ok = Math.hypot(end.x - me.x, end.z - me.z) < 1.0 && Math.abs(end.y - me.y) < 0.6;
 		}
 		return ok;
 	}
