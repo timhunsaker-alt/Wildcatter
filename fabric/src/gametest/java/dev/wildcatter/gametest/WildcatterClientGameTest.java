@@ -5593,8 +5593,12 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			// the pump, over its sump
 			server.runCommand("fill 13 " + y + " " + (z + 2) + " 17 " + y + " " + (z + 4) + " minecraft:stone");
 			put(server, 15, y, z + 3, "minecraft:water");
-			put(server, 15, up, z + 3, "wildcatter:process_water_pump[facing=north]");
-			put(server, 16, up, z + 3, "wildcatter:pipe");
+			// facing west: its terminal box on its north side, against the drive's cable; its discharge on top, up over the control cable
+			// (x 16 at up + 1) and down into the run (real ports only, docs/ports.md)
+			put(server, 15, up, z + 3, "wildcatter:process_water_pump[facing=west]");
+			for (int[] c : new int[][] {{15, 1}, {15, 2}, {16, 2}, {17, 2}, {17, 1}}) {
+				put(server, c[0], up + c[1], z + 3, "wildcatter:pipe");
+			}
 			put(server, 17, up, z + 3, "wildcatter:pipe");
 			BlockPos mov = new BlockPos(18, up, z + 3);
 			put(server, 18, up, z + 3, "wildcatter:motor_operated_valve");
