@@ -207,6 +207,8 @@ final class Bfs06Episode {
 		log("quests done: " + questsDone());
 		log("final inventory: " + inventory());
 		log("at the end, the gas chain: separator " + reading(SEP4) + " | gas plant " + reading(COMP));
+		log("at the end, the steam plant: feed pump " + reading(Bfs05Episode.FEED) + " | plant " + reading(GEN) + " | starting set " + reading(Bfs05Episode.SMALL)
+				+ " | its boiler " + reading(Bfs05Episode.BOILER) + " | its water pump " + reading(Bfs05Episode.PIPE));
 		log("on-camera corrections (moved wrongly / too quickly while filming): " + correctionsFilming + "; off camera " + correctionsOff + "; heap peak "
 				+ FilmGround.peak() + " MB of " + FilmGround.maxHeapMb());
 		if (correctionsFilming > 0) {
