@@ -1753,7 +1753,7 @@ final class Bfs06Episode {
 					break;
 				}
 				List<BlockPos> r = p.equals(from) ? List.of(p) : FilmGround.route(level, from, p, 6000);
-				if (r != null && r.stream().noneMatch(Bfs06Episode::nearRiser)) {
+				if (r != null && r.stream().noneMatch(Bfs06Episode::routeNearRiser)) {
 					return p;
 				}
 			}
@@ -1773,7 +1773,7 @@ final class Bfs06Episode {
 		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
 		List<Vec3> wp = server.computeOnServer(srv -> {
 			List<BlockPos> cells = FilmGround.route(srv.overworld(), from, stand, 6000);
-			if (cells != null && cells.stream().anyMatch(Bfs06Episode::nearRiser)) {
+			if (cells != null && cells.stream().anyMatch(Bfs06Episode::routeNearRiser)) {
 				return List.<Vec3>of();   // past episode 5's live riser (it bites within 2 blocks): not walked
 			}
 			return cells == null ? null : FilmGround.waypoints(srv.overworld(), cells);
@@ -1820,10 +1820,17 @@ final class Bfs06Episode {
 	 * in front of it (on its {@code facing} side) and clicks the ground under the main cell.
 	 */
 	private void placeBig(String id, BlockPos main, Direction facing) {
+		placeBig(id, main, facing, null);
+	}
+
+	/** As placeBig, from {@code here} when given (the player already stands there, in front of it: no walk). */
+	private void placeBig(String id, BlockPos main, Direction facing, BlockPos here) {
 		clearReadout();
-		BlockPos stand = frontOf(main, facing);
+		BlockPos stand = here != null ? here : frontOf(main, facing);
 		Vec3 hitAt = Vec3.atCenterOf(main.below()).add(0, 0.5, 0);
-		goTo(stand, hitAt);
+		if (here == null) {
+			goTo(stand, hitAt);
+		}
 		hold(item(id));
 		face(hitAt, 8);
 		context.getInput().holdKey(o -> o.keyShift);   // sneaking: a click on a machine or a hopper under it would open it
@@ -1922,8 +1929,17 @@ final class Bfs06Episode {
 	/** A cell two or three blocks from {@code p} (level with it, give or take two) where the player can stand clear of it. */
 	/** Episode five's medium-voltage riser on the ground at the gas well is live: no stand within reach of it (it bites at 2 blocks). */
 	static boolean nearRiser(BlockPos feet) {
+		return nearRiser(feet, 3.2);
+	}
+
+	/** A route's cell past the riser: the shock lands within 2 blocks, so a walk keeps 2.5 off it (a stand keeps 3.2). */
+	static boolean routeNearRiser(BlockPos feet) {
+		return nearRiser(feet, 2.5);
+	}
+
+	static boolean nearRiser(BlockPos feet, double within) {
 		for (BlockPos r : Bfs05Episode.RISER) {
-			if (r.getY() <= 67 && Math.hypot(r.getX() - feet.getX(), r.getZ() - feet.getZ()) < 3.2 && Math.abs(r.getY() - feet.getY()) < 4) {
+			if (r.getY() <= 67 && Math.hypot(r.getX() - feet.getX(), r.getZ() - feet.getZ()) < within && Math.abs(r.getY() - feet.getY()) < 4) {
 				return true;
 			}
 		}
@@ -3698,8 +3714,8 @@ final class Bfs06Episode {
 		}
 		mark("vent line laid from the floor: separator " + reading(MGS));
 		at(0.45);
-		goTo(R(2, 6, -2), Vec3.atCenterOf(CPANEL));
-		placeBig("wildcatter:remote_choke_panel", CPANEL, Direction.NORTH);
+		// the panel set from where the player stands at the floor's north edge, north of its place (it faces north, toward the player)
+		placeBig("wildcatter:remote_choke_panel", CPANEL, Direction.NORTH, R(3, 6, -4));
 		mark("rig: " + reading(SUB) + " | panel " + reading(CPANEL));
 		settle();
 		stopFilm();
