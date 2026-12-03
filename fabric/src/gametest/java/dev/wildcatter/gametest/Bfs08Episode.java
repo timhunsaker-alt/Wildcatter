@@ -140,6 +140,7 @@ final class Bfs08Episode {
 		for (int i = 0; i < steps.length; i++) {
 			int n = i + 1;
 			log("step " + n + " " + steps[i]);
+			plantCare();   // episode 5's starting-set boiler (no piped feed) and the plant's coal topped up between steps too, not only in the waits
 			boolean dead = context.computeOnClient(c -> c.player == null || c.player.isDeadOrDying());
 			if (dead) {
 				log("WARNING: the player died before step " + steps[i] + "; respawned (pocket lost)");
