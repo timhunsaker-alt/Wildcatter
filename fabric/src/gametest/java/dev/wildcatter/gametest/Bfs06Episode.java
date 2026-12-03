@@ -2310,16 +2310,20 @@ final class Bfs06Episode {
 	 * {@code facing}: the player walks to a stand where the look at the click runs the other way (the part's front toward the player).
 	 * A part that still comes out facing wrong is turned off camera (a WARNING: the take is not used).
 	 */
-	private void putFacing(String id, BlockPos at, BlockPos on, Direction face, Direction facing) {
+	/**
+	 * A stand a route reaches from which a click on {@code on}'s {@code face} looks the way {@code facing}'s opposite runs (so a part
+	 * placed by it faces {@code facing}), in reach and in sight, outside {@code avoid}; the nearest such. Null if none.
+	 */
+	private BlockPos facingStand(BlockPos at, BlockPos on, Direction face, Direction facing, java.util.Set<BlockPos> avoid) {
 		Vec3 hit = Vec3.atCenterOf(on).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
 		Direction look = facing.getOpposite();
 		Vec3 me = context.computeOnClient(c -> c.player.position());
 		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
-		BlockPos stand = server.computeOnServer(srv -> {
+		return server.computeOnServer(srv -> {
 			ServerLevel level = srv.overworld();
 			List<BlockPos> ok = new ArrayList<>();
 			for (BlockPos p : BlockPos.betweenClosed(at.offset(-5, -2, -5), at.offset(5, 2, 5))) {
-				if (p.equals(at) || p.above().equals(at) || !FilmGround.standable(level, p) || nearRiser(p)) {
+				if (p.equals(at) || p.above().equals(at) || avoid.contains(p) || avoid.contains(p.above()) || !FilmGround.standable(level, p) || nearRiser(p)) {
 					continue;
 				}
 				Vec3 eye = Vec3.atBottomCenterOf(p).add(0, FilmGround.low(level, p) ? 2.12 : 1.62, 0);
@@ -2339,12 +2343,18 @@ final class Bfs06Episode {
 			}
 			ok.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(from) + 4 * Math.abs(p.getY() - at.getY())));
 			for (BlockPos p : ok) {
-				if (p.equals(from) || FilmGround.route(level, from, p, 6000) != null) {
+				List<BlockPos> r = p.equals(from) ? List.of(p) : FilmGround.route(level, from, p, 6000);
+				if (r != null && r.stream().noneMatch(Bfs06Episode::routeNearRiser)) {
 					return p;
 				}
 			}
 			return ok.isEmpty() ? null : ok.get(0);
 		});
+	}
+
+	private void putFacing(String id, BlockPos at, BlockPos on, Direction face, Direction facing) {
+		Vec3 hit = Vec3.atCenterOf(on).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
+		BlockPos stand = facingStand(at, on, face, facing, java.util.Set.of());
 		if (stand == null) {
 			log("WARNING: no stand to set " + id + " facing " + facing + " at " + at.toShortString());
 		} else {
@@ -2407,11 +2417,20 @@ final class Bfs06Episode {
 		String baseId = gas ? "wildcatter:genset_base_frame" : "wildcatter:fuel_tank";
 		// square in front of the base's main cell, so the look runs straight back along the facing (dry 3: a stand off to the side turned
 		// the skid sideways and "needs 7 x 2 x 1 m of clear space" showed on camera)
-		BlockPos stand = feet(base.relative(facing, 3).getX(), base.relative(facing, 3).getZ());
-		if (!walkTo(stand)) {
-			stand = feet(base.relative(facing, 2).getX(), base.relative(facing, 2).getZ());
-			goTo(stand, Vec3.atCenterOf(base));
+		java.util.Set<BlockPos> skid = new java.util.HashSet<>();
+		for (int c = 0; c < len; c++) {
+			for (int r = 0; r < 2; r++) {
+				for (int l = 0; l <= 2; l++) {
+					skid.add(skidCell(base, facing, c, r, l));
+				}
+			}
 		}
+		BlockPos stand = facingStand(base, base.below(), Direction.UP, facing, skid);
+		if (stand == null) {
+			stand = feet(base.relative(facing, 2).getX(), base.relative(facing, 2).getZ());
+			log("WARNING: no stand square in front of the set's base at " + base.toShortString());
+		}
+		goTo(stand, Vec3.atCenterOf(base));
 		hold(item(baseId));
 		useOn(base.below(), Direction.UP);
 		if (state(base).isAir()) {
