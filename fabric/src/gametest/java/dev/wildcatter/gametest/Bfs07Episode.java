@@ -112,6 +112,9 @@ final class Bfs07Episode {
 			// block changes near the camera rebuilt at once, not in the background: dry22's levelled yard showed holes in the ground
 			// (sky and caves through it) while blocks were set there, the old mesh gone before the new one came
 			o.prioritizeChunkUpdates().set(net.minecraft.client.PrioritizeChunkUpdates.NEARBY);
+			// every section in the view drawn, none culled as hidden: dry22 and dry23 showed whole 16 x 16 patches of the levelled yard's
+			// ground missing (sky and caves under them) at the same moments in both runs, the renderer's occlusion graph hiding them
+			client.smartCull = false;
 			o.broadcastOptions();
 		});
 		correctionsHook();
@@ -1762,9 +1765,35 @@ final class Bfs07Episode {
 
 	/** Walks to {@code stand} (feet); where parts block the way and the walk ends short, the player is set there (a cut). */
 	private void goTo(BlockPos stand, Vec3 look) {
-		if (!walkTo(stand)) {
-			standAt(stand, look);
+		if (walkTo(stand)) {
+			return;
 		}
+		// no route to it (boxed in by cable and pipe on the ground): the nearest cell within two of it that can be walked to and still
+		// has what is looked at within reach; a cut only if there is none
+		Vec3 me = context.computeOnClient(c -> c.player.position());
+		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
+		BlockPos alt = server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			BlockPos best = null;
+			double bestD = 1e9;
+			for (BlockPos p : BlockPos.betweenClosed(stand.offset(-2, -1, -2), stand.offset(2, 1, 2))) {
+				if (p.equals(stand) || !FilmGround.standable(level, p) || Vec3.atBottomCenterOf(p).add(0, 1.62, 0).distanceTo(look) > 4.4) {
+					continue;
+				}
+				double d = p.distSqr(stand);
+				if (d < bestD && FilmGround.route(level, from, p.immutable(), 6000) != null) {
+					bestD = d;
+					best = p.immutable();
+				}
+			}
+			return best;
+		});
+		if (alt != null && walkTo(alt)) {
+			log("walked to " + alt.toShortString() + " in place of " + stand.toShortString() + " (no route there)");
+			face(look, 8);
+			return;
+		}
+		standAt(stand, look);
 	}
 
 	/**
@@ -3816,8 +3845,8 @@ final class Bfs07Episode {
 		stashJunk(Items.BUCKET, item("wildcatter:pole_transformer_mv"), item("wildcatter:mv_wire_hot"), Items.REDSTONE, item("wildcatter:busway_industrial"),
 				item("wildcatter:casing_joint"), item("wildcatter:barite_bag"), item("wildcatter:quicklime_bag"), Items.CLAY_BALL, Items.DIAMOND, Items.EMERALD,
 				item("minecraft:leaf_litter"), item("wildcatter:barite_mill"), item("wildcatter:empty_bulk_bag"), Items.DIRT, Items.GRAVEL, Items.SAND, Items.FLINT,
-				item("minecraft:bush"), item("minecraft:firefly_bush"), Items.SHORT_GRASS, Items.TALL_GRASS, Items.FERN, Items.DANDELION, Items.POPPY,
-				item("wildcatter:ground_rod"));
+				item("minecraft:bush"), item("minecraft:firefly_bush"), Items.SHORT_GRASS, Items.TALL_GRASS, Items.FERN, Items.DANDELION, Items.POPPY);
+		// (ground rods are not put away: the rig, the transformers and the pump each get one set on camera; dry23 lost the pump's)
 	}
 
 	/**
