@@ -2613,13 +2613,8 @@ Episode 7 showed a GSU's 12.47 kV side as "7177 V" with no label (its line-to-ne
   `tools/models/lease.py` now draws them (at x 0.5, with a dog-leg off the barrel; only the injection pump's models regenerated).
   docs/ports.md. Scenes that piped the other column moved over: NeoForge `isr_operations` (UraniumScenes), Fabric client lease setup
   (WildcatterClientGameTest) and the trailer's lease (TrailerClientGameTest).
-- **Found, not fixed: a floating conductor reads megavolts to earth.** In `gsu_backfeed` the bus duct on a GSU's ungrounded delta read
-  "A 255188120 V" (A to B a true 13,800 V). Cause: a floating island's voltage to earth is held only by `PhasorSolver.LEAK` (1e-12 S a
-  node), and next to bus duct and contact conductances of 1e6 S and more the leak is below double precision on the diagonal, so the
-  elimination rounds it away and the island's common mode comes out of round-off. A unit probe (a 138/13.8 kV delta fed from a grounded
-  wye) reads the delta at 7,985 V to earth bare, 60 MV with 1 µΩ bus pieces, and at 0.01 µΩ even its L-L is wrong (1.25 MV). Shock and
-  arc checks read voltage to earth, so such a bus reads hugely live. Not fixed: raising the leak changes every ungrounded system
-  (ground-fault current, the DC ground detector), and a scaled leak or equilibration is a solver change for Tim.
+- **Found here, fixed by `solver-floating-reference`** (next section): the bus duct on `gsu_backfeed`'s ungrounded delta read "A
+  255188120 V" to earth (a floating island's leak rounded away in the solve).
 - **Not changed** (listed for Tim): the insulator readout and the three-phase cable/busway A/B/C values are to earth, unlabelled,
   beside the tier label; the cable/busway line also mixes them with its L-L "A to B".
 - **Tests:** NeoForge `readout_episode7_chain` (the 4.16 kV steam plant, the GSU, the yard stepping 12.47 kV up to 138 kV, a 10 MVA
@@ -2627,3 +2622,30 @@ Episode 7 showed a GSU's 12.47 kV side as "7177 V" with no label (its line-to-ne
   the unloaded 10 MVA unit off the line: step-down), `readout_step_down_ll_ln` (episode 7's dome: the 10 MVA unit up reads step-up,
   down step-down with its 4.16 kV delta L-L and 138 kV L-L (L-N), the dry-type step-down); `dry_type_delta_makes_neutral`,
   `dry_type_runs_rig` and `machine_ports` (the injection pump's ports) updated. Fabric client assertions updated for the new text (not run: no client code changed).
+## Floating islands' voltage to earth (Tim, 2026-12-03; branch `solver-floating-reference`; plan `solver-floating-island.md`, c/d)
+Fixes the "Found, not fixed" bullet of `readout-ll-ln`: a floating conductor read megavolts to earth (`gsu_backfeed`'s bus duct, "A
+255188120 V"). Cause: `PhasorSolver.LEAK` (1e-12 S a node) is stamped first and rounded away under bus and contact conductances of
+1e6-1e9 S, so a floating island's rows sum to zero and its last pivot was round-off (logged: 2e-10 to 5e-7, or exactly 0, against a
+true 2e-11), which the 1e-60 guard did not catch.
+- **`PhasorSolver` only, API unchanged** (`solver` package still free of Minecraft): union-find over branches, sources and each winding's
+  own terminals finds the galvanic islands (never across a transformer or through earth). A source or winding terminal on earth makes
+  its island hard-grounded; a branch with one end on earth is a tie. An island is floating when it is not hard-grounded and its ties
+  (with n x LEAK) total under τ = √(ulp(1)) ≈ 1.5e-8 times its largest diagonal. Each floating island gets a diagonal anchor the size of
+  its stiffest node's diagonal (inside the band: no cost); after the solve it is shifted by c = -Σ y V / Σ y over its own ties (guarded
+  against ties that cancel). With explicit ties, one refinement step follows: the residual from the components (leak in, anchor out),
+  solved on the same factors (`Banded` now keeps its multipliers: `factor`, then `solveInto` forward and back), then the shift again.
+  The 1e-60 guard stays.
+- **Earth reference:** the equal leak per node, as before, now solved exactly (Tim). Stray capacitance per metre: ROADMAP Ideas.
+  A consequence of that model, now visible: a phase with more nodes holds the floating neutral nearer to it. With one bare 4.16 kV
+  phase A wire (4 pieces) on an ungrounded delta the cable read A 1,801 V, B and C 2,752 V to earth; with a wire of the same length on
+  every phase, 2,402 V each (scene `ungrounded_delta_ground_fault` builds the balanced case).
+- **Tests:** unit `FloatingIslandTest` (an ungrounded delta behind a grounded wye with 0, 1e-6, 1e-8 and 1e-9 Ω bus pieces; a ground on
+  one phase; the DC detector at ±V/2 and with a pole grounded; a bus referenced by its PTs, equal and unequal; continuity across τ), all
+  five failing on master; `GridSolveBenchmark.feederWithFloatingDelta`. NeoForge `FloatingReferenceScenes`: `floating_bus_to_earth`,
+  `ungrounded_delta_ground_fault`, `dc_ground_detector`; `gsu_backfeed` now wants its bus at 7,000-9,000 V to earth.
+- **Cost:** feeders 9-10 % more at 8,000-12,000 nodes (interleaved medians), a floating island with ties about 28 % more (its
+  refinement). Rows in docs/grid-performance.md.
+- **Runs (2026-12-03, after merging `readout-ll-ln`):** `:common:test` 476 (2 benchmarks skipped); NeoForge suite all but
+  `mv_span_flashover` (its known full-suite flake, "no spans"; it passes alone); `big_radial_grid_solves` median 10.57 ms at 9,036
+  nodes; Fabric client suite passed (3 h 15 min).
+- Docs: ELECTRICAL_MODEL (Solver: the floating-island rule), grid-performance.md, CHANGELOG.

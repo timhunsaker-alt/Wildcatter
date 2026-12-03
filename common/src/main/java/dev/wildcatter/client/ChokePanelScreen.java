@@ -2,6 +2,8 @@ package dev.wildcatter.client;
 
 import dev.wildcatter.control.PlcNet;
 import dev.wildcatter.platform.Platform;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -9,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * The remote choke panel's screen (docs/multiblocks/oilfield-follow-ons.md, 23b), in the ISA-101 manner of the HMI: the kill sheet, the
@@ -76,7 +79,7 @@ public class ChokePanelScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int bx = width - 132;
+		int bx = colX();
 		addRenderableWidget(Button.builder(Component.literal("PUMP"), b -> ask("pump", 0)).bounds(bx, 30, 60, 18).build());
 		addRenderableWidget(Button.builder(Component.literal("METHOD"), b -> ask("method", 0)).bounds(bx + 64, 30, 60, 18).build());
 		openX = bx;
@@ -146,48 +149,114 @@ public class ChokePanelScreen extends Screen {
 		return state.getDoubleOr(key, 0);
 	}
 
+	/** The panel's right-hand column (the pump, method and choke controls, then the status lines): two buttons wide. */
+	private static final int COL_W = 124;
+	private static final int MARGIN = 8;
+	private static final int LINE = 11;
+
+	/** Where the right-hand column starts; everything else stays left of it. */
+	private int colX() {
+		return width - MARGIN - COL_W;
+	}
+
+	/** The width of the left-hand part, from the margin to a gap before the right-hand column. */
+	private int leftW() {
+		return colX() - MARGIN - MARGIN;
+	}
+
+	/** Text wrapped to a width. */
+	private List<FormattedCharSequence> wrap(String text, int w) {
+		return font.split(Component.literal(text), Math.max(1, w));
+	}
+
+	/** Readings laid end to end with a separator, a new line before one that would not fit (and a reading wider than the line wrapped). */
+	private List<FormattedCharSequence> flow(List<String> parts, String sep, int w) {
+		List<FormattedCharSequence> out = new ArrayList<>();
+		String line = "";
+		for (String part : parts) {
+			String next = line.isEmpty() ? part : line + sep + part;
+			if (!line.isEmpty() && font.width(next) > w) {
+				out.addAll(wrap(line, w));
+				line = part;
+			} else {
+				line = next;
+			}
+		}
+		if (!line.isEmpty()) {
+			out.addAll(wrap(line, w));
+		}
+		return out;
+	}
+
+	/** Draws wrapped lines from y down; returns the y under the last. */
+	private int lines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int lx, int ly, int colour) {
+		for (FormattedCharSequence line : lines) {
+			graphics.text(font, line, lx, ly, colour, false);
+			ly += LINE;
+		}
+		return ly;
+	}
+
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		super.extractRenderState(graphics, mouseX, mouseY, partial);
-		graphics.text(font, "REMOTE CHOKE PANEL", 8, 8, TEXT, false);
+		int lw = leftW();
+		graphics.text(font, "REMOTE CHOKE PANEL", MARGIN, 8, TEXT, false);
 		String note = state.getStringOr("note", "");
-		graphics.text(font, note, 8, 20, note.startsWith("GAS") || note.startsWith("NOT") ? ALARM : MUTED, false);
+		int ly = lines(graphics, wrap(note, lw), MARGIN, 20, note.startsWith("GAS") || note.startsWith("NOT") ? ALARM : MUTED);
 		boolean kill = state.getBooleanOr("kill", false);
 		// the choke lever
 		graphics.fill(openX, openY, openX + 60, openY + 28, jog > 0 ? 0xFF5A8A5A : PANEL);
 		graphics.fill(closeX, closeY, closeX + 60, closeY + 28, jog < 0 ? 0xFF8A5A5A : PANEL);
-		graphics.text(font, "OPEN (O)", openX + 8, openY + 10, TEXT, false);
-		graphics.text(font, "CLOSE (C)", closeX + 6, closeY + 10, TEXT, false);
-		int rx = width - 132;
-		int ry = 92;
-		graphics.text(font, state.getBooleanOr("powered", false) ? "HYDRAULICS OK" : "NO HYDRAULICS: manual choke", rx, ry, state.getBooleanOr("powered", false) ? MUTED : WARN, false);
-		graphics.text(font, (state.getBooleanOr("choke", false) ? "manifold OK" : "NO CHOKE") + ", " + (state.getBooleanOr("separator", false) ? "separator OK" : "NO SEPARATOR"), rx, ry + 11,
-				state.getBooleanOr("separator", false) ? MUTED : WARN, false);
-		graphics.text(font, "METHOD: " + switch (state.getIntOr("method", 0)) {
+		graphics.text(font, "OPEN (O)", openX + (60 - font.width("OPEN (O)")) / 2, openY + 10, TEXT, false);
+		graphics.text(font, "CLOSE (C)", closeX + (60 - font.width("CLOSE (C)")) / 2, closeY + 10, TEXT, false);
+		// the status column, under the buttons and wrapped to their width
+		int rx = colX();
+		int ry = openY + 28 + 8;
+		boolean powered = state.getBooleanOr("powered", false);
+		ry = lines(graphics, wrap(powered ? "HYDRAULICS OK" : "NO HYDRAULICS: manual choke", COL_W), rx, ry, powered ? MUTED : WARN);
+		ry = lines(graphics, flow(List.of(state.getBooleanOr("choke", false) ? "manifold OK," : "NO CHOKE,", state.getBooleanOr("separator", false) ? "separator OK" : "NO SEPARATOR"), " ", COL_W),
+				rx, ry, state.getBooleanOr("separator", false) ? MUTED : WARN);
+		ry = lines(graphics, wrap("METHOD: " + switch (state.getIntOr("method", 0)) {
 			case 1 -> "DRILLER'S (1st)";
 			case 2 -> "DRILLER'S (2nd)";
 			default -> "WAIT AND WEIGHT";
-		}, rx, ry + 22, MUTED, false);
-		graphics.text(font, String.format("PUMP %s", state.getBooleanOr("pumpOn", false) ? "ON" : "OFF"), rx, ry + 33, MUTED, false);
-		graphics.text(font, String.format("MUD %.2f ppg", d("mud")), rx, ry + 44, MUTED, false);
-		graphics.text(font, String.format("PIT %+.2f m3", d("gain")), rx, ry + 55, MUTED, false);
+		}, COL_W), rx, ry, MUTED);
+		ry = lines(graphics, wrap(String.format("PUMP %s", state.getBooleanOr("pumpOn", false) ? "ON" : "OFF"), COL_W), rx, ry, MUTED);
+		ry = lines(graphics, wrap(String.format("MUD %.2f ppg", d("mud")), COL_W), rx, ry, MUTED);
+		lines(graphics, wrap(String.format("PIT %+.2f m3", d("gain")), COL_W), rx, ry, MUTED);
 		if (!kill) {
-			graphics.text(font, "No kill under way. The panel works a shut-in well.", 8, 40, MUTED, false);
+			lines(graphics, wrap("No kill under way. The panel works a shut-in well.", lw), MARGIN, ly + 9, MUTED);
 			return;
 		}
-		// the gauges
-		int gx = 8, gy = 36;
-		gauge(graphics, gx, gy, "DRILL PIPE", d("dpp"), "psi", TRACE);
-		gauge(graphics, gx + 92, gy, "CASING", d("casing"), "psi", d("casing") > d("maasp") ? ALARM : CASING);
-		gauge(graphics, gx + 184, gy, "CHOKE", d("chokePos") * 100, "%", TEXT);
-		gauge(graphics, gx + 276, gy, "PUMP", d("spm"), "spm", TEXT);
-		// the kill sheet
-		int ky = gy + 44;
-		graphics.text(font, String.format("KILL SHEET  SIDPP %.0f  SICP %.0f  KMW %.1f ppg  ICP %.0f  FCP %.0f psi  MAASP %.0f psi", d("sidpp"), d("sicp"), d("kmw"), d("icp"), d("fcp"), d("maasp")), 8, ky, TEXT, false);
-		graphics.text(font, String.format("STROKES %.0f   to bit %d   to shoe %d   to surface %d   schedule %.0f psi   shoe %.1f / %.1f ppg", d("strokes"), state.getIntOr("toBit", 0),
-				state.getIntOr("toShoe", 0), state.getIntOr("toSurface", 0), d("schedule"), d("shoeEmw"), d("fg")), 8, ky + 11, d("shoeEmw") > d("fg") ? ALARM : MUTED, false);
-		// the chart: drill pipe pressure against its schedule, casing pressure
-		int cx = 8, cy = ky + 28, cw = width - 152, ch = height - cy - 12;
+		// the gauges: four in a row as wide as the left part allows (at most 88), or two rows of two when a row of four would not hold them
+		String[] labels = {"DRILL PIPE", "CASING", "CHOKE", "PUMP"};
+		double[] values = {d("dpp"), d("casing"), d("chokePos") * 100, d("spm")};
+		String[] units = {"psi", "psi", "%", "spm"};
+		int[] colours = {TRACE, d("casing") > d("maasp") ? ALARM : CASING, TEXT, TEXT};
+		int need = 0;
+		for (int i = 0; i < 4; i++) {
+			need = Math.max(need, Math.max(font.width(labels[i]), font.width(String.format("%.0f %s", values[i], units[i]))) + 8);
+		}
+		int perRow = (lw - 3 * 4) / 4 >= need ? 4 : 2;
+		int gw = Math.min(88, (lw - (perRow - 1) * 4) / perRow);
+		int gh = perRow == 4 ? 38 : 28;
+		int gy = ly + 4;
+		for (int i = 0; i < 4; i++) {
+			gauge(graphics, MARGIN + (i % perRow) * (gw + 4), gy + (i / perRow) * (gh + 4), gw, gh, labels[i], values[i], units[i], colours[i]);
+		}
+		// the kill sheet, its readings wrapped to the left part
+		int ky = gy + (4 / perRow) * (gh + 4) + 2;
+		ky = lines(graphics, flow(List.of("KILL SHEET", String.format("SIDPP %.0f", d("sidpp")), String.format("SICP %.0f", d("sicp")), String.format("KMW %.1f ppg", d("kmw")),
+				String.format("ICP %.0f", d("icp")), String.format("FCP %.0f psi", d("fcp")), String.format("MAASP %.0f psi", d("maasp"))), "  ", lw), MARGIN, ky, TEXT);
+		ky = lines(graphics, flow(List.of(String.format("STROKES %.0f", d("strokes")), String.format("to bit %d", state.getIntOr("toBit", 0)), String.format("to shoe %d", state.getIntOr("toShoe", 0)),
+				String.format("to surface %d", state.getIntOr("toSurface", 0)), String.format("schedule %.0f psi", d("schedule")), String.format("shoe %.1f / %.1f ppg", d("shoeEmw"), d("fg"))), "   ", lw),
+				MARGIN, ky, d("shoeEmw") > d("fg") ? ALARM : MUTED);
+		// the chart: drill pipe pressure against its schedule, casing pressure; left out when the window leaves no room for it
+		int cx = MARGIN, cy = ky + 6, cw = lw, ch = height - cy - 8;
+		if (ch < 5 * LINE) {
+			return;
+		}
 		graphics.fill(cx, cy, cx + cw, cy + ch, PANEL);
 		int[] dpp = state.getIntArray("hDpp").orElse(new int[0]);
 		int[] sched = state.getIntArray("hSched").orElse(new int[0]);
@@ -198,19 +267,33 @@ public class ChokePanelScreen extends Screen {
 				top = Math.max(top, v / 10.0 * 1.05);
 			}
 		}
-		graphics.text(font, String.format("%.0f psi", top), cx + 2, cy + 2, MUTED, false);
-		plot(graphics, sched, cx, cy, cw, ch, top, SCHED);
-		plot(graphics, cas, cx, cy, cw, ch, top, CASING);
-		plot(graphics, dpp, cx, cy, cw, ch, top, TRACE);
-		graphics.text(font, "DRILL PIPE", cx + cw - 150, cy + 2, TRACE, false);
-		graphics.text(font, "SCHEDULE", cx + cw - 96, cy + 2, SCHED, false);
-		graphics.text(font, "CASING", cx + cw - 46, cy + 2, CASING, false);
+		String topLabel = String.format("%.0f psi", top);
+		graphics.text(font, topLabel, cx + 2, cy + 2, MUTED, false);
+		// the legend, right-aligned on the top line, or on the line under it when the scale's label leaves no room; the traces are
+		// plotted under this header, so none runs through its text
+		String[] keys = {"DRILL PIPE", "SCHEDULE", "CASING"};
+		int[] keyColours = {TRACE, SCHED, CASING};
+		int legendW = -6;
+		for (String k : keys) {
+			legendW += font.width(k) + 6;
+		}
+		int lx = cx + cw - 2 - legendW;
+		int legendY = lx < cx + 2 + font.width(topLabel) + 8 ? cy + 2 + LINE : cy + 2;
+		lx = Math.max(cx + 2, lx);
+		for (int i = 0; i < keys.length; i++) {
+			graphics.text(font, keys[i], lx, legendY, keyColours[i], false);
+			lx += font.width(keys[i]) + 6;
+		}
+		int header = legendY + LINE - cy;
+		plot(graphics, sched, cx, cy + header, cw, ch - header, top, SCHED);
+		plot(graphics, cas, cx, cy + header, cw, ch - header, top, CASING);
+		plot(graphics, dpp, cx, cy + header, cw, ch - header, top, TRACE);
 	}
 
-	private void gauge(GuiGraphicsExtractor graphics, int gx, int gy, String label, double value, String unit, int colour) {
-		graphics.fill(gx, gy, gx + 88, gy + 38, PANEL);
+	private void gauge(GuiGraphicsExtractor graphics, int gx, int gy, int gw, int gh, String label, double value, String unit, int colour) {
+		graphics.fill(gx, gy, gx + gw, gy + gh, PANEL);
 		graphics.text(font, label, gx + 4, gy + 4, MUTED, false);
-		graphics.text(font, String.format("%.0f %s", value, unit), gx + 4, gy + 20, colour, false);
+		graphics.text(font, String.format("%.0f %s", value, unit), gx + 4, gy + gh - 4 - 8, colour, false);
 	}
 
 	private void plot(GuiGraphicsExtractor graphics, int[] values, int cx, int cy, int cw, int ch, double top, int colour) {
