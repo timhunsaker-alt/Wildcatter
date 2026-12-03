@@ -30,7 +30,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * when the cable burns. A grounding clamp set (docs/multiblocks/gen-bus-protection.md) puts A, B and C to that ground here: on a
  * dead cable it keeps it at earth, on a live one it is a bolted fault.
  */
-public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, Inspectable, dev.wildcatter.control.Measurable, dev.wildcatter.safety.Groundable {
+public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, Inspectable, dev.wildcatter.control.Measurable, dev.wildcatter.safety.Groundable, Leads {
 	/** A current transformer's reading: the largest phase. */
 	@Override
 	public double measure(Quantity quantity) {
@@ -47,6 +47,26 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 	private double hertz = dev.wildcatter.energy.ElectricalStandard.active().hertz();
 	/** Null for a cable placed before sizes: it takes its tier's standard size. */
 	private ConductorSize size;
+	/** The sides whose leads are lifted off their terminals (docs/wrench.md), one bit per direction. */
+	private int lifted;
+
+	@Override
+	public int liftedMask() {
+		return lifted;
+	}
+
+	@Override
+	public void setLiftedMask(int mask) {
+		lifted = mask & 63;
+		setChanged();
+		CircuitManager.markDirty(level);
+	}
+
+	/** The same check the grounding clamp set makes (NFPA 70E's 50 V): on a live cable the screwdriver refuses. */
+	@Override
+	public boolean live() {
+		return Math.abs(lineVolts) > Tuning.LIVE_WORK_VOLTS;
+	}
 	/** Protective grounds applied here, and their branches in the last build. */
 	private boolean grounded;
 	private int[] clamps = new int[0];
@@ -105,7 +125,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 
 	@Override
 	public boolean hasPort(Direction face, Conductor role, Voltage voltage) {
-		return voltage == voltage() && block().conductors().contains(role) && block().joins(getBlockState(), face);
+		return voltage == voltage() && block().conductors().contains(role) && block().joins(getBlockState(), face) && !lifted(face);
 	}
 
 	@Override
@@ -118,7 +138,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 				circuit.ground(node[k]);
 			}
 			for (Direction face : Direction.values()) {
-				if (block().joins(getBlockState(), face)) {
+				if (block().joins(getBlockState(), face) && !lifted(face)) {
 					circuit.port(worldPosition, face, conductor, voltage(), node[k], half, false);
 				}
 			}
@@ -140,7 +160,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 	/** Puts the grounding clamps on or takes them off; on a live cable putting them on is a bolted fault, and it flashes. */
 	@Override
 	public void setGrounded(boolean on) {
-		if (on && !grounded && level instanceof ServerLevel server && Math.abs(lineVolts) > 50) {
+		if (on && !grounded && level instanceof ServerLevel server && live()) {
 			dev.wildcatter.safety.ArcFlash.at(server, worldPosition);
 			faulting = true;
 		}
@@ -242,6 +262,11 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 
 	@Override
 	public Component inspect() {
+		Component reading = reading();
+		return lifted == 0 ? reading : Component.literal(reading.getString() + "; " + notLanded());
+	}
+
+	private Component reading() {
 		String warning = undersized().isEmpty() ? "" : undersized() + ". ";
 		if (block().singlePhase()) {
 			return Component.literal(warning + "Single-phase cable (" + voltage().label() + ", " + size().label() + ", hot, neutral and ground, insulated): "
@@ -268,6 +293,9 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 		output.putDouble("heat", heat);
 		output.putBoolean("grounded", grounded);
 		output.putBoolean("burnedOff", burnedOff);
+		if (lifted != 0) {
+			output.putInt("lifted", lifted);
+		}
 		if (size != null) {
 			output.putString("size", size.getSerializedName());
 		}
@@ -279,6 +307,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 		heat = input.getDoubleOr("heat", 0);
 		grounded = input.getBooleanOr("grounded", false);
 		burnedOff = input.getBooleanOr("burnedOff", false);
+		lifted = input.getIntOr("lifted", 0) & 63;
 		size = ConductorSize.byId(input.getStringOr("size", ""));
 	}
 

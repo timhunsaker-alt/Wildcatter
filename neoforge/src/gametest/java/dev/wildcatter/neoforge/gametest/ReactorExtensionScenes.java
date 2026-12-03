@@ -99,10 +99,10 @@ final class ReactorExtensionScenes {
 		helper.setBlock(8, 3, 14, WildcatterBlocks.BOILER);
 		helper.setBlock(9, 3, 14, WildcatterBlocks.STEAM_TURBINE);
 		helper.getBlockEntity(new BlockPos(8, 3, 14), BoilerBlockEntity.class).addWater(4000);
-		put(helper, "wool_wire_hot", 10, 3, 14);
+		put(helper, "single_phase_cable", 10, 3, 14);   // on the turbine's terminal box, split into hot and neutral (docs/ports.md)
 		put(helper, "wool_wire_hot", 11, 3, 14);
 		helper.setBlock(12, 3, 14, WildcatterBlocks.HYDROGEN_IGNITER);
-		for (int x = 9; x <= 12; x++) {
+		for (int x = 10; x <= 12; x++) {
 			put(helper, "wool_wire_neutral", x, 3, 15);
 		}
 		place(helper, WildcatterBlocks.CONTAINMENT_MONITOR, 15, 2, 15, Direction.NORTH);   // reads the air from (15, 2, 14)
@@ -445,9 +445,9 @@ final class ReactorExtensionScenes {
 		helper.setBlock(12, 2, 14, WildcatterBlocks.BOILER);
 		helper.setBlock(13, 2, 14, WildcatterBlocks.STEAM_TURBINE);
 		helper.getBlockEntity(new BlockPos(12, 2, 14), BoilerBlockEntity.class).addWater(4000);
-		put(helper, "wool_wire_hot", 14, 2, 14);
+		put(helper, "single_phase_cable", 14, 2, 14);   // on the turbine's terminal box, split into hot and neutral (docs/ports.md)
 		put(helper, "receptacle_nema_5_15", 15, 2, 14);
-		for (int x = 13; x <= 15; x++) {
+		for (int x = 14; x <= 15; x++) {
 			put(helper, "wool_wire_neutral", x, 2, 15);
 		}
 		ReactorVesselBlockEntity vessel = entity(helper, 6, 1, 4, ReactorVesselBlockEntity.class);

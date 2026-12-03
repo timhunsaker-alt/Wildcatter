@@ -177,10 +177,12 @@ final class Bfs06Scenes {
 		helper.setBlock(new BlockPos(9, 1, 1), WildcatterBlocks.BOILER);
 		helper.setBlock(new BlockPos(10, 1, 1), WildcatterBlocks.STEAM_TURBINE);
 		helper.setBlock(new BlockPos(11, 0, 2), WildcatterBlocks.GROUND_ROD);
-		// the set's makeup water: a 120 V pump against the turbine, in a hole of water, piped to the boiler (as at the steam plant)
-		helper.setBlock(new BlockPos(10, 0, 0), Blocks.WATER);
-		helper.setBlock(new BlockPos(10, 1, 0), WildcatterBlocks.PUMP);
-		put(helper, "pipe", 9, 1, 0);
+		// the set's makeup water: a 120 V pump in a hole of water against the dry-type's north (120 V) side, facing east so its terminal
+		// box is on its south side; its discharge, on top, piped over to the boiler's feed nozzle (its west side). Real ports only
+		// (docs/ports.md): the pump stood against the turbine and its pipe touched the boiler's north side.
+		helper.setBlock(new BlockPos(11, 0, 0), Blocks.WATER);
+		helper.setBlock(new BlockPos(11, 1, 0), WildcatterBlocks.PUMP.defaultBlockState().setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.EAST));
+		line(helper, "pipe", new int[][] {{11, 2, 0}, {10, 2, 0}, {9, 2, 0}, {8, 2, 0}, {8, 2, 1}, {8, 1, 1}});
 		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, DSET[0], DSET[1], DSET[2]), Direction.NORTH, false);
 		ServerPlayer player = QuestScenes.player(helper, 8, 1, 14);
 		earlier(server, player, EARLIER);
@@ -199,7 +201,7 @@ final class Bfs06Scenes {
 				String dieselTank = read(helper, 14, 1, 10);
 				if (at % 2000 == 0 || at <= 600) {
 					log(scene, at + " | column " + unit + " | skid " + read(helper, 12, 1, 1) + " | heater " + read(helper, 16, 1, 6) + " | dry-type " + read(helper, 11, 1, 1)
-							+ " | turbine " + read(helper, 10, 1, 1) + " | pump " + read(helper, 10, 1, 0) + " | boiler " + read(helper, 9, 1, 1) + " | firebox " + read(helper, 9, 0, 1) + " | gasoline " + read(helper, 6, 1, 5) + " | kerosene " + read(helper, 19, 1, 2) + " | diesel " + dieselTank
+							+ " | turbine " + read(helper, 10, 1, 1) + " | pump " + read(helper, 11, 1, 0) + " | boiler " + read(helper, 9, 1, 1) + " | firebox " + read(helper, 9, 0, 1) + " | gasoline " + read(helper, 6, 1, 5) + " | kerosene " + read(helper, 19, 1, 2) + " | diesel " + dieselTank
 							+ " | residue " + read(helper, 10, 1, 10) + " | crude " + read(helper, 12, 1, -5));
 				}
 				switch (step[0]) {
@@ -500,10 +502,12 @@ final class Bfs06Scenes {
 		helper.setBlock(new BlockPos(gx, 1, fz), WildcatterBlocks.DRY_TYPE_TRANSFORMER.defaultBlockState().setValue(dev.wildcatter.block.TransformerBlock.FACING, Direction.NORTH));
 		helper.setBlock(new BlockPos(gx - 1, 0, fz + 1), WildcatterBlocks.FIREBOX);
 		helper.setBlock(new BlockPos(gx - 1, 1, fz + 1), WildcatterBlocks.BOILER);
-		helper.setBlock(new BlockPos(gx + 1, 0, fz + 1), Blocks.WATER);
-		helper.setBlock(new BlockPos(gx + 1, 1, fz + 1), WildcatterBlocks.PUMP);
-		put(helper, "pipe", gx + 1, 1, fz);
-		helper.setBlock(new BlockPos(gx, 1, fz + 1), WildcatterBlocks.STEAM_TURBINE);
+		// real ports only (docs/ports.md, as Bfs05Scenes): the pump against the dry-type's east side, facing south (its box west), its
+		// discharge on top beside the condenser; the turbine facing west, its box north against the dry-type's back
+		helper.setBlock(new BlockPos(gx + 1, 0, fz), Blocks.WATER);
+		helper.setBlock(new BlockPos(gx + 1, 1, fz), WildcatterBlocks.PUMP.defaultBlockState().setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.SOUTH));
+		put(helper, "pipe", gx + 1, 2, fz);
+		helper.setBlock(new BlockPos(gx, 1, fz + 1), WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.WEST));
 		// the lineup facing west: the main against the generator's terminal, the feeder south of it; the feeder's cable up out of its top
 		place(helper, WildcatterBlocks.MV_SWITCHGEAR_MAIN, 7, 1, 10, Direction.WEST);
 		place(helper, WildcatterBlocks.MV_SWITCHGEAR_FEEDER, 7, 1, 11, Direction.WEST);
@@ -714,9 +718,11 @@ final class Bfs06Scenes {
 		runZ(helper, "cable_industrial", 17, 1, -13, -12);
 		// the tanks' water: a 120 V pump in water south of the tanks, on a small steam set
 		helper.setBlock(new BlockPos(37, 0, 8), Blocks.WATER);
-		helper.setBlock(new BlockPos(37, 1, 8), WildcatterBlocks.PUMP);
-		put(helper, "pipe", 37, 1, 7);
-		helper.setBlock(new BlockPos(38, 1, 8), WildcatterBlocks.STEAM_TURBINE);
+		// real ports only (docs/ports.md): the pump faces north (its box east), the turbine faces south (its box west, against the
+		// pump's); the pump's discharge, on top, over and down into the old pipe north of it
+		helper.setBlock(new BlockPos(37, 1, 8), WildcatterBlocks.PUMP.defaultBlockState().setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.NORTH));
+		line(helper, "pipe", new int[][] {{37, 2, 8}, {37, 2, 7}, {37, 1, 7}});
+		helper.setBlock(new BlockPos(38, 1, 8), WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.SOUTH));
 		helper.setBlock(new BlockPos(39, 0, 8), WildcatterBlocks.FIREBOX);
 		helper.setBlock(new BlockPos(39, 1, 8), WildcatterBlocks.BOILER);
 		ServerPlayer player = QuestScenes.player(helper, 20, 1, 12);
@@ -771,6 +777,7 @@ final class Bfs06Scenes {
 				if (water.find() && Integer.parseInt(water.group(1)) >= 45 && helper.getBlockState(new BlockPos(37, 1, 7)).getBlock() != Blocks.AIR) {
 					// tanks at 45 m3: the pipe from the water pump taken out, so the drilling draws them down and the barite has room
 					helper.setBlock(new BlockPos(37, 1, 7), Blocks.AIR);
+					helper.setBlock(new BlockPos(37, 2, 7), Blocks.AIR);   // the re-routed discharge's elbow (docs/ports.md) touches the tanks too
 					log(scene, "water pump's pipe out at " + at + " | " + now);
 				}
 				if (at % 2000 == 0) {
@@ -999,9 +1006,11 @@ final class Bfs06Scenes {
 		runX(helper, "gas_line", 10, 27, 4, ZC - 4);
 		line(helper, "gas_line", new int[][] {{10, 3, ZC - 4}, {10, 2, ZC - 4}, {10, 1, ZC - 4}});   // ...to the furnace's north side
 		// the furnace's water: a 120 V pump in water, on a small steam set (boiler on a firebox, the turbine against the pump)
-		put(helper, "pipe", 9, 1, ZC + 1);
+		// real ports only (docs/ports.md): the pump faces south (its box west, against the turbine's east box); its discharge, on top,
+		// over and down into the old pipe north of it
+		line(helper, "pipe", new int[][] {{9, 2, ZC + 2}, {9, 2, ZC + 1}, {9, 1, ZC + 1}});
 		helper.setBlock(new BlockPos(9, 0, ZC + 2), Blocks.WATER);
-		helper.setBlock(new BlockPos(9, 1, ZC + 2), WildcatterBlocks.PUMP);
+		helper.setBlock(new BlockPos(9, 1, ZC + 2), WildcatterBlocks.PUMP.defaultBlockState().setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.SOUTH));
 		helper.setBlock(new BlockPos(7, 0, ZC + 2), WildcatterBlocks.FIREBOX);
 		helper.setBlock(new BlockPos(7, 1, ZC + 2), WildcatterBlocks.BOILER);
 		helper.setBlock(new BlockPos(8, 1, ZC + 2), WildcatterBlocks.STEAM_TURBINE);

@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
  * One block of wire: a node in the circuit with a little resistance. It remembers how hot it has been and, if it is
  * wrapped in wool, how worn the wool is.
  */
-public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspectable {
+public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Leads {
 	private int node;
 	private double volts;
 	private double amps;
@@ -44,6 +44,25 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 	private double hertz = dev.wildcatter.energy.ElectricalStandard.active().hertz();
 	/** Null for a wire placed before sizes: it takes its tier's standard size. */
 	private ConductorSize size;
+	/** The sides whose lead is lifted off its terminal (docs/wrench.md), one bit per direction. */
+	private int lifted;
+
+	@Override
+	public int liftedMask() {
+		return lifted;
+	}
+
+	@Override
+	public void setLiftedMask(int mask) {
+		lifted = mask & 63;
+		setChanged();
+		CircuitManager.markDirty(level);
+	}
+
+	@Override
+	public boolean live() {
+		return Math.abs(volts) > Tuning.LIVE_WORK_VOLTS;
+	}
 
 	public WireBlockEntity(BlockPos pos, BlockState state) {
 		super(WildcatterBlocks.WIRE_ENTITY, pos, state);
@@ -112,7 +131,7 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 
 	@Override
 	public boolean hasPort(Direction face, Conductor role, Voltage voltage) {
-		return role == getBlockState().getValue(CableBlock.CONDUCTOR) && voltage == block().voltage();
+		return role == getBlockState().getValue(CableBlock.CONDUCTOR) && voltage == block().voltage() && !lifted(face);
 	}
 
 	@Override
@@ -126,7 +145,9 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 			circuit.toEarth(node, Tuning.BODY_OHMS);   // someone across it and the ground: current to earth, which a GFCI sees
 		}
 		for (Direction face : Direction.values()) {
-			circuit.port(worldPosition, face, conductor, block.voltage(), node, ohms() / 2.0, exposed());
+			if (!lifted(face)) {
+				circuit.port(worldPosition, face, conductor, block.voltage(), node, ohms() / 2.0, exposed());
+			}
 		}
 	}
 
@@ -242,7 +263,7 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 				: wear >= 1.0 ? "wool worn OUT, bare " + metal() : "wool " + Math.round(wear * 100) + "% worn";
 		return Component.literal((undersized().isEmpty() ? "" : undersized() + ". ") + getBlockState().getValue(CableBlock.CONDUCTOR).label() + " wire (" + block.voltage().label() + (block.voltage() == Voltage.LOW ? "" : ", " + fmt(block.voltage().nominal()) + " V to neutral") + ", " + size().label() + ", " + insulation + "): "
 				+ fmt(volts) + " V, " + fmt(amps) + " A of " + fmt(ampacity()) + " A allowed"
-				+ (dev.wildcatter.energy.WireHeat.readout(heat)) + String.format(", %.1f Hz", hertz));
+				+ (dev.wildcatter.energy.WireHeat.readout(heat)) + String.format(", %.1f Hz", hertz) + (lifted == 0 ? "" : "; " + notLanded()));
 	}
 
 	private static String fmt(double value) {
@@ -254,6 +275,9 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		super.saveAdditional(output);
 		output.putDouble("wear", wear);
 		output.putDouble("heat", heat);
+		if (lifted != 0) {
+			output.putInt("lifted", lifted);
+		}
 		if (size != null) {
 			output.putString("size", size.getSerializedName());
 		}
@@ -264,6 +288,7 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		super.loadAdditional(input);
 		wear = input.getDoubleOr("wear", 0);
 		heat = input.getDoubleOr("heat", 0);
+		lifted = input.getIntOr("lifted", 0) & 63;
 		size = ConductorSize.byId(input.getStringOr("size", ""));
 	}
 

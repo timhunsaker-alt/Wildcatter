@@ -155,7 +155,8 @@ public class BoilerBlockEntity extends BlockEntity implements Inspectable, dev.w
 	@Override
 	public Component inspect() {
 		String heat = level != null && isHeated(level, worldPosition) ? "heated" : "cold, needs a lit campfire or a burning firebox underneath";
-		return Component.literal("Boiler: water " + water + "/" + Tuning.BOILER_WATER_CAPACITY + ", steam " + steam + "/" + Tuning.BOILER_STEAM_CAPACITY + ", " + heat);
+		return Component.literal("Boiler: water " + water + "/" + Tuning.BOILER_WATER_CAPACITY + ", steam " + steam + "/" + Tuning.BOILER_STEAM_CAPACITY + ", " + heat
+				+ "; feedwater: " + PipeBlock.faceName(BoilerBlock.feedFace(getBlockState())) + " side of the bottom");
 	}
 
 	@Override

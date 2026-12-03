@@ -10,7 +10,7 @@ public final class Tuning {
 
 	// ---- The circuit simulation --------------------------------------------------------------------------------
 	public static final int SOLVE_INTERVAL = 4;               // ticks between solves of every circuit (and one at once when something changes)
-	public static final int MAX_CIRCUIT_NODES = 4000;         // bigger groups are not simulated (the banded phasor solve stays a few ms well past this)
+	public static final int MAX_CIRCUIT_NODES = 12000;        // bigger groups are not simulated: a radial grid solves in about 1.6 ms at 12,000 nodes, a dense mesh that big in about 135 ms (docs/grid-performance.md; raised from 4,000 to 8,000 and then to 12,000, Tim 2026-12-02)
 	public static final long SOLVE_BUDGET_NANOS = 10_000_000L; // per level per tick: circuit groups past it wait for the next tick (one always runs); docs/grid-performance.md
 	public static final double GROUND_TIE_OHMS = 0.001;       // neutral is bonded to ground where the power comes in
 	public static final double SHORT_CONTACT_OHMS = 0.02;     // two bare wires of opposite roles touching: a short
@@ -1528,6 +1528,7 @@ public final class Tuning {
 	public static final float WET_SHOCK_MULTIPLIER = 2.0F;
 	public static final int SHOCK_INTERVAL = 10;              // ticks between shocks from a live wire
 	public static final double SHOCK_MIN_VOLTS = 30.0;        // under this you feel nothing
+	public static final double LIVE_WORK_VOLTS = 50.0;        // NFPA 70E's shock-protection threshold: above it a lead is live work (the clamp set, the screwdriver)
 
 	// A bare live wire shocks anyone this close (blocks, measured from the wire to the player's body).
 	// Higher voltage arcs further, so bare lines have to be up on tall poles.

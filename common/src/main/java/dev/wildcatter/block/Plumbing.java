@@ -45,7 +45,7 @@ public final class Plumbing {
 		for (BlockPos cell : cells) {
 			for (Direction side : Direction.values()) {
 				BlockPos next = cell.relative(side);
-				if (!cells.contains(next) && isPipe(level, next, kind) && pipes.add(next)) {
+				if (!cells.contains(next) && isPipe(level, next, kind) && PipeBlock.open(level, cell, side) && PipeBlock.port(level, cell, side, kind) && pipes.add(next)) {
 					queue.add(next);
 				}
 			}
@@ -54,7 +54,7 @@ public final class Plumbing {
 			BlockPos at = queue.poll();
 			for (Direction side : Direction.values()) {
 				BlockPos next = at.relative(side);
-				if (isPipe(level, next, kind) && pipes.add(next)) {
+				if (isPipe(level, next, kind) && PipeBlock.open(level, at, side) && pipes.add(next)) {
 					queue.add(next);
 				}
 			}
@@ -75,7 +75,8 @@ public final class Plumbing {
 		for (BlockPos source : sources) {
 			for (Direction side : Direction.values()) {
 				BlockPos next = source.relative(side);
-				if (!cells.contains(next) && dev.wildcatter.multiblock.BigParts.entity(level, next) instanceof BoilerBlockEntity boiler) {
+				if (!cells.contains(next) && PipeBlock.open(level, source, side) && (!pipes.contains(source) || PipeBlock.port(level, next, side.getOpposite(), PipeBlock.Kind.WATER))
+						&& dev.wildcatter.multiblock.BigParts.entity(level, next) instanceof BoilerBlockEntity boiler) {
 					found.putIfAbsent(boiler.rootPos(), boiler);
 				}
 			}
@@ -99,7 +100,8 @@ public final class Plumbing {
 				if (level.getBlockState(next).getBlock() instanceof OilWellheadBlock) {   // a pumpjack's crude comes out of its wellhead
 					entity = OilWellheadBlock.pumpjack(level, next);
 				}
-				if (!cells.contains(next) && kind.isInstance(entity)) {
+				if (!cells.contains(next) && kind.isInstance(entity) && PipeBlock.open(level, source, side)
+						&& (!pipes.contains(source) || PipeBlock.port(level, next, side.getOpposite(), PipeBlock.Kind.WATER))) {
 					found.putIfAbsent(entity.getBlockPos(), kind.cast(entity));
 				}
 			}

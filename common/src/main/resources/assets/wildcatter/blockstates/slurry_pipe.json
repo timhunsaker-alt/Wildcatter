@@ -504,7 +504,7 @@
     },
     {
       "when": {
-        "north": "true|flange"
+        "north": "true|flange|blind"
       },
       "apply": {
         "model": "wildcatter:block/slurry_pipe_arm"
@@ -520,7 +520,15 @@
     },
     {
       "when": {
-        "east": "true|flange"
+        "north": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/slurry_pipe_blind"
+      }
+    },
+    {
+      "when": {
+        "east": "true|flange|blind"
       },
       "apply": {
         "model": "wildcatter:block/slurry_pipe_arm",
@@ -538,7 +546,16 @@
     },
     {
       "when": {
-        "south": "true|flange"
+        "east": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/slurry_pipe_blind",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true|flange|blind"
       },
       "apply": {
         "model": "wildcatter:block/slurry_pipe_arm",
@@ -556,7 +573,16 @@
     },
     {
       "when": {
-        "west": "true|flange"
+        "south": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/slurry_pipe_blind",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true|flange|blind"
       },
       "apply": {
         "model": "wildcatter:block/slurry_pipe_arm",
@@ -574,7 +600,16 @@
     },
     {
       "when": {
-        "up": "true|flange"
+        "west": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/slurry_pipe_blind",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true|flange|blind"
       },
       "apply": {
         "model": "wildcatter:block/slurry_pipe_arm",
@@ -592,7 +627,16 @@
     },
     {
       "when": {
-        "down": "true|flange"
+        "up": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/slurry_pipe_blind",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true|flange|blind"
       },
       "apply": {
         "model": "wildcatter:block/slurry_pipe_arm",
@@ -605,6 +649,15 @@
       },
       "apply": {
         "model": "wildcatter:block/slurry_pipe_flange",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/slurry_pipe_blind",
         "x": 90
       }
     }

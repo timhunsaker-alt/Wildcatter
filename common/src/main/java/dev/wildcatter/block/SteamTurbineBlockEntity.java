@@ -72,14 +72,19 @@ public class SteamTurbineBlockEntity extends BlockEntity implements CircuitPart,
 
 	@Override
 	public boolean hasPort(Direction face, Conductor role, Voltage voltage) {
-		return voltage == voltage();
+		return face == boxFace() && voltage == voltage();
+	}
+
+	/** The generator's terminal box face: real ports only (docs/ports.md). */
+	private Direction boxFace() {
+		return ((SteamTurbineBlock) getBlockState().getBlock()).terminalFace(getBlockState());
 	}
 
 	@Override
 	public void build(Circuit circuit) {
 		// three phases, each able to carry the full rating on its own (a small single-phase set); the governor and frequency limit the total
 		// the same per-unit impedance at any rating: a 90 kW fired set sags no more at full load than the 2 kW campfire set
-		phases.build(circuit, worldPosition, voltage(), tripped ? 0 : voltage().nominal() * satisfaction,
+		phases.build(circuit, List.of(worldPosition), List.of(boxFace()), voltage(), tripped ? 0 : voltage().nominal() * satisfaction,
 				Tuning.TURBINE_INTERNAL_OHMS * campfireWatts() / ratedWatts());
 	}
 
@@ -148,7 +153,7 @@ public class SteamTurbineBlockEntity extends BlockEntity implements CircuitPart,
 
 	/**
 	 * Client side (docs/kinetics-and-sound.md): the running sound, and while it makes power the spent steam blowing out of the open
-	 * end of its exhaust pipe (on its right side, 0.25 m up: tools/models/starter_plant.py): as much as its load passes, times its
+	 * end of its exhaust nozzle (on its left side, the face's centre: tools/models/starter_plant.py; docs/ports.md): as much as its load passes, times its
 	 * shaft speed (so it builds as the set spins up).
 	 */
 	public static void clientTick(Level level, BlockPos pos, BlockState state, SteamTurbineBlockEntity turbine) {
@@ -163,9 +168,9 @@ public class SteamTurbineBlockEntity extends BlockEntity implements CircuitPart,
 			return;
 		}
 		Direction facing = turbine.facing();
-		double[] at = GensetPartBlockEntity.turned(1.03, 0.7, facing), out = GensetPartBlockEntity.turned(1.5, 0.5, facing);
+		double[] at = GensetPartBlockEntity.turned(-0.03, 0.5, facing), out = GensetPartBlockEntity.turned(-0.5, 0.5, facing);
 		double dx = out[0] - 0.5, dz = out[1] - 0.5, push = 0.06 + 0.14 * flow;   // it blows out and, hot and light, billows up
-		double x = pos.getX() + at[0], y = pos.getY() + 0.25, z = pos.getZ() + at[1];
+		double x = pos.getX() + at[0], y = pos.getY() + 0.5, z = pos.getZ() + at[1];
 		level.addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD, x, y, z,
 				dx * push + (random.nextDouble() - 0.5) * 0.02, 0.06 + random.nextDouble() * 0.05, dz * push + (random.nextDouble() - 0.5) * 0.02);
 		if (random.nextFloat() < 0.6F * flow) {
@@ -244,7 +249,8 @@ public class SteamTurbineBlockEntity extends BlockEntity implements CircuitPart,
 
 	@Override
 	public Component inspect() {
-		return Component.literal(inspectText().getString() + frequencyText());
+		return Component.literal(inspectText().getString() + frequencyText() + "; exhaust: " + PipeBlock.faceName(SteamTurbineBlock.exhaustFace(getBlockState()))
+				+ ", terminal box: " + PipeBlock.faceName(boxFace()));
 	}
 
 

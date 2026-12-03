@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SS ",
+    " S ",
+    " I "
+  ],
+  "key": {
+    "S": "wildcatter:steel_ingot",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "wildcatter:pipe_wrench",
+    "count": 1
+  }
+}

@@ -44,6 +44,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * pole_transformer_energised.</li>
  * <li>{@code house_earth}: a service with a ground rod at its load centre reads SERVICE (bonded and earthed); with the service
  * neutral cut the lamp stays lit through the earth; with the rod gone too it goes dark.</li>
+ * <li>{@code big_radial_grid_solves}: one radial 480 V grid past the old 8,000-node cap: the set feeds a trunk of cable with 24 branches
+ * off it (a comb, no loops) and a three-phase heater at the far end of the last branch; a riser at the trunk's end feeds a second comb
+ * two blocks above, on the same footprint. The group is solved, not skipped: the heater runs at its rating, and the median of five
+ * consecutive solves stays under 15 ms (a regression guard: one group is never split by the tick's 10 ms budget) (Tim, 2026-12-02; cap 12,000 nodes; docs/grid-performance.md).</li>
  * </ul>
  */
 final class DistributionScenes {
@@ -58,6 +62,7 @@ final class DistributionScenes {
 		scenes.put("span_burns", DistributionScenes::spanBurns);
 		scenes.put("mv_span_flashover", DistributionScenes::mvSpanFlashover);
 		scenes.put("house_earth", DistributionScenes::houseEarth);
+		scenes.put("big_radial_grid_solves", DistributionScenes::bigRadialGrid);
 		return scenes;
 	}
 
@@ -248,5 +253,100 @@ final class DistributionScenes {
 				});
 			});
 		}));
+	}
+
+	// ---- big_radial_grid_solves ------------------------------------------------------------------------------------------------------
+	/** The cap before the second raise (2026-12-02): a group this big was not simulated. */
+	private static final int OLD_NODE_CAP = 8000;
+	private static final int BRANCHES = 24;
+	private static final int BRANCH_LENGTH = 44;
+	/** The upper comb's branches: shorter, so the whole grid is about 9,000 nodes (one solve in game costs about 1 µs a node). */
+	private static final int UPPER_BRANCH_LENGTH = 27;
+	/** The budget check takes the median of this many consecutive solves (coordinator, 2026-12-02). */
+	private static final int SOLVES = 5;
+	/**
+	 * The limit on that median: a regression guard, not the tick budget. The per-tick budget (Tuning.SOLVE_BUDGET_NANOS, 10 ms) defers
+	 * other groups to the next tick but never splits one group, so a single 9,000-node group may take more than 10 ms by design. In game a
+	 * solve costs about 1 µs a node (8.6-11.0 ms medians here on the Mac, single solves up to 16.6 ms); 15 ms catches a real slowdown, such as 2x, without failing on
+	 * the normal spread (coordinator, 2026-12-02).
+	 */
+	private static final long SOLVE_LIMIT_NANOS = 15_000_000L;
+
+	static void bigRadialGrid(GameTestHelper helper) {
+		String scene = "big_radial_grid_solves";
+		int last = 13 + 2 * (BRANCHES - 1);             // the last branch's x
+		floor(helper, -2, -6, last + 3, BRANCH_LENGTH + 3);
+		genset(helper, 10, U, 0);                        // its 480 V terminal at x 11
+		for (int x = 11; x <= last; x++) {
+			put(helper, "cable_industrial", x, U, 0);     // the trunk
+		}
+		for (int b = 0; b < BRANCHES; b++) {
+			for (int z = 1; z <= BRANCH_LENGTH; z++) {
+				put(helper, "cable_industrial", 13 + 2 * b, U, z);   // a branch every second cell, so no two touch: radial
+			}
+		}
+		int riser = last + 2;                            // past the last branch, so the riser touches nothing else
+		for (int x = last + 1; x <= riser; x++) {
+			put(helper, "cable_industrial", x, U, 0);     // the trunk runs on to the riser
+		}
+		put(helper, "cable_industrial", riser, U + 1, 0);
+		for (int x = 13; x <= riser; x++) {
+			put(helper, "cable_industrial", x, U + 2, 0); // the upper trunk, back over the lower one (an air gap between them)
+		}
+		for (int b = 0; b < BRANCHES; b++) {
+			for (int z = 1; z <= UPPER_BRANCH_LENGTH; z++) {
+				put(helper, "cable_industrial", 13 + 2 * b, U + 2, z);   // the upper comb: still no loops
+			}
+		}
+		int hz = BRANCH_LENGTH + 1;
+		put(helper, "three_phase_heater", last, U, hz);  // at the far end of the last branch
+		CircuitManager.watchPos = abs(helper, last, U, hz);
+		CircuitManager.watchNodes = 0;
+		CircuitManager.watchSkipped = false;
+		CircuitManager.watchNanos = 0;
+		CircuitManager.watchHistory.clear();
+		start(helper, 10, U, 0, () -> helper.runAfterDelay(60, () -> {
+			int nodes = CircuitManager.watchNodes;
+			boolean skipped = CircuitManager.watchSkipped;
+			java.util.List<Long> history = new java.util.ArrayList<>(CircuitManager.watchHistory);
+			java.util.List<Long> lastFive = history.subList(Math.max(0, history.size() - SOLVES), history.size());
+			String times = lastFive.stream().map(n -> String.format("%.2f", n / 1e6)).collect(java.util.stream.Collectors.joining(", "));
+			java.util.List<Long> sorted = lastFive.stream().sorted().toList();
+			long median = sorted.isEmpty() ? Long.MAX_VALUE : sorted.get(sorted.size() / 2);
+			double ms = median / 1e6;
+			dev.wildcatter.block.ThreePhaseHeaterBlockEntity heater = (dev.wildcatter.block.ThreePhaseHeaterBlockEntity) helper.getLevel().getBlockEntity(abs(helper, last, U, hz));
+			String reading = read(helper, last, U, hz);
+			log(scene, nodes + " nodes, last " + SOLVES + " solves " + times + " ms, median " + String.format("%.2f", ms) + " ms (cap " + dev.wildcatter.Tuning.MAX_CIRCUIT_NODES + "); heater " + reading);
+			CircuitManager.watchPos = null;
+			check(helper, nodes > OLD_NODE_CAP && nodes <= dev.wildcatter.Tuning.MAX_CIRCUIT_NODES,
+					"the grid should be one group past the old " + OLD_NODE_CAP + "-node cap and inside the new one: " + nodes + " nodes");
+			check(helper, !skipped, "the group should be simulated, not skipped as over the cap: " + nodes + " nodes");
+			check(helper, lit(helper, last, U, hz), "the heater at the far end should run: " + reading);
+			double volts = Voltage.INDUSTRIAL.lineToLine();
+			check(helper, GridSceneKit.near(heater.watts(), dev.wildcatter.Tuning.THREE_PHASE_HEATER_WATTS, 0.2),
+					"the heater should draw about its rating at " + String.format("%.0f", volts) + " V line to line: " + reading);
+			check(helper, lastFive.size() == SOLVES, "the grid should have been solved at least " + SOLVES + " times: " + history.size());
+			// the median of five consecutive solves, against SOLVE_LIMIT_NANOS: robust to one slow tick (a GC pause) without hiding a real slowdown
+			check(helper, median < SOLVE_LIMIT_NANOS, "a solve of the radial grid should stay under " + SOLVE_LIMIT_NANOS / 1_000_000 + " ms (median of the last " + SOLVES + "): " + times + " ms");
+			clearScene(helper, -2, -6, last + 3, BRANCH_LENGTH + 3, 0, U + 4);
+			log(scene, "ok: " + nodes + " nodes, median " + String.format("%.2f", ms) + " ms (" + times + "), heater " + String.format("%.0f", heater.watts()) + " W");
+			helper.succeed();
+		}));
+	}
+
+	/** Takes the scene down before it succeeds (as OilfieldScenes does): everything between the corners back to air. */
+	private static void clearScene(GameTestHelper helper, int x1, int z1, int x2, int z2, int y1, int y2) {
+		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+		for (int x = x1; x <= x2; x++) {
+			for (int z = z1; z <= z2; z++) {
+				for (int y = y1; y <= y2; y++) {
+					at.set(abs(helper, x, y, z));
+					if (!helper.getLevel().getBlockState(at).isAir()) {
+						helper.getLevel().removeBlockEntity(at);
+						helper.getLevel().setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
+					}
+				}
+			}
+		}
 	}
 }

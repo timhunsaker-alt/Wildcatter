@@ -70,7 +70,7 @@ class GridSolveBenchmark {
 	void timings() {
 		Assumptions.assumeTrue(Boolean.getBoolean("wildcatter.bench"), "benchmark off; -Dwildcatter.bench=true");
 		System.out.println("nodes  feeder_ms  mesh_ms");
-		for (int n : new int[] {100, 250, 500, 1000, 2000, 4000, 8000}) {
+		for (int n : new int[] {100, 250, 500, 1000, 2000, 4000, 8000, 10000, 12000}) {
 			System.out.printf("%5d  %9.3f  %7.3f  (%d mesh nodes)%n", feeder(n).nodes(), millis(GridSolveBenchmark::feeder, n), millis(GridSolveBenchmark::mesh, n), mesh(n).nodes());
 		}
 	}

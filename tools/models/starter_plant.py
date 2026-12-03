@@ -3,9 +3,10 @@
   gauge glass and pressure gauge on the front, the safety valve and steam outlet on top, the feed check valve and blowdown valve;
   lit, its fire door glows;
 - the 2 kW turbine-generator, one cell: the single-stage turbine (back) and the generator (front) on one skid, the open coupling
-  guard between, the steam inlet on top, the governor valve and the flyball governor on its pedestal behind, the terminal box;
+  guard between, the steam inlet on top, the governor valve and the flyball governor on its pedestal behind, the terminal box on the
+  generator's right side, the exhaust off the casing's left side to the centre of the left face (docs/ports.md);
 - the 750 W frame-mounted end-suction pump, one cell: the motor (front), the jaw coupling under its open guard, the bearing frame
-  and the volute (back), suction out the back, discharge up;
+  and the volute (back), suction out the back, discharge up to the centre of the top face, the motor's terminal box on its right;
 Turning (4.5g): the turbine's coupling and its flyball governor, and the pump's jaw coupling (rotor_starter_coupling,
 rotor_flyball_governor, rotor_starter_pump_coupling), each drawn centred on its block with its shaft along z (the governor's along y).
 - the coal firebox, one cell: cast iron, its fire door and ash-pit door on the front; lit, the door's draught slots glow."""
@@ -53,7 +54,8 @@ def turbine(running):
 	M.cylinder("y", (0.5, 0.91), 0.012, 0.42, 0.5, "steel", 6)
 	M.pipe([(0.5, 0.4, 0.75), (0.5, 0.6, 0.75), (0.5, 0.6, 1.0)], 1, "steel")     # steam in from behind
 	M.box((0.45, 0.55, 0.7), (0.55, 0.66, 0.8), "brass")                          # the governor valve
-	M.pipe([(0.65, 0.25, 0.7), (1.0, 0.25, 0.7)], 1.5, "steel")                   # the exhaust
+	# the exhaust, off the casing's left side to the centre of the cell's left face, where a drain pipe's flange meets it (docs/ports.md)
+	M.pipe([(0.35, 0.25, 0.64), (0.2, 0.25, 0.64), (0.2, 0.5, 0.64), (0.2, 0.5, 0.5), (0.0, 0.5, 0.5)], 1.5, "steel")
 	M.box((0.62, 0.3, 0.2), (0.7, 0.42, 0.34), "grey")                           # the terminal box
 	M.decal((0.4, 0.02, 0.098), (0.6, 0.07, 0.1), "nameplate", "north", "steel")         # the nameplate on the skid
 	M.box((0.47, 0.42, 0.25), (0.53, 0.45, 0.31), "bulb" if running else "dark")  # the run light
@@ -74,7 +76,8 @@ def pump():
 	M.cylinder("z", (0.5, 0.2), 0.05, 0.47, 0.6, "iron", 10)
 	M.cylinder("z", (0.5, 0.2), 0.13, 0.6, 0.7, "iron", 14)                       # the volute
 	M.pipe([(0.5, 0.2, 0.7), (0.5, 0.2, 1.0)], 1.5, "steel")                      # suction out the back
-	M.pipe([(0.5, 0.33, 0.65), (0.5, 1.0, 0.65)], 1, "steel")                     # discharge up
+	# discharge up from the volute, over to the cell's centre line, to the centre of the top face (docs/ports.md)
+	M.pipe([(0.5, 0.33, 0.65), (0.5, 0.8, 0.65), (0.5, 0.8, 0.5), (0.5, 1.0, 0.5)], 1, "steel")
 	M.collide((0.3, 0.0, 0.15), (0.7, 0.35, 0.85))
 	return M
 

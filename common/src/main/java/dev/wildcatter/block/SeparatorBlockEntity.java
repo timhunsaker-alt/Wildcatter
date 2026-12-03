@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * takes a gas well's gas only while its gas side is under half full, so a gas well is never flared. When a side has nowhere to go
  * it fills and the separator shuts in.
  */
-public class SeparatorBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, FluidNode {
+public class SeparatorBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, FluidNode, PipePorts {
 	private double oil;
 	private double water;
 	private double gas;
@@ -43,6 +43,12 @@ public class SeparatorBlockEntity extends BlockEntity implements Inspectable, Bi
 	// ---- its nozzles, in its own frame -----------------------------------------------------------------------------------------
 	private List<Lines.Face> inlet() {
 		return LeasePartBlock.faces(worldPosition, getBlockState(), at -> at[2] == 0, Direction.NORTH);
+	}
+
+	/** Its inlet and its three outlets (docs/ports.md). */
+	@Override
+	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && (inlet().contains(new Lines.Face(cell, side)) || nozzle(cell, side) != null);
 	}
 
 	private @Nullable Product nozzle(BlockPos cell, Direction side) {
