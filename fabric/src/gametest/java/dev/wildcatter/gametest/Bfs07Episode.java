@@ -2768,6 +2768,8 @@ final class Bfs07Episode {
 		log("world rule saltDomeGrid192 on, as in a new world");
 		// no fall from a drone's height when the camera hands back to the player (dry run 2 lost the pocket that way)
 		server.runCommand("effect give @p minecraft:slow_falling infinite 0 true");
+		// and no burns: dry24's player walked into the dome set's lit firebox on camera and died (the effect hides its particles)
+		server.runCommand("effect give @p minecraft:fire_resistance infinite 0 true");
 		tidy();
 		holeColumn();
 		separatorTanks();
