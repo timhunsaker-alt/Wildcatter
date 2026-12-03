@@ -126,8 +126,12 @@ final class Bfs06Episode {
 				"dieselSet", "pad", "gasBook", "gasPlace", "gasPower", "gasMistake", "gasRun", "plasticBook", "plasticPlace", "plasticPower", "plasticWait",
 				"plasticRun", "cables", "seismograph", "switchgear", "cableRun", "rig", "drill", "kiln", "casing", "lot", "chokeBook", "choke", "barite",
 				"kick", "kill", "ends"};
+		Set<String> only = System.getenv("BFS06_STEPS") == null ? null : Set.of(System.getenv("BFS06_STEPS").split(","));   // working runs: some steps only
 		for (int i = 0; i < steps.length; i++) {
 			int n = i + 1;
+			if (only != null && !only.contains(steps[i])) {
+				continue;
+			}
 			log("step " + n + " " + steps[i]);
 			boolean dead = context.computeOnClient(c -> c.player == null || c.player.isDeadOrDying());
 			if (dead) {
@@ -2640,9 +2644,19 @@ final class Bfs06Episode {
 			}
 		}
 		// the plant's gas set and its unit substation, the rig's site, the plants' pad, and the stands beside the gas set
-		for (int[] b : new int[][] {{-479, 971, -465, 978}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}, {-476, 982, -463, 991}}) {
+		// the gas set's skid and its unit substation (x -478..-468, z 973..975, a cell round them), the P51 stand south of the skid, the
+		// rig's site and the plants' pad
+		for (int[] b : new int[][] {{-479, 972, -467, 976}, {-474, 978, -472, 980}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}}) {
 			for (BlockPos p : BlockPos.betweenClosed(b[0], S - 1, b[1], b[2], S + 6, b[3])) {
 				keep.add(p.immutable());
+			}
+		}
+		// two cells round episode 5's live riser (nothing set where a player would have to stand by it)
+		for (BlockPos r : Bfs05Episode.RISER) {
+			if (r.getY() <= 67) {
+				for (BlockPos p : BlockPos.betweenClosed(r.getX() - 2, S - 1, r.getZ() - 2, r.getX() + 2, S + 6, r.getZ() + 2)) {
+					keep.add(p.immutable());
+				}
 			}
 		}
 		return keep;
