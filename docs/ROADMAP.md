@@ -654,6 +654,10 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
   gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower, and the sales-gas station's
   regulator skid, whose outlet flows on its own face but draws no arm, found by episode 8's dry run 10), and a terminal face for the air
   compressor, the 24 V control supply and the motor-operated valve's actuator (each needs a facing and a model change first).
+- Raised by episode 7's filming (Tim, 2026-12-02): a high-voltage cable termination (pothead or outdoor termination) where an
+  insulated HV cable rising up a pole meets the bare overhead line at the insulator strings, and a riser guard at the pole's foot. Today
+  the cable's end meets the bare jumpers directly and nothing guards the foot (the film keeps the bare part only at the top, about
+  19-20 m up). Real basis and values to be proposed before any code.
 - Raised by the pipe wrench (Tim, 2026-12-02): a way to close one side of instrument air tubing (a plug or cap) and of network cable
   (an unplugged port); both push-fit, so the wrench leaves them alone.
 - **Faster in-game grid solve (2026-12-02):** in game a radial grid's solve costs about 1 µs a node (9,036 nodes: medians of 8.6-11.0 ms,
