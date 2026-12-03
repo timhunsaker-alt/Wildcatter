@@ -3195,7 +3195,7 @@ final class Bfs06Episode {
 	private void plasticWait(int n) {
 		sprint(() -> litres(BULLET) >= 150, 60000, "the bullet filling to 150 L of LPG");
 		spectator();
-		droneAt(n, "bullet", BULLET, cam(-6.0, 6.0, -8.0, 1.0, 1.0, 6.0), cam(-8.0, 6.0, 4.0, 1.0, 1.0, 6.0), "P25");
+		droneAt(n, "bullet", BULLET, cam(-10.0, 9.0, -10.0, 1.0, 1.0, 6.0), cam(-12.0, 9.0, 6.0, 1.0, 1.0, 6.0), "P25");   // further out: take 1 clipped the tank
 		survival();
 	}
 
@@ -3596,6 +3596,7 @@ final class Bfs06Episode {
 		}
 		give("wildcatter:unit_substation", 1, "made off camera");
 		give("wildcatter:cable_mv", MV_TIE.size(), "made off camera");
+		give("wildcatter:ground_rod", 1, "made off camera (for episode 5's starting set)");
 		give("wildcatter:gas_line", SET_GAS.size(), "steel pipe, made off camera");
 		standAt(GAS4.offset(-1, 0, 6), Vec3.atCenterOf(GAS4).add(-3, 0, 0));
 		context.waitTicks(wanted(n, "gas_set") ? 40 : 3);
@@ -3629,6 +3630,8 @@ final class Bfs06Episode {
 		startFilm(n, "restart");
 		cue("P53");
 		at(0.02);
+		// a ground rod against episode 5's starting set before its readout is shown (take 1: it read UNGROUNDED on camera)
+		rodOnCamera(Bfs05Episode.SMALL, beside, "episode 5's starting set");
 		emptyHand();
 		if (reading(Bfs05Episode.SMALL).contains("TRIPPED")) {
 			useOn(Bfs05Episode.SMALL, Direction.UP);
@@ -3910,7 +3913,7 @@ final class Bfs06Episode {
 		log(String.format(Locale.ROOT, "barite: mud %.2f ppg after %.0f s of game time mixing %d bags; milling %d t at 5 t an hour is %.0f s", rig().mudPpg(), mixSec,
 				used, used, millSec));
 		spectator();
-		droneAt(n, "barite", MHOPPER, cam(9.0, 7.0, 8.0, 0.0, 1.5, 0.0), cam(10.0, 7.0, -5.0, 0.0, 1.5, 0.0), "P43");   // from the east, away from the rig's mast (dry 3, 5: through it)   // high and out: dry 2m clipped the rig's frame
+		droneAt(n, "barite", MHOPPER, cam(9.0, 10.0, 8.0, 0.0, 1.5, 0.0), cam(10.0, 10.0, -5.0, 0.0, 1.5, 0.0), "P43");   // from the east, away from the rig's mast (dry 3, 5: through it)   // high and out: dry 2m clipped the rig's frame
 		survival();
 	}
 
