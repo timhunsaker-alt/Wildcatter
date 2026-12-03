@@ -2640,9 +2640,50 @@ final class Bfs06Episode {
 	 * The tanks keep off every cell this episode builds on. Logged; the edit labels it.
 	 */
 	private void separatorTanks() {
-		java.util.Set<BlockPos> keep = keepCells();
+		// the tanks only where this episode leaves room and a lease would put them: the water tank east of the separator's back end, the
+		// condensate tank south-west of it on open ground by the pad's north edge, its pipe north of the separator, west and south (setup2
+		// without this: a 60-cell run round the steam plant). Everything else round it is kept off.
+		java.util.Set<BlockPos> keep = new java.util.HashSet<>(keepCells());
+		java.util.Set<BlockPos> allowed = new java.util.HashSet<>();
+		for (int[] b : new int[][] {{-473, 63, 976, -466, 70, 982}, {-480, 64, 978, -473, 65, 979}, {-481, 64, 978, -479, 65, 986}, {-483, 63, 983, -476, 70, 992}}) {
+			for (BlockPos p : BlockPos.betweenClosed(b[0], b[1], b[2], b[3], b[4], b[5])) {
+				allowed.add(p.immutable());
+			}
+		}
+		for (BlockPos p : BlockPos.betweenClosed(SEP4.offset(-28, -2, -28), SEP4.offset(28, 8, 28))) {
+			if (!allowed.contains(p)) {
+				keep.add(p.immutable());
+			}
+		}
 		String out = server.computeOnServer(srv -> FilmGround.pipeSeparatorTanks(srv.overworld(), SEP4, keep));
 		log("off camera: the gas well's separator piped to its tanks (a lease has them from day one): " + out);
+		// every cell of each run, for episode 7 (its setup checks its own cables against them)
+		for (BlockPos nozzle : new BlockPos[] {new BlockPos(-473, S, 981), new BlockPos(-473, 65, 980)}) {
+			String cells = server.computeOnServer(srv -> {
+				var level = srv.overworld();
+				Block pipe = block("wildcatter:gas_line");
+				List<BlockPos> run = new ArrayList<>();
+				java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>();
+				if (level.getBlockState(nozzle).is(pipe)) {
+					q.add(nozzle);
+					run.add(nozzle);
+				}
+				while (!q.isEmpty()) {
+					BlockPos c = q.poll();
+					for (Direction d : Direction.values()) {
+						BlockPos n = c.relative(d);
+						if (level.getBlockState(n).is(pipe) && !run.contains(n) && n.distManhattan(nozzle) < 80) {
+							run.add(n);
+							q.add(n);
+						}
+					}
+				}
+				StringBuilder b = new StringBuilder();
+				run.forEach(c -> b.append(c.toShortString()).append("; "));
+				return run.size() + " cells: " + b;
+			});
+			log("off camera: the separator's run from " + nozzle.toShortString() + ": " + cells);
+		}
 		joinShapes(new ArrayList<>(server.computeOnServer(srv -> {
 			List<BlockPos> near = new ArrayList<>();
 			for (BlockPos p : BlockPos.betweenClosed(SEP4.offset(-26, -1, -26), SEP4.offset(26, 3, 26))) {
