@@ -3386,8 +3386,8 @@ final class Bfs07Episode {
 		D_WATER = D(5, 0, -3);
 		D_PUMP = D(5, 1, -3);
 		D_CABLE = D(6, 1, -3);
-		D_PIPE = D(5, 1, -2);
-		D_PUMP_PIPE = path(D(5, 2, -3), D(5, 2, -2), D(5, 1, -2));
+		D_PIPE = D(6, 1, -2);   // in front of the suction stub drawn on the barrel's main column (dry26: the pipe met the other cell, beside it)
+		D_PUMP_PIPE = path(D(5, 2, -3), D(5, 2, -2), D(6, 2, -2), D(6, 1, -2));
 		D_TURB = D(7, 1, -3);
 		D_FIRE = D(8, 0, -3);
 		D_BOIL = D(8, 1, -3);
