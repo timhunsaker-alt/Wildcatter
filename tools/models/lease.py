@@ -146,10 +146,12 @@ for z in (3.2, 3.8, 4.4, 5.0):
 	IP.ring("z", (1.0, SY), 0.26, z - 0.03, z + 0.03, 0.03, "iron", sides=16)   # its tie-rod bands
 for z in (3.0, 5.3):
 	IP.box((0.75, 0.12, z), (1.25, SY - 0.2, z + 0.15), "iron")               # the barrel's supports
-IP.pipe([(1.0, SY, 5.55), (1.0, SY, 6.0)], 4, "steel")                       # the suction, the back end
-g.pipe_label(IP, (1.0, SY, 5.78), "z", 4, "pipe_water", 0.3)
+# the suction, the back end: off the barrel's end, then over to the centre of the main column's cell (x 0.5), its only port
+IP.pipe([(1.0, SY, 5.55), (1.0, SY, 5.7), (0.5, SY, 5.7), (0.5, SY, 6.0)], 4, "steel")
+g.pipe_label(IP, (0.5, SY, 5.86), "z", 4, "pipe_water", 0.2)
 IP.flange("z", (1.0, SY), 0.12, 5.6, 0.03, "iron", bolts=8, bolt_tex="galv")
-IP.pipe([(1.0, SY + 0.24, 3.5), (1.0, 1.0, 3.5)], 3, "steel")                # the discharge, on top by the thrust chamber
+# the discharge, on top by the thrust chamber: up off the barrel, then over to the main column's cell centre (x 0.5), its only port
+IP.pipe([(1.0, SY + 0.24, 3.5), (1.0, 0.85, 3.5), (0.5, 0.85, 3.5), (0.5, 1.0, 3.5)], 3, "steel")
 IP.cylinder("z", (1.3, 0.9), 0.05, 3.42, 3.46, "brass", 12)                 # its gauge
 IP.decal((1.25, 0.85, 3.415), (1.35, 0.95, 3.42), "gauge", "north", "brass")
 IP.decal((1.41, 0.4, 0.8), (1.42, 0.7, 1.3), "nameplate", "east", "blue")

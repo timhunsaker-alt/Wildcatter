@@ -96,12 +96,14 @@ public class InjectionPumpBlockEntity extends BlockEntity implements CircuitPart
 		return motor;
 	}
 
+	/** The main column's cell at the back end (its south face): the suction is drawn there, at the cell's centre (docs/ports.md). */
 	private List<Lines.Face> suction() {
-		return LeasePartBlock.faces(worldPosition, getBlockState(), at -> at[2] == 5, Direction.SOUTH);
+		return LeasePartBlock.faces(worldPosition, getBlockState(), at -> at[0] == 0 && at[2] == 5, Direction.SOUTH);
 	}
 
+	/** The top of the main column's cell by the thrust chamber: the discharge is drawn there, at the cell's centre. */
 	private List<Lines.Face> discharge() {
-		return LeasePartBlock.faces(worldPosition, getBlockState(), at -> at[2] == 3, Direction.UP);
+		return LeasePartBlock.faces(worldPosition, getBlockState(), at -> at[0] == 0 && at[2] == 3, Direction.UP);
 	}
 
 	// ---- the motor's terminal box: the front and west faces of the main cell ---------------------------------------------------

@@ -88,6 +88,7 @@ public final class Network {
 	private final Map<Integer, List<Integer>> neighbours = new HashMap<>();
 
 	private int branch(int a, int b, int id) {
+		sections = null;
 		resistorsAt.computeIfAbsent(a, k -> new ArrayList<>()).add(id);
 		resistorsAt.computeIfAbsent(b, k -> new ArrayList<>()).add(id);
 		neighbours.computeIfAbsent(a, k -> new ArrayList<>()).add(b);
@@ -143,7 +144,106 @@ public final class Network {
 
 	/** A transformer with its leakage impedance {@code z} (ohms, seen from winding A). */
 	public int transformer(int aPlus, int aMinus, int bPlus, int bMinus, double ratio, Complex z) {
-		return solver.transformer(aPlus, aMinus, bPlus, bMinus, new Complex(ratio, 0), z.abs() < IDEAL_OHMS ? new Complex(IDEAL_OHMS, 0) : z);
+		int id = solver.transformer(aPlus, aMinus, bPlus, bMinus, new Complex(ratio, 0), z.abs() < IDEAL_OHMS ? new Complex(IDEAL_OHMS, 0) : z);
+		transformerNodes.add(new int[] {id, aPlus, aMinus, bPlus, bMinus});
+		sections = null;
+		return id;
+	}
+
+	/** Each transformer's id and its four winding nodes, for {@link #reachesAcross}. */
+	private final List<int[]> transformerNodes = new ArrayList<>();
+	/** The section (joined by resistors and impedances alone) of each node, worked out once after the solve; null until then. */
+	private int[] sections;
+	/** Each section's transformer windings to other sections, made with {@link #sections}. */
+	private Map<Integer, List<int[]>> links;
+
+	private int find(int[] parent, int n) {
+		while (parent[n] != n) {
+			parent[n] = parent[parent[n]];
+			n = parent[n];
+		}
+		return n;
+	}
+
+	/** Labels every node with its section: nodes joined through resistors and impedances alone, not through the ground. */
+	private int[] sections() {
+		if (sections == null) {
+			int[] parent = new int[nodes() + 1];
+			for (int n = 0; n < parent.length; n++) {
+				parent[n] = n;
+			}
+			for (Map.Entry<Integer, List<Integer>> e : neighbours.entrySet()) {
+				int a = e.getKey();
+				if (a == PhasorSolver.GROUND || a >= parent.length) {
+					continue;
+				}
+				for (int b : e.getValue()) {
+					if (b != PhasorSolver.GROUND && b < parent.length) {
+						parent[find(parent, a)] = find(parent, b);
+					}
+				}
+			}
+			for (int n = 0; n < parent.length; n++) {
+				parent[n] = find(parent, n);
+			}
+			sections = parent;
+			links = new HashMap<>();
+			for (int[] t : transformerNodes) {
+				for (int i = 1; i < 5; i++) {
+					for (int j = 1; j < 5; j++) {
+						if (i != j && t[i] != PhasorSolver.GROUND && t[j] != PhasorSolver.GROUND && parent[t[i]] != parent[t[j]]) {
+							links.computeIfAbsent(parent[t[i]], k -> new ArrayList<>()).add(new int[] {t[0], parent[t[j]]});
+						}
+					}
+				}
+			}
+		}
+		return sections;
+	}
+
+	/** True if {@code from} is in the same section as one of {@code targets}: joined through resistors and impedances alone. */
+	public boolean sameSection(int from, java.util.Set<Integer> targets) {
+		int[] section = sections();
+		for (int t : targets) {
+			if (t > PhasorSolver.GROUND && t < section.length && section[t] == section[from]) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * True if {@code from} reaches one of {@code targets} through resistors, impedances and the windings of any transformer but those in
+	 * {@code skip}: not through the ground or a source. Asked after {@link #solve}, when the terminals are joined. It walks sections, not
+	 * nodes: one labelling a solve, then a few steps a question.
+	 */
+	public boolean reachesAcross(int from, java.util.Set<Integer> targets, java.util.Set<Integer> skip) {
+		if (targets.isEmpty()) {
+			return false;
+		}
+		int[] section = sections();
+		java.util.Set<Integer> wanted = new java.util.HashSet<>();
+		for (int t : targets) {
+			if (t > PhasorSolver.GROUND && t < section.length) {
+				wanted.add(section[t]);
+			}
+		}
+		java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+		java.util.Set<Integer> seen = new java.util.HashSet<>();
+		queue.add(section[from]);
+		seen.add(section[from]);
+		while (!queue.isEmpty()) {
+			int here = queue.poll();
+			if (wanted.contains(here)) {
+				return true;
+			}
+			for (int[] link : links.getOrDefault(here, List.of())) {   // {transformer id, the section on its other side}
+				if (!skip.contains(link[0]) && seen.add(link[1])) {
+					queue.add(link[1]);
+				}
+			}
+		}
+		return false;
 	}
 
 	/** Bonds a node to the ground (0 V). */
@@ -235,6 +335,11 @@ public final class Network {
 	/** Amps into winding A of a transformer (the size of the phasor). */
 	public double transformerCurrent(int transformerId) {
 		return solver.transformerCurrentA(transformerId).abs();
+	}
+
+	/** Phasor current into winding A's + terminal of a transformer. */
+	public Complex transformerCurrentPhasor(int transformerId) {
+		return solver.transformerCurrentA(transformerId);
 	}
 
 	public Complex sourceCurrentPhasor(int sourceId) {

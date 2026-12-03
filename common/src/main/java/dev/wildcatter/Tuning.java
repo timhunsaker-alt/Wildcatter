@@ -94,6 +94,7 @@ public final class Tuning {
 	public static final double TRANSFORMER_I2T_PU2S = 1250.0;   // IEEE C57.109 through-fault curve: (I^2 - 1) t to failure, per unit (25 x for 2 s)
 	public static final double TRANSFORMER_COOL_SECONDS = 600.0;   // back from its limit to cold at or below rating (proposed; the oil's own time constant is hours)
 	public static final double TRANSFORMER_X_OVER_R = 5.0;   // reactance to resistance of a distribution transformer's impedance
+	public static final double TRANSFORMER_FLOW_PU = 1e-5;   // readout only: below 0.001 % of its rating (100 W on 10 MVA, above the solver's noise) a unit is named by where its generators are, not by its power flow
 	public static final double POLE_TRANSFORMER_PERCENT_Z = 2.5;   // nameplate impedance of a 25 kVA pole-top unit (docs/phase3-three-phase.md)
 	public static final double RECEPTACLE_BURN_SECONDS = 30.0;  // sustained 120 % of the plug rating for this long burns the receptacle
 	public static final double UNCOOLED_EFFICIENCY = 0.75;
