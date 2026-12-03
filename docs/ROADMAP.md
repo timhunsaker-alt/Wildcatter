@@ -651,7 +651,8 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
 ## Ideas (not scheduled)
 - Raised by real ports only (Tim, 2026-12-02; docs/ports.md, "Not changed yet"): real nozzles for the machines that still join a pipe
   on every face (firebox gas inlet, day tank, tower basin, wellheads, the rig's mud tanks, the steam plant's condenser and burner, the
-  gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower), and a terminal face for the air
+  gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower, and the sales-gas station's
+  regulator skid, whose outlet flows on its own face but draws no arm, found by episode 8's dry run 10), and a terminal face for the air
   compressor, the 24 V control supply and the motor-operated valve's actuator (each needs a facing and a model change first).
 - Raised by the pipe wrench (Tim, 2026-12-02): a way to close one side of instrument air tubing (a plug or cap) and of network cable
   (an unplugged port); both push-fit, so the wrench leaves them alone.

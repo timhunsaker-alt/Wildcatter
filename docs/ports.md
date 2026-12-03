@@ -33,7 +33,7 @@ The lease parts already pulled and gave only on these faces (docs/multiblocks/le
 These keep their old any-face behaviour, listed for Tim (ROADMAP Ideas):
 - **Pipes:** the firebox's gas inlet, the day tank, the tower basin, wellheads (oil, gas, disposal), the rig's mud tanks, the
   steam plant's condenser and burner, the gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the
-  decant tower. Many already flow only on their own face lists; their arms still show on every face.
+  decant tower, the sales-gas station's parts (the regulator skid's outlet). Many already flow only on their own face lists; their arms still show on every face.
 - **Cables:** the air compressor, the 24 V control supply and the motor-operated valve's actuator. They have no facing (the air
   compressor and control supply) or sit in a pipe run that can take any of their faces (the valve), so a terminal face needs a
   facing and a model change first. Lamps, heaters, the three-phase heater and receptacles are wall, floor or ceiling gear: the run
