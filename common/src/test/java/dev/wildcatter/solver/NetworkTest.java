@@ -197,4 +197,30 @@ class NetworkTest {
 		assertTrue(net.solve());
 		return net.current(heater);
 	}
+
+	@Test
+	void generatorsAreFoundAcrossOtherTransformersButNotThroughTheSkippedOne() {
+		Network net = new Network(0.01, 0.01);
+		int gen = net.node(), genN = net.node(), a = net.node(), b = net.node(), c = net.node(), d = net.node(), e = net.node();
+		int[] n = new int[5];
+		for (int k = 0; k < 5; k++) {
+			n[k] = net.node();
+			net.ground(n[k]);   // each winding's own neutral, bonded to the ground (which the search never crosses)
+		}
+		net.source(gen, genN, 120, 0);
+		net.ground(genN);
+		net.resistor(gen, a, 0.1);                               // the generator's terminal on bus a
+		int first = net.transformer(b, n[0], a, n[1], 10);      // a GSU: a low, b high
+		int second = net.transformer(c, n[2], d, n[3], 2);      // the next unit: d low (wired to b), c high
+		net.resistor(b, d, 0.1);
+		net.resistor(c, e, 0.1);                                // a line on to e
+		net.resistor(e, n[4], 1000);
+		net.solve();
+		java.util.Set<Integer> generator = java.util.Set.of(gen);
+		assertTrue(net.sameSection(a, generator), "the GSU's low side is wired to the generator");
+		assertTrue(!net.sameSection(d, generator), "the next unit's low side is not, straight");
+		assertTrue(net.reachesAcross(d, generator, java.util.Set.of(second)), "but reaches it across the GSU");
+		assertTrue(!net.reachesAcross(c, generator, java.util.Set.of(second)), "its high side does not, without passing through it");
+		assertTrue(!net.reachesAcross(d, generator, java.util.Set.of(first, second)), "nor its low side with the GSU skipped too");
+	}
 }

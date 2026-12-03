@@ -25,7 +25,7 @@ Faces below are written for the machine facing north (its front to the north): l
 | Separator (`separator`) | Inlet: the north face of either front cell, either layer. Gas: the top of either back cell of layer 1. Oil: the south face of either back cell of layer 1. Water: the south face of either back cell of layer 0. | none | A horizontal three-phase production separator: inlet at the front head, gas off the top, oil over the weir and water off the bottom at the back (docs/multiblocks/lease.md). |
 | Stock tank, water tank (`stock_tank`, `water_tank`), LPG bullet | The side faces of the bottom ring. | none | API 12F tank shell nozzles near the bottom. |
 | Flare stack (`flare_stack`) | The side faces of the bottom cell (the knockout pot's inlet). | none | The flare header enters the knockout drum at the stack's foot. |
-| Injection pump (`injection_pump`) | Suction: the south face of either cell at z5 (also takes a water pump's fresh water there). Discharge: the top of either cell at z3. | north and west faces of the main cell (unchanged) | A horizontal multistage H-pump: suction at the barrel's end, discharge on top near the thrust chamber. |
+| Injection pump (`injection_pump`) | Suction: the south face of the main column's cell at z5 (also takes a water pump's fresh water there). Discharge: the top of the main column's cell at z3. Both are drawn at that cell's centre (2026-12-02; they were drawn on the seam between the two columns, so a pipe on either cell landed half a block off). | north and west faces of the main cell (unchanged) | A horizontal multistage H-pump: suction at the barrel's end, discharge on top near the thrust chamber. |
 
 The lease parts already pulled and gave only on these faces (docs/multiblocks/lease.md); now their drawn arms agree.
 
@@ -33,7 +33,7 @@ The lease parts already pulled and gave only on these faces (docs/multiblocks/le
 These keep their old any-face behaviour, listed for Tim (ROADMAP Ideas):
 - **Pipes:** the firebox's gas inlet, the day tank, the tower basin, wellheads (oil, gas, disposal), the rig's mud tanks, the
   steam plant's condenser and burner, the gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the
-  decant tower. Many already flow only on their own face lists; their arms still show on every face.
+  decant tower, the sales-gas station's parts (the regulator skid's outlet). Many already flow only on their own face lists; their arms still show on every face.
 - **Cables:** the air compressor, the 24 V control supply and the motor-operated valve's actuator. They have no facing (the air
   compressor and control supply) or sit in a pipe run that can take any of their faces (the valve), so a terminal face needs a
   facing and a model change first. Lamps, heaters, the three-phase heater and receptacles are wall, floor or ceiling gear: the run

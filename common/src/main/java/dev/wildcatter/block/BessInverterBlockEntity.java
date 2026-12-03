@@ -92,7 +92,7 @@ public abstract class BessInverterBlockEntity extends BlockEntity implements Cir
 	protected double uvSeconds;
 	protected double zFactor = 1.0;
 	protected final Synchronizer sync = new Synchronizer();
-	private final ThreePhaseSource phases = new ThreePhaseSource();
+	private final ThreePhaseSource phases = new ThreePhaseSource(false);   // an inverter, not a generator
 	private boolean built;
 	private boolean formingBuilt;
 	private boolean ptOnly;

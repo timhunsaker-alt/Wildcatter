@@ -17,6 +17,16 @@ public final class ThreePhaseSource {
 	private final int[] hot = new int[3];
 	private final int[] source = new int[3];
 	private int neutral;
+	/** A rotating generator (not a battery inverter): a transformer it feeds directly reads as its generator step-up. */
+	private final boolean generator;
+
+	public ThreePhaseSource() {
+		this(true);
+	}
+
+	public ThreePhaseSource(boolean generator) {
+		this.generator = generator;
+	}
 
 	/** Adds the machine to the circuit: {@code volts} line to neutral on each phase, behind {@code ohms}. */
 	public void build(Circuit circuit, BlockPos pos, Voltage voltage, double volts, double ohms) {
@@ -36,6 +46,9 @@ public final class ThreePhaseSource {
 			int internal = circuit.node();
 			source[k] = circuit.source(internal, neutral, volts, DEGREES[k] + angle);
 			circuit.resistor(internal, hot[k], ohms);
+			if (generator && volts > 0) {
+				circuit.markGenerator(hot[k]);
+			}
 		}
 		circuit.ground(neutral);
 		for (BlockPos pos : cells) {
