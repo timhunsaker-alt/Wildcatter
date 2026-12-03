@@ -2688,7 +2688,7 @@ final class Bfs07Episode {
 			}
 			return out;
 		});
-		java.util.function.Predicate<String> gas = r -> java.util.regex.Pattern.compile("(?i)well|choke|separat|tank|compressor|dehydrat|chiller|stabiliz|flare|gas|turbine|heater|line|pump|refrig|NGL|meter|boiler|firebox|generator")
+		java.util.function.Predicate<String> gas = r -> java.util.regex.Pattern.compile("(?i)well|choke|separat|tank|compressor|dehydrat|chiller|stabiliz|flare|gas|turbine|heater|pump|refrig|NGL|meter|boiler|firebox|generator|breaker|switchgear|transformer|substation|steam plant")
 				.matcher(r).find();
 		log("gas probe: " + parts.size() + " parts with a readout; field " + fieldLeft(new BlockPos(-478, 64, 980)));
 		for (int k = 0; k <= Math.round(hours * 60 / every); k++) {
