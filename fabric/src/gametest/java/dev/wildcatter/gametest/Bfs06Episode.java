@@ -613,7 +613,29 @@ final class Bfs06Episode {
 		context.waitTicks(3);
 	}
 
-	private void standAt(BlockPos feet, Vec3 lookAt) {
+	private void standAt(BlockPos feet0, Vec3 lookAt) {
+		// a stand that cannot be stood in (in the air over a slope, inside a part): the ground's top in that column, or the nearest standable cell
+		BlockPos feet = server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			if (FilmGround.standable(level, feet0)) {
+				return feet0;
+			}
+			BlockPos top = new BlockPos(feet0.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet0.getX(), feet0.getZ()), feet0.getZ());
+			if (Math.abs(top.getY() - feet0.getY()) <= 3 && FilmGround.standable(level, top)) {
+				return top;
+			}
+			for (int r = 1; r <= 3; r++) {
+				for (BlockPos q : BlockPos.betweenClosed(feet0.offset(-r, -2, -r), feet0.offset(r, 2, r))) {
+					if (FilmGround.standable(level, q) && !nearRiser(q)) {
+						return q.immutable();
+					}
+				}
+			}
+			return feet0;
+		});
+		if (!feet.equals(feet0)) {
+			log("stand " + feet0.toShortString() + " cannot be stood in: " + feet.toShortString() + " instead");
+		}
 		Vec3 eye = Vec3.atBottomCenterOf(feet).add(0, 1.62, 0);
 		float[] yp = yawPitch(eye, lookAt);
 		stand(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, yp[0], yp[1]);
@@ -2594,7 +2616,12 @@ final class Bfs06Episode {
 	private java.util.Set<BlockPos> keepCells() {
 		java.util.Set<BlockPos> keep = new java.util.HashSet<>();
 		for (List<BlockPos> run : List.of(SEP_LINE, SUCTION, MV_RUN, MV_BRANCH, LV_HOPPER, LV_MILL, MV_TIE, SET_GAS, CHOKE_LINE, BUS_KILN, KILN_GAS, PIPELINE_N, PIPELINE_S, LPG_LINE)) {
-			keep.addAll(run);
+			for (BlockPos c : run) {
+				keep.add(c);
+				for (Direction d : Direction.values()) {
+					keep.add(c.relative(d));   // nor beside them: a pipe beside a run joins it (dry 1m4: the gas set's line met the condensate)
+				}
+			}
 		}
 		// the plant's gas set and its unit substation, the rig's site, the plants' pad, and the stands beside the gas set
 		for (int[] b : new int[][] {{-479, 971, -465, 978}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}, {-476, 982, -463, 991}}) {
