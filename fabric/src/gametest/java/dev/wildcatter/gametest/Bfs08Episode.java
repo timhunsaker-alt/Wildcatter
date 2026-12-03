@@ -4690,6 +4690,10 @@ final class Bfs08Episode {
 		settle();
 		stopFilm();
 		log("episode 7's gas turbine with the works on the gas: " + cut(reading(C_GT)));
+		int ref = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(N_REFORMER.offset(2, 0, 0)), dev.wildcatter.block.PipeBlock.Kind.GAS).size());
+		int sk = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(W_STATION.offset(5, 0, 4)), dev.wildcatter.block.PipeBlock.Kind.GAS).size());
+		log("the works' gas at the reformer: network from the reformer's east cell " + ref + " pipes, from the skid " + sk + " | station " + cut(reading(W_STATION))
+				+ " | skid " + cut(reading(W_STATION.offset(4, 0, 0))));
 		log("ammonia: reformer " + cut(reading(N_REFORMER)) + " | n2 " + cut(reading(N_N2)) + " | compressor " + cut(reading(N_COMP)) + " | converter " + cut(reading(N_CONV))
 				+ " | bullet " + cut(reading(N_BULLET)) + " | pump " + cut(reading(N_PUMP)));
 	}
