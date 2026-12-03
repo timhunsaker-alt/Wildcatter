@@ -308,7 +308,7 @@ public final class Circuit {
 
 	/** After the solve: true if {@code node} is wired to a running generator's terminal, not through a transformer or a source. */
 	public boolean generatorReaches(int node) {
-		return network.reaches(node, generatorTerminals);
+		return network.sameSection(node, generatorTerminals);
 	}
 
 	/**
