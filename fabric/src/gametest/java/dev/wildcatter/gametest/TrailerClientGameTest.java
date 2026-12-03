@@ -732,7 +732,7 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 		for (int zz = 0; zz <= 3; zz++) {
 			put(27, 1, zz, "wildcatter:gas_line");
 		}
-		pipes(new int[][] {{29, 1, 7}, {29, 1, 8}, {29, 1, 9}, {28, 1, 9}});
+		pipes(new int[][] {{29, 1, 7}, {29, 1, 8}, {29, 1, 9}, {29, 1, 10}, {28, 1, 10}});   // onto the H-pump's main column (docs/ports.md)
 		for (int zz = 10; zz <= 13; zz++) {
 			put(25, 2, zz, "wildcatter:gas_line");
 		}

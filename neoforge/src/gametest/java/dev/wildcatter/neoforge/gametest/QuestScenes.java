@@ -563,8 +563,8 @@ final class QuestScenes {
 						String rig = GridSceneKit.read(helper, rigs[f].getX(), rigs[f].getY(), rigs[f].getZ());
 						String xfmr = GridSceneKit.read(helper, DRY_TYPE_FIRED, y + 1, rows[f]);
 						check(helper, firstTrip[f] < 0 && rig.contains("drilling,") && !rig.contains(" 0 blocks down"), plants.get(f).name() + " should start the rig and keep it drilling: " + rig);
-						java.util.regex.Matcher hv = java.util.regex.Pattern.compile("([\\d.]+) V [\\d.]+ A on the " + java.util.regex.Pattern.quote(dev.wildcatter.energy.Voltage.INDUSTRIAL.label())).matcher(xfmr);
-						check(helper, hv.find() && Double.parseDouble(hv.group(1)) > dev.wildcatter.energy.Voltage.INDUSTRIAL.nominal() * 0.5,
+						java.util.regex.Matcher hv = java.util.regex.Pattern.compile("([\\d,]+) V L-L [\\d.]+ A on the " + java.util.regex.Pattern.quote(dev.wildcatter.energy.Voltage.INDUSTRIAL.label())).matcher(xfmr);
+						check(helper, hv.find() && Double.parseDouble(hv.group(1).replace(",", "")) > dev.wildcatter.energy.Voltage.INDUSTRIAL.lineToLine() * 0.5,
 								"the dry-type's high side should be live at the industrial tier, fed from its low side: " + xfmr);
 						String camp = GridSceneKit.read(helper, rigs[c].getX(), rigs[c].getY(), rigs[c].getZ());
 						check(helper, firstTrip[c] > 0 && firstDrilling[c] < 0, plants.get(c).name() + " (2 kW each) should trip on frequency during the rig's start, never drilling: " + camp);

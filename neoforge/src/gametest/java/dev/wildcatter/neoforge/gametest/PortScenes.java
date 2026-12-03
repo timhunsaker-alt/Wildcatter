@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Real ports only (docs/ports.md, Tim 2026-12-02): {@code machine_ports}: a pipe on the pump's discharge (its top) fills a boiler and
  * one on its side does not; a cable on the turbine's terminal box face lands and one on another face does not; the readouts name the
- * ports.
+ * ports; the injection pump's suction and discharge are on its main column only, where they are drawn.
  */
 final class PortScenes {
 	private PortScenes() {
@@ -65,7 +65,21 @@ final class PortScenes {
 		helper.setBlock(new BlockPos(1, 2, 4), WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(SteamTurbineBlock.FACING, Direction.NORTH));
 		put(helper, "single_phase_cable", 2, 2, 4);
 		put(helper, "single_phase_cable", 1, 2, 5);
+		// an injection pump facing north (x 10-11, z 0-5): its suction and discharge only on its main column (x 10), where they are drawn
+		for (int x = 10; x <= 11; x++) {
+			for (int z = 0; z <= 5; z++) {
+				helper.setBlock(x, 0, z, Blocks.STONE);
+			}
+		}
+		GridSceneKit.place(helper, dev.wildcatter.OilGasBlocks.INJECTION_PUMP, 10, 1, 0, Direction.NORTH);
 		helper.runAfterDelay(5, () -> {
+			dev.wildcatter.block.InjectionPumpBlockEntity injection = entity(helper, 10, 1, 0, dev.wildcatter.block.InjectionPumpBlockEntity.class);
+			check(helper, injection.pipePort(GridSceneKit.abs(helper, 10, 1, 5), Direction.SOUTH, PipeBlock.Kind.GAS)
+					&& !injection.pipePort(GridSceneKit.abs(helper, 11, 1, 5), Direction.SOUTH, PipeBlock.Kind.GAS),
+					"the injection pump's suction is the back face of its main column's cell only, where its stub is drawn");
+			check(helper, injection.pipePort(GridSceneKit.abs(helper, 10, 1, 3), Direction.UP, PipeBlock.Kind.GAS)
+					&& !injection.pipePort(GridSceneKit.abs(helper, 11, 1, 3), Direction.UP, PipeBlock.Kind.GAS),
+					"and its discharge the top of its main column's cell by the thrust chamber only");
 			check(helper, PipeBlock.end(helper.getBlockState(new BlockPos(4, 3, 0)), Direction.DOWN) == PipeBlock.End.FLANGE, "the pipe on the pump's top meets its discharge flange");
 			check(helper, PipeBlock.end(helper.getBlockState(new BlockPos(4, 3, 1)), Direction.SOUTH) == PipeBlock.End.FLANGE, "and the boiler's feed nozzle");
 			BlockState side = helper.getBlockState(new BlockPos(5, 2, 0));

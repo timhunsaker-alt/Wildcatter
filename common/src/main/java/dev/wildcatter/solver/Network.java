@@ -237,6 +237,11 @@ public final class Network {
 		return solver.transformerCurrentA(transformerId).abs();
 	}
 
+	/** Phasor current into winding A's + terminal of a transformer. */
+	public Complex transformerCurrentPhasor(int transformerId) {
+		return solver.transformerCurrentA(transformerId);
+	}
+
 	public Complex sourceCurrentPhasor(int sourceId) {
 		return solver.sourceCurrent(sourceId);
 	}

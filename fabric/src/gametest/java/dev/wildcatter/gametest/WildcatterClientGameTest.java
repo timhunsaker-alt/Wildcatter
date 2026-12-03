@@ -1301,7 +1301,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		System.out.println("[wildcatter-test] lamp through two transformers: " + read(server, 18, up, 14));
 		check(lit(server, 18, 14), "the lamp past two transformers should be lit: " + read(server, 18, up, 14));
 		// It steps 120 V up to the 4.16 kV line's 2.40 kV to neutral (a little under, because of the winding resistance) at a tiny current.
-		check(first.matches(".*\\b2[34]\\d\\d V 0\\.0\\d A on the 4.16 kV side.*"), "the first transformer should hold about 2.40 kV to neutral on its high side at a tiny current: " + first);
+		check(first.matches(".*\\b2,[34]\\d\\d V L-N 0\\.0\\d A on the 4.16 kV side.*"), "the first transformer should hold about 2.40 kV to neutral on its high side at a tiny current: " + first);
 
 		// Split phase (North American): the same transformer's low side has a second leg, B, 180 degrees from A. A lamp on leg B lights,
 		// and with equal lamps on A and B the shared neutral carries nothing.
@@ -6713,7 +6713,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		}
 		String heater = read(server, 48, up, z);
 		String sub = read(server, 34, up, z - 2);
-		check(sub.contains("Delta-wye power transformer") && sub.matches(".*high side \\+30 degrees.*") && sub.contains("relays"),
+		check(sub.matches("(?s).*Delta-wye [a-z -]*power transformer.*") && sub.matches(".*high side \\+30 degrees.*") && sub.contains("relays"),
 				"the substation should form, with its 138 kV side 30 degrees ahead: " + sub);
 		check(heater.contains("running") && heater.matches(".*A-B 4[5-9]\\d V, B-C 4[5-9]\\d V, C-A 4[5-9]\\d V.*"),
 				"the heater past the substation should run on 480 V between each pair of phases: " + heater + " | sub " + sub + " | pad " + read(server, 45, up, z) + " | " + line);
@@ -7174,7 +7174,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			for (int zz = z; zz <= z + 3; zz++) {
 				put(server, 27, up, zz, "wildcatter:gas_line");   // water, out of the back lower cell to the water tank
 			}
-			for (int[] p : new int[][] {{29, 7}, {29, 8}, {29, 9}, {28, 9}}) {
+			for (int[] p : new int[][] {{29, 7}, {29, 8}, {29, 9}, {29, 10}, {28, 10}}) {   // onto its main column (docs/ports.md)
 				put(server, p[0], up, z + p[1], "wildcatter:gas_line");   // the water tank to the H-pump's suction
 			}
 			for (int zz = z + 10; zz <= z + 13; zz++) {
@@ -7980,8 +7980,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		check(hz.find() && Double.parseDouble(hz.group(1)) > 57.5, "it should hold the frequency up: " + gen);
 		check(loaded.contains("burning") && loaded.contains("kerosene"), "it should burn kerosene: " + loaded);
 		String low = read(server, 36, up, z - 5);
-		java.util.regex.Matcher phase = java.util.regex.Pattern.compile("A (\\d+) V").matcher(low);
-		check(phase.find() && Math.abs(Integer.parseInt(phase.group(1)) - 7200) < 500, "the substation transformer's 12.47 kV side should read about 7.2 kV a phase: " + low);
+		java.util.regex.Matcher phase = java.util.regex.Pattern.compile("A [\\d,]+ V L-L \\(([\\d,]+) V L-N\\)").matcher(low);
+		check(phase.find() && Math.abs(Integer.parseInt(phase.group(1).replace(",", "")) - 7200) < 500, "the substation transformer's 12.47 kV side should read about 7.2 kV a phase: " + low);
 		server.runCommand("tp @p 46 " + (up + 16) + " " + (z + 30) + " 145 25");
 		context.waitTicks(3);
 		context.takeScreenshot("wildcatter-peaker");
@@ -8452,7 +8452,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		int[] placed = gsuCells(server, main);
 		check(placed[0] == 18, "placed, the GSU should fill its 3 x 2 x 3 cells: " + placed[0]);
 		String viaPiece = read(server, 9, up + 2, z - 1);   // a top corner of the front row
-		check(viaPiece.contains("generator step-up"), "a click on any piece should read the transformer: " + viaPiece);
+		check(viaPiece.contains("Delta-wye"), "a click on any piece should read the transformer: " + viaPiece);
 		boolean bushingsJoin = server.computeOnServer(srv -> dev.wildcatter.circuit.CircuitPart.portAt(srv.overworld(), new BlockPos(10, up + 2, z - 1),
 				net.minecraft.core.Direction.UP, dev.wildcatter.circuit.Conductor.A, dev.wildcatter.energy.Voltage.DISTRIBUTION));
 		check(bushingsJoin, "the 12.47 kV terminals should be on top of the bushings");

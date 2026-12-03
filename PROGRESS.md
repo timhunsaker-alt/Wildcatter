@@ -2593,3 +2593,27 @@ Viewers' feedback: the pump and small turbine did not look connected, and a run 
   compressor, the control supply and the motor-operated valve.
 - **Tests:** NeoForge `machine_ports`; Fabric client `wireLook` adds `ports-pump-turbine`, `ports-terminal-box-close` and
   `ports-blind-tee`. Scenes re-routed to the real ports are listed in the commit "Re-route scene setups to real ports".
+
+## Transformer readout: L-L and L-N labels, named by use (Tim, 2026-12-02; branch `readout-ll-ln`)
+Episode 7 showed a GSU's 12.47 kV side as "7177 V" with no label (its line-to-neutral volts), which read as a fault.
+- **Labels** (`TransformerBlockEntity.inspect`): each three-phase side reads line to line from the solved phasors (|V_k - V_k+1|,
+  not x sqrt 3), and a wye side adds its line to neutral in brackets (|V_k - V_N|, to the unit's own neutral): `12,431 V L-L (7,177 V
+  L-N)`; a delta reads L-L only, so an ungrounded delta's zero sequence never shows. The B/C/A listing on the low side stays, each
+  labelled; single-phase units read L-N. Numbers use the grouped format (`%,.0f`) of the transfer switch and panel readouts. The
+  heading names each side's winding (`4.16 kV delta / 12.47 kV wye`) in place of "(line to line)" on the delta side.
+- **Use** (`TransformerBlockEntity.use`, delta-wye units only): the real power into the high windings (Re(V I*) summed over the three
+  windings). Low to high: "generator step-up" if a running generator's terminal is reached from its low side through conductors alone
+  (`Circuit.markGenerator`/`generatorReaches`, set by `ThreePhaseSource` for generators running above 0 V, not a BESS inverter;
+  `Network.reaches` never crosses a transformer or a source), else "step-up". High to low: "step-down". Below
+  `Tuning.TRANSFORMER_FLOW_PU` (1e-5 of its rating; readout only) it goes by where the generators are: on its low side alone,
+  "generator step-up"; else "step-down" if its high side is live; else no use is named ("Delta-wye transformer").
+- **Injection pump ports:** suction (south face, z5) and discharge (top, z3) on the main column's cell only, where
+  `tools/models/lease.py` now draws them (at x 0.5, with a dog-leg off the barrel; only the injection pump's models regenerated).
+  docs/ports.md. Scenes that piped the other column moved over: NeoForge `isr_operations` (UraniumScenes), Fabric client lease setup
+  (WildcatterClientGameTest) and the trailer's lease (TrailerClientGameTest).
+- **Not changed** (listed for Tim): the insulator readout and the three-phase cable/busway A/B/C values are to earth, unlabelled,
+  beside the tier label; the cable/busway line also mixes them with its L-L "A to B".
+- **Tests:** NeoForge `readout_gsu_ll_ln` (gas turbine, 25 MVA GSU: generator step-up, 13.8 kV delta L-L only, 138 kV L-L with L-N;
+  the unloaded 10 MVA unit off the line: step-down), `readout_step_down_ll_ln` (episode 7's dome: the 10 MVA unit up reads step-up,
+  down step-down with its 4.16 kV delta L-L and 138 kV L-L (L-N), the dry-type step-down); `dry_type_delta_makes_neutral`,
+  `dry_type_runs_rig` and `machine_ports` (the injection pump's ports) updated. Fabric client assertions updated for the new text (not run: no client code changed).

@@ -15,6 +15,19 @@
     move the run. A turbine's hot and neutral now leave together: run single-phase cable from its terminal box and split it further
     on.
 
+### Changes (Built From Scratch ep 7, Tim 2026-12-02: the transformer readout)
+- **Every transformer value says what it is:** each three-phase side reads line to line, and a wye side adds line to neutral in
+  brackets: `12,431 V L-L (7,177 V L-N) on the 12.47 kV side`; a delta side reads `4,147 V L-L on the 4.16 kV side`. Pole
+  transformers read L-N. The A, B and C listing stays, each value labelled. The heading names each side's winding (`4.16 kV delta /
+  12.47 kV wye`) in place of "(line to line)". Before, a GSU's 12.47 kV side showed 7177 V with no label, which read as a fault.
+- **A delta-wye unit is named by its use:** "generator step-up" only when a running generator is wired straight to its low side;
+  "step-up" when power flows from its low side to its high side otherwise; "step-down" when it flows from the high side (or, with no
+  power through it, when its high side is live without a generator on its low side). The dome's 10 MVA 138 kV to 4.16 kV unit, which
+  is the GSU's block, now reads "step-down". The power transformers and the dry-type say their use the same way.
+- **Injection pump:** its suction (the back end) and its discharge (on top by the thrust chamber) are drawn at the centre of its main
+  column's cell and are ports only there; they were drawn on the seam between its two columns, so a pipe on either cell landed half a
+  block off. **Existing worlds:** a pipe on the other column's cell stops connecting; move it one block over.
+
 ### Changes (Built From Scratch ep 8, Tim 2026-12-02)
 - **Bigger grids are simulated:** the circuit size limit is 12,000 nodes (was 4,000, then 8,000). A radial grid that size solves in
   about 1.6 ms in the benchmark and about 1 µs a node in game; a group over the limit is still skipped with a warning. Scene
