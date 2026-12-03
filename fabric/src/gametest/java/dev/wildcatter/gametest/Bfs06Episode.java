@@ -2655,6 +2655,9 @@ final class Bfs06Episode {
 				keep.add(p.immutable());
 			}
 		}
+		// the condensate tank's ground (dry 3: no room on the unlevelled slope there): levelled at the separator's ground top, edges sloped 4
+		int cut = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), -483, 983, -476, 989, G, 0, 4));
+		log("off camera: the condensate tank's ground levelled, x -483..-476, z 983..989 at ground top " + G + " (" + cut + " cells)");
 		String out = server.computeOnServer(srv -> FilmGround.pipeSeparatorTanks(srv.overworld(), SEP4, keep));
 		log("off camera: the gas well's separator piped to its tanks (a lease has them from day one): " + out);
 		// every cell of each run, for episode 7 (its setup checks its own cables against them)
