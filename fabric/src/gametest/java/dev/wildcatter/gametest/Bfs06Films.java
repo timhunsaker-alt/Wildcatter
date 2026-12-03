@@ -29,11 +29,22 @@ public class Bfs06Films extends TrailerClientGameTest {
 		if (from != null && !from.isBlank()) {
 			// the world episode 5 left, built once with the code that filmed episodes 3 to 5 (before real ports: films-bfs06-world5,
 			// BFS06_EXPORT5) and loaded here; episode 6's setup fixes off camera only what it relies on (logged)
-			try (TestSingleplayerContext world = load(context, java.nio.file.Path.of(from))) {
+			TestSingleplayerContext world = load(context, java.nio.file.Path.of(from));
+			try {
 				server = world.getServer();
 				context.waitTicks(40);
 				server.runCommand("gamerule send_command_feedback false");
 				new Bfs06Episode(this).run();
+			} finally {
+				var save = world.getWorldSave();
+				world.close();   // saves the world and leaves it
+				String end = System.getenv("BFS06_END_EXPORT");
+				if (end != null && !end.isBlank()) {
+					// the world as episode 6's film code leaves it, for episode 7 to start in
+					java.nio.file.Path dest = java.nio.file.Path.of(end).resolve(END_NAME);
+					copy(save.getSaveDirectory(), dest);
+					Bfs06Episode.log("exported the world episode 6 left to " + dest);
+				}
 			}
 			return;
 		}
@@ -77,7 +88,7 @@ public class Bfs06Films extends TrailerClientGameTest {
 		}
 	}
 
-	static final String SAVE_NAME = "bfs06-episode5-end";
+	static final String SAVE_NAME = "bfs06-episode5-end", END_NAME = "bfs06-episode6-end";
 
 	/** An exported save (BFS06_WORLD: the folder holding {@code SAVE_NAME}, or the save itself) copied into the saves and opened. */
 	private TestSingleplayerContext load(ClientGameTestContext context, java.nio.file.Path from) {
