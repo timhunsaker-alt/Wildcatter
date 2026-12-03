@@ -524,6 +524,8 @@ final class Bfs06Episode {
 		correctionsThisFilm = 0;
 		filmWall0 = System.nanoTime();
 		filmingNow = true;
+		// no chat while the camera rolls (Tim, 2026-12-03: "Quest done" lines sat on screen); the quest toasts stay
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN));
 		film = context.computeOnClient(client -> Filming.start(client, filmId));
 		filmTick0 = clientTicks;
 		filming = true;
@@ -535,6 +537,7 @@ final class Bfs06Episode {
 			context.waitTicks(10);
 			film.stop();
 			filmingNow = false;
+			context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.FULL));
 			log(String.format(Locale.ROOT, "filmed %s (%.2f s); wall %.1f s; corrections %d; heap peak %d MB", filmId, filmTime(),
 					(System.nanoTime() - filmWall0) / 1e9, correctionsThisFilm, FilmGround.peak()));
 			if (correctionsThisFilm > 0) {
@@ -3639,6 +3642,8 @@ final class Bfs06Episode {
 		mark("kiln: " + reading(KILN));
 		settle();
 		cue("P38");
+		// the fast-production commands are the beat here (decision 10: shown on screen): chat shown for them
+		context.runOnClient(c -> c.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.FULL));
 		at(0.05);
 		context.runOnClient(c -> c.player.connection.sendCommand("wildcatter rule fastProduction true"));
 		context.waitTicks(20);
