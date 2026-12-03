@@ -2400,12 +2400,91 @@ final class Bfs06Episode {
 		levelSite(-488, 990, -440, 1040, G, 4);
 		levelSite(-462, 966, -430, 997, G, 4);
 		levelSite(-473, 971, -464, 977, G, 0);   // the plant's gas set and its unit substation (episode 6, the rig's fix)
+		startingSetOnPorts();
 		separatorTanks();
+		tickEarlierQuests();
+		// no burns on camera (episode 7's dry24: a walk into a lit firebox); the effect is hidden
+		server.runCommand("effect give @p minecraft:fire_resistance infinite 0 true");
 		log("the worlds before: crude tank " + reading(CRUDE_TANK) + " | separator " + reading(SEP4) + " | gas set " + reading(PANEL) + " | starting set "
 				+ reading(Bfs05Episode.SMALL) + " | feed pump " + reading(Bfs05Episode.FEED) + " | water pump " + reading(Bfs05Episode.PIPE) + " | dry-type "
 				+ reading(Bfs05Episode.DRY2));
 		log("the gas well: plant " + reading(GEN) + " | set " + reading(PANEL) + " | GSU " + reading(GSU) + " | main " + reading(MAIN5) + " | separator line "
 				+ state(SEP_TOP) + "; pocket " + inventory());
+	}
+
+	/**
+	 * Off camera, at the start: episode 5's starting set on real ports (docs/ports.md), as its proof (Bfs05Scenes) now has it: the small
+	 * turbine faces west, its terminal box (north) on the dry-type's back; the water pump moves a cell north into the old pipe's place,
+	 * facing south (its box west, on the dry-type's east side), in water, its discharge piped from its top; the old water hole filled.
+	 * Episode 5 was filmed before real ports, and its turbine and pump no longer meet their loads. Logged, with every cell.
+	 */
+	private void startingSetOnPorts() {
+		String done = server.computeOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			StringBuilder b = new StringBuilder();
+			BlockState t = level.getBlockState(Bfs05Episode.SMALL);
+			if (t.getBlock() instanceof dev.wildcatter.block.SteamTurbineBlock && t.getValue(dev.wildcatter.block.SteamTurbineBlock.FACING) != Direction.WEST) {
+				b.append("turbine at ").append(Bfs05Episode.SMALL.toShortString()).append(" turned from ").append(t.getValue(dev.wildcatter.block.SteamTurbineBlock.FACING))
+						.append(" to face west; ");
+				level.setBlock(Bfs05Episode.SMALL, t.setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.WEST), 3);
+			}
+			BlockPos pump = Bfs05Episode.PUMP, pipe = Bfs05Episode.PIPE;
+			if (level.getBlockState(pump).getBlock() instanceof dev.wildcatter.block.PumpBlock) {
+				level.setBlock(pump, Blocks.AIR.defaultBlockState(), 3);
+				level.setBlock(Bfs05Episode.WATER, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+				level.setBlock(pipe, Blocks.AIR.defaultBlockState(), 3);
+				level.setBlock(pipe.below(), Blocks.WATER.defaultBlockState(), 3);
+				level.setBlock(pipe, dev.wildcatter.WildcatterBlocks.PUMP.defaultBlockState().setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.SOUTH), 3);
+				level.setBlock(pipe.above(), block("wildcatter:pipe").defaultBlockState(), 3);
+				b.append("water pump taken up at ").append(pump.toShortString()).append(" and its water hole at ").append(Bfs05Episode.WATER.toShortString())
+						.append(" filled (grass); its old pipe at ").append(pipe.toShortString()).append(" taken up; the pump set there facing south, water under it at ")
+						.append(pipe.below().toShortString()).append(", a pipe on its top at ").append(pipe.above().toShortString()).append("; ");
+			}
+			dev.wildcatter.circuit.CircuitManager.markDirty(level);
+			return b.toString();
+		});
+		context.waitTicks(100);
+		log("off camera: episode 5's starting set on real ports: " + (done.isEmpty() ? "nothing to change" : done) + "now: turbine " + reading(Bfs05Episode.SMALL)
+				+ " | water pump " + reading(Bfs05Episode.PIPE) + " | feed pump " + reading(Bfs05Episode.FEED) + " | plant " + reading(GEN));
+	}
+
+	/**
+	 * Off camera: an earlier episode's quest still open in this world would toast on camera when its task is met (episode 7 saw
+	 * "Raise steam"): every quest episode 6's eight quests need, at any depth, and Raise steam, ticked if not done; logged.
+	 */
+	private void tickEarlierQuests() {
+		String ticked = server.computeOnServer(srv -> {
+			var book = dev.wildcatter.quest.QuestTracker.book(srv);
+			java.util.Set<Identifier> six = new java.util.HashSet<>();
+			for (String q : new String[] {"crude_unit", "diesel", "gas_plant", "plastic", "cables", "casing_point", "leak_off_test", "choke_kill"}) {
+				six.add(Identifier.parse("wildcatter:" + q));
+			}
+			java.util.Set<Identifier> need = new java.util.LinkedHashSet<>();
+			java.util.ArrayDeque<Identifier> todo = new java.util.ArrayDeque<>(six);
+			todo.add(Identifier.parse("wildcatter:steam"));
+			while (!todo.isEmpty()) {
+				Identifier id = todo.poll();
+				var q = book.quest(id);
+				if (q == null) {
+					continue;
+				}
+				if (!six.contains(id) && need.add(id)) {
+					// a quest of an earlier episode
+				}
+				todo.addAll(q.requires());
+			}
+			var data = dev.wildcatter.quest.QuestData.get(srv);
+			var mine = data.of(sp(srv).getStringUUID());
+			StringBuilder b = new StringBuilder();
+			for (Identifier id : need) {
+				if (mine.done.add(id.toString())) {
+					b.append(id).append(' ');
+				}
+			}
+			data.changed();
+			return b.toString();
+		});
+		log("off camera: earlier episodes' quests ticked (open in this world, they would toast on camera): " + (ticked.isEmpty() ? "none" : ticked));
 	}
 
 	/** The gas well's separator (episode 4): its main cell, the front end (west). */

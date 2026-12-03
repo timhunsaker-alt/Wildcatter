@@ -59,16 +59,33 @@ final class FilmGround {
 				&& shape.min(Direction.Axis.X) <= 0.01 && shape.max(Direction.Axis.X) >= 0.99 && shape.min(Direction.Axis.Z) <= 0.01 && shape.max(Direction.Axis.Z) >= 0.99;
 	}
 
+	/** A block that burns what stands on or in it: fire, lava, a lit firebox or burner (any block with a lit state that is lit). */
+	static boolean hot(BlockState s) {
+		if (s.is(Blocks.FIRE) || s.is(Blocks.SOUL_FIRE) || s.is(Blocks.LAVA)) {
+			return true;
+		}
+		String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+		return (id.contains("firebox") || id.contains("burner") || id.contains("furnace")) || s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+				&& s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
+	}
+
 	static boolean clear(BlockGetter level, BlockPos p) {
 		BlockState s = level.getBlockState(p);
+		if (hot(s)) {
+			return false;
+		}
 		return s.getCollisionShape(level, p).isEmpty() && s.getFluidState().isEmpty() && !s.is(Blocks.FIRE) && !s.is(Blocks.SWEET_BERRY_BUSH)
 				&& !s.is(Blocks.COBWEB) && !s.is(Blocks.POWDER_SNOW);
 	}
 
 	static boolean ground(BlockGetter level, BlockPos p) {
 		BlockState s = level.getBlockState(p);
-		if (s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || !s.getFluidState().isEmpty() && s.getCollisionShape(level, p).isEmpty()) {
+		if (s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE) || hot(s)
+				|| !s.getFluidState().isEmpty() && s.getCollisionShape(level, p).isEmpty()) {
 			return false;
+		}
+		if (s.hasBlockEntity()) {
+			return false;   // never stand on a machine (dry24: a walk tried to climb onto the brine wellhead and stalled against it)
 		}
 		var shape = s.getCollisionShape(level, p);
 		return !shape.isEmpty() && shape.max(Direction.Axis.Y) >= 0.99;
@@ -268,7 +285,8 @@ final class FilmGround {
 		if (!ok) {
 			Vec3 end = wp.get(wp.size() - 1);
 			Vec3 me = context.computeOnClient(c -> c.player.position());
-			ok = Math.hypot(end.x - me.x, end.z - me.z) < 0.5 && Math.abs(end.y - me.y) < 0.6;
+			// stopped by something the grid does not see (a part drawn wider than its cell) within a block of the stand: near enough
+			ok = Math.hypot(end.x - me.x, end.z - me.z) < 1.0 && Math.abs(end.y - me.y) < 0.6;
 		}
 		return ok;
 	}
