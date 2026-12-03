@@ -3582,33 +3582,44 @@ final class Bfs07Episode {
 		salesLineOff();
 	}
 
-	/** Cable from {@code cable}'s cells to three bare risers (phases on rows z, z-4, z+4) at x {@code rx} up to the strings at {@code top}. */
+	/**
+	 * The line's riser at x {@code rx}: insulated 138 kV cable from {@code cable}'s cells along the ground to the pole's foot and up it to
+	 * just under the strings, split three ways there, and only the last short jumpers to the strings bare, as a cable riser's
+	 * terminations at the top of a pole are (no bare conductor within reach of the ground). dry24 and dry25 had three bare conductors
+	 * from ground level up: the player walked into them and died. Wildcatter has no cable termination (pothead) part yet: the cable's
+	 * end meets the bare jumpers directly, as the old split at the foot did.
+	 */
 	private void risers(int rx, int z, int top, List<BlockPos> cable) {
-		layOff("wildcatter:cable_hv", cable, "138 kV cable to the line's risers");
+		layOff("wildcatter:cable_hv", cable, "138 kV cable to the line's riser");
 		BlockPos end = cable.get(cable.size() - 1);
 		int y = end.getY();
-		layOff("wildcatter:cable_hv", List.of(new BlockPos(end.getX(), y, z - 1), new BlockPos(end.getX(), y, z + 1)), "the cable split three ways");
+		List<BlockPos> up = new ArrayList<>();
+		int toward = Integer.signum(rx - end.getX());
+		for (int x = end.getX() + toward; toward != 0 && x != rx + toward; x += toward) {
+			up.add(new BlockPos(x, y, z));   // along the ground to the riser's column
+		}
+		for (int h = y + 1; h <= top - 1; h++) {
+			up.add(new BlockPos(rx, h, z));   // up the pole, insulated
+		}
+		up.add(new BlockPos(rx, top - 1, z - 1));
+		up.add(new BlockPos(rx, top - 1, z + 1));   // the split, under the strings
+		layOff("wildcatter:cable_hv", up, "the riser: insulated cable up the pole to under the strings, split three ways there");
 		String[] conductor = {"a", "b", "c"};
 		int[] row = {z, z - 4, z + 4};
-		int toward = Integer.signum(rx - end.getX());
 		for (int k = 0; k < 3; k++) {
 			String wire = "wildcatter:hv_wire_hot[conductor=" + conductor[k] + "]";
-			for (int h = y; h <= top; h++) {   // up to the string's own height, beside it
-				server.runCommand("setblock " + rx + " " + h + " " + row[k] + " " + wire);
+			if (k == 0) {
+				server.runCommand("setblock " + rx + " " + top + " " + z + " " + wire);   // phase a straight up to its string
+				continue;
 			}
-			if (k > 0) {
-				int side = row[k] < z ? -1 : 1;
-				for (int d = 2; d <= 4; d++) {
-					server.runCommand("setblock " + end.getX() + " " + y + " " + (z + d * side) + " " + wire);
-				}
+			int side = row[k] < z ? -1 : 1;
+			for (int d = 2; d <= 4; d++) {
+				server.runCommand("setblock " + rx + " " + (top - 1) + " " + (z + d * side) + " " + wire);
 			}
-			if (toward != 0 && Math.abs(rx - end.getX()) > 1) {
-				for (int x = end.getX() + toward; x != rx; x += toward) {
-					server.runCommand("setblock " + x + " " + y + " " + row[k] + " " + wire);
-				}
-			}
+			server.runCommand("setblock " + rx + " " + top + " " + row[k] + " " + wire);
 		}
-		log("off camera: risers at x " + rx + " up to " + top);
+		log("off camera: the riser at x " + rx + ": insulated cable up to " + (top - 1) + ", bare jumpers only at " + (top - 1) + "-" + top
+				+ " (" + (top - y) + " blocks over the ground)");
 	}
 
 	/** P30: the line, flown along from the plant to the dome (built off camera, labelled). */
