@@ -61,6 +61,17 @@ voltage transformers (wye-grounded, 1 MΩ a phase) give the 13.8 kV bus its grou
 - Electrically isolated islands solve independently.
 - Performance budget: a 1,000-node network must solve in under 5 ms. Measure in the game test.
 - The solver lives in a package with no Minecraft or Fabric imports.
+- **Floating islands (decided, Tim, 2026-12-03):** a galvanic island (nodes joined by branches, sources and each winding's own two
+  terminals; never across a transformer or through earth) with no source or winding terminal on earth sits where its own earth ties
+  carry no net current. Its ties are the leak to earth at every node (1e-12 S, equal at each node, as always) and any branch to earth
+  (a body, a ground, the DC detector's 10 kΩ, a bus's PTs, a capacitor). An ungrounded delta therefore sits at line-to-neutral to
+  earth, and a ground on one phase puts the other two at line-to-line.
+  - Numerically: when an island's ties total less than √(machine ε) (about 1.5e-8) times its largest diagonal, the leak is below
+    the diagonal's precision. The solver then puts an anchor on that island's stiffest node, solves, and shifts the island as a whole
+    so its ties carry no net current (KCL on its own ties). If the island has explicit ties, one refinement step on the same factors
+    follows. Grounded and well-tied islands solve as before.
+  - The earth reference is the equal leak per node. A stray capacitance to earth per metre of conductor is a ROADMAP idea, its values
+    still to be sourced.
 
 ## Frequency and supply/demand (dynamic)
 - Each island has a frequency. Nominal is 60 Hz (NA) or 50 Hz (IEC).
