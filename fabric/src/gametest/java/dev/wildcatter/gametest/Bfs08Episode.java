@@ -4430,7 +4430,7 @@ final class Bfs08Episode {
 	}
 
 	/** The gas spine at y 80 (clear of the pad's stabilizer): off the flare line at (-449, 66, 1031), south along x -449 (rx 11). */
-	static final int GAS_RY = 4;
+	static final int GAS_RY = 6;   // above the molten sulfur line (ry 4), which the spine crossed at rx 11 in dry runs 9-11, merging the two runs
 	/** The works' delivery meter station (sales-gas.md, facing north: building x 0-2 z 0-3, meter run x 3, regulator skid x 4-5, tap x 4 z 7),
 	 *  west of the acid plant; the skid's outlet (the south face of its back cells) at (5, 0, 5) from the building. */
 	static final BlockPos W_STATION = K(-8, 1, -2);

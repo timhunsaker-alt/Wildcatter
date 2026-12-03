@@ -31,6 +31,7 @@ final class Bfs08Scenes {
 	static Map<String, Consumer<GameTestHelper>> machineScenes() {
 		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
 		out.put("bfs08_bus_bar", Bfs08Scenes::busBar);
+		out.put("bfs08_works_gas", Bfs08Scenes::worksGas);
 		return out;
 	}
 
@@ -133,5 +134,58 @@ final class Bfs08Scenes {
 
 	private static String read(GameTestHelper helper, int x, int y, int z) {
 		return GridSceneKit.read(helper, x, y, z);
+	}
+
+	/**
+	 * The works' gas as the film lays it (Bfs08Episode.utilities and acidPlace), in miniature: the delivery meter station (building, meter
+	 * run, regulator skid, tap; DELIVERY, on its RTU battery), the line's account funded, the spine of gas line off the skid's outlet (the
+	 * south face of its back bottom cell) up 3, east 14, south 2, the branch east 6 and down to the start-up row along the north side of a
+	 * sulfur melter facing west, sulfur in the melter's hopper. Passes when the melter melts on start-up gas.
+	 */
+	static void worksGas(GameTestHelper helper) {
+		String scene = "bfs08_works_gas";
+		GridSceneKit.floor(helper, -2, -2, 40, 16);
+		var north = net.minecraft.core.Direction.NORTH;
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.METER_BUILDING, 0, U, 0, north);
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.ULTRASONIC_METER_RUN, 3, U, 0, north);
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.REGULATOR_SKID, 4, U, 0, north);
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.PIPELINE_TAP, 4, U, 7, north);
+		var station = GridSceneKit.entity(helper, 0, U, 0, dev.wildcatter.block.MeterBuildingBlockEntity.class);
+		station.setMode(dev.wildcatter.block.MeterBuildingBlockEntity.Mode.DELIVERY);
+		dev.wildcatter.block.SalesGasLine.get(helper.getLevel()).receive(20_000);
+		// the spine and the branch, cell by cell as utilities() and acidPlace() lay them (the station at the works' K(-8, 1, -2))
+		int[][] gas = {{5, 0, 5}, {5, 1, 5}, {5, 2, 5}, {5, 3, 5}};
+		for (int[] c : gas) {
+			GridSceneKit.put(helper, "gas_line", c[0], U + c[1], c[2]);
+		}
+		for (int x = 6; x <= 19; x++) {
+			GridSceneKit.put(helper, "gas_line", x, U + 3, 5);
+		}
+		for (int z = 6; z <= 9; z++) {
+			GridSceneKit.put(helper, "gas_line", 19, U + 3, z);   // on down the spine past the branch
+		}
+		for (int x = 20; x <= 25; x++) {
+			GridSceneKit.put(helper, "gas_line", x, U + 3, 7);    // the branch east at z 7
+		}
+		GridSceneKit.put(helper, "gas_line", 25, U + 2, 7);
+		GridSceneKit.put(helper, "gas_line", 25, U + 1, 7);
+		for (int x = 25; x <= 33; x++) {
+			GridSceneKit.put(helper, "gas_line", x, U, 7);          // the start-up row along the melter's north side
+		}
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.SULFUR_MELTER, 26, U, 11, net.minecraft.core.Direction.WEST);   // x 26-33, z 8-11
+		helper.getLevel().setBlock(GridSceneKit.abs(helper, 27, U + 3, 8), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState(), 3);
+		if (helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 27, U + 3, 8)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
+			h.setItem(0, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("wildcatter:sulfur")), 4));
+		}
+		helper.runAfterDelay(200, () -> {
+			int fromSkid = dev.wildcatter.block.Plumbing.network(helper.getLevel(), java.util.List.of(GridSceneKit.abs(helper, 5, U, 4)), dev.wildcatter.block.PipeBlock.Kind.GAS).size();
+			int fromMelter = dev.wildcatter.block.Plumbing.network(helper.getLevel(), java.util.List.of(GridSceneKit.abs(helper, 26, U, 8)), dev.wildcatter.block.PipeBlock.Kind.GAS).size();
+			String melter = read(helper, 26, U, 11), skid = read(helper, 4, U, 0), st = read(helper, 0, U, 0);
+			String outlet = String.valueOf(helper.getLevel().getBlockState(GridSceneKit.abs(helper, 5, U, 5)));
+			log(scene, "gas network from the skid's back cell " + fromSkid + " pipes, from the melter's north-west cell " + fromMelter + " | outlet " + outlet + " | melter " + melter
+					+ " | skid " + skid + " | station " + st);
+			check(helper, melter.contains("start-up gas"), "the melter should melt on the station's gas: " + melter + " | skid " + skid + " | networks " + fromSkid + " / " + fromMelter);
+			helper.succeed();
+		});
 	}
 }
