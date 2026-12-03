@@ -1767,7 +1767,13 @@ final class Bfs06Episode {
 				}
 				ok.add(p.immutable());
 			}
-			ok.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(pref) + 0.3 * p.distSqr(from)));
+			// a look steeper than 55 degrees up or down (dry 3: laying overhead cable staring at the sky) only when nothing else will do
+			java.util.function.ToDoubleFunction<BlockPos> steep = p -> {
+				Vec3 eye = Vec3.atBottomCenterOf(p).add(0, 1.62, 0);
+				double h = Math.hypot(look.x - eye.x, look.z - eye.z);
+				return Math.abs(Math.toDegrees(Math.atan2(look.y - eye.y, h))) > 55 ? 400 : 0;
+			};
+			ok.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(pref) + 0.3 * p.distSqr(from) + steep.applyAsDouble(p)));
 			int tried = 0;
 			for (BlockPos p : ok) {
 				if (tried++ > 40) {
@@ -2399,8 +2405,13 @@ final class Bfs06Episode {
 		}
 		log("off camera: the set's pit dug at " + base.toShortString());
 		String baseId = gas ? "wildcatter:genset_base_frame" : "wildcatter:fuel_tank";
-		BlockPos stand = frontOf(skidCell(base, facing, 1, 0, 1), facing);
-		goTo(stand, Vec3.atCenterOf(base));
+		// square in front of the base's main cell, so the look runs straight back along the facing (dry 3: a stand off to the side turned
+		// the skid sideways and "needs 7 x 2 x 1 m of clear space" showed on camera)
+		BlockPos stand = feet(base.relative(facing, 3).getX(), base.relative(facing, 3).getZ());
+		if (!walkTo(stand)) {
+			stand = feet(base.relative(facing, 2).getX(), base.relative(facing, 2).getZ());
+			goTo(stand, Vec3.atCenterOf(base));
+		}
 		hold(item(baseId));
 		useOn(base.below(), Direction.UP);
 		if (state(base).isAir()) {
@@ -3182,10 +3193,10 @@ final class Bfs06Episode {
 		placeBig("wildcatter:unit_substation", SUBC, F(Direction.EAST));
 		lay("wildcatter:busway_industrial", BUS_G3_C);
 		// clear of the set's exhaust (dry 2m: a minute of its smoke filling the view): over to the furnace, in reach of its meter
-		BlockPos byFurnace = walkableStand(Vec3.atCenterOf(FURNACE), 4.0, FURNACE.offset(-3, 0, 0));
-		if (byFurnace != null) {
-			goTo(byFurnace, Vec3.atCenterOf(FURNACE).add(0, 1, 0));
-		}
+		// (dry 3: by the furnace its own stack's smoke filled the view): eight blocks east of the cracker's line, looking back at it
+		BlockPos byFurnace = feet(FURNACE.getX() + 8, FURNACE.getZ() + 12);
+		goTo(byFurnace, Vec3.atCenterOf(REACTOR).add(0, 2, 0));
+		face(Vec3.atCenterOf(REACTOR).add(0, 2, 0), 10);
 		for (int i = 0; i < 1200 && !reading(FURNACE).contains("cracking"); i += 10) {
 			context.waitTicks(10);
 		}
@@ -3695,7 +3706,7 @@ final class Bfs06Episode {
 		context.waitTicks(20);
 		context.runOnClient(c -> c.player.connection.sendCommand("wildcatter rule timeScale 50"));
 		context.waitTicks(20);
-		face(Vec3.atCenterOf(KILN).add(0, 4, 0), 20);   // the kiln, not the grass, through the hold
+		face(Vec3.atCenterOf(KILN).add(0, 1.5, 0), 20);   // the kiln, not the grass, through the hold
 		mark("fast production on at 50:1 | kiln " + reading(KILN));
 		settle();
 		stopFilm();
@@ -3877,7 +3888,7 @@ final class Bfs06Episode {
 		log(String.format(Locale.ROOT, "barite: mud %.2f ppg after %.0f s of game time mixing %d bags; milling %d t at 5 t an hour is %.0f s", rig().mudPpg(), mixSec,
 				used, used, millSec));
 		spectator();
-		droneAt(n, "barite", MHOPPER, cam(-7.0, 9.0, 7.0, 0.0, 1.5, 0.0), cam(-8.0, 9.0, -4.0, 0.0, 1.5, 0.0), "P43");   // high and out: dry 2m clipped the rig's frame
+		droneAt(n, "barite", MHOPPER, cam(-11.0, 13.0, 10.0, 0.0, 1.5, 0.0), cam(-13.0, 13.0, -6.0, 0.0, 1.5, 0.0), "P43");   // high and out: dry 2m clipped the rig's frame
 		survival();
 	}
 
