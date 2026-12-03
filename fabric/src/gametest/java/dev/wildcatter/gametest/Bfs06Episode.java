@@ -1732,6 +1732,11 @@ final class Bfs06Episode {
 	 * sight, the nearest to {@code near} (or to the player); null if none within five blocks of {@code look}.
 	 */
 	private BlockPos walkableStand(Vec3 look, double reach, BlockPos near) {
+		return walkableStand(look, reach, near, java.util.Set.of());
+	}
+
+	/** As walkableStand, never in or beside the cells {@code avoid} (a part about to be set there). */
+	private BlockPos walkableStand(Vec3 look, double reach, BlockPos near, java.util.Set<BlockPos> avoid) {
 		Vec3 me = context.computeOnClient(c -> c.player.position());
 		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
 		BlockPos target = BlockPos.containing(look);
@@ -1741,6 +1746,13 @@ final class Bfs06Episode {
 			List<BlockPos> ok = new ArrayList<>();
 			for (BlockPos p : BlockPos.betweenClosed(target.offset(-5, -3, -5), target.offset(5, 2, 5))) {
 				if (!FilmGround.standable(level, p) || nearRiser(p)) {
+					continue;
+				}
+				boolean inPart = false;
+				for (BlockPos a : avoid) {
+					inPart |= Math.abs(a.getX() - p.getX()) <= 1 && Math.abs(a.getZ() - p.getZ()) <= 1 && a.getY() >= p.getY() - 1 && a.getY() <= p.getY() + 1;
+				}
+				if (inPart) {
 					continue;
 				}
 				Vec3 eye = Vec3.atBottomCenterOf(p).add(0, FilmGround.low(level, p) ? 2.12 : 1.62, 0);
@@ -1967,7 +1979,9 @@ final class Bfs06Episode {
 	/** Lays a run of pipe, busway or cable in order, each cell against the one before it (or the ground or a part), walking along. */
 	private void lay(String id, List<BlockPos> cells) {
 		Item it = item(id);
-		for (BlockPos p : cells) {
+		for (int idx = 0; idx < cells.size(); idx++) {
+			BlockPos p = cells.get(idx);
+			BlockPos ahead = cells.get(Math.min(cells.size() - 1, idx + 4));
 			if (!state(p).isAir()) {
 				if (state(p).is(block(id))) {
 					continue;
@@ -1990,7 +2004,9 @@ final class Bfs06Episode {
 			Vec3 eye = context.computeOnClient(c -> c.player.getEyePosition());
 			Vec3 face = Vec3.atCenterOf(p).add(Vec3.atLowerCornerOf(from.getUnitVec3i()).scale(0.5));
 			if (eye.distanceTo(face) > 4.0) {
-				BlockPos st = walkableStand(face, 4.0, null);
+				// a stand in reach of this cell and as near as it can be to the cells ahead: a walk every few cells, not one a cell (dry 2m: the
+				// head swung to each one-block walk and back, a hundred times in a long run)
+				BlockPos st = walkableStand(face, 3.8, ahead);
 				goTo(st != null ? st : besideRun(p), face);
 			}
 			quickSneakPut(it, p.relative(from), from.getOpposite());
@@ -2383,6 +2399,10 @@ final class Bfs06Episode {
 		hold(item(baseId));
 		useOn(base.below(), Direction.UP);
 		if (state(base).isAir()) {
+			// the first click missed (dry 2m: "needs 7 x 2 x 1 m of clear space" on camera, the player stood by the pit's edge): the message
+			// cleared at once, and a second click from two blocks in front
+			log("WARNING: the set's base did not go down from " + context.computeOnClient(c -> c.player.position()) + (filming ? " in " + filmId : "") + ": " + overlay());
+			clearReadout();
 			goTo(feet(base.relative(facing, 2).getX(), base.relative(facing, 2).getZ()), Vec3.atCenterOf(base));
 			useOn(base.below(), Direction.UP);
 		}
@@ -3112,6 +3132,11 @@ final class Bfs06Episode {
 		at(0.35);
 		placeBig("wildcatter:unit_substation", SUBC, F(Direction.EAST));
 		lay("wildcatter:busway_industrial", BUS_G3_C);
+		// clear of the set's exhaust (dry 2m: a minute of its smoke filling the view): over to the furnace, in reach of its meter
+		BlockPos byFurnace = walkableStand(Vec3.atCenterOf(FURNACE), 4.0, FURNACE.offset(-3, 0, 0));
+		if (byFurnace != null) {
+			goTo(byFurnace, Vec3.atCenterOf(FURNACE).add(0, 1, 0));
+		}
 		for (int i = 0; i < 1200 && !reading(FURNACE).contains("cracking"); i += 10) {
 			context.waitTicks(10);
 		}
@@ -3348,7 +3373,17 @@ final class Bfs06Episode {
 
 	/** A rig part: the player walks within reach of {@code click} and sneak-clicks the ground there; it must snap into {@code place}. */
 	private void rigPart(String id, BlockPos click, BlockPos place) {
-		BlockPos st = standFor(click.below(), click.offset(0, 0, 3), 4.2);
+		// never where the part will stand once it snaps into its place (dry 2m: the view inside the mud pump as it went down)
+		java.util.Set<BlockPos> part = new java.util.HashSet<>();
+		BlockState ps = block(id).defaultBlockState();
+		if (ps.getBlock() instanceof dev.wildcatter.multiblock.BigPart) {
+			part.addAll(dev.wildcatter.multiblock.BigParts.cells(place, ps));
+		}
+		part.add(place);
+		BlockPos st = walkableStand(Vec3.atCenterOf(click.below()).add(0, 0.5, 0), 4.2, click.offset(0, 0, 3), part);
+		if (st == null) {
+			st = standFor(click.below(), click.offset(0, 0, 3), 4.2);
+		}
 		if (st != null) {
 			goTo(st, Vec3.atCenterOf(click));
 		}
@@ -3526,6 +3561,8 @@ final class Bfs06Episode {
 		}
 		mark("plant: " + reading(GEN) + " | starting set " + reading(Bfs05Episode.SMALL));
 		startSet(GAS4);
+		// the wait for the plant watched from the set's front, looking at the plant (dry 2m: 45 s against a radiator)
+		face(Vec3.atCenterOf(GEN).add(0, 1.5, 0), 20);
 		for (int i = 0; i < 2400 && !reading(GEN).contains("RUNNING"); i += 10) {
 			context.waitTicks(10);
 		}
@@ -3607,6 +3644,7 @@ final class Bfs06Episode {
 		context.waitTicks(20);
 		context.runOnClient(c -> c.player.connection.sendCommand("wildcatter rule timeScale 50"));
 		context.waitTicks(20);
+		face(Vec3.atCenterOf(KILN).add(0, 4, 0), 20);   // the kiln, not the grass, through the hold
 		mark("fast production on at 50:1 | kiln " + reading(KILN));
 		settle();
 		stopFilm();
@@ -3788,7 +3826,7 @@ final class Bfs06Episode {
 		log(String.format(Locale.ROOT, "barite: mud %.2f ppg after %.0f s of game time mixing %d bags; milling %d t at 5 t an hour is %.0f s", rig().mudPpg(), mixSec,
 				used, used, millSec));
 		spectator();
-		droneAt(n, "barite", MHOPPER, cam(-5.0, 5.0, 5.0, 0.0, 1.5, 0.0), cam(-6.0, 5.0, -3.0, 0.0, 1.5, 0.0), "P43");
+		droneAt(n, "barite", MHOPPER, cam(-7.0, 9.0, 7.0, 0.0, 1.5, 0.0), cam(-8.0, 9.0, -4.0, 0.0, 1.5, 0.0), "P43");   // high and out: dry 2m clipped the rig's frame
 		survival();
 	}
 
@@ -3834,8 +3872,7 @@ final class Bfs06Episode {
 		at(0.03);
 		openBlock(MHOPPER.above(3));
 		context.waitTicks(10);
-		closeScreen();
-		server.computeOnServer(srv -> {   // the bags shift-clicked into the hopper
+		server.computeOnServer(srv -> {   // the bags shift-clicked into the hopper (with its screen open, so they show)
 			if (srv.overworld().getBlockEntity(MHOPPER.above(3)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
 				h.setItem(0, new ItemStack(WildcatterItems.BARITE_BAG, 16));
 				var inv = sp(srv).getInventory();
@@ -3847,6 +3884,8 @@ final class Bfs06Episode {
 			}
 			return null;
 		});
+		context.waitTicks(20);
+		closeScreen();
 		mark("bags in the hopper: " + reading(MHOPPER));
 		settle();
 		stopFilm();
