@@ -394,7 +394,9 @@ final class FilmGround {
 					for (int y = hi + 1; y <= Math.max(s, hi) + 40; y++) {
 						BlockPos p = new BlockPos(x, y, z);
 						BlockState st = level.getBlockState(p);
-						if (!st.isAir() && (inBox || natural(st))) {
+						// natural ground only, in the box too: a part, pipe or cable an earlier episode left there is never cut away (the
+						// episode 6 refilm lays a 60-pipe condensate run by the gas well; a site's levelling must not take it)
+						if (!st.isAir() && natural(st)) {
 							level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
 							n++;
 						}
