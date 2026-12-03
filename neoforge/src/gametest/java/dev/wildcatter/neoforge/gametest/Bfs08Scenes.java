@@ -32,6 +32,7 @@ final class Bfs08Scenes {
 		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
 		out.put("bfs08_bus_bar", Bfs08Scenes::busBar);
 		out.put("bfs08_works_gas", Bfs08Scenes::worksGas);
+		out.put("bfs08_dryer_reformer", Bfs08Scenes::dryerReformer);
 		return out;
 	}
 
@@ -177,7 +178,22 @@ final class Bfs08Scenes {
 		if (helper.getLevel().getBlockEntity(GridSceneKit.abs(helper, 27, U + 3, 8)) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
 			h.setItem(0, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("wildcatter:sulfur")), 4));
 		}
+		// the reformer on the same spine, as the film's ammonia branch: on along the spine, east at z 12, down onto its east face
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.STEAM_REFORMER, 30, U, 13, north);   // x 30-32, z 13-16
+		for (int z = 10; z <= 12; z++) {
+			GridSceneKit.put(helper, "gas_line", 19, U + 3, z);
+		}
+		for (int x = 20; x <= 33; x++) {
+			GridSceneKit.put(helper, "gas_line", x, U + 3, 12);
+		}
+		GridSceneKit.put(helper, "gas_line", 33, U + 2, 12);
+		GridSceneKit.put(helper, "gas_line", 33, U + 1, 12);
+		GridSceneKit.put(helper, "gas_line", 33, U, 12);
+		GridSceneKit.put(helper, "gas_line", 33, U, 13);
+		GridSceneKit.entity(helper, 30, U, 13, dev.wildcatter.block.WaterUser.class).addWater(100_000);
 		helper.runAfterDelay(200, () -> {
+			String reformer = read(helper, 30, U, 13);
+			log(scene, "reformer on the station's gas: " + reformer + " | skid " + read(helper, 4, U, 0) + " | station " + read(helper, 0, U, 0));
 			int fromSkid = dev.wildcatter.block.Plumbing.network(helper.getLevel(), java.util.List.of(GridSceneKit.abs(helper, 5, U, 4)), dev.wildcatter.block.PipeBlock.Kind.GAS).size();
 			int fromMelter = dev.wildcatter.block.Plumbing.network(helper.getLevel(), java.util.List.of(GridSceneKit.abs(helper, 26, U, 8)), dev.wildcatter.block.PipeBlock.Kind.GAS).size();
 			String melter = read(helper, 26, U, 11), skid = read(helper, 4, U, 0), st = read(helper, 0, U, 0);
@@ -185,8 +201,45 @@ final class Bfs08Scenes {
 			log(scene, "gas network from the skid's back cell " + fromSkid + " pipes, from the melter's north-west cell " + fromMelter + " | outlet " + outlet + " | melter " + melter
 					+ " | skid " + skid + " | station " + st);
 			// melted on the station's gas: either melting now, or its first molten sulfur held with nowhere to go (no furnace here)
+			check(helper, !reformer.contains("NO FUEL"), "the reformer should burn the station's gas: " + reformer + " | skid " + skid);
 			check(helper, melter.contains("start-up gas") || melter.contains("nowhere to go"), "the melter should melt on the station's gas: " + melter + " | skid " + skid + " | networks " + fromSkid + " / " + fromMelter);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The film's bentonite dryer and steam reformer hook-ups in miniature: a 480 V set's cable onto the dryer's box (the west face of its
+	 * main cell, facing north), pipeline gas onto its burner (the east face of its bottom cells); the reformer facing north with its gas
+	 * coming down a riser onto the east face of its north-east bottom cell, as the film lays both. Passes when the dryer has power and
+	 * the reformer has fuel.
+	 */
+	static void dryerReformer(GameTestHelper helper) {
+		String scene = "bfs08_dryer_reformer";
+		GridSceneKit.floor(helper, -8, -4, 32, 20);
+		var north = net.minecraft.core.Direction.NORTH;
+		GridSceneKit.genset(helper, 0, U, 0);                                                       // panel (0, 0), its 480 V east at (1, 0)
+		for (int x = 1; x <= 10; x++) {
+			GridSceneKit.put(helper, "cable_industrial", x, U, 0);
+		}
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.BENTONITE_DRYER, 11, U, 0, north);   // x 11-13, z 0-7; box (10, 0)
+		ChemicalScenes.source(helper, 15, 2, dev.wildcatter.fluid.Product.PIPELINE_GAS, 1.0);
+		GridSceneKit.put(helper, "gas_line", 14, U, 2);                                              // onto the burner, the dryer's east face
+		var dryer = GridSceneKit.entity(helper, 11, U, 0, dev.wildcatter.block.MudMillBlockEntity.class);
+		dryer.slots().set(0, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("wildcatter:bentonite")), 4));
+		GridSceneKit.place(helper, dev.wildcatter.WildcatterBlocks.STEAM_REFORMER, 20, U, 10, north);   // x 20-22, z 10-13
+		for (int y = 1; y <= 5; y++) {
+			GridSceneKit.put(helper, "gas_line", 23, U + y, 9);                                       // the riser down from the rack
+		}
+		GridSceneKit.put(helper, "gas_line", 23, U, 9);
+		GridSceneKit.put(helper, "gas_line", 23, U, 10);                                             // onto the reformer's east face
+		ChemicalScenes.source(helper, 23, 8, dev.wildcatter.fluid.Product.PIPELINE_GAS, 1.0);       // at the riser's foot side
+		GridSceneKit.entity(helper, 20, U, 10, dev.wildcatter.block.WaterUser.class).addWater(100_000);
+		GridSceneKit.start(helper, 0, U, 0, () -> helper.runAfterDelay(200, () -> {
+			String d = read(helper, 11, U, 0), r = read(helper, 20, U, 10), set = read(helper, 0, U, 0);
+			log(scene, "dryer " + d + " | reformer " + r + " | set " + set);
+			check(helper, !d.contains("NO POWER"), "the dryer should have its 480 V on the west face of its main cell: " + d);
+			check(helper, !r.contains("NO FUEL"), "the reformer should have gas on its east face: " + r);
+			helper.succeed();
+		}));
 	}
 }
