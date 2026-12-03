@@ -1170,7 +1170,7 @@ final class Bfs07Episode {
 				if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !hit.getBlockPos().equals(target)) {
 					continue;
 				}
-				if (p.equals(target.above()) || nearRiser(p)) {
+				if (p.equals(target.above()) || nearRiser(p) || FilmGround.nearBareWire(level, p)) {
 					continue;   // never on top of it, looking down; never by the live riser
 				}
 				// the same level as the block, so its drop falls where the player picks it up
@@ -1434,8 +1434,13 @@ final class Bfs07Episode {
 
 	/** Waits until the world in view is drawn (FilmGround.waitDrawn), and logs the wait. */
 	private void drawn(String why) {
+		if (filming) {
+			// never a wait while the camera rolls (dry25's 21_brine stood still 86 s waiting for meshes after a levelling inside the film)
+			log("drawn " + why + ": not waited for (filming " + filmId + ")");
+			return;
+		}
 		long t0 = System.nanoTime();
-		int[] w = FilmGround.waitDrawn(context, 1200, 20, FilmGround.expectedChunks(RD), 200);
+		int[] w = FilmGround.waitDrawn(context, 600, 20, FilmGround.expectedChunks(RD), 200);
 		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s, %d chunks on the client (expected %d), %d sections in view, %d without a mesh; heap peak %d MB",
 				why, w[0], (System.nanoTime() - t0) / 1e9, w[1], FilmGround.expectedChunks(RD), FilmGround.lastVisible, FilmGround.lastUncompiled, FilmGround.peak()));
 		if (FilmGround.lastUncompiled > 0) {

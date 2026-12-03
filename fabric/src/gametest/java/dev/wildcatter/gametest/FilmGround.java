@@ -91,6 +91,20 @@ final class FilmGround {
 		return !shape.isEmpty() && shape.max(Direction.Axis.Y) >= 0.99;
 	}
 
+	/**
+	 * Within reach of a bare live conductor (a line's wire: any block whose id ends in "_wire_hot"): never walked to or past. dry24 and
+	 * dry25's player pressed against the dome's bare 138 kV risers at the foot of the last H-frame, caught fire and died on camera.
+	 */
+	static boolean nearBareWire(BlockGetter level, BlockPos feet) {
+		for (BlockPos q : BlockPos.betweenClosed(feet.offset(-3, -1, -3), feet.offset(3, 3, 3))) {
+			if (BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath().endsWith("_wire_hot")
+					&& Math.hypot(q.getX() - feet.getX(), q.getZ() - feet.getZ()) < 3.2) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private record Node(BlockPos p, double f) {
 	}
 
@@ -132,7 +146,7 @@ final class FilmGround {
 							continue;
 						}
 						BlockPos q = p.offset(dx, dy, dz);
-						if (!standable(level, q)) {
+						if (!standable(level, q) || nearBareWire(level, q)) {
 							continue;
 						}
 						if (dy == 1 && !clear(level, p.above(2))) {
