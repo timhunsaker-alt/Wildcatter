@@ -22,7 +22,13 @@ import net.minecraft.world.level.storage.ValueOutput;
  * at the bottom cell. It burns only what a separator's or a gas plant part's back-pressure valve lets go when it is three quarters
  * full: the gas no burner, engine or plant is taking. It never takes a gas well's own gas.
  */
-public class FlareStackBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding {
+public class FlareStackBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding, PipePorts {
+	/** The knockout pot's inlet: the side faces of the bottom cell (docs/ports.md). */
+	@Override
+	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && cell.equals(worldPosition) && side.getAxis().isHorizontal();
+	}
+
 	private final dev.wildcatter.kinetic.RunningSound running = new dev.wildcatter.kinetic.RunningSound();
 	private double burned;
 	private int quiet;

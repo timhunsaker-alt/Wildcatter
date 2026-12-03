@@ -33,7 +33,14 @@ import org.joml.Vector3f;
  * a multistage pump barrel, about 10 L/s at 6 MPa. It draws produced water at its suction (the back end) and pushes it out of its
  * discharge (on top, near the thrust chamber) into a disposal wellhead. The motor runs only while there is water and a disposal well.
  */
-public class InjectionPumpBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Bondable, BigPartEntity, Kinetic, dev.wildcatter.kinetic.Sounding, WaterUser {
+public class InjectionPumpBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Bondable, BigPartEntity, Kinetic, dev.wildcatter.kinetic.Sounding, WaterUser, PipePorts {
+	/** Its suction at the barrel's end (steel pipe, or a water pump's water pipe) and its discharge on top (docs/ports.md). */
+	@Override
+	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
+		Lines.Face face = new Lines.Face(cell, side);
+		return kind == PipeBlock.Kind.GAS && (suction().contains(face) || discharge().contains(face)) || kind == PipeBlock.Kind.WATER && suction().contains(face);
+	}
+
 	private final Motor motor = new Motor(true, Voltage.INDUSTRIAL, Tuning.INJECTION_PUMP_WATTS);
 	private final dev.wildcatter.kinetic.RunningSound running = new dev.wildcatter.kinetic.RunningSound();
 	private final Spin spin = new Spin();

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "wildcatter:item/pipe_wrench_placeholder"
+  }
+}

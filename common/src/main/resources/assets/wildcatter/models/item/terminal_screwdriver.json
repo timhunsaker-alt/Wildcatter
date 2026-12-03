@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "wildcatter:item/terminal_screwdriver_placeholder"
+  }
+}

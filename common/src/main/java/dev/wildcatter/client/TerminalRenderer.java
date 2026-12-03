@@ -49,6 +49,8 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		final double[] gearHalf = new double[6];
 		/** For each side, how far the machine's body stands back from the cell face, in pixels: the conductor is carried on to it. */
 		final double[] gap = new double[6];
+		/** For each side, the centre of the machine's terminal box in its cell (0 to 1) when it lands on that box's face, else null. */
+		final Vec3[] box = new Vec3[6];
 	}
 
 	private static final double[] WIRE_WIDTH = {2, 3, 4, 5};
@@ -94,6 +96,7 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		for (Direction side : Direction.values()) {
 			state.gear[side.ordinal()] = null;
 			state.gap[side.ordinal()] = 0;
+			state.box[side.ordinal()] = null;
 			if ((state.terminals & 1 << side.ordinal()) == 0 || entity.getLevel() == null) {
 				continue;
 			}
@@ -107,6 +110,11 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 				if (hit != null) {
 					state.gap[side.ordinal()] = Math.min(14, hit.getLocation().distanceTo(from) * 16);
 				}
+			}
+			if (there.getBlock() instanceof dev.wildcatter.block.TerminalBox terminal && terminal.terminalFace(there) == side.getOpposite()) {
+				// a machine with a terminal box (docs/ports.md): the gland sits on the cell face and a conduit runs on to the box
+				state.gap[side.ordinal()] = 0;
+				state.box[side.ordinal()] = terminal.terminalBox(there);
 			}
 			if (there.hasProperty(AttachedGear.ATTACH) && !(there.getBlock() instanceof PlugAdapterBlock)) {
 				Direction mount = there.getValue(AttachedGear.ATTACH);
@@ -163,6 +171,11 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 				collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS),
 						(p, v) -> lead(p, v, sheath, steel, side, mount, height, half, w, sheathColour, light));
 				continue;
+			}
+			Vec3 box = state.box[side.ordinal()];
+			if (box != null) {
+				collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS),
+						(p, v) -> conduit(p, v, steel, side, box, w, light));
 			}
 			pose.pushPose();
 			pose.translate(0.5F, 0.5F, 0.5F);
@@ -262,6 +275,50 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 			hi[a] = Math.max(edge, edge + side.getAxisDirection().getStep() * 0.6);
 			Boxes.px(p, v, steel, lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], 0xFFD8D8D8, light);
 		}
+	}
+
+	/**
+	 * A galvanized conduit from this cell's face on {@code side} to the terminal box of the machine in the next cell (docs/ports.md): a
+	 * pixel in from the face, across it to the box's height and place, then straight into the box, ending in a connector. In block
+	 * pixels from this cell.
+	 */
+	private static void conduit(PoseStack.Pose p, VertexConsumer v, TextureAtlasSprite steel, Direction side, Vec3 box, double w, int light) {
+		int a = side.getAxis().ordinal();
+		double[] step = {side.getStepX(), side.getStepY(), side.getStepZ()};
+		double[] target = {step[0] * 16 + box.x * 16, step[1] * 16 + box.y * 16, step[2] * 16 + box.z * 16};
+		double[] at = {8 + step[0] * 8, 8 + step[1] * 8, 8 + step[2] * 8};
+		double h = (w + 1) / 2;
+		double[] in = at.clone();
+		in[a] += side.getAxisDirection().getStep() * (h + 0.5);   // just inside the machine's cell
+		double[] end = target.clone();
+		end[a] -= side.getAxisDirection().getStep() * 1.0;         // into the box's side
+		double[][] path = new double[5][];
+		path[0] = at;
+		path[1] = in;
+		path[2] = in.clone();
+		int first = a == 1 ? 0 : 1, second = 3 - a - first;
+		path[2][first] = end[first];
+		path[3] = path[2].clone();
+		path[3][second] = end[second];
+		path[4] = path[3].clone();
+		path[4][a] = end[a];
+		for (int i = 0; i < 4; i++) {
+			double[] from = path[i], to = path[i + 1];
+			double[] lo = new double[3], hi = new double[3];
+			for (int k = 0; k < 3; k++) {
+				lo[k] = Math.min(from[k], to[k]) - h;
+				hi[k] = Math.max(from[k], to[k]) + h;
+			}
+			if (Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]) + Math.abs(to[2] - from[2]) > 1e-6) {
+				Boxes.px(p, v, steel, lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], 0xFFC8CCD0, light);
+			}
+		}
+		double c = h + 0.4;   // the connector at the box
+		double[] e = path[4];
+		double[] lo = {e[0] - c, e[1] - c, e[2] - c}, hi = {e[0] + c, e[1] + c, e[2] + c};
+		lo[a] = e[a] - 0.4;
+		hi[a] = e[a] + 0.4;
+		Boxes.px(p, v, steel, lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], 0xFFE0E0E0, light);
 	}
 
 	private static double h(double w) {

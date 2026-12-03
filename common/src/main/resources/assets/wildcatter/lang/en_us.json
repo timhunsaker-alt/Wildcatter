@@ -749,5 +749,7 @@
   "subtitles.wildcatter.mud_gas_separator": "Mud-gas separator churns",
   "subtitles.wildcatter.storage_compressor": "Gas compressor thumps",
   "subtitles.wildcatter.frasch_lift": "Frasch well gurgles",
-  "block.wildcatter.single_phase_cable": "Single-Phase Cable (LV, hot, neutral, ground)"
+  "block.wildcatter.single_phase_cable": "Single-Phase Cable (LV, hot, neutral, ground)",
+  "item.wildcatter.pipe_wrench": "Pipe Wrench (18 in)",
+  "item.wildcatter.terminal_screwdriver": "Terminal Screwdriver (insulated)"
 }

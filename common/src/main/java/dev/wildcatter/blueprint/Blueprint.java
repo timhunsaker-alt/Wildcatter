@@ -58,8 +58,15 @@ public final class Blueprint {
 	private final List<Block> blocks;
 	private final List<Part> parts;
 	private final Map<String, String> sizes;   // "x,y,z" -> a conductor size's name
+	private final Map<String, Integer> lifted;   // "x,y,z" -> a wire's or cable's lifted leads, one bit per side (docs/wrench.md)
 
 	public Blueprint(String name, int sx, int sy, int sz, List<String> palette, List<Block> blocks, List<Part> parts, Map<String, String> sizes) {
+		this(name, sx, sy, sz, palette, blocks, parts, sizes, Map.of());
+	}
+
+	public Blueprint(String name, int sx, int sy, int sz, List<String> palette, List<Block> blocks, List<Part> parts, Map<String, String> sizes,
+			Map<String, Integer> lifted) {
+		this.lifted = Map.copyOf(lifted);
 		this.name = name;
 		this.sx = sx;
 		this.sy = sy;
@@ -107,6 +114,27 @@ public final class Blueprint {
 		return sizes;
 	}
 
+	/** The lifted leads of the wire or cable at x, y, z (one bit per side, in Direction order: down, up, north, south, west, east), or 0. */
+	public int lifted(int x, int y, int z) {
+		return lifted.getOrDefault(x + "," + y + "," + z, 0);
+	}
+
+	public Map<String, Integer> lifted() {
+		return lifted;
+	}
+
+	/** A side mask turned a quarter clockwise seen from above: north to east, east to south, south to west, west to north. */
+	static int quarterMask(int mask) {
+		int out = mask & 3;                       // down and up stay
+		int[] from = {2, 5, 3, 4};                // north, east, south, west (Direction ordinals)
+		for (int i = 0; i < 4; i++) {
+			if ((mask & 1 << from[i]) != 0) {
+				out |= 1 << from[(i + 1) % 4];
+			}
+		}
+		return out;
+	}
+
 	// ---- turning -----------------------------------------------------------------------------------------------------------
 	/** The same plant turned {@code turns} quarter turns clockwise, its origin again at its north-west bottom corner. */
 	public Blueprint turned(int turns) {
@@ -136,7 +164,12 @@ public final class Blueprint {
 			String[] at = e.getKey().split(",");
 			ns.put((sz - 1 - Integer.parseInt(at[2])) + "," + at[1] + "," + at[0], e.getValue());
 		}
-		return new Blueprint(name, sz, sy, sx, palette, nb, np, ns);
+		Map<String, Integer> nl = new LinkedHashMap<>();
+		for (Map.Entry<String, Integer> e : lifted.entrySet()) {
+			String[] at = e.getKey().split(",");
+			nl.put((sz - 1 - Integer.parseInt(at[2])) + "," + at[1] + "," + at[0], quarterMask(e.getValue()));
+		}
+		return new Blueprint(name, sz, sy, sx, palette, nb, np, ns, nl);
 	}
 
 	// ---- the lift list -----------------------------------------------------------------------------------------------------
@@ -278,6 +311,11 @@ public final class Blueprint {
 		JsonObject si = new JsonObject();
 		sizes.forEach(si::addProperty);
 		o.add("sizes", si);
+		if (!lifted.isEmpty()) {
+			JsonObject li = new JsonObject();
+			lifted.forEach(li::addProperty);
+			o.add("lifted", li);
+		}
 		return new Gson().toJson(o);
 	}
 
@@ -305,7 +343,11 @@ public final class Blueprint {
 		if (o.has("sizes")) {
 			o.getAsJsonObject("sizes").entrySet().forEach(e -> sizes.put(e.getKey(), e.getValue().getAsString()));
 		}
-		return new Blueprint(o.get("name").getAsString(), size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt(), palette, blocks, parts, sizes);
+		Map<String, Integer> lifted = new LinkedHashMap<>();
+		if (o.has("lifted")) {
+			o.getAsJsonObject("lifted").entrySet().forEach(e -> lifted.put(e.getKey(), e.getValue().getAsInt()));
+		}
+		return new Blueprint(o.get("name").getAsString(), size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt(), palette, blocks, parts, sizes, lifted);
 	}
 
 	/** The item's form: the JSON, gzipped and in base64. */

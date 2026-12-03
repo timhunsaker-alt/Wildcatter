@@ -1468,6 +1468,9 @@ sized for a 40-pot line.
 - Tests: `TimeScaleTest`; `world_rules`, `time_scale_holds`; the Fabric client's Create World check.
 
 ## Known gaps
+- Pipe wrench and terminal screwdriver (2026-12-02, docs/wrench.md): the two item icons are placeholders drawn by script,
+  `pipe_wrench_placeholder` and `terminal_screwdriver_placeholder` (tools/wrench_assets.py), until Ludo art is made. Instrument air
+  tubing and network cable take no blind.
 - Circuit size limit 12,000 (2026-12-02): a radial grid in game costs about 1 µs a node, against 0.13 µs in the benchmark's feeders, so one
   9,000-node group takes about 10 ms, the whole tick budget (`big_radial_grid_solves`, 9,036 nodes). Investigation is in ROADMAP Ideas.
 - Phase 23 (oilfield follow-ons): the six new item icons are Ludo art (3 credits); the parts are true-size models in existing
@@ -2560,3 +2563,33 @@ Tim's four changes; the details in `docs/phase4-conductors.md` ("How conductors 
   Fabric client `wireLook` (screenshots; checks the lamp lights and the arms join).
 - **Known gaps:** see Known gaps (the single-phase cable's placeholder texture).
 
+## Pipe wrench and terminal screwdriver (Tim, 2026-12-02; branch `ports-wrench`)
+Viewers' request: a run past several machines joined every one. Spec `docs/wrench.md`.
+- **Pipe wrench** (`item/PipeWrenchItem`): a `blind` end on the side of a water, steel or slurry pipe, the air header or a valve
+  (`PipeBlock.End.BLIND`, a block state, so old saves load); pipe to pipe both lengths take it. `PipeBlock.open` is honoured by
+  `Lines.line`, `Lines.lines`, `Line.touches` and `Plumbing.network`, `boilers` and `machines`. Model `{pipe}_blind` (blind plate,
+  flange, hub) from `tools/wire_look.py` (pipes only). Pipes turn their ends with a blueprint (`PipeBlock#rotate`).
+- **Terminal screwdriver** (`item/TerminalScrewdriverItem`, `block/Leads`): a `lifted` mask in `WireBlockEntity` and
+  `MultiCableBlockEntity`, skipped in `withArms`, `hasPort` and `build`; refuses a live lead (over `Tuning.LIVE_WORK_VOLTS`, 50 V, the
+  same check as the grounding clamp set). Kept in blueprints (`lifted`, turned with them).
+- **Readouts:** `blind: east` on a pipe, `not landed: north` on a wire or cable. Field Manual page PIPE WRENCH AND SCREWDRIVER.
+- **Recipes:** pipe wrench `SS·` / `·S·` / `·I·`; screwdriver `S` / `C` / `T` (tools/wrench_assets.py).
+- **Tests:** NeoForge `wrench_pipe_blind`, `wrench_flare_run`, `wrench_water_blind`, `wrench_cable_lifted`, `wrench_persists`; unit
+  test `BlueprintTest.liftedLeadsAreKeptAndTurn`.
+
+## Real ports only (Tim, 2026-12-02; branch `ports-wrench`)
+Viewers' feedback: the pump and small turbine did not look connected, and a run joined any face it touched. Spec `docs/ports.md`.
+- **Pipes:** `PipeBlock.Nozzles#nozzleAt` decides both the arm and the flow (`Lines.line` ports, `Lines.lines`, `Line.touches`,
+  `Plumbing.network` seeds, `boilers`, `machines`). Pump: discharge on top. Steam turbine: exhaust and drain on its left. Boiler: feed
+  on the left of its bottom cell. Lease parts: their existing nozzle lists, through `PipePorts` on the separator, tanks, flare and
+  injection pump (whose suction also takes a water pump's water pipe now, with a flange).
+- **Cables:** the pump and the steam turbine land wire and cable only on their terminal box face (their right side); the
+  `TerminalBox` interface gives the box centre and `TerminalRenderer` draws a galvanized conduit from the cell face to it.
+- **Readouts** name the ports (`discharge: top, terminal box: east`; `exhaust: west, terminal box: east`; `feedwater: west side of
+  the bottom`). Field Manual page PORTS.
+- **Models:** `tools/models/starter_plant.py` (only the pump and turbine regenerated): the pump's discharge ends on the top face's
+  centre, the turbine's exhaust leaves the casing's left side to the left face's centre (its steam particles follow).
+- **Not changed yet** (ROADMAP Ideas): the other machines that join a pipe on every face, and a terminal face for the air
+  compressor, the control supply and the motor-operated valve.
+- **Tests:** NeoForge `machine_ports`; Fabric client `wireLook` adds `ports-pump-turbine`, `ports-terminal-box-close` and
+  `ports-blind-tee`. Scenes re-routed to the real ports are listed in the commit "Re-route scene setups to real ports".

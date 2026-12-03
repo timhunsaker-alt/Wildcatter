@@ -27,7 +27,13 @@ import org.jspecify.annotations.Nullable;
  * holds 58,000 L of LPG. Pipe joins the side faces of its bottom layer. It fills from the process outlets on those runs (never from
  * another tank) and gives to whatever draws on them after the outlets are drawn.
  */
-public class StorageTankBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, FluidNode, dev.wildcatter.control.Measurable {
+public class StorageTankBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, FluidNode, dev.wildcatter.control.Measurable, PipePorts {
+	/** The shell nozzles: the side faces of its bottom ring (docs/ports.md). */
+	@Override
+	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && side.getAxis().isHorizontal() && LeasePartBlock.local(worldPosition, getBlockState(), cell)[1] == 0;
+	}
+
 	@Override
 	public double measure(Quantity quantity) {
 		return quantity == Quantity.LEVEL ? amount() / Math.max(1, capacity()) * 100 : Double.NaN;

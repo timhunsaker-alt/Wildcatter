@@ -243,9 +243,12 @@ final class Bfs05Scenes {
 		helper.setBlock(new BlockPos(GX, 1, fz), WildcatterBlocks.DRY_TYPE_TRANSFORMER.defaultBlockState().setValue(TransformerBlock.FACING, Direction.NORTH));
 		helper.setBlock(new BlockPos(GX - 1, 0, fz + 1), WildcatterBlocks.FIREBOX);
 		helper.setBlock(new BlockPos(GX - 1, 1, fz + 1), WildcatterBlocks.BOILER);
-		helper.setBlock(new BlockPos(GX + 1, 0, fz + 1), Blocks.WATER);
-		helper.setBlock(new BlockPos(GX + 1, 1, fz + 1), WildcatterBlocks.PUMP);
-		put(helper, "pipe", GX + 1, 1, fz);
+		// real ports only (docs/ports.md): the water pump stands against the dry-type's east (120 V) side, facing south so its terminal
+		// box is on its west side, in water; its discharge, on top, piped to the condenser beside it (the pump was east of the turbine
+		// and the pipe north of the pump)
+		helper.setBlock(new BlockPos(GX + 1, 0, fz), Blocks.WATER);
+		helper.setBlock(new BlockPos(GX + 1, 1, fz), WildcatterBlocks.PUMP.defaultBlockState().setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.SOUTH));
+		put(helper, "pipe", GX + 1, 2, fz);
 		// the GSU against the generator's other terminal cell (west face, z GZ + 1), facing west: its line side away from the plant
 		GridSceneKit.place(helper, WildcatterBlocks.GSU_TRANSFORMER, GX - 1, 1, GZ + 1, Direction.WEST);
 		// the switchgear lineup set down unconnected west of it, facing north: the main, then a feeder to its east
@@ -276,7 +279,7 @@ final class Bfs05Scenes {
 				String g = read(helper, GX, 1, GZ);
 				if (at % 1000 == 0 || step[0] == 0 && at == 600) {
 					log(scene, at + " | plant " + g + " | feed pump " + read(helper, GX, 1, GZ + 2) + " | dry-type " + read(helper, GX, 1, fz) + " | turbine " + read(helper, GX, 1, fz + 1)
-							+ " | water pump " + read(helper, GX + 1, 1, fz + 1));
+							+ " | water pump " + read(helper, GX + 1, 1, fz));
 				}
 				switch (step[0]) {
 					case 0 -> {
@@ -286,7 +289,8 @@ final class Bfs05Scenes {
 							// the fix: the starting set lit (coal in the firebox, four buckets in the boiler)
 							GridSceneKit.entity(helper, GX - 1, 0, fz + 1, dev.wildcatter.block.FireboxBlockEntity.class).setItem(0, new ItemStack(Items.COAL, 32));
 							GridSceneKit.entity(helper, GX - 1, 1, fz + 1, dev.wildcatter.block.BoilerBlockEntity.class).addWater(4000);
-							helper.setBlock(new BlockPos(GX, 1, fz + 1), WildcatterBlocks.STEAM_TURBINE);
+							// facing west: its terminal box on its north side, against the dry-type's back (docs/ports.md)
+							helper.setBlock(new BlockPos(GX, 1, fz + 1), WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.WEST));
 							CircuitManager.markDirty(helper.getLevel());
 							litAt[0] = at;
 							step[0] = 1;

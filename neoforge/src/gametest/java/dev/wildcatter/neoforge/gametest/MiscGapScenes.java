@@ -219,11 +219,13 @@ final class MiscGapScenes {
 		level(helper).setBlock(abs(helper, -3, 1, 2), Blocks.WATER.defaultBlockState(), 3);   // the sump, in the floor under the pump
 		BlockState pump = BuiltInRegistries.BLOCK.getValue(Wildcatter.id("process_water_pump")).defaultBlockState();
 		if (pump.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-			pump = pump.setValue(BlockStateProperties.HORIZONTAL_FACING, NORTH);
+			// facing south: its terminal box on its west side, against the cable (real ports only, docs/ports.md)
+			pump = pump.setValue(BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.SOUTH);
 		}
 		level(helper).setBlock(abs(helper, -3, U, 2), pump, 3);
-		put(helper, "pipe", -2, U, 2);
-		put(helper, "pipe", -1, U, 2);                                              // against the furnace's west side
+		put(helper, "pipe", -3, U + 1, 2);                                          // its discharge, on top
+		put(helper, "pipe", -2, U + 1, 2);
+		put(helper, "pipe", -1, U + 1, 2);                                          // against the furnace's west side
 		GensetSkid.build(level(helper), abs(helper, -10, U, 6), NORTH, false);     // a 500 kW diesel set, its panel at x -10
 		for (int z = 6; z >= 2; z--) {
 			put(helper, "cable_industrial", -9, U, z);

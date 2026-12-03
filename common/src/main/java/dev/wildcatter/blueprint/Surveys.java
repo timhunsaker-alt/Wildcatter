@@ -44,6 +44,7 @@ public final class Surveys {
 		List<Blueprint.Block> blocks = new ArrayList<>();
 		List<Blueprint.Part> parts = new ArrayList<>();
 		Map<String, String> sizes = new LinkedHashMap<>();
+		Map<String, Integer> lifted = new LinkedHashMap<>();
 		for (BlockPos pos : BlockPos.betweenClosed(lo, hi)) {
 			BlockState state = level.getBlockState(pos);
 			int x = pos.getX() - lo.getX(), y = pos.getY() - lo.getY(), z = pos.getZ() - lo.getZ();
@@ -78,8 +79,11 @@ public final class Surveys {
 			if (size != null) {
 				sizes.put(x + "," + y + "," + z, size);
 			}
+			if (level.getBlockEntity(pos) instanceof dev.wildcatter.block.Leads leads && leads.liftedMask() != 0) {
+				lifted.put(x + "," + y + "," + z, leads.liftedMask());
+			}
 		}
-		return new Blueprint(name, sx, sy, sz, palette, blocks, parts, sizes);
+		return new Blueprint(name, sx, sy, sz, palette, blocks, parts, sizes, lifted);
 	}
 
 	/** Air, fluids, fire and blocks with no item are left out. */
@@ -264,6 +268,11 @@ public final class Surveys {
 				} else if (level.getBlockEntity(at) instanceof MultiCableBlockEntity cable) {
 					cable.setSize(conductor);
 				}
+			}
+			int lifted = b.lifted(k.x(), k.y(), k.z());
+			if (lifted != 0 && level.getBlockEntity(at) instanceof dev.wildcatter.block.Leads leads) {
+				leads.setLiftedMask(lifted);
+				dev.wildcatter.block.Leads.refresh(level, at);
 			}
 		}
 		return all;

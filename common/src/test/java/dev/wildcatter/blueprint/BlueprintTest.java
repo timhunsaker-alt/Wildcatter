@@ -27,6 +27,21 @@ class BlueprintTest {
 		return new Blueprint("sample", 10, 4, 6, List.of("minecraft:stone", "wildcatter:cable_mv"), blocks, parts, Map.of("9,1,5", "MV_500"));
 	}
 
+	/** The terminal screwdriver's lifted leads (docs/wrench.md) are kept, and turn with the plant: north goes to east. */
+	@Test
+	void liftedLeadsAreKeptAndTurn() {
+		Blueprint b = sample();
+		int northAndUp = 1 << 2 | 1 << 1;   // Direction ordinals: down 0, up 1, north 2, south 3, west 4, east 5
+		Blueprint lifted = new Blueprint(b.name(), b.sizeX(), b.sizeY(), b.sizeZ(), b.palette(), b.blocks(), b.parts(), b.sizes(), Map.of("9,1,5", northAndUp));
+		Blueprint back = Blueprint.fromJson(lifted.toJson());
+		assertEquals(northAndUp, back.lifted(9, 1, 5));
+		assertEquals(0, back.lifted(0, 0, 0));
+		Blueprint turned = back.turned(1);   // (x, z) goes to (sz - 1 - z, x): (9, 5) to (0, 9)
+		assertEquals(1 << 5 | 1 << 1, turned.lifted(0, 1, 9));
+		assertEquals(northAndUp, back.turned(4).lifted(9, 1, 5));
+		assertEquals(1 << 4 | 1 << 1, back.turned(3).lifted(5, 1, 0));
+	}
+
 	@Test
 	void itSurvivesJsonAndItsCompressedForm() {
 		Blueprint b = sample();

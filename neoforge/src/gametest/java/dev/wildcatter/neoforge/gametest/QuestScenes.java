@@ -262,11 +262,13 @@ final class QuestScenes {
 		helper.setBlock(0, 2, 0, dev.wildcatter.WildcatterBlocks.BOILER);
 		helper.setBlock(1, 2, 0, dev.wildcatter.WildcatterBlocks.STEAM_TURBINE);
 		helper.getBlockEntity(new BlockPos(0, 2, 0), dev.wildcatter.block.BoilerBlockEntity.class).addWater(4000);
-		for (int x = 2; x <= 4; x++) {
+		// real ports only (docs/ports.md): a single-phase cable on the turbine's terminal box (its east side), split into hot and neutral
+		GridSceneKit.put(helper, "single_phase_cable", 2, 2, 0);
+		for (int x = 3; x <= 4; x++) {
 			GridSceneKit.put(helper, "wool_wire_hot", x, 2, 0);
 		}
 		helper.setBlock(5, 2, 0, dev.wildcatter.WildcatterBlocks.ELECTRIC_LAMP);
-		for (int x = 1; x <= 5; x++) {
+		for (int x = 2; x <= 5; x++) {
 			GridSceneKit.put(helper, "wool_wire_neutral", x, 2, 1);
 		}
 		ServerPlayer player = player(helper, 3, 1, 3);

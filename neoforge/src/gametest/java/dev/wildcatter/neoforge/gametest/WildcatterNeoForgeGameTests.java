@@ -130,6 +130,8 @@ public class WildcatterNeoForgeGameTests {
 		QUEST_MACHINE_SCENES.putAll(Bfs04Scenes.machineScenes());   // Built From Scratch ep 4: the gas genset, the rig on a starter, the pole line
 		QUEST_MACHINE_SCENES.putAll(Bfs05Scenes.machineScenes());   // Built From Scratch ep 5: the unit substation in the stand-in's place, feeding the line
 		QUEST_MACHINE_SCENES.putAll(Bfs08Scenes.machineScenes());   // Built From Scratch ep 8: the bus bar that burns open
+		QUEST_MACHINE_SCENES.putAll(WrenchScenes.scenes());   // the pipe wrench and the terminal screwdriver (docs/wrench.md)
+		QUEST_MACHINE_SCENES.putAll(PortScenes.scenes());   // real ports only (docs/ports.md)
 		QUEST_MACHINE_SCENES.putAll(WireLookScenes.scenes());   // single-phase cable, sizes drawn, the undersized warning, fittings on placement   // Built From Scratch ep 3: the lease on the dry-type, no flare then a flare, crude
 	}
 
@@ -418,7 +420,7 @@ public class WildcatterNeoForgeGameTests {
 		return !o.has("parent") || fullCube(o.get("parent").getAsString(), depth + 1);
 	}
 
-	/** The 120 V starter plant: a boiler on a campfire and its turbine, a hot and a neutral wire, and a lamp. */
+	/** The 120 V starter plant: a boiler on a campfire and its turbine (facing north: its terminal box on its east side). */
 	private static void plant(GameTestHelper helper) {
 		for (int x = -1; x <= 6; x++) {
 			for (int z = -1; z <= 2; z++) {
@@ -438,11 +440,12 @@ public class WildcatterNeoForgeGameTests {
 	/** The plant lights a lamp: the block entity hook, the solver and the ticking all work on NeoForge. */
 	private static void lamp(GameTestHelper helper) {
 		plant(helper);
-		wire(helper, 2, 0, "wool_wire_hot");
+		// real ports only (docs/ports.md): a single-phase cable on the turbine's terminal box (its east side), split into hot and neutral
+		wire(helper, 2, 0, "single_phase_cable");
 		wire(helper, 3, 0, "wool_wire_hot");
 		wire(helper, 4, 0, "wool_wire_hot");
 		helper.setBlock(5, 2, 0, WildcatterBlocks.ELECTRIC_LAMP);
-		for (int x = 1; x <= 5; x++) {
+		for (int x = 2; x <= 5; x++) {
 			wire(helper, x, 1, "wool_wire_neutral");
 		}
 		BlockPos lamp = new BlockPos(5, 2, 0);
@@ -460,8 +463,8 @@ public class WildcatterNeoForgeGameTests {
 	/** A NEMA 5-15 plug fills the FE storage beside it, and draws nothing once it is full. */
 	private static void plug(GameTestHelper helper) {
 		plant(helper);
-		wire(helper, 2, 0, "wool_wire_hot");
-		for (int x = 1; x <= 3; x++) {
+		wire(helper, 2, 0, "single_phase_cable");   // on the turbine's terminal box, split into hot and neutral (docs/ports.md)
+		for (int x = 2; x <= 3; x++) {
 			wire(helper, x, 1, "wool_wire_neutral");
 		}
 		wire(helper, 3, 0, "receptacle_nema_5_15");

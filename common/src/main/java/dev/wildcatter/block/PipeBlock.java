@@ -50,17 +50,41 @@ public class PipeBlock extends Block {
 		WATER, GAS, AIR, NETWORK, SLURRY, AIR_HEADER
 	}
 
+	/**
+	 * A machine with real nozzles (docs/ports.md): a pipe joins it only on a face where it has one. {@code face} is the face of the
+	 * machine's cell at {@code pos} that the pipe touches (it points from the machine to the pipe). The same check decides the drawn
+	 * arm and the flow ({@link Lines}, {@link Plumbing}), so the two always agree.
+	 */
+	public interface Nozzles {
+		boolean nozzleAt(BlockGetter level, BlockPos pos, BlockState state, Direction face, Kind kind);
+	}
+
+	/**
+	 * True if the machine at {@code pos} takes a pipe of {@code kind} on {@code face}: always, for a machine without real nozzles
+	 * (its old any-face behaviour); otherwise only at one of them.
+	 */
+	public static boolean port(BlockGetter level, BlockPos pos, Direction face, Kind kind) {
+		BlockState state = level.getBlockState(pos);
+		return !(state.getBlock() instanceof Nozzles nozzles) || nozzles.nozzleAt(level, pos, state, face, kind);
+	}
+
+	/** How a face reads in a machine's readout: "top", "bottom" or the compass side. */
+	public static String faceName(Direction face) {
+		return face == Direction.UP ? "top" : face == Direction.DOWN ? "bottom" : face.getName();
+	}
+
 	/** Another mod's block that draws an arm toward a pipe of these kinds (a slurry pump's nozzle, a blower's outlet). */
 	public interface Joins {
 		boolean joinsPipe(BlockState state, Kind kind);
 	}
 
 	/**
-	 * How a pipe ends on one side: no arm, an arm to another pipe, or an arm to a machine's nozzle, bolted with a flange pair. Saved as
-	 * "false", "true" and "flange", so a pipe from a world before flanges loads with its arms.
+	 * How a pipe ends on one side: no arm, an arm to another pipe, an arm to a machine's nozzle, bolted with a flange pair, or a blind
+	 * (docs/wrench.md): its arm ends in a flange closed by a blind plate, and nothing passes. Saved as "false", "true", "flange" and
+	 * "blind", so a pipe from a world before flanges or blinds loads with its arms.
 	 */
 	public enum End implements net.minecraft.util.StringRepresentable {
-		NONE("false"), PIPE("true"), FLANGE("flange");
+		NONE("false"), PIPE("true"), FLANGE("flange"), BLIND("blind");
 
 		private final String id;
 
@@ -91,6 +115,68 @@ public class PipeBlock extends Block {
 	/** How the pipe ends on {@code side}. */
 	public static End end(BlockState state, Direction side) {
 		return state.getValue(ENDS.get(side));
+	}
+
+	/** True if a pipe is blinded on {@code side} (docs/wrench.md). */
+	public static boolean blind(BlockState state, Direction side) {
+		return state.getBlock() instanceof PipeBlock && state.getValue(ENDS.get(side)) == End.BLIND;
+	}
+
+	/**
+	 * True if nothing is blinded between {@code pos} and its neighbour on {@code side}: neither the pipe at {@code pos} on that side,
+	 * nor a pipe there on the side facing back. The run walkers ({@link Lines}, {@link Plumbing}) cross a joint only where it is open.
+	 */
+	public static boolean open(BlockGetter level, BlockPos pos, Direction side) {
+		return !blind(level.getBlockState(pos), side) && !blind(level.getBlockState(pos.relative(side)), side.getOpposite());
+	}
+
+	/** The sides blinded, for a readout: "blind: east, north", or empty. */
+	public static String blinds(BlockState state) {
+		java.util.List<String> sides = new java.util.ArrayList<>();
+		for (Direction side : Direction.values()) {
+			if (blind(state, side)) {
+				sides.add(side.getName());
+			}
+		}
+		return sides.isEmpty() ? "" : "blind: " + String.join(", ", sides);
+	}
+
+	/** Pipes with flanges, that a blind can close: water, steel, slurry pipe and the air header (and the valves on them). */
+	public boolean flanged() {
+		return kind == Kind.WATER || kind == Kind.GAS || kind == Kind.SLURRY || kind == Kind.AIR_HEADER;
+	}
+
+	/**
+	 * The pipe wrench on {@code side} of the pipe at {@code pos} (docs/wrench.md): a blind goes on a side that joins, or comes off one
+	 * that has it. Pipe to pipe, both pieces change together (a spectacle blind between their flanges). Returns what was done.
+	 */
+	public static String toggleBlind(Level level, BlockPos pos, Direction side) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof PipeBlock pipe)) {
+			return "";
+		}
+		if (!pipe.flanged()) {
+			return "Instrument tubing and network cable push-fit: there is no flange to blind";
+		}
+		BlockPos nextPos = pos.relative(side);
+		BlockState next = level.getBlockState(nextPos);
+		boolean pairs = next.getBlock() instanceof PipeBlock other && other.kind == pipe.kind;
+		if (end(state, side) == End.BLIND) {
+			level.setBlock(pos, pipe.armToward(state.setValue(ENDS.get(side), End.NONE), level, pos, side), Block.UPDATE_ALL);
+			if (pairs && end(next, side.getOpposite()) == End.BLIND) {
+				PipeBlock other = (PipeBlock) next.getBlock();
+				level.setBlock(nextPos, other.armToward(next.setValue(ENDS.get(side.getOpposite()), End.NONE), level, nextPos, side.getOpposite()), Block.UPDATE_ALL);
+			}
+			return "Blind off: " + side.getName() + " is open again";
+		}
+		if (end(state, side) == End.NONE) {
+			return "Nothing joins on the " + side.getName() + " side to blind";
+		}
+		level.setBlock(pos, state.setValue(ENDS.get(side), End.BLIND), Block.UPDATE_ALL);
+		if (pairs) {
+			level.setBlock(nextPos, level.getBlockState(nextPos).setValue(ENDS.get(side.getOpposite()), End.BLIND), Block.UPDATE_ALL);
+		}
+		return "Blind on: " + side.getName() + " is closed";
 	}
 
 	private final Kind kind;
@@ -141,29 +227,32 @@ public class PipeBlock extends Block {
 			return net.minecraft.world.InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (!level.isClientSide()) {
-			if (kind == Kind.NETWORK) {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Network cable: " + dev.wildcatter.control.NetworkNet.plcs(level, java.util.List.of(pos)).size() + " PLC(s) with a COMM module on it"));
-			} else if (kind == Kind.AIR) {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(String.format(java.util.Locale.ROOT, "Instrument air tubing: %.1f bar", dev.wildcatter.control.AirCompressorBlockEntity.pressureAt(level, pos))));
-			} else if (kind == Kind.AIR_HEADER) {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(String.format(java.util.Locale.ROOT, "Air header (600 mm, about %.1f m3/s of blower air): %d lengths joined",
-						dev.wildcatter.Tuning.AIR_HEADER_M3_S, Plumbing.network(level, java.util.List.of(pos), Kind.AIR_HEADER).size() + 1)));
-			} else if (kind == Kind.SLURRY) {
-				Lines.Line line = Lines.line(level, pos);
-				String assay = Slurry.describe(line);
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(String.format(java.util.Locale.ROOT, "Slurry pipe (600 mm, rated %.0f m3/s): ", dev.wildcatter.Tuning.SLURRY_PIPE_M3_S)
-						+ line.pipes().size() + " lengths joined, " + line.run().describe() + (assay == null ? "" : " (" + assay + ")")));
-			} else if (kind == Kind.WATER) {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Water pipe (2 in): " + (Plumbing.network(level, java.util.List.of(pos)).size() + 1)
-						+ " lengths joined, carrying fresh water from a pump"));
-			} else {
-				Lines.Line line = Lines.line(level, pos);
-				String assay = Slurry.describe(line);
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Steel pipe (4 in): " + line.pipes().size() + " lengths joined, "
-						+ line.run().describe() + (assay == null ? "" : " (" + assay + ")")));
-			}
+			String blinds = blinds(state);
+			player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(readout(level, pos) + (blinds.isEmpty() ? "" : "; " + blinds)));
 		}
 		return net.minecraft.world.InteractionResult.SUCCESS;
+	}
+
+	/** What the Power Meter says of this pipe (a blind is added after it). */
+	public String readout(Level level, BlockPos pos) {
+		if (kind == Kind.NETWORK) {
+			return "Network cable: " + dev.wildcatter.control.NetworkNet.plcs(level, java.util.List.of(pos)).size() + " PLC(s) with a COMM module on it";
+		} else if (kind == Kind.AIR) {
+			return String.format(java.util.Locale.ROOT, "Instrument air tubing: %.1f bar", dev.wildcatter.control.AirCompressorBlockEntity.pressureAt(level, pos));
+		} else if (kind == Kind.AIR_HEADER) {
+			return String.format(java.util.Locale.ROOT, "Air header (600 mm, about %.1f m3/s of blower air): %d lengths joined",
+					dev.wildcatter.Tuning.AIR_HEADER_M3_S, Plumbing.network(level, java.util.List.of(pos), Kind.AIR_HEADER).size() + 1);
+		} else if (kind == Kind.SLURRY) {
+			Lines.Line line = Lines.line(level, pos);
+			String assay = Slurry.describe(line);
+			return String.format(java.util.Locale.ROOT, "Slurry pipe (600 mm, rated %.0f m3/s): ", dev.wildcatter.Tuning.SLURRY_PIPE_M3_S)
+					+ line.pipes().size() + " lengths joined, " + line.run().describe() + (assay == null ? "" : " (" + assay + ")");
+		} else if (kind == Kind.WATER) {
+			return "Water pipe (2 in): " + (Plumbing.network(level, java.util.List.of(pos)).size() + 1) + " lengths joined, carrying fresh water from a pump";
+		}
+		Lines.Line line = Lines.line(level, pos);
+		String assay = Slurry.describe(line);
+		return "Steel pipe (4 in): " + line.pipes().size() + " lengths joined, " + line.run().describe() + (assay == null ? "" : " (" + assay + ")");
 	}
 
 	public Kind kind() {
@@ -175,10 +264,14 @@ public class PipeBlock extends Block {
 		return !(level.getBlockEntity(pos) instanceof dev.wildcatter.control.ValveBlockEntity valve) || valve.position() > 0.001;
 	}
 
-	private boolean joins(BlockState neighbour) {
+	/** True if this pipe joins {@code neighbour}, the block at {@code there} on its {@code side}: a pipe of its kind, or a machine's nozzle. */
+	private boolean joins(BlockGetter level, BlockPos there, BlockState neighbour, Direction side) {
 		Block block = neighbour.getBlock();
 		if (block instanceof PipeBlock pipe) {
 			return pipe.kind == kind;
+		}
+		if (block instanceof Nozzles nozzles) {   // real ports only (docs/ports.md)
+			return nozzles.nozzleAt(level, there, neighbour, side.getOpposite(), kind);
 		}
 		if (block instanceof Joins other && other.joinsPipe(neighbour, kind)) {
 			return true;
@@ -210,14 +303,34 @@ public class PipeBlock extends Block {
 						|| block instanceof SteamPlantPartBlock burner && burner.part() == SteamPlantPartBlock.Part.BURNER;
 	}
 
-	/** An arm toward each pipe of its kind; toward a machine's nozzle a flanged one (tubing and network cable just plug in). */
+	/**
+	 * An arm toward each pipe of its kind; toward a machine's nozzle a flanged one (tubing and network cable just plug in). A blinded
+	 * side is left as it is: only the pipe wrench takes a blind off.
+	 */
 	private BlockState withArms(BlockState state, BlockGetter level, BlockPos pos) {
 		for (Direction side : Direction.values()) {
-			BlockState there = level.getBlockState(pos.relative(side));
-			End end = !joins(there) ? End.NONE : there.getBlock() instanceof PipeBlock || kind == Kind.NETWORK || kind == Kind.AIR ? End.PIPE : End.FLANGE;
-			state = state.setValue(ENDS.get(side), end);
+			if (state.getValue(ENDS.get(side)) != End.BLIND) {
+				state = armToward(state, level, pos, side);
+			}
 		}
 		return state;
+	}
+
+	/** The arm on {@code side} as the neighbour there makes it. */
+	private BlockState armToward(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+		BlockState there = level.getBlockState(pos.relative(side));
+		End end = !joins(level, pos.relative(side), there, side) ? End.NONE : there.getBlock() instanceof PipeBlock || kind == Kind.NETWORK || kind == Kind.AIR ? End.PIPE : End.FLANGE;
+		return state.setValue(ENDS.get(side), end);
+	}
+
+	/** Turned with a blueprint: each side's end (a blind with it) goes to the turned side. */
+	@Override
+	protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		BlockState out = state;
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			out = out.setValue(ENDS.get(rotation.rotate(side)), state.getValue(ENDS.get(side)));
+		}
+		return out;
 	}
 
 	@Override

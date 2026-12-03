@@ -420,7 +420,8 @@ final class Bfs03Scenes {
 		put(helper, "oil_wellhead", 0, 1, 0);
 		GridSceneKit.place(helper, WildcatterBlocks.PUMPJACK, 1, 1, 0, Direction.WEST);
 		helper.setBlock(new BlockPos(7, 1, 0), WildcatterBlocks.DRY_TYPE_TRANSFORMER.defaultBlockState().setValue(dev.wildcatter.block.TransformerBlock.FACING, Direction.WEST));
-		helper.setBlock(new BlockPos(8, 1, 0), WildcatterBlocks.STEAM_TURBINE);
+		// facing south: its terminal box on its west side, against the dry-type (real ports only, docs/ports.md)
+		helper.setBlock(new BlockPos(8, 1, 0), WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.SOUTH));
 		helper.setBlock(new BlockPos(9, 0, 0), WildcatterBlocks.FIREBOX);
 		GridSceneKit.entity(helper, 9, 0, 0, FireboxBlockEntity.class).setItem(0, new ItemStack(Items.COAL, 32));
 		GridSceneKit.place(helper, WildcatterBlocks.BOILER, 9, 1, 0, Direction.NORTH);

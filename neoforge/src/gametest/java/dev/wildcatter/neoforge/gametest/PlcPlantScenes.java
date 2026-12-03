@@ -353,11 +353,14 @@ final class PlcPlantScenes {
 		helper.getLevel().setBlock(abs(helper, 15, 1, 3), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
 		net.minecraft.world.level.block.state.BlockState pump = WildcatterBlocks.PROCESS_WATER_PUMP.defaultBlockState();
 		if (pump.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)) {
-			pump = pump.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, NORTH);
+			// facing west: its terminal box on its north side, against the drive's cable (real ports only, docs/ports.md)
+			pump = pump.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.WEST);
 		}
 		helper.getLevel().setBlock(abs(helper, 15, U, 3), pump, 3);                // a 37 kW pump over its sump
-		put(helper, "pipe", 16, U, 3);
-		put(helper, "pipe", 17, U, 3);
+		// its discharge, on top, up over the control cable (along x 16 at U + 1) and down to the boiler's feed (real ports only, docs/ports.md)
+		for (int[] c : new int[][] {{15, U + 1, 3}, {15, U + 2, 3}, {16, U + 2, 3}, {17, U + 2, 3}, {17, U + 1, 3}, {17, U, 3}}) {
+			put(helper, "pipe", c[0], c[1], c[2]);
+		}
 		put(helper, "boiler", 18, U, 3);                                          // an empty boiler for the pump to fill: its load
 		dev.wildcatter.block.Starter drive = entity(helper, 15, U, 0, dev.wildcatter.block.StarterCabinetBlockEntity.class).starterForTest();
 		while (drive.overloadAmps() < 52) {

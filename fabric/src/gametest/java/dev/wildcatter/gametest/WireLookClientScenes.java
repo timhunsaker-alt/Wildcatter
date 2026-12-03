@@ -98,6 +98,7 @@ final class WireLookClientScenes {
 		gauges();
 		pipes();
 		plug();
+		ports();
 		server.runCommand("gamemode creative @p");
 	}
 
@@ -149,17 +150,20 @@ final class WireLookClientScenes {
 		shot("wire-look-gauges-single", 14.5, 2.2, z + 9.5, 14.5, 0.3, z + 3.5);
 	}
 
-	/** A water pipe from the boiler's side, round an elbow, into the turbine's side; and a steel gas line into a firebox. */
+	/**
+	 * A water pipe from the turbine's exhaust (its left, west, side), round two elbows, to the boiler's feed nozzle (its left, west,
+	 * side: real ports only, docs/ports.md); and a steel gas line into a firebox.
+	 */
 	private void pipes() {
 		int z = 16;
 		put("boiler", 0, 0, z);
 		put("steam_turbine", 3, 0, z);
+		put("pipe", -1, 0, z);
+		put("pipe", -1, 0, z + 1);
 		put("pipe", 0, 0, z + 1);
-		put("pipe", 0, 0, z + 2);
-		put("pipe", 1, 0, z + 2);
-		put("pipe", 2, 0, z + 2);
-		put("pipe", 3, 0, z + 2);
-		put("pipe", 3, 0, z + 1);
+		put("pipe", 1, 0, z + 1);
+		put("pipe", 2, 0, z + 1);
+		put("pipe", 2, 0, z);
 		put("firebox", 5, 0, z);
 		for (int k = 1; k <= 3; k++) {
 			put("gas_line", 5, 0, z + k);
@@ -169,6 +173,51 @@ final class WireLookClientScenes {
 		context.waitTicks(20);
 		shot("wire-look-pipes", 2.0, 2.0, z + 5.0, 2.0, 0.4, z + 1.5);
 		shot("wire-look-gas-line", 7.0, 2.0, z + 6.0, 6.0, 0.4, z + 2.0);
+	}
+
+	/**
+	 * Real ports and the pipe wrench (docs/ports.md, docs/wrench.md): a campfire set whose single-phase cable leaves the turbine's terminal
+	 * box (a conduit to the box) for the pump's box; the pump's discharge, on its top, piped to a second boiler's feed nozzle; and a
+	 * steel tee with a blind on its branch.
+	 */
+	private void ports() {
+		int z = 32;
+		set(0, 0, z, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
+		put("boiler", 0, 1, z);
+		set(1, 1, z, block("steam_turbine").setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.NORTH));
+		on(level -> ((dev.wildcatter.block.BoilerBlockEntity) level.getBlockEntity(at(0, 1, z))).addWater(4000));
+		for (int[] c : new int[][] {{3, 0, z}, {5, 0, z}, {4, 0, z - 1}, {4, 0, z + 1}}) {
+			set(c[0], c[1], c[2], Blocks.STONE.defaultBlockState());
+		}
+		set(4, 0, z, Blocks.WATER.defaultBlockState());
+		put("single_phase_cable", 2, 1, z);
+		put("single_phase_cable", 3, 1, z);
+		set(4, 1, z, block("pump").setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.SOUTH));
+		put("pipe", 4, 2, z);
+		put("pipe", 4, 2, z + 1);
+		put("pipe", 4, 2, z + 2);
+		put("pipe", 4, 1, z + 2);
+		set(5, 1, z + 2, block("boiler").setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+		for (int x = 8; x <= 10; x++) {
+			put("gas_line", x, 0, z);
+		}
+		put("gas_line", 9, 0, z + 1);
+		put("gas_line", 9, 0, z + 2);
+		context.waitTicks(10);
+		String blind = server.computeOnServer(srv -> dev.wildcatter.block.PipeBlock.toggleBlind(srv.overworld(), at(9, 0, z), Direction.SOUTH));
+		if (!blind.startsWith("Blind on")) {
+			throw new AssertionError("the wrench should blind the tee's branch: " + blind);
+		}
+		context.waitTicks(200);
+		double water = server.computeOnServer(srv -> ((dev.wildcatter.block.BoilerBlockEntity) dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), at(5, 1, z + 2))).waterLevel());
+		if (water <= 0) {
+			throw new AssertionError("the pump's discharge should fill the second boiler: "
+					+ server.computeOnServer(srv -> ((dev.wildcatter.block.PumpBlockEntity) srv.overworld().getBlockEntity(at(4, 1, z))).inspect().getString()));
+		}
+		System.out.println("[wire-look] ports: the pump on the turbine's terminal box filled the boiler (" + water + "); " + blind);
+		shot("ports-pump-turbine", 3.0, 3.4, z + 4.5, 2.5, 1.0, z + 0.8);
+		shot("ports-terminal-box-close", 2.6, 2.0, z + 1.8, 1.8, 1.3, z + 0.5);
+		shot("ports-blind-tee", 9.5, 1.6, z + 3.6, 9.5, 0.4, z + 1.0);
 	}
 
 	/** A receptacle on a wall, fed by wire, and its plug adapter set against it. */

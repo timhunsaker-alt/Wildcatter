@@ -64,11 +64,16 @@ final class DryTypeScenes {
 
 	/** A steam set at (x, 1, z): the turbine, its boiler north of it on a firebox set into the floor, coal and water in. */
 	private static void steamSet(GameTestHelper helper, int x, int z) {
+		steamSet(helper, x, z, Direction.NORTH);
+	}
+
+	/** The same, the turbine facing {@code facing}: its terminal box is on its right side (docs/ports.md). */
+	private static void steamSet(GameTestHelper helper, int x, int z, Direction facing) {
 		helper.setBlock(new BlockPos(x, 0, z - 1), WildcatterBlocks.FIREBOX);
 		entity(helper, x, 0, z - 1, FireboxBlockEntity.class).setItem(0, new ItemStack(Items.COAL_BLOCK, 64));
 		helper.setBlock(new BlockPos(x, 1, z - 1), WildcatterBlocks.BOILER);
 		entity(helper, x, 1, z - 1, BoilerBlockEntity.class).addWater(4000);
-		helper.setBlock(new BlockPos(x, 1, z), WildcatterBlocks.STEAM_TURBINE);
+		helper.setBlock(new BlockPos(x, 1, z), WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, facing));
 	}
 
 	private static double heaterAmps(GameTestHelper helper, int x, int y, int z) {
@@ -173,7 +178,7 @@ final class DryTypeScenes {
 		}
 		put(helper, "cable_industrial", 6, 1, 1);
 		put(helper, "cable_industrial", 6, 1, 0);        // the bus north to the dry-type's front
-		steamSet(helper, 8, 0);
+		steamSet(helper, 8, 0, Direction.SOUTH);         // facing south: its terminal box on its west side, toward the dry-type
 		start(helper, 2, 1, 2, () -> {                  // the genset closes on a dead bus: 0 degrees
 			String bus = read(helper, 6, 1, 0);
 			log(scene, "bus up | " + bus + " | turbine " + read(helper, 8, 1, 0));

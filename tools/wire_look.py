@@ -173,6 +173,13 @@ def pipe_set(name, texture, od, fitting, flange_od, flange_t):
 		square(p(flange_od), 0, ft, "#pipe"),                                    # the machine's nozzle flange
 		square(p(flange_od) - 0.3, ft + 0.12, 2 * ft + 0.12, "#pipe"),            # the pipe's flange, bolted to it
 		square(p(od) * 1.35, 2 * ft + 0.12, 2 * ft + 0.12 + max(p(od) * 0.5, 0.6), "#pipe")]})   # its weld-neck hub
+	# a blind (docs/wrench.md): a plain steel blind plate of the flange's own ASME B16.5 class 150 diameter at the cell face, the pipe's
+	# flange bolted to it, and its weld-neck hub; two blinded pipes face to face read as a spectacle blind between a flange pair
+	bt = {"pipe": texture, "plate": f"{ns}:block/mat/mat_stainless", "particle": texture}
+	save_json(f"{ASSETS}/models/block/{name}_blind.json", {"textures": bt, "elements": [
+		square(p(flange_od), 0, ft, "#plate"),                                   # the blind plate
+		square(p(flange_od) - 0.3, ft + 0.12, 2 * ft + 0.12, "#pipe"),            # the pipe's flange, bolted to it
+		square(p(od) * 1.35, 2 * ft + 0.12, 2 * ft + 0.12 + max(p(od) * 0.5, 0.6), "#pipe")]})   # its weld-neck hub
 
 
 def not_straight():
@@ -191,8 +198,9 @@ def not_straight():
 def pipe_blockstate(name, core_model):
 	parts = [{"apply": {"model": f"{ns}:block/{name}_run"}}, {"when": not_straight(), "apply": {"model": f"{ns}:block/{core_model}"}}]
 	for side, rot in ARMS.items():
-		parts.append({"when": {side: "true|flange"}, "apply": {"model": f"{ns}:block/{name}_arm", **rot}})
+		parts.append({"when": {side: "true|flange|blind"}, "apply": {"model": f"{ns}:block/{name}_arm", **rot}})
 		parts.append({"when": {side: "flange"}, "apply": {"model": f"{ns}:block/{name}_flange", **rot}})
+		parts.append({"when": {side: "blind"}, "apply": {"model": f"{ns}:block/{name}_blind", **rot}})
 	return {"multipart": parts}
 
 
@@ -212,8 +220,9 @@ def pipes():
 		path = f"{ASSETS}/blockstates/{valve}.json"
 		parts = [p for p in json.load(open(path))["multipart"] if "when" not in p]   # the valve's own body
 		for side, rot in ARMS.items():
-			parts.append({"when": {side: "true|flange"}, "apply": {"model": f"{ns}:block/{pipe}_arm", **rot}})
+			parts.append({"when": {side: "true|flange|blind"}, "apply": {"model": f"{ns}:block/{pipe}_arm", **rot}})
 			parts.append({"when": {side: "flange"}, "apply": {"model": f"{ns}:block/{pipe}_flange", **rot}})
+			parts.append({"when": {side: "blind"}, "apply": {"model": f"{ns}:block/{pipe}_blind", **rot}})
 		save_json(path, {"multipart": parts})
 
 

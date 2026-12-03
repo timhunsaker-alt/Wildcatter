@@ -3445,3 +3445,7 @@ import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wire_look
 wire_look.run()
+
+# ---- The pipe wrench and the terminal screwdriver (docs/wrench.md, 2026-12-02) ----------------------------------------------------
+import wrench_assets
+wrench_assets.run()

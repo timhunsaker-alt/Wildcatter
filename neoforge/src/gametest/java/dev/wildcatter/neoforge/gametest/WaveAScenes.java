@@ -55,7 +55,7 @@ final class WaveAScenes {
 		put(helper, "junction_box", -2, U, 0);
 		PlcCabinetBlockEntity first = cabinet(helper, -1, U, 0, Type.CPU_SMALL);
 		supply(helper, -6, U, 6);
-		air(helper, -4, U, 6);    // the second plant's hot wire, put in once the card is seated
+		air(helper, -4, U, 6);    // the second plant's cable, put in once the card is seated
 		put(helper, "junction_box", -2, U, 6);
 		PlcCabinetBlockEntity blank = cabinet(helper, -1, U, 6, Type.CPU_SMALL);
 		helper.runAfterDelay(40, () -> run(helper, first, """
@@ -83,7 +83,7 @@ final class WaveAScenes {
 			ItemStack out = first.unseatLast();
 			check(helper, blank.seatCard(out) == null, "the card should seat in the blank cabinet");
 			check(helper, blank.cpu() == null && blank.project().isEmpty(), "the second CPU holds no project");
-			put(helper, "plastic_wire_hot", -4, U, 6);
+			put(helper, "single_phase_cable", -4, U, 6);   // the plant's cable on the turbine's terminal box (PlcKit.supply, docs/ports.md)
 		});
 		helper.runAfterDelay(160, () -> {
 			log(scene, "after power-up | " + read(helper, -1, U, 6));
