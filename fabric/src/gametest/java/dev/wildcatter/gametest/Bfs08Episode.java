@@ -2054,9 +2054,19 @@ final class Bfs08Episode {
 	private int careCalls;
 	private double peakWanted, peakDelivered;
 
+	private boolean gtWarned;
+
 	private void plantCare() {
 		if (!fuelPlant) {
 			return;
+		}
+		// episode 8 rides on episode 7's gas turbine (the works hang off its station cable): say so the first time it is off line
+		if (!gtWarned && C_GT != null) {
+			String gt = reading(C_GT);
+			if (gt.contains("FLAMEOUT") || gt.contains("TRIPPED") || gt.contains("STOPPED")) {
+				gtWarned = true;
+				log("WARNING: episode 7's gas turbine is off line: " + cut(gt) + " | steam plant " + cut(reading(GEN)));
+			}
 		}
 		// the load the rig puts on the plant, logged for sizing a second source (the coordinator's option 1)
 		String rigNow = reading(SUB), gen = reading(GEN);
