@@ -129,6 +129,13 @@ final class Bfs06Episode {
 		for (int i = 0; i < steps.length; i++) {
 			int n = i + 1;
 			log("step " + n + " " + steps[i]);
+			boolean dead = context.computeOnClient(c -> c.player == null || c.player.isDeadOrDying());
+			if (dead) {
+				log("WARNING: the player died before step " + steps[i] + "; respawned (pocket lost)");
+				context.runOnClient(c -> c.player.respawn());
+				context.waitTicks(40);
+				context.setScreen(() -> null);
+			}
 			try {
 				switch (steps[i]) {
 					case "setup" -> setup();
@@ -1723,7 +1730,8 @@ final class Bfs06Episode {
 				if (tried++ > 40) {
 					break;
 				}
-				if (p.equals(from) || FilmGround.route(level, from, p, 6000) != null) {
+				List<BlockPos> r = p.equals(from) ? List.of(p) : FilmGround.route(level, from, p, 6000);
+				if (r != null && r.stream().noneMatch(Bfs06Episode::nearRiser)) {
 					return p;
 				}
 			}
@@ -1743,8 +1751,15 @@ final class Bfs06Episode {
 		BlockPos from = BlockPos.containing(me.x, me.y + 0.01, me.z);
 		List<Vec3> wp = server.computeOnServer(srv -> {
 			List<BlockPos> cells = FilmGround.route(srv.overworld(), from, stand, 6000);
+			if (cells != null && cells.stream().anyMatch(Bfs06Episode::nearRiser)) {
+				return List.<Vec3>of();   // past episode 5's live riser (it bites within 2 blocks): not walked
+			}
 			return cells == null ? null : FilmGround.waypoints(srv.overworld(), cells);
 		});
+		if (wp != null && wp.isEmpty()) {
+			log("the route from " + from.toShortString() + " to " + stand.toShortString() + " passes episode 5's live riser: not walked" + (filming ? " in " + filmId : ""));
+			return false;
+		}
 		if (wp == null) {
 			log("no route from " + from.toShortString() + " to " + stand.toShortString() + (filming ? " in " + filmId : ""));
 			return false;
@@ -1840,9 +1855,15 @@ final class Bfs06Episode {
 
 	/** A small block (a firebox, boiler, turbine, pump, rod) set on the block under it. */
 	private void putBlock(String id, BlockPos at) {
-		BlockPos stand = standFor(at.below(), at.offset(2, 0, 2), 4.5);
-		if (stand != null && Vec3.atCenterOf(stand).distanceTo(context.computeOnClient(c -> c.player.position())) > 3.5) {
-			goTo(stand, Vec3.atCenterOf(at));
+		Vec3 eyeNow = context.computeOnClient(c -> c.player.getEyePosition());
+		if (eyeNow.distanceTo(Vec3.atCenterOf(at.below()).add(0, 0.5, 0)) > 4.0) {
+			BlockPos stand = walkableStand(Vec3.atCenterOf(at.below()).add(0, 0.5, 0), 4.0, null);
+			if (stand == null) {
+				stand = standFor(at.below(), at.offset(2, 0, 2), 4.5);
+			}
+			if (stand != null) {
+				goTo(stand, Vec3.atCenterOf(at));
+			}
 		}
 		quickSneakPut(item(id), at.below(), Direction.UP);   // sneaking: a click on a machine's top would open or read it
 		mark(id + " at " + at.toShortString() + ": " + state(at));
@@ -2576,7 +2597,7 @@ final class Bfs06Episode {
 			keep.addAll(run);
 		}
 		// the plant's gas set and its unit substation, the rig's site, the plants' pad, and the stands beside the gas set
-		for (int[] b : new int[][] {{-479, 971, -465, 978}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}}) {
+		for (int[] b : new int[][] {{-479, 971, -465, 978}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}, {-476, 982, -463, 991}}) {
 			for (BlockPos p : BlockPos.betweenClosed(b[0], S - 1, b[1], b[2], S + 6, b[3])) {
 				keep.add(p.immutable());
 			}
