@@ -358,6 +358,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("reactorContainment")) {
 				new ReactorClientScenes(context, server, y, -9600).containment();
 			}
+			if (only("chokePanel")) {
+				new ChokePanelClientScenes(context).chokePanel();
+			}
 			fieldManual(server);
 		}
 	}

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixes (Built From Scratch ep 6, Tim 2026-12-03)
+- **Remote choke panel screen fits its window:** at small GUI sizes (the films' 480 x 270) the status column ran over the PUMP and
+  OPEN buttons and the kill sheet, and was cut off at the window's edge. The screen now wraps its note, kill sheet and status column,
+  sizes the gauges to the room left of the buttons (two rows of two when a row of four will not fit), plots the chart's traces under
+  its legend, and leaves the chart out only when there is no room for it. Nothing it shows or does changed. Client scene `chokePanel`.
+
 ### New (viewers' request, Tim 2026-12-02)
 - **Pipe wrench and terminal screwdriver:** right-click the side of a pipe with the pipe wrench to put a blind on it (or take it
   off); right-click the side of a wire or cable with the terminal screwdriver to lift its lead off the terminal (or land it). Nothing
