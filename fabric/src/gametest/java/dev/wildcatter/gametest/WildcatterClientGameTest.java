@@ -7980,8 +7980,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		check(hz.find() && Double.parseDouble(hz.group(1)) > 57.5, "it should hold the frequency up: " + gen);
 		check(loaded.contains("burning") && loaded.contains("kerosene"), "it should burn kerosene: " + loaded);
 		String low = read(server, 36, up, z - 5);
-		java.util.regex.Matcher phase = java.util.regex.Pattern.compile("A [\\d,]+ V L-L \\(([\\d,]+) V L-N\\)").matcher(low);
-		check(phase.find() && Math.abs(Integer.parseInt(phase.group(1).replace(",", "")) - 7200) < 500, "the substation transformer's 12.47 kV side should read about 7.2 kV a phase: " + low);
+		java.util.regex.Matcher phase = java.util.regex.Pattern.compile("A (\\d+) V").matcher(low);   // the cable off its 12.47 kV side: phase to earth
+		check(phase.find() && Math.abs(Integer.parseInt(phase.group(1)) - 7200) < 500, "the substation transformer's 12.47 kV side should read about 7.2 kV a phase: " + low);
 		server.runCommand("tp @p 46 " + (up + 16) + " " + (z + 30) + " 145 25");
 		context.waitTicks(3);
 		context.takeScreenshot("wildcatter-peaker");
