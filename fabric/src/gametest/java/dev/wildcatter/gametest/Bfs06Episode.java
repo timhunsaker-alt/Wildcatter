@@ -2664,9 +2664,9 @@ final class Bfs06Episode {
 			}
 		}
 		// the plant's gas set and its unit substation, the rig's site, the plants' pad, and the stands beside the gas set
-		// the gas set's skid and its unit substation (x -478..-468, z 973..975, a cell round them), the P51 stand south of the skid, the
-		// rig's site and the plants' pad
-		for (int[] b : new int[][] {{-479, 972, -467, 976}, {-474, 978, -472, 980}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}}) {
+		// the gas set's skid and its unit substation (x -478..-468, z 973..975, a cell round them), the rig's site and the plants' pad (not
+		// the cells south of the skid: the separator's oil nozzle opens there, at -473, 65, 980; setup1 found no room with them kept)
+		for (int[] b : new int[][] {{-479, 972, -467, 976}, {-462, 966, -430, 997}, {-488, 990, -440, 1040}}) {
 			for (BlockPos p : BlockPos.betweenClosed(b[0], S - 1, b[1], b[2], S + 6, b[3])) {
 				keep.add(p.immutable());
 			}
