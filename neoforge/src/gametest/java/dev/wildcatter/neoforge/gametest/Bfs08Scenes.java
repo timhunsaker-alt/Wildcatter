@@ -184,7 +184,8 @@ final class Bfs08Scenes {
 			String outlet = String.valueOf(helper.getLevel().getBlockState(GridSceneKit.abs(helper, 5, U, 5)));
 			log(scene, "gas network from the skid's back cell " + fromSkid + " pipes, from the melter's north-west cell " + fromMelter + " | outlet " + outlet + " | melter " + melter
 					+ " | skid " + skid + " | station " + st);
-			check(helper, melter.contains("start-up gas"), "the melter should melt on the station's gas: " + melter + " | skid " + skid + " | networks " + fromSkid + " / " + fromMelter);
+			// melted on the station's gas: either melting now, or its first molten sulfur held with nowhere to go (no furnace here)
+			check(helper, melter.contains("start-up gas") || melter.contains("nowhere to go"), "the melter should melt on the station's gas: " + melter + " | skid " + skid + " | networks " + fromSkid + " / " + fromMelter);
 			helper.succeed();
 		});
 	}
