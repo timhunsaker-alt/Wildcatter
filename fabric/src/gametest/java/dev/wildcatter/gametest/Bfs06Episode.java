@@ -3223,6 +3223,9 @@ final class Bfs06Episode {
 		meter(FURNACE);
 		settle();
 		cue("P27");
+		// the wait for the sheets watched from east of the line, the pelletizer in view (dry 5: a close stare at a machine's underside)
+		goTo(byFurnace, Vec3.atCenterOf(PELLET).add(0, 1, 0));
+		face(Vec3.atCenterOf(PELLET).add(0, 1, 0), 12);
 		for (int i = 0; i < 2400 && pelletSheets() < 16; i += 10) {
 			context.waitTicks(10);
 		}
@@ -3907,7 +3910,7 @@ final class Bfs06Episode {
 		log(String.format(Locale.ROOT, "barite: mud %.2f ppg after %.0f s of game time mixing %d bags; milling %d t at 5 t an hour is %.0f s", rig().mudPpg(), mixSec,
 				used, used, millSec));
 		spectator();
-		droneAt(n, "barite", MHOPPER, cam(-11.0, 13.0, 10.0, 0.0, 1.5, 0.0), cam(-13.0, 13.0, -6.0, 0.0, 1.5, 0.0), "P43");   // high and out: dry 2m clipped the rig's frame
+		droneAt(n, "barite", MHOPPER, cam(9.0, 7.0, 8.0, 0.0, 1.5, 0.0), cam(10.0, 7.0, -5.0, 0.0, 1.5, 0.0), "P43");   // from the east, away from the rig's mast (dry 3, 5: through it)   // high and out: dry 2m clipped the rig's frame
 		survival();
 	}
 
