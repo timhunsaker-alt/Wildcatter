@@ -4523,6 +4523,10 @@ final class Bfs08Episode {
 		pumpOff(A_PUMP_B, "the waste heat boiler");
 		pumpOff(A_PUMP_A, "the final absorber");
 		set(A_HOPPER, Blocks.HOPPER.defaultBlockState());
+		context.waitTicks(60);
+		int spine = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(W_STATION.offset(5, 0, 4))).size());
+		log("the works' gas: station " + cut(reading(W_STATION)) + " | skid " + cut(reading(W_STATION.offset(4, 0, 0))) + " | spine network from the skid's outlet "
+				+ spine + " pipes | the outlet cell " + state(W_STATION.offset(5, 0, 5)) + " | melter " + cut(reading(A_MELTER)));
 		log("acid plant: furnace " + cut(reading(A_FURNACE)) + " | converter " + cut(reading(A_CONV)) + " | melter " + cut(reading(A_MELTER)) + " | blower " + cut(reading(A_BLOWER)));
 	}
 
