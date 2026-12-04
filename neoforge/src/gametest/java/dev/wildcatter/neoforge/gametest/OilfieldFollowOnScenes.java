@@ -473,6 +473,11 @@ final class OilfieldFollowOnScenes {
 							log(scene, "shut in | " + shut);
 							WellControl.KillSheet sheet = rig.killSheet();
 							check(helper, rig.phase() == RigSubstructureBlockEntity.Phase.SHUT_IN && rig.well() != null && sheet != null, "shut in, the well should be in the kill model: " + shut);
+							String all = rig.shutInSheet() == null ? "" : rig.shutInSheet().getString();
+							check(helper, shut.equals(RigSubstructureBlockEntity.shutInLine(sheet.sidpp(), sheet.sicp(), rig.killWeight())) && shut.length() <= 70,
+									"the action bar's shut-in line should be short (SIDPP, SICP, kill weight): " + shut);
+							check(helper, all.contains("SIDPP") && all.contains("SICP") && all.contains("kill weight") && all.contains("mud ") && all.contains("pit gain") && all.contains("MAASP"),
+									"the shut-in sheet for chat should carry every number: " + all);
 							double tvd = rig.depthNow() * Tuning.FEET_PER_M;
 							double sidpp = 0.052 * (Tuning.DEEP_PORE_PPG - 12.8) * tvd;
 							log(scene, String.format("kill sheet: SIDPP %.1f (hand %.1f), SICP %.1f, KMW %.2f, ICP %.1f, FCP %.1f, strokes to bit %d, circulation %d, MAASP %.1f",

@@ -877,7 +877,31 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 		}
 		setChanged();
 		sync();
-		return Component.literal("SHUT IN: annular and rams closed. " + status());
+		return Component.literal(shutInLine());
+	}
+
+	/**
+	 * The shut-in line for the action bar: short enough to sit on one line at the films' GUI size (480 wide). The rest of the sheet (the
+	 * mud, the pit gain, MAASP) is {@link #shutInSheet}, sent to chat, and on the choke panel.
+	 */
+	private String shutInLine() {
+		if (well != null) {
+			return shutInLine(sidpp, sicp, killPpg);
+		}
+		return String.format("SHUT IN: SIDPP %,.0f psi, kill weight %.1f ppg", sidpp, killPpg);
+	}
+
+	/** The shut-in line with the kill model (rule chokeKill): its SIDPP, SICP and kill weight. */
+	public static String shutInLine(double sidpp, double sicp, double killPpg) {
+		return String.format("SHUT IN: SIDPP %,.0f psi, SICP %,.0f psi, kill weight %.1f ppg", sidpp, sicp, killPpg);
+	}
+
+	/** Every number of the shut-in, for chat after {@link #shutIn} closed the well: null when it is not shut in. */
+	public Component shutInSheet() {
+		if (phase != Phase.SHUT_IN) {
+			return null;
+		}
+		return Component.literal("Annular and rams closed. " + status());
 	}
 
 	private double sicp;

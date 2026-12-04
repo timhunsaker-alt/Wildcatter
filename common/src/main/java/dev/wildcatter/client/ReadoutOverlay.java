@@ -17,7 +17,7 @@ import net.minecraft.util.Util;
  * A message wider than the screen is drawn here instead: wrapped onto as many centred lines as it needs, the last where the game's line
  * sits, over a dark band, and held long enough to read (two seconds and a fortieth of a second a character, at most twelve seconds), then
  * faded. A message that fits, or one the game animates (a record playing), is left to the game. Both loaders wrap the game's own overlay
- * message layer with {@link #draw}.
+ * message layer with {@link #draw}. Nothing is drawn while the remote choke panel is open: it would show through the panel's background.
  * <p>
  * The hold is counted in game time (the level's ticks and the partial tick), as the game's own three seconds are, not by the wall
  * clock: paused, the readout waits with the game, and when the game runs slower than the clock (a filmed take draws every frame of game
@@ -81,6 +81,10 @@ public final class ReadoutOverlay {
 	/** Draws the overlay message: a long one wrapped and held here, anything else by the game ({@code vanilla}). */
 	public static void draw(GuiGraphicsExtractor g, Runnable vanilla) {
 		Minecraft mc = Minecraft.getInstance();
+		if (mc.gui.screen() instanceof ChokePanelScreen) {
+			held = null;   // the panel's own background leaves the world showing faintly: the action bar would show through beside it
+			return;
+		}
 		Component cur;
 		int t;
 		boolean animated;
