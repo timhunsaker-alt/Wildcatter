@@ -170,9 +170,15 @@ public class RigPartBlock extends BigPartBlock implements net.minecraft.world.Wo
 			RigSubstructureBlockEntity rig = controller(level, main(pos, state), state);
 			if (part == Part.SUBSTRUCTURE && rig != null && player.isShiftKeyDown()) {
 				RigSubstructureBlockEntity.Phase p = rig.phase();
-				player.sendOverlayMessage(p == RigSubstructureBlockEntity.Phase.KICK || p == RigSubstructureBlockEntity.Phase.BLOWOUT
-						? rig.shutIn((net.minecraft.server.level.ServerLevel) level)   // the console's SHUT IN (15b2)
-						: rig.consoleCasing((net.minecraft.server.level.ServerLevel) level));   // 23a: SET CASING, then the LOT
+				if (p == RigSubstructureBlockEntity.Phase.KICK || p == RigSubstructureBlockEntity.Phase.BLOWOUT) {
+					player.sendOverlayMessage(rig.shutIn((net.minecraft.server.level.ServerLevel) level));   // the console's SHUT IN (15b2)
+					Component sheet = rig.shutInSheet();   // the whole line is too long for the action bar
+					if (sheet != null) {
+						player.sendSystemMessage(sheet);
+					}
+				} else {
+					player.sendOverlayMessage(rig.consoleCasing((net.minecraft.server.level.ServerLevel) level));   // 23a: SET CASING, then the LOT
+				}
 			} else if (part == Part.MUD_TANKS && rig != null && player.isShiftKeyDown()) {
 				player.sendOverlayMessage(rig.tanksSwitch(level.getGameTime()));   // 23a: WATER / OIL MUD, or DUMP
 			} else if (part == Part.SUBSTRUCTURE && rig != null) {

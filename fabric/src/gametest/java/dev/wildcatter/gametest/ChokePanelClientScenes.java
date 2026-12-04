@@ -1,14 +1,19 @@
 package dev.wildcatter.gametest;
 
+import dev.wildcatter.block.RigSubstructureBlockEntity;
 import dev.wildcatter.client.ChokePanelScreen;
+import dev.wildcatter.client.ReadoutOverlay;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 
 /**
  * The remote choke panel's screen (docs/multiblocks/oilfield-follow-ons.md, 23b) laid out at the films' size and at smaller GUI sizes:
  * a kill under way, the same kill with the panel's hydraulic pump unpowered (NO HYDRAULICS) before the pump is brought up, and the
  * panel after WELL DEAD. The screen is opened from the state the panel sends (the readings of episode 6's kill), so each layout is
  * shown without a rig drilling into a kick first. Every shot is checked by eye: no text over a button or other text, nothing cut off.
+ * Each panel opens over a long action bar, which must not show through beside it; and at each size the console's shut-in line is shown
+ * on the action bar alone, one line inside the screen at the films' GUI.
  */
 final class ChokePanelClientScenes {
 	private final ClientGameTestContext context;
@@ -32,12 +37,14 @@ final class ChokePanelClientScenes {
 			context.waitTicks(2);
 			String gui = context.computeOnClient(client -> client.getWindow().getGuiScaledWidth() + "x" + client.getWindow().getGuiScaledHeight());
 			String tag = size[0] + "x" + size[1] + "-gui" + gui;
+			shutInLine(tag);
 			shot("wildcatter-choke-panel-kill-" + tag, killing(true));
 			shot("wildcatter-choke-panel-no-hydraulics-" + tag, killing(false));
 			shot("wildcatter-choke-panel-well-dead-" + tag, dead());
 			System.out.println("[wildcatter-test] chokePanel: " + size[0] + " x " + size[1] + ", GUI " + gui + " (scale " + size[2] + ")");
 		}
 		context.setScreen(() -> null);
+		context.runOnClient(client -> client.gui.hud.setOverlayMessage(Component.empty(), false));
 		context.getInput().resizeWindow(old[0], old[1]);
 		context.waitTicks(5);
 		context.runOnClient(client -> {
@@ -48,12 +55,37 @@ final class ChokePanelClientScenes {
 		System.out.println("[wildcatter-test] chokePanel ok");
 	}
 
+	/** Episode 6's shut-in line (SIDPP 13, SICP 18, kill weight 13.8 ppg) as the console sends it to the action bar. */
+	private static final String SHUT_IN = RigSubstructureBlockEntity.shutInLine(13, 18, 13.8);
+	/** The whole sheet as episode 6's action bar carried it, before it went to chat: wider than the screen. */
+	private static final String SHEET = "Annular and rams closed. SHUT IN: SIDPP 13 psi, SICP 18 psi, kill weight 13.8 ppg (mud 12.87 ppg, 0.07 m3 pit gain), MAASP 49 psi";
+
+	/** The shut-in line on the action bar, no screen open: one line of the game's own, inside the screen at the films' GUI (480 wide). */
+	private void shutInLine(String tag) {
+		context.setScreen(() -> null);
+		context.runOnClient(client -> client.gui.hud.setOverlayMessage(Component.literal(SHUT_IN), false));
+		context.waitTicks(3);
+		int gw = context.computeOnClient(client -> client.getWindow().getGuiScaledWidth());
+		int w = context.computeOnClient(client -> client.font.width(SHUT_IN));
+		if (gw >= 480) {
+			QuestClientScenes.check(w <= gw - 24, "the shut-in line should fit the action bar at GUI width " + gw + " (" + w + "): " + SHUT_IN);
+			QuestClientScenes.check(context.computeOnClient(client -> ReadoutOverlay.shown(gw)).isEmpty(), "the shut-in line should be the game's own one line at GUI width " + gw);
+		}
+		context.takeScreenshot("wildcatter-choke-shut-in-line-" + tag);
+		System.out.println("[wildcatter-test] chokePanel: shut-in line " + w + " of " + gw + ": " + SHUT_IN);
+	}
+
 	private void shot(String name, CompoundTag state) {
 		context.setScreen(() -> null);
+		// an action bar up as the panel opens (the long sheet, held and wrapped): none of it should show beside the panel
+		context.runOnClient(client -> client.gui.hud.setOverlayMessage(Component.literal(SHEET), false));
+		context.waitTicks(2);
 		context.runOnClient(client -> ChokePanelScreen.fromServer(state));
 		context.waitTicks(5);
 		boolean open = context.computeOnClient(client -> client.gui.screen() instanceof ChokePanelScreen);
 		QuestClientScenes.check(open, "the choke panel's screen should open from its state: " + name);
+		int gw = context.computeOnClient(client -> client.getWindow().getGuiScaledWidth());
+		QuestClientScenes.check(context.computeOnClient(client -> ReadoutOverlay.shown(gw)).isEmpty(), "no action bar should be drawn behind the open choke panel: " + name);
 		context.takeScreenshot(name);
 	}
 
