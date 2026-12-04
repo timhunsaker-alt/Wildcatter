@@ -1450,8 +1450,8 @@ final class Bfs06Episode {
 			List<String> first = new ArrayList<>();
 			for (BlockPos p : BlockPos.betweenClosed(x1, y1, z1, x2, y2, z2)) {
 				BlockState st = level.getBlockState(p);
+				String id = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
 				if (!st.isAir() && !FilmGround.natural(st)) {
-					String id = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
 					by.merge(id, 1, Integer::sum);
 					if (first.size() < 12) {
 						first.add(id + " " + p.toShortString());
@@ -2067,7 +2067,12 @@ final class Bfs06Episode {
 				if (state(p).is(block(id))) {
 					continue;
 				}
-				// a plant or snow in the way: taken up, as a player does
+				// a plant or snow in the way: taken up, as a player does; never anything built (an earlier episode's run or part: episode 8's
+				// dry 17 cleared episode 4's separator gas line at y 66 with a box)
+				if (!FilmGround.natural(state(p)) && !(state(p).canBeReplaced() && state(p).getFluidState().isEmpty())) {
+					log("FAILED: " + id + " would take " + state(p).getBlock() + " at " + p.toShortString() + " (built, not ground)");
+					throw new IllegalStateException(id + " run crosses " + state(p).getBlock() + " at " + p.toShortString());
+				}
 				set(p, Blocks.AIR.defaultBlockState());
 			}
 			Direction from = server.computeOnServer(srv -> {
@@ -2734,6 +2739,9 @@ final class Bfs06Episode {
 		log("off camera: earlier episodes' quests ticked (open in this world, they would toast on camera): " + (ticked.isEmpty() ? "none" : ticked));
 	}
 
+	/** The condensate stock tank's site (take 3, site B): its 4 x 4 footprint's lowest corner, west of the separator, its run along z 978. */
+	static final int CX = -486, CZ = 976;
+
 	/** The gas well's separator (episode 4): its main cell, the front end (west). */
 	static final BlockPos SEP4 = new BlockPos(-477, S, 981);
 
@@ -2749,7 +2757,10 @@ final class Bfs06Episode {
 		// without this: a 60-cell run round the steam plant). Everything else round it is kept off.
 		java.util.Set<BlockPos> keep = new java.util.HashSet<>(keepCells());
 		java.util.Set<BlockPos> allowed = new java.util.HashSet<>();
-		for (int[] b : new int[][] {{-473, 63, 976, -466, 70, 982}, {-480, 64, 978, -473, 65, 979}, {-481, 64, 978, -479, 65, 986}, {-483, 63, 983, -476, 70, 992}}) {
+		// take 3 (site B, the coordinator's choice): the water tank and its run east of the separator's back end as before; the condensate
+		// tank west of the separator at x -486..-483, z 976..979, its run north of the separator along z 978 (x -482..-473, y 64..66). Take 2's
+		// site south-west of the separator took episode 4's genset; site A, beside the water tank, had no pipe route past it.
+		for (int[] b : new int[][] {{-473, 63, 976, -467, 70, 982}, {CX, 63, CZ, CX + 3, 70, CZ + 3}, {-482, 64, 977, -473, 66, 979}}) {
 			for (BlockPos p : BlockPos.betweenClosed(b[0], b[1], b[2], b[3], b[4], b[5])) {
 				allowed.add(p.immutable());
 			}
@@ -2784,14 +2795,32 @@ final class Bfs06Episode {
 				}
 			}
 		}
-		// the condensate tank's ground (dry 3: no room on the unlevelled slope there): levelled at the separator's ground top, edges sloped 4;
-		// level() now leaves every column with something built at its top alone (episode 4's base frame, take 2)
-		String before = builtIn(-483, 983, -476, 989, G - 4, G + 40);
-		int cut = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), -483, 983, -476, 989, G, 0, 4));
-		log("off camera: the condensate tank's ground levelled, x -483..-476, z 983..989 at ground top " + G + " (" + cut + " cells)" + skipped()
-				+ "; built before it: " + before + "; kept clear round " + builtNear.size() + " built cells near the separator (episode 4's genset among them)");
+		log("off camera: the separator's tanks kept clear round " + builtNear.size() + " built cells near the separator (episode 4's genset among them); "
+				+ "the condensate tank's site x " + CX + ".." + (CX + 3) + ", z " + CZ + ".." + (CZ + 3) + ", built there before: " + builtIn(CX, CZ, CX + 3, CZ + 3, G, G + 7));
+		if (System.getenv("BFS06_TANKPROBE") != null) {
+			java.util.Set<BlockPos> real = new java.util.HashSet<>(keepCells());
+			for (BlockPos k : keep) {
+				if (!real.contains(k) && builtNear.stream().anyMatch(c -> Math.abs(c.getX() - k.getX()) <= 1 && Math.abs(c.getZ() - k.getZ()) <= 1)) {
+					real.add(k);
+				}
+			}
+			tankProbe(real);
+		}
 		String out = server.computeOnServer(srv -> FilmGround.pipeSeparatorTanks(srv.overworld(), SEP4, keep));
 		log("off camera: the gas well's separator piped to its tanks (a lease has them from day one): " + out);
+		String site = server.computeOnServer(srv -> {
+			int n = 0;
+			for (BlockPos p : BlockPos.betweenClosed(CX, S, CZ, CX + 3, S, CZ + 3)) {
+				if (BuiltInRegistries.BLOCK.getKey(srv.overworld().getBlockState(p).getBlock()).getPath().equals("stock_tank")) {
+					n++;
+				}
+			}
+			return n == 16 ? null : n + " of 16 cells of the site hold the stock tank";
+		});
+		if (site != null || out.contains("WARNING")) {
+			log("FAILED: the condensate tank is not on its site x " + CX + ".." + (CX + 3) + ", z " + CZ + ".." + (CZ + 3) + ": " + (site == null ? out : site));
+			throw new IllegalStateException("the separator's tanks: " + (site == null ? out : site));
+		}
 		// every cell of each run, for episode 7 (its setup checks its own cables against them)
 		for (BlockPos nozzle : new BlockPos[] {new BlockPos(-473, S, 981), new BlockPos(-473, 65, 980)}) {
 			String cells = server.computeOnServer(srv -> {
@@ -2829,6 +2858,65 @@ final class Bfs06Episode {
 			return near;
 		})));
 		log("separator after: " + reading(SEP4));
+	}
+
+	/**
+	 * Working runs only (BFS06_TANKPROBE): a map of the ground round the well, one character a column, for where a 4 x 4 stock tank could
+	 * stand: '#' built at ground level, 'k' kept, '~' not air above the ground, 's' not sturdy under, '.' clear (the hand-picked lease boxes no longer applied); and each corner that fits.
+	 */
+	private void tankProbe(java.util.Set<BlockPos> keep) {
+		String map = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			StringBuilder b = new StringBuilder("tank probe, x -496..-458 across, z 960..1005 down, y 64:\n");
+			boolean[][] clear = new boolean[39][46];
+			for (int z = 960; z <= 1005; z++) {
+				b.append(z).append(' ');
+				for (int x = -496; x <= -458; x++) {
+					BlockPos p = new BlockPos(x, S, z);
+					char c = '.';
+					boolean air = true;
+					for (int y = S; y < S + 6; y++) {
+						BlockState st = level.getBlockState(new BlockPos(x, y, z));
+						if (!(st.isAir() || st.canBeReplaced() && st.getFluidState().isEmpty())) {
+							air = false;
+						}
+					}
+					if (!level.getBlockState(p).isAir() && !FilmGround.natural(level.getBlockState(p))) {
+						c = '#';
+					} else if (keep.contains(p)) {
+						c = 'k';
+					} else if (!air) {
+						c = '~';
+					} else if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) {
+						c = 's';
+					}
+					clear[x + 496][z - 960] = c == '.';
+					if (c == '.' && p.distManhattan(SEP4) > 40) {
+						c = ',';
+					}
+					b.append(c);
+				}
+				b.append('\n');
+			}
+			b.append("4 x 4 corners (lowest x, lowest z) all clear: ");
+			for (int z = 960; z <= 1002; z++) {
+				for (int x = -496; x <= -461; x++) {
+					boolean ok = true;
+					for (int i = 0; i < 4 && ok; i++) {
+						for (int j = 0; j < 4 && ok; j++) {
+							ok = clear[x + 496 + i][z - 960 + j];
+						}
+					}
+					if (ok) {
+						b.append(x).append(',').append(z).append("; ");
+					}
+				}
+			}
+			return b.toString();
+		});
+		for (String line : map.split("\n")) {
+			log(line);
+		}
 	}
 
 	/** The cells this episode lays pipe or cable in, sets parts on or stands in round the gas well: no separator tank there. */
