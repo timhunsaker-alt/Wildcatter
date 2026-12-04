@@ -128,6 +128,7 @@ final class Bfs08Episode {
 			steps(play7.equals("all") ? EP7_STEPS : play7.split(","));
 			log("episode 7 played off camera: quests " + questsDone());
 		}
+		gasChainLoaded("at the start");
 		steps(stepList8());
 		log("quests done: " + questsDone());
 		log("final inventory: " + inventory());
@@ -2061,6 +2062,7 @@ final class Bfs08Episode {
 		if (!fuelPlant) {
 			return;
 		}
+		gasChainLog();
 		// episode 8 rides on episode 7's gas turbine (the works hang off its station cable): say so the first time it is off line
 		if (!gtWarned && C_GT != null) {
 			String gt = reading(C_GT);
@@ -4100,6 +4102,7 @@ final class Bfs08Episode {
 		putAway8();
 		rigDown6();
 		fraschDomeSalt();
+		gasChainLoaded("after setup");
 		log("episode 8 starts: quests " + questsDone() + "; pocket " + inventory());
 		log("the grid episode 7 left: gas turbine " + cut(reading(C_GT)) + " | steam plant " + cut(reading(GEN)) + " | gas plant " + cut(reading(COMP)) + " | gas field "
 				+ fieldLeft(new BlockPos(-478, 64, 980)) + " | separator " + cut(reading(new BlockPos(-477, 64, 980))) + " | receipt " + cut(reading(RECEIPT)));
@@ -4250,6 +4253,48 @@ final class Bfs08Episode {
 				+ " with the salt-dome rule off); caprock now " + caprock.getAsInt() + " blocks");
 	}
 
+	/** The gas chain episode 7's turbine runs on: the wellhead, the separator, the two gas sets, the plant's compressor, the turbine. */
+	static final BlockPos[] GAS_CHAIN = {new BlockPos(-478, 64, 980), new BlockPos(-477, 64, 981), new BlockPos(-472, 64, 973), new BlockPos(-457, 64, 1006),
+			new BlockPos(-454, 64, 1008), new BlockPos(-424, 64, 1034)};
+	static final String[] GAS_CHAIN_NAMES = {"wellhead", "separator", "gas set (well)", "gas set 2", "gas plant compressor", "gas turbine"};
+
+	/** Episode 7's force-loads made sure of (x -500..-390, z 955..1070 and x -440..-380, z 990..1080: the gas chain and the combined cycle tick
+	 *  together wherever the player goes), and each part of the chain's chunk checked. */
+	private void gasChainLoaded(String when) {
+		String before = forcedChain();
+		server.runCommand("forceload add -500 955 -390 1070");
+		server.runCommand("forceload add -440 990 -380 1080");
+		context.waitTicks(20);
+		log("force-loads " + when + ": the gas chain's chunks before " + before + " | after " + forcedChain() + " | chunks force-loaded in all "
+				+ server.computeOnServer(srv -> srv.overworld().getForceLoadedChunks().size()));
+	}
+
+	private String forcedChain() {
+		return server.computeOnServer(srv -> {
+			var forced = srv.overworld().getForceLoadedChunks();
+			StringBuilder b = new StringBuilder();
+			for (int i = 0; i < GAS_CHAIN.length; i++) {
+				BlockPos q = GAS_CHAIN[i];
+				b.append(GAS_CHAIN_NAMES[i]).append(forced.contains(((long) (q.getX() >> 4) & 0xFFFFFFFFL) | (((long) (q.getZ() >> 4) & 0xFFFFFFFFL) << 32)) ? " forced" : " NOT forced").append(", ");
+			}
+			return b.toString();
+		});
+	}
+
+	private int chainLogs;
+
+	/** The gas chain's readings (logged every third tend: every few game minutes in the waits). */
+	private void gasChainLog() {
+		if (chainLogs++ % 3 != 0) {
+			return;
+		}
+		StringBuilder b = new StringBuilder("the gas chain:");
+		for (int i = 0; i < GAS_CHAIN.length; i++) {
+			b.append(" | ").append(GAS_CHAIN_NAMES[i]).append(' ').append(cut(reading(GAS_CHAIN[i])));
+		}
+		log(b.toString());
+	}
+
 	/** Episode 7's leftovers put away off camera in chests beside the works' table: the pocket keeps the book, the Field Manual, the
 	 *  power meter, the seismograph and the pickaxe. */
 	private void putAway8() {
@@ -4299,7 +4344,7 @@ final class Bfs08Episode {
 			}
 		}
 		log(map.toString());
-		server.runCommand("forceload remove -480 1040 -360 1180");
+		// left force-loaded: a remove here took back episode 7's force-loads where the two overlapped
 	}
 
 	private void survey8() {
