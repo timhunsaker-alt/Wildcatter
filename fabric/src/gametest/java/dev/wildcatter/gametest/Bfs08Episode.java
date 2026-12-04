@@ -4099,6 +4099,7 @@ final class Bfs08Episode {
 		}
 		putAway8();
 		rigDown6();
+		fraschDomeSalt();
 		log("episode 8 starts: quests " + questsDone() + "; pocket " + inventory());
 		log("the grid episode 7 left: gas turbine " + cut(reading(C_GT)) + " | steam plant " + cut(reading(GEN)) + " | gas plant " + cut(reading(COMP)) + " | gas field "
 				+ fieldLeft(new BlockPos(-478, 64, 980)) + " | separator " + cut(reading(new BlockPos(-477, 64, 980))) + " | receipt " + cut(reading(RECEIPT)));
@@ -4216,6 +4217,37 @@ final class Bfs08Episode {
 			server.computeOnServer(srv -> srv.overworld().destroyBlock(q, false));
 		}
 		log("CARD: episode 6's land rig taken down after its well, off camera; its cables taken up");
+	}
+
+	/** The Frasch dome's caprock checked (calcite and sulfur within 6 of its centre, y 15..26); if its chunks were first drawn with the
+	 *  salt-dome rule off and it has none, its salt, caprock and sulfur drawn by the world-generation feature (episode 7's domeSalt). */
+	private void fraschDomeSalt() {
+		int reach = dev.wildcatter.Tuning.DOME_MAX_RADIUS + 12;
+		server.runCommand("forceload add " + (FDX - reach) + " " + (FDZ - reach) + " " + (FDX + reach) + " " + (FDZ + reach));
+		context.waitTicks(60);
+		java.util.function.IntSupplier caprock = () -> server.computeOnServer(srv -> {
+			int n = 0;
+			for (BlockPos q : BlockPos.betweenClosed(FDX - 6, 15, FDZ - 6, FDX + 6, 26, FDZ + 6)) {
+				var st = srv.overworld().getBlockState(q);
+				n += st.is(Blocks.CALCITE) || BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath().equals("sulfur_ore") ? 1 : 0;
+			}
+			return n;
+		});
+		int before = caprock.getAsInt();
+		if (before > 0) {
+			log("the Frasch dome's caprock is there: " + before + " calcite and sulfur blocks within 6 of (" + FDX + ", " + FDZ + ")");
+			return;
+		}
+		int chunks = 0;
+		for (int cx = (FDX - reach) >> 4; cx <= (FDX + reach) >> 4; cx++) {
+			for (int cz = (FDZ - reach) >> 4; cz <= (FDZ + reach) >> 4; cz++) {
+				server.runCommand("place feature wildcatter:salt_dome " + (cx * 16 + 8) + " 0 " + (cz * 16 + 8));
+				chunks++;
+			}
+		}
+		context.waitTicks(10);
+		log("off camera: the Frasch dome's salt drawn by its world-generation feature in " + chunks + " chunks (none there: its chunks were first drawn"
+				+ " with the salt-dome rule off); caprock now " + caprock.getAsInt() + " blocks");
 	}
 
 	/** Episode 7's leftovers put away off camera in chests beside the works' table: the pocket keeps the book, the Field Manual, the
