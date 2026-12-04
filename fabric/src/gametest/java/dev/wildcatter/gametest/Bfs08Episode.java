@@ -1460,6 +1460,15 @@ final class Bfs08Episode {
 		int cells = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), x1, z1, x2, z2, top, margin, BAND));
 		log("site levelled off camera: x " + x1 + ".." + x2 + ", z " + z1 + ".." + z2 + " at ground top " + top + ", trees within " + margin
 				+ " cleared, edges sloped 1 in 1 out to " + BAND + " (" + cells + " cells)");
+		List<BlockPos> kept = server.computeOnServer(srv -> new ArrayList<>(FilmGround.SKIPPED));
+		if (!kept.isEmpty()) {
+			StringBuilder b = new StringBuilder();
+			for (int i = 0; i < kept.size() && i < 24; i++) {
+				BlockPos q = kept.get(i);
+				b.append(q.toShortString()).append(' ').append(BuiltInRegistries.BLOCK.getKey(state(q).getBlock()).getPath()).append("; ");
+			}
+			log("levelling left " + kept.size() + " columns alone, something built in the top cell: " + b + (kept.size() > 24 ? "..." : ""));
+		}
 		FilmGround.redraw(context);
 		drawn("after levelling");
 	}

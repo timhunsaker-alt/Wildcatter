@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -43,22 +45,64 @@ final class FilmGround {
 
 	/** The player can stand with the feet in {@code p}: solid ground under it, two clear cells, no fluid. */
 	static boolean standable(BlockGetter level, BlockPos p) {
+		if (low(level, p)) {
+			return clear(level, p.above()) && clear(level, p.above(2));   // standing on a low part (a cable, a pad): the head a little higher
+		}
 		return clear(level, p) && clear(level, p.above()) && ground(level, p.below());
+	}
+
+	/** A part the player steps up onto without a jump (its top at most 0.5 of a block), with a full top to stand on. */
+	static boolean low(BlockGetter level, BlockPos p) {
+		BlockState s = level.getBlockState(p);
+		var shape = s.getCollisionShape(level, p);
+		return !shape.isEmpty() && shape.max(Direction.Axis.Y) <= 0.5 && s.getFluidState().isEmpty() && !s.is(Blocks.FIRE)
+				&& shape.min(Direction.Axis.X) <= 0.01 && shape.max(Direction.Axis.X) >= 0.99 && shape.min(Direction.Axis.Z) <= 0.01 && shape.max(Direction.Axis.Z) >= 0.99;
+	}
+
+	/** A block that burns what stands on or in it: fire, lava, a lit firebox or burner (any block with a lit state that is lit). */
+	static boolean hot(BlockState s) {
+		if (s.is(Blocks.FIRE) || s.is(Blocks.SOUL_FIRE) || s.is(Blocks.LAVA)) {
+			return true;
+		}
+		String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+		return (id.contains("firebox") || id.contains("burner") || id.contains("furnace")) || s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+				&& s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
 	}
 
 	static boolean clear(BlockGetter level, BlockPos p) {
 		BlockState s = level.getBlockState(p);
+		if (hot(s)) {
+			return false;
+		}
 		return s.getCollisionShape(level, p).isEmpty() && s.getFluidState().isEmpty() && !s.is(Blocks.FIRE) && !s.is(Blocks.SWEET_BERRY_BUSH)
 				&& !s.is(Blocks.COBWEB) && !s.is(Blocks.POWDER_SNOW);
 	}
 
 	static boolean ground(BlockGetter level, BlockPos p) {
 		BlockState s = level.getBlockState(p);
-		if (s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || !s.getFluidState().isEmpty() && s.getCollisionShape(level, p).isEmpty()) {
+		if (s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE) || hot(s)
+				|| !s.getFluidState().isEmpty() && s.getCollisionShape(level, p).isEmpty()) {
 			return false;
+		}
+		if (s.hasBlockEntity()) {
+			return false;   // never stand on a machine (dry24: a walk tried to climb onto the brine wellhead and stalled against it)
 		}
 		var shape = s.getCollisionShape(level, p);
 		return !shape.isEmpty() && shape.max(Direction.Axis.Y) >= 0.99;
+	}
+
+	/**
+	 * Within reach of a bare live conductor (a line's wire: any block whose id ends in "_wire_hot"): never walked to or past. dry24 and
+	 * dry25's player pressed against the dome's bare 138 kV risers at the foot of the last H-frame, caught fire and died on camera.
+	 */
+	static boolean nearBareWire(BlockGetter level, BlockPos feet) {
+		for (BlockPos q : BlockPos.betweenClosed(feet.offset(-3, -1, -3), feet.offset(3, 3, 3))) {
+			if (BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath().endsWith("_wire_hot")
+					&& Math.hypot(q.getX() - feet.getX(), q.getZ() - feet.getZ()) < 3.2) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private record Node(BlockPos p, double f) {
@@ -102,7 +146,7 @@ final class FilmGround {
 							continue;
 						}
 						BlockPos q = p.offset(dx, dy, dz);
-						if (!standable(level, q)) {
+						if (!standable(level, q) || nearBareWire(level, q)) {
 							continue;
 						}
 						if (dy == 1 && !clear(level, p.above(2))) {
@@ -187,6 +231,7 @@ final class FilmGround {
 		}
 		int max = (int) (total * 8) + 80;
 		boolean ok = false;
+		boolean walking = true;
 		context.getInput().holdKey(o -> o.keyUp);
 		try {
 			while (ticks++ < max) {
@@ -211,7 +256,8 @@ final class FilmGround {
 					log.accept(String.format(Locale.ROOT, "walk: no headway at %s toward %s", me, target));
 					break;
 				}
-				context.runOnClient(c -> {
+				// a sharp turn is made standing (the forward key let go), so the player never circles a waypoint it cannot turn into
+				float turn = context.computeOnClient(c -> {
 					var p = c.player;
 					float want = (float) Math.toDegrees(Math.atan2(-(target.x - p.getX()), target.z - p.getZ()));
 					float dy = want - p.getYRot();
@@ -221,7 +267,24 @@ final class FilmGround {
 					while (dy < -180) {
 						dy += 360;
 					}
-					float yaw = p.getYRot() + Math.max(-12f, Math.min(12f, dy));
+					return dy;
+				});
+				boolean sharp = Math.abs(turn) > 35;
+				if (sharp && walking) {
+					context.getInput().releaseKey(o -> o.keyUp);
+					walking = false;
+				} else if (!sharp && !walking) {
+					context.getInput().holdKey(o -> o.keyUp);
+					walking = true;
+				}
+				if (sharp) {
+					best = Double.MAX_VALUE;   // turning on the spot is not a stall
+					still = 0;
+				}
+				final float dyaw = turn;
+				context.runOnClient(c -> {
+					var p = c.player;
+					float yaw = p.getYRot() + Math.max(-15f, Math.min(15f, dyaw));
 					float pitch = p.getXRot() + Math.max(-3f, Math.min(3f, 12f - p.getXRot()));
 					p.setYRot(yaw);
 					p.setYHeadRot(yaw);
@@ -236,7 +299,8 @@ final class FilmGround {
 		if (!ok) {
 			Vec3 end = wp.get(wp.size() - 1);
 			Vec3 me = context.computeOnClient(c -> c.player.position());
-			ok = Math.hypot(end.x - me.x, end.z - me.z) < 0.5 && Math.abs(end.y - me.y) < 0.6;
+			// stopped by something the grid does not see (a part drawn wider than its cell) within a block of the stand: near enough
+			ok = Math.hypot(end.x - me.x, end.z - me.z) < 1.0 && Math.abs(end.y - me.y) < 0.6;
 		}
 		return ok;
 	}
@@ -300,8 +364,12 @@ final class FilmGround {
 		return level(level, x1, z1, x2, z2, top, 0, band, true);
 	}
 
+	/** The columns the last level() or join() left alone because their top cell held something built (for the caller's log). */
+	static final List<BlockPos> SKIPPED = new ArrayList<>();
+
 	private static int level(ServerLevel level, int x1, int z1, int x2, int z2, int top, int margin, int band, boolean keepBuilt) {
 		int n = 0;
+		SKIPPED.clear();
 		int reach = Math.max(margin, band);
 		// trees and plants round it
 		for (BlockPos p : BlockPos.betweenClosed(x1 - margin, top - 4, z1 - margin, x2 + margin, top + 40, z2 + margin)) {
@@ -330,10 +398,21 @@ final class FilmGround {
 					for (int y = hi + 1; y <= Math.max(s, hi) + 40; y++) {
 						BlockPos p = new BlockPos(x, y, z);
 						BlockState st = level.getBlockState(p);
-						if (!st.isAir() && (inBox || natural(st))) {
+						// natural ground only, in the box too: a part, pipe or cable an earlier episode left there is never cut away (the
+						// episode 6 refilm lays a 60-pipe condensate run by the gas well; a site's levelling must not take it)
+						if (!st.isAir() && natural(st)) {
 							level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
 							n++;
 						}
+					}
+				}
+				// a built block in the column's top cell (a part's foot, a tank set into the ground, a run at grade): neither the fill under it
+				// nor the grass on it is laid (episode 6 turned episode 4's genset sub-base fuel tank at (-478, 63, 984) into grass this way)
+				if (inBox) {
+					BlockState at = level.getBlockState(new BlockPos(x, top, z));
+					if (!at.isAir() && !natural(at)) {
+						SKIPPED.add(new BlockPos(x, top, z));
+						continue;
 					}
 				}
 				if (inBox || s < lo) {
@@ -377,9 +456,206 @@ final class FilmGround {
 		return items.size();
 	}
 
+	// ---- a separator's tanks ---------------------------------------------------------------------------------------------------------
+
+	/**
+	 * Pipes a separator's water nozzle to a water tank and its oil (condensate or crude) nozzle to a stock tank, each on its own run of
+	 * steel pipe, on the nearest clear ground (within 24 blocks), the runs touching nothing built but their nozzle and their tank, and
+	 * never each other (the two nozzles are stacked at the back end: water takes one column of its width, oil the other). Shared by
+	 * episodes 6 to 8: since episode 4 the gas well's separator had neither, its oil side filled with condensate and it shut in, and
+	 * with it the gas sets, the gas plant and the turbine. {@code keep}: cells later steps use. Returns what was done, for the log.
+	 */
+	static String pipeSeparatorTanks(ServerLevel level, BlockPos sep4, java.util.Set<BlockPos> keep) {
+		if (!(dev.wildcatter.multiblock.BigParts.entity(level, sep4) instanceof dev.wildcatter.block.SeparatorBlockEntity sep)) {
+			return "WARNING: no separator at " + sep4.toShortString();
+		}
+		List<BlockPos> sepCells = dev.wildcatter.multiblock.BigParts.cellsAt(level, sep4);
+		StringBuilder sb = new StringBuilder();
+		java.util.Set<BlockPos> laid = new java.util.HashSet<>();
+		// each nozzle is offered on both cells of the back end's width (water low, oil high): the water run takes one column and the oil
+		// run the other, so their first cells are never face to face (two products on one joined run read BLOCKED)
+		List<BlockPos> waterAt = new ArrayList<>(), oilAt = new ArrayList<>();
+		for (BlockPos c : sepCells) {
+			for (Direction d : Direction.Plane.HORIZONTAL) {
+				var prod = sep.offers(c, d);
+				if (prod == dev.wildcatter.fluid.Product.PRODUCED_WATER) {
+					waterAt.add(c.relative(d));
+				} else if (prod != null && prod != dev.wildcatter.fluid.Product.GAS) {
+					oilAt.add(c.relative(d));
+				}
+			}
+		}
+		BlockPos waterStart = null, oilStart = null;
+		for (BlockPos w : waterAt) {
+			for (BlockPos o : oilAt) {
+				if (waterStart == null && w.distManhattan(o) >= 2 && !(w.getX() == o.getX() && w.getZ() == o.getZ())) {
+					waterStart = w;
+					oilStart = o;
+				}
+			}
+		}
+		if (oilStart != null) {
+			laid.add(oilStart);   // kept clear while the water run is found: nothing of it may touch the oil nozzle's first cell
+		}
+		for (boolean oil : new boolean[] {false, true}) {   // water first: its nozzle is the low one, with the fewer ways out
+			BlockPos start = oil ? oilStart : waterStart;
+			if (oil && oilStart != null) {
+				laid.remove(oilStart);
+			}
+			String what = oil ? "condensate" : "produced water";
+			if (start == null) {
+				sb.append("WARNING: no ").append(what).append(" nozzle found; ");
+				continue;
+			}
+			if (!level.getBlockState(start).isAir()) {
+				sb.append(what).append(" nozzle at ").append(start.toShortString()).append(" already has ").append(level.getBlockState(start).getBlock()).append("; ");
+				continue;
+			}
+			Block tankBlock = BuiltInRegistries.BLOCK.getValue(Identifier.parse(oil ? "wildcatter:stock_tank" : "wildcatter:water_tank"));
+			BlockState tank = tankBlock.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+			int ground = sep4.getY();
+			List<BlockPos> bestPath = null;
+			BlockPos bestMain = null;
+			for (int r = 3; r <= 24 && bestPath == null; r++) {
+				for (int dx = -r; dx <= r && bestPath == null; dx++) {
+					for (int dz = -r; dz <= r && bestPath == null; dz++) {
+						if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+							continue;
+						}
+						BlockPos m = new BlockPos(start.getX() + dx, ground, start.getZ() + dz);
+						List<BlockPos> cells = dev.wildcatter.multiblock.BigParts.cells(m, tank);
+						if (!tankFits(level, cells, keep, laid)) {
+							continue;
+						}
+						List<BlockPos> path = pipePath(level, start, cells, sepCells, keep, laid, ground);
+						if (path != null) {
+							bestPath = path;
+							bestMain = m;
+						}
+					}
+				}
+			}
+			if (bestPath == null) {
+				sb.append("WARNING: no room for the ").append(what).append(" tank and its pipe near ").append(start.toShortString()).append("; ");
+				continue;
+			}
+			level.setBlock(bestMain, tank, 3);
+			dev.wildcatter.multiblock.BigParts.grow(level, bestMain, tank);
+			Block pipe = BuiltInRegistries.BLOCK.getValue(Identifier.parse("wildcatter:gas_line"));
+			for (BlockPos q : bestPath) {
+				level.setBlock(q, pipe.defaultBlockState(), 3);
+			}
+			laid.addAll(bestPath);
+			laid.addAll(dev.wildcatter.multiblock.BigParts.cells(bestMain, tank));
+			sb.append(what).append(": a ").append(oil ? "stock tank" : "water tank").append(" at ").append(bestMain.toShortString()).append(", ")
+					.append(bestPath.size()).append(" steel pipe from the nozzle at ").append(start.toShortString()).append("; ");
+		}
+		return sb.toString();
+	}
+
+	/** A neighbour a new pipe run or tank must not touch: a part with a block entity (a fluid port or a machine) or another pipe. */
+	private static boolean joinable(ServerLevel level, BlockPos p) {
+		BlockState s = level.getBlockState(p);
+		if (s.isAir() || natural(s)) {
+			return false;
+		}
+		String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+		return s.hasBlockEntity() || level.getBlockEntity(p) != null || id.contains("pipe") || id.contains("line") || id.contains("tank");
+	}
+
+	/** A tank's cells all clear (air or a plant), on solid ground, a block clear of anything built, and off the cells later steps use. */
+	private static boolean tankFits(ServerLevel level, List<BlockPos> cells, java.util.Set<BlockPos> keep, java.util.Set<BlockPos> laid) {
+		for (BlockPos c : cells) {
+			BlockState s = level.getBlockState(c);
+			if (!(s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty()) || keep.contains(c) || laid.contains(c)) {
+				return false;
+			}
+			if (c.getY() == cells.get(0).getY() && !level.getBlockState(c.below()).isFaceSturdy(level, c.below(), Direction.UP)) {
+				return false;
+			}
+			for (Direction d : Direction.values()) {
+				BlockPos n = c.relative(d);
+				if (cells.contains(n) || d == Direction.DOWN) {
+					continue;
+				}
+				if (laid.contains(n) || joinable(level, n)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Steel pipe from {@code start} (the cell off the nozzle) to a cell against the side of the tank's bottom ring, through clear cells at
+	 * the nozzle's level and the tank's (BFS, six ways), no cell after the first touching anything built but the tank at the end.
+	 */
+	private static List<BlockPos> pipePath(ServerLevel level, BlockPos start, List<BlockPos> tank, List<BlockPos> sepCells, java.util.Set<BlockPos> keep,
+			java.util.Set<BlockPos> laid, int ground) {
+		java.util.Set<BlockPos> tankSet = new java.util.HashSet<>(tank);
+		int bottom = tank.stream().mapToInt(BlockPos::getY).min().orElse(ground);
+		int yMin = Math.min(bottom, start.getY()), yMax = Math.max(bottom, start.getY()) + 1;   // a level over the higher end, to pass over the other run
+		java.util.Map<BlockPos, BlockPos> came = new java.util.HashMap<>();
+		java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>();
+		came.put(start, start);
+		q.add(start);
+		while (!q.isEmpty() && came.size() < 20000) {
+			BlockPos p = q.poll();
+			boolean atTank = false;
+			for (Direction d : Direction.Plane.HORIZONTAL) {
+				BlockPos n = p.relative(d);
+				if (tankSet.contains(n) && n.getY() == bottom) {
+					atTank = true;
+				}
+			}
+			if (atTank && p.getY() == bottom) {
+				List<BlockPos> path = new ArrayList<>();
+				for (BlockPos x = p; ; x = came.get(x)) {
+					path.add(x);
+					if (x.equals(start)) {
+						break;
+					}
+				}
+				java.util.Collections.reverse(path);
+				return path;
+			}
+			for (Direction d : Direction.values()) {
+				BlockPos n = p.relative(d);
+				if (n.getY() < yMin || n.getY() > yMax || came.containsKey(n) || tankSet.contains(n) || keep.contains(n) || laid.contains(n)) {
+					continue;
+				}
+				BlockState s = level.getBlockState(n);
+				if (!(s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty())) {
+					continue;
+				}
+				boolean touches = false;
+				for (Direction e : Direction.values()) {
+					BlockPos m = n.relative(e);
+					if (m.equals(p) || tankSet.contains(m) || e == Direction.DOWN && n.getY() == ground) {
+						continue;
+					}
+					if (laid.contains(m) || sepCells.contains(m) || joinable(level, m)) {
+						touches = true;
+						break;
+					}
+				}
+				if (touches) {
+					continue;
+				}
+				came.put(n, p);
+				q.add(n);
+			}
+		}
+		return null;
+	}
+
 	// ---- drawing ---------------------------------------------------------------------------------------------------------------------
 
-	/** Every chunk section compiled again (as F3+A does): after the ground was changed or the render distance set. */
+	/**
+	 * Every chunk section compiled again (as F3+A does). Not for use after levelling: it throws every mesh away and the far sections are
+	 * not built again until something changes in them (dry21: the world missing round the player for twenty minutes). The server's
+	 * block updates already mark the levelled sections dirty.
+	 */
 	static void redraw(ClientGameTestContext context) {
 		context.runOnClient(c -> c.levelRenderer.invalidateCompiledGeometry(c.level, c.options, c.gameRenderer.mainCamera(), c.getBlockColors()));
 	}
@@ -394,12 +670,27 @@ final class FilmGround {
 	 * (or the count unchanged for {@code stall} ticks: the world ends nearer, or the server stopped sending) and the compile queue empty,
 	 * held for {@code steady} ticks in a row; at most {@code maxTicks}. Returns {ticks waited, chunks loaded}.
 	 */
+	/** The last wait's visible sections and how many of them had no mesh yet. */
+	static volatile int lastVisible, lastUncompiled;
+
 	static int[] waitDrawn(ClientGameTestContext context, int maxTicks, int steady, int expected, int stall) {
 		int last = -1, same = 0, ok = 0, t = 0, chunks = 0;
 		for (; t < maxTicks; t++) {
-			int[] s = context.computeOnClient(c -> new int[] {c.level == null ? 0 : c.level.getChunkSource().getLoadedChunksCount(),
-					c.levelRenderer.hasRenderedAllSections() && c.levelRenderer.sectionRenderDispatcher().getCompileQueueSize() == 0 ? 1 : 0});
+			int[] s = context.computeOnClient(c -> {
+				int uncompiled = 0, visible = 0;
+				for (var sec : c.levelRenderer.visibleSections()) {
+					visible++;
+					if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+						uncompiled++;
+					}
+				}
+				boolean built = uncompiled * 100 <= visible && visible > 0   // up to 1 % still queued (far, empty sections) is drawn enough && c.levelRenderer.hasRenderedAllSections()
+						&& c.levelRenderer.sectionRenderDispatcher().getCompileQueueSize() == 0;
+				return new int[] {c.level == null ? 0 : c.level.getChunkSource().getLoadedChunksCount(), built ? 1 : 0, visible, uncompiled};
+			});
 			chunks = s[0];
+			lastVisible = s[2];
+			lastUncompiled = s[3];
 			same = s[0] == last ? same + 1 : 0;
 			last = s[0];
 			boolean arrived = s[0] >= expected || same >= stall;
