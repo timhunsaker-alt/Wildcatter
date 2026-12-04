@@ -1431,10 +1431,20 @@ final class Bfs07Episode {
 	 * Off camera: the trees round a site taken down (logs and leaves within {@code margin} of the box) and the box's ground made level at
 	 * {@code top} (cut down or filled with dirt, grass on top), short plants cleared.
 	 */
+	/** The columns the last FilmGround.level() or join() left alone (their top cell held something built), for the log. */
+	private static String skipped() {
+		if (FilmGround.SKIPPED.isEmpty()) {
+			return "";
+		}
+		StringBuilder b = new StringBuilder("; SKIPPED (built at the top cell, left alone): ");
+		FilmGround.SKIPPED.forEach(c -> b.append(c.toShortString()).append("; "));
+		return b.toString();
+	}
+
 	private void levelSite(int x1, int z1, int x2, int z2, int top, int margin) {
 		int cells = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), x1, z1, x2, z2, top, margin, BAND));
 		log("site levelled off camera: x " + x1 + ".." + x2 + ", z " + z1 + ".." + z2 + " at ground top " + top + ", trees within " + margin
-				+ " cleared, edges sloped 1 in 1 out to " + BAND + " (" + cells + " cells)");
+				+ " cleared, edges sloped 1 in 1 out to " + BAND + " (" + cells + " cells)" + skipped());
 		drawn("after levelling");
 	}
 
@@ -1988,7 +1998,12 @@ final class Bfs07Episode {
 				if (state(p).is(block(id))) {
 					continue;
 				}
-				// a plant or snow in the way: taken up, as a player does
+				// a plant or snow in the way: taken up, as a player does; never anything built (an earlier episode's run or part: episode 8's
+				// dry 17 cleared episode 4's separator gas line at y 66 with a box)
+				if (!FilmGround.natural(state(p)) && !(state(p).canBeReplaced() && state(p).getFluidState().isEmpty())) {
+					log("FAILED: " + id + " would take " + state(p).getBlock() + " at " + p.toShortString() + " (built, not ground)");
+					throw new IllegalStateException(id + " run crosses " + state(p).getBlock() + " at " + p.toShortString());
+				}
 				set(p, Blocks.AIR.defaultBlockState());
 			}
 			Direction from = server.computeOnServer(srv -> {
@@ -3073,6 +3088,12 @@ final class Bfs07Episode {
 			var level = srv.overworld();
 			Block b = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id.contains("[") ? id.substring(0, id.indexOf('[')) : id));
 			for (BlockPos q : cells) {
+				BlockState was = level.getBlockState(q);
+				if (!was.isAir() && !was.is(b) && !FilmGround.natural(was) && !(was.canBeReplaced() && was.getFluidState().isEmpty())) {
+					throw new IllegalStateException(id + " laid off camera would take " + was.getBlock() + " at " + q.toShortString() + " (built, not ground)");
+				}
+			}
+			for (BlockPos q : cells) {
 				if (!level.getBlockState(q).is(b)) {
 					level.setBlock(q, b.defaultBlockState(), 3);
 				}
@@ -3109,7 +3130,7 @@ final class Bfs07Episode {
 		levelSite(OX - 8, OZ - 49, OX + 29, OZ + 2, G, 4);
 		// the strip between it and episode 6's pad (x -488..-440) at the same ground top: no ridge or trench between the two
 		int joined = server.computeOnServer(srv -> FilmGround.join(srv.overworld(), -440, OZ - 49, OX - 9, OZ - 14, G, BAND));
-		log("off camera: the ground between episode 6's pad and the yard joined at top " + G + " (" + joined + " cells; built columns left)");
+		log("off camera: the ground between episode 6's pad and the yard joined at top " + G + " (" + joined + " cells; built columns left)" + skipped());
 		drawn("after joining the sites");
 		server.runCommand("forceload add " + (OX - 12) + " " + (OZ - 58) + " " + (OX + 33) + " " + (OZ + 6));
 	}

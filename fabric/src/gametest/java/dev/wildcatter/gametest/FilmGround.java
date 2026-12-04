@@ -313,7 +313,7 @@ final class FilmGround {
 			return s.isAir();
 		}
 		if (!BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace().equals("minecraft")) {
-			return false;
+			return BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().endsWith("_ore");   // a mod's ore in the ground is ground, not something built
 		}
 		return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)
 				|| s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.WATER) || s.is(Blocks.SNOW)
@@ -364,8 +364,12 @@ final class FilmGround {
 		return level(level, x1, z1, x2, z2, top, 0, band, true);
 	}
 
+	/** The columns the last level() or join() left alone because their top cell held something built (for the caller's log). */
+	static final List<BlockPos> SKIPPED = new ArrayList<>();
+
 	private static int level(ServerLevel level, int x1, int z1, int x2, int z2, int top, int margin, int band, boolean keepBuilt) {
 		int n = 0;
+		SKIPPED.clear();
 		int reach = Math.max(margin, band);
 		// trees and plants round it
 		for (BlockPos p : BlockPos.betweenClosed(x1 - margin, top - 4, z1 - margin, x2 + margin, top + 40, z2 + margin)) {
@@ -400,6 +404,15 @@ final class FilmGround {
 							level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
 							n++;
 						}
+					}
+				}
+				// a built block in the column's top cell (a part's foot, a tank set into the ground, a run at grade): neither the fill under it
+				// nor the grass on it is laid (episode 6 turned episode 4's genset sub-base fuel tank at (-478, 63, 984) into grass this way)
+				if (inBox) {
+					BlockState at = level.getBlockState(new BlockPos(x, top, z));
+					if (!at.isAir() && !natural(at)) {
+						SKIPPED.add(new BlockPos(x, top, z));
+						continue;
 					}
 				}
 				if (inBox || s < lo) {
