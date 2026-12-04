@@ -2796,6 +2796,7 @@ final class Bfs07Episode {
 		// and no burns: dry24's player walked into the dome set's lit firebox on camera and died (the effect hides its particles)
 		server.runCommand("effect give @p minecraft:fire_resistance infinite 0 true");
 		tidy();
+		domeSalt();
 		holeColumn();
 		separatorTanks();
 		// an earlier episode's quest never ticked in this world ("Raise steam", episode 2) would toast on camera when the dome's small set
@@ -3433,6 +3434,29 @@ final class Bfs07Episode {
 	 * under the caprock with 2 m of salt round it. Within 2 of the dome's centre, the column whose 5 x 5 of salt is solid furthest down
 	 * from the roof; the bottom is set CAVERN_M3 + 2 below the roof, or as deep as the salt is solid. Read once the dome's chunks are drawn.
 	 */
+	/**
+	 * The dome's salt, drawn into its chunks if they were first generated before the salt-dome rule was on: the grid dome is part of world
+	 * generation, but episode 6's refilm (at render distance 32) generated the dome's chunks with the rule off, so the column under the
+	 * dome held no salt (dry27: "salt solid 0 m"). The mod's own feature (/place feature wildcatter:salt_dome, which draws the part of
+	 * the grid dome in the chunk it is placed in) is run on every chunk the dome can reach; where the salt is already there it changes
+	 * nothing. Logged; nothing above the caprock changes.
+	 */
+	private void domeSalt() {
+		int reach = dev.wildcatter.Tuning.DOME_MAX_RADIUS + 12;
+		server.runCommand("forceload add " + (DOME_X - reach) + " " + (DOME_Z - reach) + " " + (DOME_X + reach) + " " + (DOME_Z + reach));
+		context.waitTicks(40);
+		int chunks = 0;
+		for (int cx = (DOME_X - reach) >> 4; cx <= (DOME_X + reach) >> 4; cx++) {
+			for (int cz = (DOME_Z - reach) >> 4; cz <= (DOME_Z + reach) >> 4; cz++) {
+				server.runCommand("place feature wildcatter:salt_dome " + (cx * 16 + 8) + " 0 " + (cz * 16 + 8));
+				chunks++;
+			}
+		}
+		context.waitTicks(10);
+		log("off camera: the dome's salt drawn by its world-generation feature in " + chunks + " chunks round (" + DOME_X + ", " + DOME_Z
+				+ ") (chunks first generated with the salt-dome rule off have none)");
+	}
+
 	private void holeColumn() {
 		server.runCommand("forceload add " + (DOME_X - 8) + " " + (DOME_Z - 8) + " " + (DOME_X + 8) + " " + (DOME_Z + 8));
 		context.waitTicks(60);
