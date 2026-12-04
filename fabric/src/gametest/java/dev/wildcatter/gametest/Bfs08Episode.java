@@ -2945,7 +2945,26 @@ final class Bfs08Episode {
 	}
 
 	/** A true-size part set by command, off camera (logged). */
+	/** Before an off-camera placement: anything built (not natural, not air) in the box from {@code main} out {@code reach} east, south and
+	 *  up, and a block west and north, is listed as a WARNING (episode 6 once set a tank on top of episode 4's genset). */
+	private void overlapCheck(BlockPos main, int reach, String what) {
+		List<String> found = server.computeOnServer(srv -> {
+			List<String> out = new ArrayList<>();
+			for (BlockPos q : BlockPos.betweenClosed(main.offset(-1, 0, -1), main.offset(reach, reach, reach))) {
+				var st = srv.overworld().getBlockState(q);
+				if (!st.isAir() && !FilmGround.natural(st) && !st.canBeReplaced()) {
+					out.add(q.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath());
+				}
+			}
+			return out;
+		});
+		if (!found.isEmpty()) {
+			log("WARNING: built blocks where " + what + " goes (" + found.size() + "): " + found.subList(0, Math.min(16, found.size())));
+		}
+	}
+
 	private void bigOff(Block b, BlockPos main, Direction facing, String why) {
+		overlapCheck(main, 8, id(b) + " (" + why + ")");
 		bigPart(main, b.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, facing));
 		log("off camera: " + id(b) + " set at " + main.toShortString() + " facing " + facing + " (" + why + ")");
 	}
