@@ -4186,10 +4186,22 @@ final class Bfs08Episode {
 	private BlockPos distRisersOff(int px, int pz, int top) {
 		int y0 = groundAt(px, pz) + 1;
 		String w = "wildcatter:dist_wire_hot[conductor=";
+		List<String> held = new ArrayList<>();
 		for (int h = y0; h <= top; h++) {
-			server.runCommand("setblock " + (px - 1) + " " + h + " " + (pz + 1) + " " + w + "a]");
-			server.runCommand("setblock " + (px + 1) + " " + h + " " + (pz + 1) + " " + w + "c]");
-			server.runCommand("setblock " + px + " " + h + " " + (pz - 1) + " " + w + "b]");
+			int[][] cells = {{px - 1, pz + 1}, {px + 1, pz + 1}, {px, pz - 1}};
+			String[] ph = {"a", "c", "b"};
+			for (int k = 0; k < 3; k++) {
+				BlockPos q = new BlockPos(cells[k][0], h, cells[k][1]);
+				BlockState st = state(q);
+				if (!st.isAir() && !st.canBeReplaced() && !st.is(block("wildcatter:dist_wire_hot"))) {   // never over something built
+					held.add(q.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath());
+					continue;
+				}
+				server.runCommand("setblock " + q.getX() + " " + h + " " + q.getZ() + " " + w + ph[k] + "]");
+			}
+		}
+		if (!held.isEmpty()) {
+			log("WARNING: the risers at the pole " + px + ", " + pz + " held by other blocks: " + held);
 		}
 		List<BlockPos> foot = path(new BlockPos(px, y0, pz + 1), new BlockPos(px, y0, pz + 2), new BlockPos(px + 2, y0, pz + 2), new BlockPos(px + 2, y0, pz - 1),
 				new BlockPos(px + 1, y0, pz - 1));
@@ -5179,6 +5191,49 @@ final class Bfs08Episode {
 		});
 	}
 
+	// the rig's own runs at the dome (rigMove lays them, rigDownF takes them up again)
+	static final List<BlockPos> F_RIG_MV = path(F_XFMR.west(), F(13, 0, 12), F(-7, 0, 12), F(-7, 0, 7));
+	static final List<BlockPos> F_RIG_LV_HOPPER = path(F_LV, F_LV.above(4), new BlockPos(F(11, 0, 0).getX(), F_LV.getY() + 4, F_LV.getZ()), F(11, 4, 5), F(11, 0, 5));
+	static final List<BlockPos> F_RIG_WATER = path(F_WATER.above(), F(5, 1, -5));
+	static final BlockPos F_WBOX = F_WATER.relative(Direction.SOUTH.getClockWise());   // the tanks' water pump faces south: its box on its right
+	static final List<BlockPos> F_RIG_LV_PUMP = path(F_LV.above(4), F_LV.above(8), F(23, 8, -9), new BlockPos(F_WBOX.getX(), F_LV.getY() + 8, F(0, 0, -9).getZ()),
+			new BlockPos(F_WBOX.getX(), F_LV.getY() + 8, F_WBOX.getZ()), F_WBOX);
+	static final List<BlockPos> F_RIG_DIESEL = path(F_DIESEL.offset(-1, 0, 0), F(6, 0, -10), F(6, 0, -6));
+
+	/** The rig taken down off the Frasch hole, off camera: its parts broken one by one (a big part goes whole from its main cell) and its own
+	 *  runs taken up, never a box cleared (dry 17: a cleared box at the deep field cut episode 4's gas line). The hole's casing, the dome's
+	 *  step-down, unit substation and their 4.16 kV run stay. Anything still standing where the rig was is logged. */
+	private void rigDownF() {
+		List<BlockPos> parts = List.of(F_MHOPPER.above(3), F_SUB, F_MAST, F_DRAW, F_TANKS, F_PUMP1, F_PUMP2, F_HOUSE, F_ACCUM, F_BOP, F_MHOPPER, F_DIESEL, F_WATER);
+		StringBuilder gone = new StringBuilder();
+		for (BlockPos q : parts) {
+			String was = BuiltInRegistries.BLOCK.getKey(state(q).getBlock()).getPath();
+			if (!state(q).isAir()) {
+				server.computeOnServer(srv -> srv.overworld().destroyBlock(q, false));
+				gone.append(was).append(' ');
+			}
+		}
+		log("off camera: the rig's parts at the dome taken down: " + gone);
+		// the step-down's terminal cell (F_XFMR.west(), the unit substation's feed starts there too) and the unit substation's 480 V cell (F_LV,
+		// the heater's run starts on it) stay
+		List<BlockPos> runs = new ArrayList<>(join(F_RIG_MV, F_RIG_LV_HOPPER, F_RIG_WATER, F_RIG_LV_PUMP, F_RIG_DIESEL));
+		runs.removeIf(q -> q.equals(F_XFMR.west()) || q.equals(F_LV));
+		layOff8Air(runs, "the rig's 4.16 kV, its 480 V runs, its water and diesel lines");
+		set(F_WATER.below(), Blocks.DIRT.defaultBlockState());
+		log("off camera: the tanks' water pit filled in at " + F_WATER.below().toShortString());
+		java.util.Map<String, Integer> left = server.computeOnServer(srv -> {
+			java.util.Map<String, Integer> m = new java.util.TreeMap<>();
+			for (BlockPos q : BlockPos.betweenClosed(FH.getX() - 13, FG + 1, FH.getZ() - 13, FH.getX() + 12, FG + 40, FH.getZ() + 10)) {
+				BlockState st = srv.overworld().getBlockState(q);
+				if (!st.isAir() && !st.canBeReplaced()) {
+					m.merge(BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath(), 1, Integer::sum);
+				}
+			}
+			return m;
+		});
+		log("after the rig came down, still standing where it was: " + (left.isEmpty() ? "nothing" : left));
+	}
+
 	private void rigMove(int n) {
 		// episode 6's rig taken down at the deep field and carried to the dome, off camera (the card says so)
 		server.runCommand("forceload add " + (H.getX() - 16) + " " + (H.getZ() - 16) + " " + (H.getX() + 14) + " " + (H.getZ() + 12));
@@ -5226,14 +5281,12 @@ final class Bfs08Episode {
 		placeBig("wildcatter:stock_tank", F_DIESEL, Direction.NORTH);
 		// power, water and the diesel line, off camera: the drive house on the dome's step-down (4.16 kV), the mud hopper and a water pump
 		// at the tanks on its unit substation (480 V), a pipe from the diesel tank to the mud tanks
-		layOff8("wildcatter:cable_mv", path(F_XFMR.west(), F(13, 0, 12), F(-7, 0, 12), F(-7, 0, 7)), "the drive house's 4.16 kV off the step-down");
-		layOff8("wildcatter:cable_industrial", path(F_LV, F_LV.above(4), new BlockPos(F(11, 0, 0).getX(), F_LV.getY() + 4, F_LV.getZ()), F(11, 4, 5), F(11, 0, 5)),
-				"480 V to the mud hopper");
+		layOff8("wildcatter:cable_mv", F_RIG_MV, "the drive house's 4.16 kV off the step-down");
+		layOff8("wildcatter:cable_industrial", F_RIG_LV_HOPPER, "480 V to the mud hopper");
 		BlockPos wbox = pumpSet(F_WATER, Direction.SOUTH);
-		layOff8("wildcatter:pipe", path(F_WATER.above(), F(5, 1, -5)), "the tanks' water, the pump's discharge on its top to the tanks");
-		layOff8("wildcatter:cable_industrial", path(F_LV.above(4), F_LV.above(8), F(23, 8, -9), new BlockPos(wbox.getX(), F_LV.getY() + 8, F(0, 0, -9).getZ()),
-				new BlockPos(wbox.getX(), F_LV.getY() + 8, wbox.getZ()), wbox), "480 V to the tanks' water pump's terminal box");
-		layOff8("wildcatter:gas_line", path(F_DIESEL.offset(-1, 0, 0), F(6, 0, -10), F(6, 0, -6)), "diesel, the tank to the mud tanks");
+		layOff8("wildcatter:pipe", F_RIG_WATER, "the tanks' water, the pump's discharge on its top to the tanks");
+		layOff8("wildcatter:cable_industrial", F_RIG_LV_PUMP, "480 V to the tanks' water pump's terminal box (" + wbox.toShortString() + ")");
+		layOff8("wildcatter:gas_line", F_RIG_DIESEL, "diesel, the tank to the mud tanks");
 		mark("rig at the dome: " + reading(F_SUB) + " | tanks " + reading(F_TANKS) + " | house " + reading(F_HOUSE));
 	}
 
@@ -5364,7 +5417,7 @@ final class Bfs08Episode {
 
 	private void frPlace(int n) {
 		// the rig taken down off the hole (off camera), the bleed well's hole drilled off camera into the same caprock
-		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", FH.getX() - 13, FG + 1, FH.getZ() - 13, FH.getX() + 12, FG + 16, FH.getZ() + 10));
+		rigDownF();
 		log("CARD: the rig taken down off the hole, off camera; the hole's casing stays: " + holeBottom(FH));
 		int top = capTopAt(F_BLEED.getX(), F_BLEED.getZ());
 		server.computeOnServer(srv -> {
