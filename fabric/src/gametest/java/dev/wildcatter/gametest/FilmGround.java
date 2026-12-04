@@ -91,6 +91,20 @@ final class FilmGround {
 		return !shape.isEmpty() && shape.max(Direction.Axis.Y) >= 0.99;
 	}
 
+	/**
+	 * Within reach of a bare live conductor (a line's wire: any block whose id ends in "_wire_hot"): never walked to or past. dry24 and
+	 * dry25's player pressed against the dome's bare 138 kV risers at the foot of the last H-frame, caught fire and died on camera.
+	 */
+	static boolean nearBareWire(BlockGetter level, BlockPos feet) {
+		for (BlockPos q : BlockPos.betweenClosed(feet.offset(-3, -1, -3), feet.offset(3, 3, 3))) {
+			if (BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath().endsWith("_wire_hot")
+					&& Math.hypot(q.getX() - feet.getX(), q.getZ() - feet.getZ()) < 3.2) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private record Node(BlockPos p, double f) {
 	}
 
@@ -132,7 +146,7 @@ final class FilmGround {
 							continue;
 						}
 						BlockPos q = p.offset(dx, dy, dz);
-						if (!standable(level, q)) {
+						if (!standable(level, q) || nearBareWire(level, q)) {
 							continue;
 						}
 						if (dy == 1 && !clear(level, p.above(2))) {
@@ -350,8 +364,12 @@ final class FilmGround {
 		return level(level, x1, z1, x2, z2, top, 0, band, true);
 	}
 
+	/** The columns the last level() or join() left alone because their top cell held something built (for the caller's log). */
+	static final List<BlockPos> SKIPPED = new ArrayList<>();
+
 	private static int level(ServerLevel level, int x1, int z1, int x2, int z2, int top, int margin, int band, boolean keepBuilt) {
 		int n = 0;
+		SKIPPED.clear();
 		int reach = Math.max(margin, band);
 		// trees and plants round it
 		for (BlockPos p : BlockPos.betweenClosed(x1 - margin, top - 4, z1 - margin, x2 + margin, top + 40, z2 + margin)) {
@@ -380,10 +398,21 @@ final class FilmGround {
 					for (int y = hi + 1; y <= Math.max(s, hi) + 40; y++) {
 						BlockPos p = new BlockPos(x, y, z);
 						BlockState st = level.getBlockState(p);
-						if (!st.isAir() && (inBox || natural(st))) {
+						// natural ground only, in the box too: a part, pipe or cable an earlier episode left there is never cut away (the
+						// episode 6 refilm lays a 60-pipe condensate run by the gas well; a site's levelling must not take it)
+						if (!st.isAir() && natural(st)) {
 							level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
 							n++;
 						}
+					}
+				}
+				// a built block in the column's top cell (a part's foot, a tank set into the ground, a run at grade): neither the fill under it
+				// nor the grass on it is laid (episode 6 turned episode 4's genset sub-base fuel tank at (-478, 63, 984) into grass this way)
+				if (inBox) {
+					BlockState at = level.getBlockState(new BlockPos(x, top, z));
+					if (!at.isAir() && !natural(at)) {
+						SKIPPED.add(new BlockPos(x, top, z));
+						continue;
 					}
 				}
 				if (inBox || s < lo) {

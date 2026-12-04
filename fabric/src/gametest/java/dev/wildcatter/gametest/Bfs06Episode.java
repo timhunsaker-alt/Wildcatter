@@ -1422,10 +1422,80 @@ final class Bfs06Episode {
 	 * {@code top} (cut down or filled with dirt, grass on top), short plants cleared.
 	 */
 	private void levelSite(int x1, int z1, int x2, int z2, int top, int margin) {
+		String built = builtIn(x1, z1, x2, z2, top - 4, top + 40);
 		int cells = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), x1, z1, x2, z2, top, margin, BAND));
 		log("site levelled off camera: x " + x1 + ".." + x2 + ", z " + z1 + ".." + z2 + " at ground top " + top + ", trees within " + margin
-				+ " cleared, edges sloped 1 in 1 out to " + BAND + " (" + cells + " cells)");
+				+ " cleared, edges sloped 1 in 1 out to " + BAND + " (" + cells + " cells)" + skipped() + "; built before it: " + built);
 		drawn("after levelling");
+	}
+
+	/** The columns the last FilmGround.level() left alone (their top cell held something built), for the log. */
+	private static String skipped() {
+		if (FilmGround.SKIPPED.isEmpty()) {
+			return "";
+		}
+		StringBuilder b = new StringBuilder("; SKIPPED (built at the top cell, left alone): ");
+		FilmGround.SKIPPED.forEach(c -> b.append(c.toShortString()).append("; "));
+		return b.toString();
+	}
+
+	/**
+	 * What an earlier episode built inside a box (anything not air and not natural ground), before a levelling or a placement there: the
+	 * audit for the refilm (take 2's tank ground took episode 4's genset). "none" or a count and the first cells.
+	 */
+	private String builtIn(int x1, int z1, int x2, int z2, int y1, int y2) {
+		return server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			Map<String, Integer> by = new LinkedHashMap<>();
+			List<String> first = new ArrayList<>();
+			for (BlockPos p : BlockPos.betweenClosed(x1, y1, z1, x2, y2, z2)) {
+				BlockState st = level.getBlockState(p);
+				if (!st.isAir() && !FilmGround.natural(st)) {
+					String id = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+					by.merge(id, 1, Integer::sum);
+					if (first.size() < 12) {
+						first.add(id + " " + p.toShortString());
+					}
+				}
+			}
+			return by.isEmpty() ? "none" : by + " (first: " + String.join(", ", first) + ")";
+		});
+	}
+
+	/**
+	 * Episode 4's gas genset at the well, re-checked as the mod checks it (GensetSkid's layout from its panel): its part cells, or a failed
+	 * run if it no longer forms. Take 2's setup levelled its base frame to grass and its radiator and engine away; the set still read
+	 * RUNNING until a reload, so its reading is no proof.
+	 */
+	private List<BlockPos> gensetFormed(String when) {
+		String why = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			BlockState st = level.getBlockState(PANEL);
+			if (!st.hasProperty(dev.wildcatter.block.GensetControlPanelBlock.FACING)) {
+				return "no control panel at " + PANEL.toShortString() + " (" + st.getBlock() + ")";
+			}
+			var found = dev.wildcatter.block.GensetSkid.layout().check(level, PANEL, st.getValue(dev.wildcatter.block.GensetControlPanelBlock.FACING));
+			if (found.parts() == null) {
+				return "NOT BUILT, needs the " + found.missing();
+			}
+			return found.variant() == 1 ? null : "formed as the diesel set, not the gas set";
+		});
+		if (why != null) {
+			log("FAILED: episode 4's genset at " + PANEL.toShortString() + " " + when + ": " + why);
+			throw new IllegalStateException("episode 4's genset " + when + ": " + why);
+		}
+		List<BlockPos> cells = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			var found = dev.wildcatter.block.GensetSkid.layout().check(level, PANEL, level.getBlockState(PANEL).getValue(dev.wildcatter.block.GensetControlPanelBlock.FACING));
+			java.util.Set<BlockPos> all = new java.util.LinkedHashSet<>();
+			for (BlockPos part : found.parts()) {
+				all.add(part.immutable());
+				all.addAll(dev.wildcatter.multiblock.BigParts.cellsAt(level, part));
+			}
+			return new ArrayList<>(all);
+		});
+		log("episode 4's genset " + when + ": formed (gas), " + cells.size() + " cells, " + reading(PANEL));
+		return cells;
 	}
 
 	static final int BAND = 16;
@@ -2538,8 +2608,10 @@ final class Bfs06Episode {
 		levelSite(-488, 990, -440, 1040, G, 4);
 		levelSite(-462, 966, -430, 997, G, 4);
 		levelSite(-473, 971, -464, 977, G, 0);   // the plant's gas set and its unit substation (episode 6, the rig's fix)
+		gensetFormed("before setup");
 		startingSetOnPorts();
 		separatorTanks();
+		gensetFormed("after setup");
 		tickEarlierQuests();
 		// no burns on camera (episode 7's dry24: a walk into a lit firebox); the effect is hidden
 		server.runCommand("effect give @p minecraft:fire_resistance infinite 0 true");
@@ -2687,9 +2759,37 @@ final class Bfs06Episode {
 				keep.add(p.immutable());
 			}
 		}
-		// the condensate tank's ground (dry 3: no room on the unlevelled slope there): levelled at the separator's ground top, edges sloped 4
+		// nothing within a cell of episode 4's genset (take 2's condensate tank stood where its radiator and engine had been), nor of any other
+		// part built round here (the table, the starter, the dry-type, the cables); the separator's own cells excepted (its runs start there)
+		List<BlockPos> set4 = gensetFormed("before the separator's tanks");
+		java.util.Set<BlockPos> sepCells = new java.util.HashSet<>(server.computeOnServer(srv -> dev.wildcatter.multiblock.BigParts.cellsAt(srv.overworld(), SEP4)));
+		List<BlockPos> builtNear = server.computeOnServer(srv -> {
+			List<BlockPos> b = new ArrayList<>();
+			for (BlockPos p : BlockPos.betweenClosed(-486, S - 1, 974, -464, S + 6, 994)) {
+				BlockState st = srv.overworld().getBlockState(p);
+				if (!st.isAir() && !FilmGround.natural(st) && !st.is(block("wildcatter:gas_line"))) {
+					b.add(p.immutable());
+				}
+			}
+			return b;
+		});
+		builtNear.addAll(set4);
+		for (BlockPos c : builtNear) {
+			if (sepCells.contains(c)) {
+				continue;
+			}
+			for (BlockPos p : BlockPos.betweenClosed(c.getX() - 1, S - 1, c.getZ() - 1, c.getX() + 1, S + 6, c.getZ() + 1)) {
+				if (!sepCells.contains(p)) {
+					keep.add(p.immutable());
+				}
+			}
+		}
+		// the condensate tank's ground (dry 3: no room on the unlevelled slope there): levelled at the separator's ground top, edges sloped 4;
+		// level() now leaves every column with something built at its top alone (episode 4's base frame, take 2)
+		String before = builtIn(-483, 983, -476, 989, G - 4, G + 40);
 		int cut = server.computeOnServer(srv -> FilmGround.level(srv.overworld(), -483, 983, -476, 989, G, 0, 4));
-		log("off camera: the condensate tank's ground levelled, x -483..-476, z 983..989 at ground top " + G + " (" + cut + " cells)");
+		log("off camera: the condensate tank's ground levelled, x -483..-476, z 983..989 at ground top " + G + " (" + cut + " cells)" + skipped()
+				+ "; built before it: " + before + "; kept clear round " + builtNear.size() + " built cells near the separator (episode 4's genset among them)");
 		String out = server.computeOnServer(srv -> FilmGround.pipeSeparatorTanks(srv.overworld(), SEP4, keep));
 		log("off camera: the gas well's separator piped to its tanks (a lease has them from day one): " + out);
 		// every cell of each run, for episode 7 (its setup checks its own cables against them)
