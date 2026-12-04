@@ -2728,8 +2728,20 @@ final class Bfs07Episode {
 		// every chunk within the render distance of every place a camera goes (the base at x -500..-380, z 900..1100; the line and the
 		// dome west to x -1040, z 760..1000), generated server side
 		int r = RD + 2;
+		// the client drawn at 2 while the server generates: at 32 the client's section builds fill the shared worker pool and wait on
+		// the render thread, which waits on this test, while the server thread waits on that pool for its chunks (win2's pregen on
+		// episode 6's world deadlocked so, 19 min, jstack: Worker-Main all in SectionRenderDispatcher, the server in getChunk)
+		context.runOnClient(c -> {
+			c.options.renderDistance().set(2);
+			c.options.broadcastOptions();
+		});
+		context.waitTicks(100);
 		long t0 = System.nanoTime();
-		int done = FilmGround.generate(context, server, (-1040 >> 4) - r, (760 >> 4) - r, (-380 >> 4) + r, (1100 >> 4) + r, 32, Bfs07Episode::log);
+		int done = FilmGround.generate(context, server, (-1040 >> 4) - r, (760 >> 4) - r, (-380 >> 4) + r, (1100 >> 4) + r, 8, Bfs07Episode::log);
+		context.runOnClient(c -> {
+			c.options.renderDistance().set(RD);
+			c.options.broadcastOptions();
+		});
 		log(String.format(Locale.ROOT, "pregen: %d chunks generated or loaded in %.0f s; heap peak %d MB", done, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
 		// then the client's view checked at three of the camera's places: does it get its whole render distance?
 		spectator();
