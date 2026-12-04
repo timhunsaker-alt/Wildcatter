@@ -4236,7 +4236,20 @@ final class Bfs08Episode {
 		server.runCommand("forceload add " + (H.getX() - 16) + " " + (H.getZ() - 16) + " " + (H.getX() + 20) + " " + (H.getZ() + 22));
 		context.waitTicks(40);
 		log("off camera: episode 6's rig before it is taken down: " + cut(reading(SUB)));
-		server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", H.getX() - 13, S, H.getZ() - 13, H.getX() + 13, S + 16, H.getZ() + 9));
+		// the rig's own parts broken one by one (never a box cleared: dry 17's fill took the separator's gas line to the gas plant, which runs
+		// through here at y 66, and starved episode 7's turbine); the well's casing stays
+		List<BlockPos> parts = new ArrayList<>(List.of(MHOPPER.above(3), SUB, MAST, DRAWWORKS, TANKS, PUMP1, PUMP2, HOUSE, ACCUM, BOP, MANIFOLD, MGS, RFLARE, CPANEL,
+				MHOPPER, RIG_TABLE, RPIPE, RPUMP, RTURB, RBOIL, RFIRE));
+		parts.addAll(CHOKE_LINE);
+		StringBuilder gone = new StringBuilder();
+		for (BlockPos q : parts) {
+			String was = BuiltInRegistries.BLOCK.getKey(state(q).getBlock()).getPath();
+			if (!state(q).isAir()) {
+				server.computeOnServer(srv -> srv.overworld().destroyBlock(q, false));
+				gone.append(was).append(' ');
+			}
+		}
+		log("off camera: episode 6's rig parts taken down: " + gone);
 		List<BlockPos> feeder = new ArrayList<>();
 		for (BlockPos q : MV_RUN) {
 			if (q.getX() >= -456 || q.getZ() > 969) {

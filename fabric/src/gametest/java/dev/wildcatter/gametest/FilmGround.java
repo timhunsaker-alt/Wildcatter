@@ -313,7 +313,7 @@ final class FilmGround {
 			return s.isAir();
 		}
 		if (!BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace().equals("minecraft")) {
-			return false;
+			return BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().endsWith("_ore");   // a mod's ore in the ground is ground, not something built
 		}
 		return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)
 				|| s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.WATER) || s.is(Blocks.SNOW)
