@@ -4506,9 +4506,12 @@ final class Bfs08Episode {
 		});
 		log("survey8: the dome's caprock round (" + DOME_X + ", " + DOME_Z + "):" + cap);
 		log("survey8: steam plant " + cut(reading(GEN)) + " | gas set " + cut(reading(GAS4)) + " | rig " + cut(reading(SUB)) + " | rig unit sub " + cut(reading(U4)));
-		log("survey8: gas plant " + cut(reading(COMP)) + " | flare " + cut(reading(FLARE)) + " | stabilizer " + cut(reading(STAB)));
-		int pipes = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(new BlockPos(-449, 66, 1031))).size());
-		log("survey8: the pipeline gas network at the flare line holds " + pipes + " pipes (a network reaches " + dev.wildcatter.Tuning.PIPE_NETWORK_LIMIT + ")");
+		// episode 7 (812b4a9b) took episode 6's flare down and ran its line on to the gas turbine's fuel nozzle: no flare at FLARE any more
+		log("survey8: gas plant " + cut(reading(COMP)) + " | at the old flare's place " + cut(state(FLARE).getBlock().toString()) + " | stabilizer " + cut(reading(STAB))
+				+ " | gas turbine " + cut(reading(C_GT)));
+		int pipes = server.computeOnServer(srv -> dev.wildcatter.block.Plumbing.network(srv.overworld(), List.of(new BlockPos(-449, 66, 1031)), dev.wildcatter.block.PipeBlock.Kind.GAS).size());
+		log("survey8: the pipeline gas network at the old flare line (now the turbine's fuel line) holds " + pipes + " pipes (a network reaches "
+				+ dev.wildcatter.Tuning.PIPE_NETWORK_LIMIT + ")");
 		spectator();
 		server.runCommand("time set 6000");
 		for (String[] v : new String[][] {{"-400", "100", "1040", "-330", "66", "1090", "works"}, {"-1000", "100", "850", "-1018", "70", "876", "dome"}}) {
@@ -5489,9 +5492,20 @@ final class Bfs08Episode {
 		// every chunk within the render distance of every place a camera goes: the works, the pole line from the yard (x -480..-380,
 		// z 990..1170) and the Frasch dome with the 138 kV tap to it (x -1090..-995, z 870..1090), generated server side
 		int r = RD + 2;
+		// the client drawn at 2 while the server generates (episode 7's 08d0c44a: at 32 the client's section builds fill the shared worker
+		// pool the server's chunk generation waits on, and win2 deadlocked so), batches of 8; back to the film's distance for the views
+		context.runOnClient(c -> {
+			c.options.renderDistance().set(2);
+			c.options.broadcastOptions();
+		});
+		context.waitTicks(100);
 		long t0 = System.nanoTime();
-		int done = FilmGround.generate(context, server, (-480 >> 4) - r, (990 >> 4) - r, (-380 >> 4) + r, (1170 >> 4) + r, 32, Bfs08Episode::log);
-		done += FilmGround.generate(context, server, (-1090 >> 4) - r, (870 >> 4) - r, (-995 >> 4) + r, (1090 >> 4) + r, 32, Bfs08Episode::log);
+		int done = FilmGround.generate(context, server, (-480 >> 4) - r, (990 >> 4) - r, (-380 >> 4) + r, (1170 >> 4) + r, 8, Bfs08Episode::log);
+		done += FilmGround.generate(context, server, (-1090 >> 4) - r, (870 >> 4) - r, (-995 >> 4) + r, (1090 >> 4) + r, 8, Bfs08Episode::log);
+		context.runOnClient(c -> {
+			c.options.renderDistance().set(RD);
+			c.options.broadcastOptions();
+		});
 		log(String.format(Locale.ROOT, "pregen8: %d chunks generated or loaded in %.0f s; heap peak %d MB", done, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
 		spectator();
 		int[][] at = {{-420, 1110}, {-436, 1030}, {-1073, 1064}};
