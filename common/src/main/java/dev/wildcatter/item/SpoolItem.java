@@ -118,11 +118,11 @@ public class SpoolItem extends Item {
 		}
 		int length = length(b, a);
 		if (spoolLeft < length) {
-			return new Result(false, "This spool has " + spoolLeft + " blocks of span left; this one needs " + length + ".", length);
+			return new Result(false, "This spool has " + SeismographItem.blocks(spoolLeft) + " of span left; this one needs " + length + ".", length);
 		}
 		here.addSpan(new InsulatorBlockEntity.Span(a.immutable(), tier.ordinal(), covered, length, size));
 		there.addSpan(new InsulatorBlockEntity.Span(b.immutable(), tier.ordinal(), covered, length, size));
-		return new Result(true, "Span of " + length + " blocks (" + Math.round(length * Tuning.SPAN_METERS_PER_BLOCK) + " m), " + tier.label() + ", " + size.label() + (covered ? ", covered" : ", bare") + ".", length);
+		return new Result(true, "Span of " + SeismographItem.blocks(length) + " (" + Math.round(length * Tuning.SPAN_METERS_PER_BLOCK) + " m), " + tier.label() + ", " + size.label() + (covered ? ", covered" : ", bare") + ".", length);
 	}
 
 	/**
@@ -150,16 +150,16 @@ public class SpoolItem extends Item {
 		}
 		int length = length(insulatorPos, partPos);
 		if (length > Tuning.LEAD_MAX_BLOCKS) {
-			return new Result(false, "Too far for a lead: " + length + " blocks. A lead reaches at most " + Tuning.LEAD_MAX_BLOCKS + " (" + Math.round(Tuning.LEAD_MAX_BLOCKS * Tuning.SPAN_METERS_PER_BLOCK) + " m).", length);
+			return new Result(false, "Too far for a lead: " + SeismographItem.blocks(length) + ". A lead reaches at most " + Tuning.LEAD_MAX_BLOCKS + " (" + Math.round(Tuning.LEAD_MAX_BLOCKS * Tuning.SPAN_METERS_PER_BLOCK) + " m).", length);
 		}
 		if (spoolLeft < length) {
-			return new Result(false, "This spool has " + spoolLeft + " blocks left; this lead needs " + length + ".", length);
+			return new Result(false, "This spool has " + SeismographItem.blocks(spoolLeft) + " left; this lead needs " + length + ".", length);
 		}
 		insulator.addLead(new InsulatorBlockEntity.Lead(partPos.immutable(), tier.ordinal(), covered, length, size));
 		end.leadsIn().add(insulatorPos.immutable());
 		((net.minecraft.world.level.block.entity.BlockEntity) end).setChanged();
 		dev.wildcatter.circuit.CircuitManager.markDirty(level);
-		return new Result(true, "Lead of " + length + " blocks (" + Math.round(length * Tuning.SPAN_METERS_PER_BLOCK) + " m), " + tier.label() + ", " + size.label() + (covered ? ", covered" : ", bare") + ".", length);
+		return new Result(true, "Lead of " + SeismographItem.blocks(length) + " (" + Math.round(length * Tuning.SPAN_METERS_PER_BLOCK) + " m), " + tier.label() + ", " + size.label() + (covered ? ", covered" : ", bare") + ".", length);
 	}
 
 	/** The longest span of this conductor: heavier conductors sag more, so the same poles must stand closer. */
@@ -203,7 +203,7 @@ public class SpoolItem extends Item {
 		int length = length(pos, other);
 		int most = maxSpan(tier, size);
 		if (length > most) {
-			return "Too far: " + length + " blocks (" + Math.round(length * Tuning.SPAN_METERS_PER_BLOCK) + " m). A " + tier.label() + " span of " + size.label() + " reaches at most "
+			return "Too far: " + SeismographItem.blocks(length) + " (" + Math.round(length * Tuning.SPAN_METERS_PER_BLOCK) + " m). A " + tier.label() + " span of " + size.label() + " reaches at most "
 					+ most + " blocks (" + Math.round(most * Tuning.SPAN_METERS_PER_BLOCK) + " m): put another pole between.";
 		}
 		for (InsulatorBlockEntity end : new InsulatorBlockEntity[] {here, there}) {

@@ -19,8 +19,17 @@ import java.util.Set;
  */
 public final class PhasorSolver {
 	public static final int GROUND = 0;
-	/** Stops floating pieces of circuit making the equations unsolvable: a tiny leak to ground at every node. */
+	/**
+	 * Every node's leak to ground: the earth reference of a floating piece of circuit (an ungrounded delta's bus, a dead busway's
+	 * neutral), which sits where its leak and its own earth ties carry no net current. Below a bus's diagonal precision, so floating
+	 * islands are anchored and shifted rather than left to it (see {@link #islands}).
+	 */
 	private static final double LEAK = 1e-12;
+	/**
+	 * An island is floating when its earth ties total less than this times its largest diagonal: √(machine ε), about 1.5e-8, a
+	 * numerical bound (below it the tie's information is mostly lost on the diagonal), not a physical value.
+	 */
+	private static final double TAU = Math.sqrt(Math.ulp(1.0));
 	/** The smallest impedance allowed: 1 nOhm, below a metre of a potline's aluminium bus (docs/multiblocks/dc-bus.md). */
 	private static final double MIN_OHMS = 1e-9;
 
@@ -181,13 +190,34 @@ public final class PhasorSolver {
 			stampPorts(m, place, t, ia, ab, ib, bb);
 		}
 
-		if (!m.factorAndSolve()) {
+		Islands islands = islands(m, place);
+		if (!m.factor()) {
 			return false;
+		}
+		double[] vr = new double[nodeCount];   // by node, node 0 the ground
+		double[] vi = new double[nodeCount];
+		m.back(m.rr, m.ri, place, vr, vi);
+		if (islands.floating) {
+			islands.shift(vr, vi);
+			if (islands.explicitTies) {
+				// one step of refinement on the same factors: the residual of the true equations (the leak at every node, no anchor)
+				double[] rr = new double[n];
+				double[] ri = new double[n];
+				residual(vr, vi, islands, place, rr, ri);
+				double[] dr = new double[nodeCount];
+				double[] di = new double[nodeCount];
+				m.solveInto(rr, ri, place, dr, di);
+				for (int node = 1; node < nodeCount; node++) {
+					vr[node] += dr[node];
+					vi[node] += di[node];
+				}
+				islands.shift(vr, vi);
+			}
 		}
 		voltage = new Complex[nodeCount];
 		voltage[0] = Complex.ZERO;
-		for (int i = 0; i < n; i++) {
-			voltage[i + 1] = new Complex(m.xr[place[i]], m.xi[place[i]]);
+		for (int node = 1; node < nodeCount; node++) {
+			voltage[node] = new Complex(vr[node], vi[node]);
 		}
 		sourceCurrent = new Complex[sources.size()];
 		for (int k = 0; k < sources.size(); k++) {
@@ -195,6 +225,260 @@ public final class PhasorSolver {
 			sourceCurrent[k] = s.emf.minus(voltage[s.plus].minus(voltage[s.minus])).dividedBy(s.z);
 		}
 		return true;
+	}
+
+	/**
+	 * The galvanic islands: nodes joined by branches, sources and each winding's own two terminals, never across a transformer or
+	 * through the ground. A floating island (no source or winding terminal on the ground, and earth ties (its leak included) below
+	 * {@link #TAU} times its largest diagonal) has a common mode that the stamped matrix cannot see: next to bus conductances of 1e6 S
+	 * and more, the leak is below the diagonal's precision and the island's last pivot is round-off. Each such island gets an anchor
+	 * on its stiffest node's diagonal (inside the band, so the solve costs the same); after the solve it is shifted as a whole so that
+	 * its own earth ties carry no net current, which is the exact answer of the leak model.
+	 */
+	private Islands islands(Banded m, int[] place) {
+		int[] parent = new int[nodeCount];
+		for (int i = 0; i < nodeCount; i++) {
+			parent[i] = i;
+		}
+		for (Branch br : branches) {
+			union(parent, br.a, br.b);
+		}
+		for (Source s : sources) {
+			union(parent, s.plus, s.minus);
+		}
+		for (Transformer t : transformers) {
+			union(parent, t.aPlus, t.aMinus);
+			union(parent, t.bPlus, t.bMinus);
+		}
+		int[] island = new int[nodeCount];   // by node: its island, 0 for the ground's
+		int count = 0;
+		int[] idOfRoot = new int[nodeCount];
+		for (int node = 1; node < nodeCount; node++) {
+			int root = find(parent, node);
+			if (idOfRoot[root] == 0) {
+				idOfRoot[root] = ++count;
+			}
+			island[node] = idOfRoot[root];
+		}
+		Islands is = new Islands(island, count);
+		for (Source s : sources) {
+			groundedEnd(is, s.plus, s.minus);
+		}
+		for (Transformer t : transformers) {
+			groundedEnd(is, t.aPlus, t.aMinus);
+			groundedEnd(is, t.bPlus, t.bMinus);
+		}
+		int open = 0;   // islands not hard-grounded: the only ones that can float
+		for (int k = 1; k <= count; k++) {
+			if (!is.hard[k]) {
+				open++;
+			}
+		}
+		if (open == 0) {
+			return is;
+		}
+		for (int node = 1; node < nodeCount; node++) {
+			int k = island[node];
+			if (is.hard[k]) {
+				continue;
+			}
+			is.size[k]++;
+			double d = m.diagonalSquared(place[node - 1]);
+			if (d > is.stiffest[k]) {
+				is.stiffest[k] = d;
+				is.anchorNode[k] = node;
+			}
+		}
+		for (int k = 1; k <= count; k++) {
+			is.stiffest[k] = Math.sqrt(is.stiffest[k]);
+		}
+		for (Branch br : branches) {
+			int node = br.a == GROUND ? br.b : br.b == GROUND ? br.a : GROUND;
+			if (node != GROUND && !is.hard[island[node]]) {   // a hard-grounded island's ties do not decide anything here
+				Complex y = Complex.ONE.dividedBy(impedanceOf(br));
+				int k = island[node];
+				is.tieRe[k] += y.re();
+				is.tieIm[k] += y.im();
+				is.tieAbs[k] += y.abs();
+				is.ties[k]++;
+			}
+		}
+		for (int k = 1; k <= count; k++) {
+			double total = is.tieAbs[k] + is.size[k] * LEAK;
+			if (!is.hard[k] && total < TAU * is.stiffest[k]) {
+				is.isFloating[k] = true;
+				is.floating = true;
+				is.explicitTies |= is.ties[k] > 0;
+				m.add(place[is.anchorNode[k] - 1], place[is.anchorNode[k] - 1], is.stiffest[k], 0);
+			}
+		}
+		if (is.floating) {
+			is.tieNodes = new ArrayList<>();
+			is.tieAdmittance = new ArrayList<>();
+			for (Branch br : branches) {
+				int node = br.a == GROUND ? br.b : br.b == GROUND ? br.a : GROUND;
+				if (node != GROUND && is.isFloating[island[node]]) {
+					is.tieNodes.add(node);
+					is.tieAdmittance.add(Complex.ONE.dividedBy(impedanceOf(br)));
+				}
+			}
+		}
+		return is;
+	}
+
+	private static int find(int[] parent, int node) {
+		while (parent[node] != node) {
+			parent[node] = parent[parent[node]];
+			node = parent[node];
+		}
+		return node;
+	}
+
+	private static void union(int[] parent, int a, int b) {
+		if (a != GROUND && b != GROUND) {
+			parent[find(parent, a)] = find(parent, b);
+		}
+	}
+
+	/** A source or a winding with one terminal on the ground holds the other terminal's island to earth. */
+	private static void groundedEnd(Islands is, int plus, int minus) {
+		if (plus == GROUND && minus != GROUND) {
+			is.hard[is.island[minus]] = true;
+		} else if (minus == GROUND && plus != GROUND) {
+			is.hard[is.island[plus]] = true;
+		}
+	}
+
+	/** The islands of one solve, indexed 1..count. */
+	private static final class Islands {
+		final int[] island;
+		final boolean[] hard;
+		final int[] size;
+		final double[] stiffest;
+		final int[] anchorNode;
+		final double[] tieRe;
+		final double[] tieIm;
+		final double[] tieAbs;
+		final int[] ties;
+		final boolean[] isFloating;
+		boolean floating;
+		boolean explicitTies;
+		List<Integer> tieNodes;
+		List<Complex> tieAdmittance;
+
+		Islands(int[] island, int count) {
+			this.island = island;
+			hard = new boolean[count + 1];
+			size = new int[count + 1];
+			stiffest = new double[count + 1];
+			anchorNode = new int[count + 1];
+			tieRe = new double[count + 1];
+			tieIm = new double[count + 1];
+			tieAbs = new double[count + 1];
+			ties = new int[count + 1];
+			isFloating = new boolean[count + 1];
+		}
+
+		/** Moves each floating island by c = -Σ y V / Σ y over its earth ties (the leak at each node and its explicit ties), so they carry no net current. */
+		void shift(double[] vr, double[] vi) {
+			int count = size.length - 1;
+			double[] nr = new double[count + 1];
+			double[] ni = new double[count + 1];
+			for (int node = 1; node < vr.length; node++) {
+				int k = island[node];
+				if (isFloating[k]) {
+					nr[k] += LEAK * vr[node];
+					ni[k] += LEAK * vi[node];
+				}
+			}
+			for (int e = 0; e < tieNodes.size(); e++) {
+				int node = tieNodes.get(e);
+				Complex y = tieAdmittance.get(e);
+				int k = island[node];
+				nr[k] += y.re() * vr[node] - y.im() * vi[node];
+				ni[k] += y.re() * vi[node] + y.im() * vr[node];
+			}
+			double[] cr = new double[count + 1];
+			double[] ci = new double[count + 1];
+			for (int k = 1; k <= count; k++) {
+				if (!isFloating[k]) {
+					continue;
+				}
+				double dr = tieRe[k] + size[k] * LEAK;
+				double di = tieIm[k];
+				double dm = dr * dr + di * di;
+				if (!(dm > 1e-300) || !Double.isFinite(dm)) {
+					continue;   // the guard: ties that cancel (an inductive and a capacitive tie in resonance) set no reference
+				}
+				double sr = -(nr[k] * dr + ni[k] * di) / dm;
+				double si = -(ni[k] * dr - nr[k] * di) / dm;
+				if (Double.isFinite(sr) && Double.isFinite(si)) {
+					cr[k] = sr;
+					ci[k] = si;
+				}
+			}
+			for (int node = 1; node < vr.length; node++) {
+				int k = island[node];
+				if (isFloating[k]) {
+					vr[node] += cr[k];
+					vi[node] += ci[k];
+				}
+			}
+		}
+	}
+
+	/**
+	 * The current left over at each node of the floating islands with explicit ties, b - Y V, from the components themselves (so the
+	 * leak counts in full and the anchor not at all), in matrix row order. Rows of other islands are left at zero.
+	 */
+	private void residual(double[] vr, double[] vi, Islands is, int[] place, double[] rr, double[] ri) {
+		int nodes = vr.length;
+		double[] qr = new double[nodes];
+		double[] qi = new double[nodes];
+		for (int node = 1; node < nodes; node++) {
+			qr[node] -= LEAK * vr[node];
+			qi[node] -= LEAK * vi[node];
+		}
+		for (Branch br : branches) {
+			Complex y = Complex.ONE.dividedBy(impedanceOf(br));
+			flow(qr, qi, br.a, br.b, y, vr[br.a] - vr[br.b], vi[br.a] - vi[br.b], 0, 0);
+		}
+		for (Source s : sources) {
+			Complex y = Complex.ONE.dividedBy(s.z);
+			Complex inject = s.emf.times(y);
+			flow(qr, qi, s.plus, s.minus, y, vr[s.plus] - vr[s.minus], vi[s.plus] - vi[s.minus], inject.re(), inject.im());
+		}
+		for (Transformer t : transformers) {
+			Complex va = new Complex(vr[t.aPlus] - vr[t.aMinus], vi[t.aPlus] - vi[t.aMinus]);
+			Complex vb = new Complex(vr[t.bPlus] - vr[t.bMinus], vi[t.bPlus] - vi[t.bMinus]);
+			Complex ia = va.minus(t.tap.times(vb)).dividedBy(t.z);
+			Complex ib = ia.times(t.tap.conjugate()).negate();
+			qr[t.aPlus] -= ia.re();
+			qi[t.aPlus] -= ia.im();
+			qr[t.aMinus] += ia.re();
+			qi[t.aMinus] += ia.im();
+			qr[t.bPlus] -= ib.re();
+			qi[t.bPlus] -= ib.im();
+			qr[t.bMinus] += ib.re();
+			qi[t.bMinus] += ib.im();
+		}
+		for (int node = 1; node < nodes; node++) {
+			int k = is.island[node];
+			if (is.isFloating[k] && is.ties[k] > 0) {
+				rr[place[node - 1]] = qr[node];
+				ri[place[node - 1]] = qi[node];
+			}
+		}
+	}
+
+	/** Current {@code inject} pushed into {@code a} and out of {@code b}, less what flows from a to b through {@code y} at volts (dr, di). */
+	private static void flow(double[] qr, double[] qi, int a, int b, Complex y, double dr, double di, double injectRe, double injectIm) {
+		double ir = injectRe - (y.re() * dr - y.im() * di);
+		double ii = injectIm - (y.re() * di + y.im() * dr);
+		qr[a] += ir;
+		qi[a] += ii;
+		qr[b] -= ir;
+		qi[b] -= ii;
 	}
 
 	private static void link(List<Set<Integer>> adjacent, int a, int b) {
@@ -293,8 +577,6 @@ public final class PhasorSolver {
 		private final double[] im;
 		private final double[] rr;
 		private final double[] ri;
-		double[] xr;
-		double[] xi;
 
 		Banded(int n, int band) {
 			this.n = n;
@@ -317,14 +599,24 @@ public final class PhasorSolver {
 			ri[row] += i;
 		}
 
-		boolean factorAndSolve() {
+		/** The squared size of a diagonal entry as stamped. */
+		double diagonalSquared(int row) {
+			int d = row * width + band;
+			return re[d] * re[d] + im[d] * im[d];
+		}
+
+		/**
+		 * LU in place: U above and on the diagonal, L's multipliers below it (its unit diagonal not stored). The stamped right-hand side
+		 * is carried through at the same time, so {@link #back} finishes its solve; {@link #solveInto} solves any other one.
+		 */
+		boolean factor() {
 			for (int k = 0; k < n; k++) {
 				int kk = k * width + band;
 				double pr = re[kk];
 				double pi = im[kk];
 				double pm = pr * pr + pi * pi;
 				if (pm < 1e-60) {
-					// a floating piece of circuit (a busway's neutral on a dead bus): low resistances round the leak away, so it goes back
+					// a zero pivot that the floating-island anchor did not cover: the leak goes back
 					re[kk] = pr = LEAK;
 					im[kk] = pi = 0;
 					pm = pr * pr;
@@ -339,21 +631,51 @@ public final class PhasorSolver {
 					}
 					double fr = (ar * pr + ai * pi) / pm;
 					double fi = (ai * pr - ar * pi) / pm;
-					for (int j = k; j <= last; j++) {
+					re[ik] = fr;   // the multiplier, kept for a later right-hand side
+					im[ik] = fi;
+					for (int j = k + 1; j <= last; j++) {
 						int ij = i * width + (j - i + band);
 						int kj = k * width + (j - k + band);
 						re[ij] -= fr * re[kj] - fi * im[kj];
 						im[ij] -= fr * im[kj] + fi * re[kj];
 					}
-					rr[i] -= fr * rr[k] - fi * ri[k];
+					rr[i] -= fr * rr[k] - fi * ri[k];   // the stamped right-hand side, eliminated as it goes
 					ri[i] -= fr * ri[k] + fi * rr[k];
 				}
 			}
-			xr = new double[n];
-			xi = new double[n];
+			return true;
+		}
+
+		/** Solves the factored matrix for another right-hand side in row order ({@code br}, {@code bi}, left as they are) into node order. */
+		void solveInto(double[] br, double[] bi, int[] place, double[] outR, double[] outI) {
+			double[] xr = br.clone();
+			double[] xi = bi.clone();
+			for (int k = 0; k < n; k++) {   // forward: L y = b
+				double yr = xr[k];
+				double yi = xi[k];
+				if (yr == 0 && yi == 0) {
+					continue;
+				}
+				int last = Math.min(n - 1, k + band);
+				for (int i = k + 1; i <= last; i++) {
+					int ik = i * width + (k - i + band);
+					double fr = re[ik];
+					double fi = im[ik];
+					if (fr == 0 && fi == 0) {
+						continue;
+					}
+					xr[i] -= fr * yr - fi * yi;
+					xi[i] -= fr * yi + fi * yr;
+				}
+			}
+			back(xr, xi, place, outR, outI);
+		}
+
+		/** Back substitution, U x = y, in place on ({@code xr}, {@code xi}) in row order, the answer copied out in node order. */
+		void back(double[] xr, double[] xi, int[] place, double[] outR, double[] outI) {
 			for (int row = n - 1; row >= 0; row--) {
-				double sr = rr[row];
-				double si = ri[row];
+				double sr = xr[row];
+				double si = xi[row];
 				int last = Math.min(n - 1, row + band);
 				for (int j = row + 1; j <= last; j++) {
 					int rj = row * width + (j - row + band);
@@ -365,7 +687,10 @@ public final class PhasorSolver {
 				xr[row] = (sr * re[d] + si * im[d]) / dm;
 				xi[row] = (si * re[d] - sr * im[d]) / dm;
 			}
-			return true;
+			for (int node = 1; node <= n; node++) {
+				outR[node] = xr[place[node - 1]];
+				outI[node] = xi[place[node - 1]];
+			}
 		}
 	}
 

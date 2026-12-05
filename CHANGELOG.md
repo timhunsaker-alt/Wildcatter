@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Fixes (Tim, 2026-12-03)
+- **Ungrounded buses read their true voltage to earth:** a bus with no ground of its own, such as the bus duct on a GSU's
+  ungrounded delta, could read megavolts to earth (for example "A 255188120 V") because of a rounding error in the circuit solver. It
+  now reads its line-to-neutral voltage (about 7,967 V on a 13.8 kV delta). A ground on one phase of an ungrounded delta puts that
+  phase at earth and the other two at line-to-line, and nothing trips. The DC ground detector holds its poles at ±V/2 on any bus. Shock,
+  arc and readouts all use the corrected voltage. Scenes `floating_bus_to_earth`, `ungrounded_delta_ground_fault`,
+  `dc_ground_detector`.
+
+### Fixes (Built From Scratch ep 6, Tim 2026-12-03)
+- **Remote choke panel screen fits its window:** at small GUI sizes (the films' 480 x 270) the status column ran over the PUMP and
+  OPEN buttons and the kill sheet, and was cut off at the window's edge. The screen now wraps its note, kill sheet and status column,
+  sizes the gauges to the room left of the buttons (two rows of two when a row of four will not fit), plots the chart's traces under
+  its legend, and leaves the chart out only when there is no room for it. Nothing it shows or does changed. Client scene `chokePanel`.
+- **The shut-in line fits the action bar:** the driller's console said "SHUT IN: annular and rams closed. SHUT IN: SIDPP 13 psi,
+  SICP 18 psi, kill weight 13.8 ppg (mud 12.87 ppg, 0.07 m3 pit gain), MAASP 49 psi", which ran off both edges at the films' GUI size.
+  The action bar now reads "SHUT IN: SIDPP 13 psi, SICP 18 psi, kill weight 13.8 ppg", and the whole sheet ("Annular and rams closed.
+  SHUT IN: SIDPP ..., MAASP 49 psi") goes to chat; the choke panel still shows every number. Scene `choke_kill`, client scene
+  `chokePanel`.
+- **"1 block", not "1 blocks":** the seismograph's echo ("about 1 block to its edge") and its field sizes, and the conductor spool's
+  span, lead and spool-left messages, use the singular for one block.
+- **No action bar behind the choke panel:** an action-bar message showed faintly through the panel's background while it was open. It
+  is no longer drawn while the panel is open. Client scene `chokePanel`.
+
 ### New (viewers' request, Tim 2026-12-02)
 - **Pipe wrench and terminal screwdriver:** right-click the side of a pipe with the pipe wrench to put a blind on it (or take it
   off); right-click the side of a wire or cable with the terminal screwdriver to lift its lead off the terminal (or land it). Nothing

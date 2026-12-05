@@ -164,6 +164,7 @@ final class Bfs03Scenes {
 			String strength = edge < 24 ? "Strong" : edge < 56 ? "Fair" : "Faint";
 			check(helper, away.startsWith(strength + " echo from the east, about " + Math.round(edge) + " blocks to its edge. Walk that way and thump again."),
 					"20 blocks west of its edge: the field lies east, " + strength.toLowerCase() + " (" + Math.round(edge) + " blocks): " + away);
+			check(helper, SeismographItem.blocks(1).equals("1 block") && SeismographItem.blocks(2).equals("2 blocks"), "one block, not 1 blocks: " + SeismographItem.blocks(1));
 			String deep = SeismographItem.report(helper.getLevel(), p[4] + 0.5, p[5] + 0.5);
 			check(helper, deep.startsWith("DEEP ECHO: you are standing over a deep field") && deep.contains("too deep for the small rig: it needs a land rig"),
 					"over a deep field: a deep echo that needs a land rig: " + deep);

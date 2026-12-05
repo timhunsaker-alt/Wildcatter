@@ -36,6 +36,34 @@ class GridSolveBenchmark {
 		return s;
 	}
 
+	/**
+	 * The feeders with a floating island on them: a wye-delta bank off the first pole of each phase into an ungrounded 13.8 kV delta,
+	 * a run of {@code n / 10} pieces of 1 nΩ bus off each corner, and wye-grounded PTs (1 MΩ) at the far end, so the solve takes the
+	 * floating-island anchor, its shift and the refinement step.
+	 */
+	static PhasorSolver feederWithFloatingDelta(int n) {
+		PhasorSolver s = feeder(n);
+		int[] corner = new int[3];
+		for (int k = 0; k < 3; k++) {
+			corner[k] = s.node();
+		}
+		int poles = Math.max(2, n / 3);
+		for (int k = 0; k < 3; k++) {
+			int first = 1 + k * (poles + (poles - 1) / 100);   // the source node of phase k, the first node feeder() made for it
+			s.transformer(first, PhasorSolver.GROUND, corner[k], corner[(k + 1) % 3], new Complex(7200 / 13800.0, 0), new Complex(0.01, 0.1));
+		}
+		for (int k = 0; k < 3; k++) {
+			int at = corner[k];
+			for (int i = 0; i < Math.max(1, n / 10); i++) {
+				int next = s.node();
+				s.resistor(at, next, 1e-9);
+				at = next;
+			}
+			s.resistor(at, PhasorSolver.GROUND, 1e6);
+		}
+		return s;
+	}
+
 	/** A meshed network: a square lattice of buses, every tie an impedance, loads everywhere and generators on a sparse grid. */
 	static PhasorSolver mesh(int n) {
 		PhasorSolver s = new PhasorSolver();
@@ -69,9 +97,10 @@ class GridSolveBenchmark {
 	@Test
 	void timings() {
 		Assumptions.assumeTrue(Boolean.getBoolean("wildcatter.bench"), "benchmark off; -Dwildcatter.bench=true");
-		System.out.println("nodes  feeder_ms  mesh_ms");
+		System.out.println("nodes  feeder_ms  mesh_ms  floating_delta_ms");
 		for (int n : new int[] {100, 250, 500, 1000, 2000, 4000, 8000, 10000, 12000}) {
-			System.out.printf("%5d  %9.3f  %7.3f  (%d mesh nodes)%n", feeder(n).nodes(), millis(GridSolveBenchmark::feeder, n), millis(GridSolveBenchmark::mesh, n), mesh(n).nodes());
+			System.out.printf("%5d  %9.3f  %7.3f  %8.3f  (%d mesh nodes, %d floating-delta nodes)%n", feeder(n).nodes(), millis(GridSolveBenchmark::feeder, n),
+					millis(GridSolveBenchmark::mesh, n), millis(GridSolveBenchmark::feederWithFloatingDelta, n), mesh(n).nodes(), feederWithFloatingDelta(n).nodes());
 		}
 	}
 

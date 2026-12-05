@@ -41,19 +41,19 @@ public class SeismographItem extends Item {
 		dev.wildcatter.well.SaltDome dome = ReservoirData.dome(level, bx, bz);
 		if (dome != null && dome.overMiddle(bx, bz)) {
 			String cap = here != null ? " STRONG ECHO in the caprock: a pool of oil, its top at y=" + here.topY() + "." : " No echo from the caprock.";
-			return "SALT DOME: a fast, light salt column about " + (dome.radius() * 2) + " blocks across under you, its crest at y=" + dome.crestY()
+			return "SALT DOME: a fast, light salt column about " + blocks(dome.radius() * 2) + " across under you, its crest at y=" + dome.crestY()
 					+ " under " + Tuning.DOME_CAPROCK + " m of caprock. Oil gathers against its flanks." + cap;
 		}
 		if (here != null && here.source() == Reservoir.Source.FLANK) {
-			return "STRONG ECHO: you are standing over a field on a salt dome's flank, " + Math.round(here.radius() - here.inner()) + " blocks across the band. Its top is at y="
+			return "STRONG ECHO: you are standing over a field on a salt dome's flank, " + blocks(Math.round(here.radius() - here.inner())) + " across the band. Its top is at y="
 					+ here.topY() + ". Worth a drill here.";
 		}
 		if (here != null && here.deep()) {
-			return "DEEP ECHO: you are standing over a deep field about " + Math.round(here.radius() * 2) + " blocks across. Its top is at y="
+			return "DEEP ECHO: you are standing over a deep field about " + blocks(Math.round(here.radius() * 2)) + " across. Its top is at y="
 					+ here.topY() + ", too deep for the small rig: it needs a land rig.";
 		}
 		if (here != null) {
-			return "STRONG ECHO: you are standing over a field about " + Math.round(here.radius() * 2) + " blocks across. Its top is at y="
+			return "STRONG ECHO: you are standing over a field about " + blocks(Math.round(here.radius() * 2)) + " across. Its top is at y="
 					+ here.topY() + ". Worth a drill here.";
 		}
 		Reservoir near = Reservoir.nearest(seed, x, z, Tuning.SURVEY_RANGE, ReservoirData.site(level));
@@ -65,7 +65,12 @@ public class SeismographItem extends Item {
 		double angle = Math.toDegrees(Math.atan2(toward[1] - z, toward[0] - x));
 		String direction = COMPASS[(int) Math.floorMod(Math.round(angle / 45.0), 8L)];
 		String strength = distance < 24 ? "Strong" : distance < 56 ? "Fair" : "Faint";
-		return (near.deep() ? "Deep " + strength.toLowerCase() : strength) + " echo from the " + direction + ", about " + Math.round(distance) + " blocks to its edge. Walk that way and thump again.";
+		return (near.deep() ? "Deep " + strength.toLowerCase() : strength) + " echo from the " + direction + ", about " + blocks(Math.round(distance)) + " to its edge. Walk that way and thump again.";
+	}
+
+	/** {@code n} blocks, or 1 block. */
+	public static String blocks(long n) {
+		return n + (n == 1 ? " block" : " blocks");
 	}
 
 	/** The middle of a flank field's band: where to walk toward (the dome's axis is not on the field). */
