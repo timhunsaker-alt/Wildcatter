@@ -3295,7 +3295,9 @@ final class Bfs07Episode {
 		List<BlockPos> route = gasRoute();
 		standAt(feet(C_FUEL.getX() - 3, C_FUEL.getZ() + 2), Vec3.atCenterOf(C_FUEL));
 		context.waitTicks(wanted(n, "cc_gas") ? 40 : 3);
-		log("off camera: the flare taken down (" + reading(FLARE) + "); its line goes on to the turbine");
+		String flare = reading(FLARE);
+		takeDownFlare();
+		log("off camera: the flare taken down (" + flare + "); its line goes on to the turbine");
 		layOff("wildcatter:gas_line", route.subList(0, Math.max(0, route.size() - 6)), "the pipe from the flare's line, most of its length");
 		startFilm(n, "cc_gas");
 		cue("P20");
@@ -3305,6 +3307,31 @@ final class Bfs07Episode {
 		settle();
 		stopFilm();
 		log("fuel: gt " + reading(C_GT) + " | flare " + reading(FLARE));
+	}
+
+	/**
+	 * Off camera: episode 6's flare stack at FLARE (1x1x10) taken down whole, so its line can go on to the turbine. Breaking the base drops
+	 * the whole part (BigParts.updateShape); the run stops if any of its ten cells is still flare stack afterwards.
+	 */
+	private void takeDownFlare() {
+		String left = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			Block fs = BuiltInRegistries.BLOCK.getValue(Identifier.parse("wildcatter:flare_stack"));
+			if (!level.getBlockState(FLARE).is(fs)) {
+				return "no flare stack at " + FLARE.toShortString() + " (" + level.getBlockState(FLARE).getBlock() + ")";
+			}
+			level.destroyBlock(FLARE, false);
+			for (int dy = 0; dy < 10; dy++) {
+				if (level.getBlockState(FLARE.above(dy)).is(fs)) {
+					return "flare stack still at " + FLARE.above(dy).toShortString();
+				}
+			}
+			return null;
+		});
+		if (left != null) {
+			log("FAILED: the flare not taken down: " + left);
+			throw new IllegalStateException("the flare not taken down: " + left);
+		}
 	}
 
 	/** Steel pipe from the gas plant's flare line (episode 6's PIPELINE_N, the flare taken off) to beside the turbine's fuel nozzle. */
