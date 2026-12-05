@@ -5310,7 +5310,8 @@ final class Bfs08Episode {
 		layOff8("wildcatter:cable_mv", F_RIG_MV, "the drive house's 4.16 kV off the step-down");
 		layOff8("wildcatter:cable_industrial", F_RIG_LV_HOPPER, "480 V to the mud hopper");
 		BlockPos wbox = pumpSet(F_WATER, Direction.SOUTH);
-		layOff8("wildcatter:pipe", F_RIG_WATER, "the tanks' water, the pump's discharge on its top to the tanks");
+		// the tanks' water pipe is laid in oilMud, once the empty tanks are switched to OIL MUD (dry 19: piped here, the pump filled them
+		// with 60 m3 of water, and the sneak-click on full tanks only asks to dump them)
 		layOff8("wildcatter:cable_industrial", F_RIG_LV_PUMP, "480 V to the tanks' water pump's terminal box (" + wbox.toShortString() + ")");
 		layOff8("wildcatter:gas_line", F_RIG_DIESEL, "diesel, the tank to the mud tanks");
 		mark("rig at the dome: " + reading(F_SUB) + " | tanks " + reading(F_TANKS) + " | house " + reading(F_HOUSE));
@@ -5329,25 +5330,39 @@ final class Bfs08Episode {
 	/** The tanks switched to oil mud (empty), the diesel poured, the water to 80/20, the OBM package through the hopper. */
 	private void oilMud(int n) {
 		int buckets = 1;   // 80/20: a bucket of diesel and a quarter of water make 1.25 m3 of oil mud, enough to drill on with one package bag
+		// the lease (episode 3's site, 400 m west) is in no force-load, so with the player at the dome its crude unit stood still (dry 18, 19:
+		// its diesel tank at 315 L after 68 min): its chunks loaded for the wait, as a crew there would keep it running
+		server.runCommand("forceload add " + L(-24, 0, -24).getX() + " " + L(-24, 0, -24).getZ() + " " + L(40, 0, 32).getX() + " " + L(40, 0, 32).getZ());
+		context.waitTicks(40);
+		log("the crude unit before the wait: tank " + cut(reading(CRUDE_TANK)) + " | skid " + cut(reading(SKID)) + " | column " + cut(reading(COLUMN)) + " | heater "
+				+ cut(reading(HEATER)) + " | diesel tank " + cut(reading(DIESEL_TANK)));
 		if (litres(DIESEL_TANK) < buckets * 1000) {
 			double sec = sprint(() -> litres(DIESEL_TANK) >= buckets * 1000, 80000, "the crude unit making a bucket of diesel");
+			log("the crude unit after the wait: tank " + cut(reading(CRUDE_TANK)) + " | column " + cut(reading(COLUMN)) + " | heater " + cut(reading(HEATER))
+					+ " | diesel tank " + cut(reading(DIESEL_TANK)));
+			if (litres(DIESEL_TANK) < buckets * 1000) {
+				log("FAILED: the crude unit made no bucket of diesel in " + Math.round(sec / 60) + " min (its tank " + litres(DIESEL_TANK) + " L)");
+				throw new IllegalStateException("no bucket of diesel at the lease");
+			}
 			log(String.format(Locale.ROOT, "CARD: the crude unit's diesel tank filled to a bucket off camera (%.0f min)", sec / 60));
 		}
 		int litres = litres(DIESEL_TANK);
-		server.computeOnServer(srv -> {
-			if (dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), DIESEL_TANK) instanceof dev.wildcatter.block.StorageTankBlockEntity tank && tank.amount() >= buckets * 1000) {
-				tank.take(DIESEL_TANK, Direction.UP, dev.wildcatter.fluid.Product.DIESEL, buckets * 1000, dev.wildcatter.block.FluidNode.Pull.MACHINE);
-			}
-			return null;
-		});
-		log("the lease's diesel tank had " + litres + " L; " + buckets + " buckets drawn off camera (now " + litres(DIESEL_TANK) + " L)");
+		double took = server.computeOnServer(srv -> dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), DIESEL_TANK) instanceof dev.wildcatter.block.StorageTankBlockEntity tank
+				? tank.take(DIESEL_TANK, Direction.UP, dev.wildcatter.fluid.Product.DIESEL, buckets * 1000, dev.wildcatter.block.FluidNode.Pull.MACHINE) : 0.0);
+		log("the lease's diesel tank had " + litres + " L; " + Math.round(took) + " L drawn off camera into " + buckets + " bucket (now " + litres(DIESEL_TANK) + " L)");
+		if (took < buckets * 1000 - 1) {
+			log("FAILED: only " + Math.round(took) + " L of diesel drawn");
+			throw new IllegalStateException("diesel not drawn");
+		}
 		give("wildcatter:diesel_bucket", buckets, "drawn from the lease's diesel tank and carried off camera");
 		standAt(F(4, 0, -12), Vec3.atCenterOf(F_TANKS));
 		context.waitTicks(wanted(n, "oil_mud") ? 40 : 3);
 		startFilm(n, "oil_mud");
 		cue("M05");
+		reach(F_TANKS);
 		sneakClick(F_TANKS);
 		mark("tanks: " + reading(F_SUB));
+		reach(F_DIESEL);
 		for (int i = 0; i < buckets; i++) {
 			put(item("wildcatter:diesel_bucket"), F_DIESEL, faceToward(F_DIESEL));
 		}
@@ -5359,8 +5374,18 @@ final class Bfs08Episode {
 		closeScreen();
 		settle();
 		stopFilm();
+		if (!reading(F_SUB).contains("OIL MUD")) {
+			log("FAILED: the tanks are not on OIL MUD after the sneak-click: " + cut(reading(F_SUB)));
+			throw new IllegalStateException("tanks not on oil mud");
+		}
+		if (carried("wildcatter:diesel_bucket") > 0) {
+			log("FAILED: the diesel bucket was not emptied into the rig's diesel tank: " + cut(reading(F_DIESEL)));
+			throw new IllegalStateException("diesel bucket not emptied");
+		}
+		layOff8("wildcatter:pipe", F_RIG_WATER, "the tanks' water, the pump's discharge on its top to the tanks");
 		sprint(() -> reading(F_SUB).contains("ES ok"), 6000, "the oil mud mixed");
 		log("oil mud: " + cut(reading(F_SUB)) + " | hopper " + cut(reading(F_MHOPPER)) + " | water pump " + cut(reading(F_WATER)) + " | diesel " + cut(reading(F_DIESEL)));
+		server.runCommand("forceload remove " + L(-24, 0, -24).getX() + " " + L(-24, 0, -24).getZ() + " " + L(40, 0, 32).getX() + " " + L(40, 0, 32).getZ());
 	}
 
 	/** Drilling on oil mud (oil_mud_drilling) down through the dome's cover into the caprock, stopped at the console with its bottom there. */
