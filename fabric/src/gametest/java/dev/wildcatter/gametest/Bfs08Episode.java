@@ -5423,12 +5423,51 @@ final class Bfs08Episode {
 			throw new IllegalStateException("diesel not drawn");
 		}
 		log("CARD: the diesel carried to the Frasch dome off camera");
+		// the cover is drilled on fresh water mud first (option B, Tim 2026-12-05): one bucket makes 1.25 m3 of oil mud, about 15 m of hole at
+		// 80 L a metre (Tuning.LAND_RIG_MUD_PER_BLOCK), so the change to oil mud comes for the last section into the caprock (frDrill)
+		layOff8("wildcatter:pipe", F_RIG_WATER, "the tanks' water, the pump's discharge on its top to the tanks");
+		sprint(() -> mudWater() >= 40, 12000, "the mud tanks filling with fresh water");
+		log("water mud: " + cut(reading(F_SUB)) + " | water pump " + cut(reading(F_WATER)));
+		if (mudWater() < 40) {
+			log("FAILED: the mud tanks did not fill with water: " + cut(reading(F_SUB)));
+			throw new IllegalStateException("no water mud");
+		}
+		server.runCommand("forceload remove " + L(-24, 0, -24).getX() + " " + L(-24, 0, -24).getZ() + " " + L(40, 0, 32).getX() + " " + L(40, 0, 32).getZ());
+	}
+
+	/** The hole: the dome's cover drilled on fresh water mud, the change to oil mud ten metres above the caprock (the water mud dumped, the
+	 *  tanks switched, the lease's diesel and the OBM package), then on oil mud (oil_mud_drilling) into the caprock, stopped at the console. */
+	private void frDrill(int n) {
+		int buckets = 1;
+		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
+		context.waitTicks(wanted(n, "fr_drill") ? 40 : 3);
+		startFilm(n, "fr_drill");
+		cue("F02");
+		click(F_CONSOLE);
+		mark("drilling: " + reading(F_SUB));
+		settle();
+		stopFilm();
+		// the cover on water mud, down to ten metres above the caprock (the oil mud's 1.25 m3 drills about 15 m)
+		int switchAt = capTop() + 10;
+		sprint(() -> holeY() <= switchAt, 120000, "drilling the cover on water mud to ten metres above the caprock");
+		log("the change of mud at " + holeBottom(FH) + " (caprock top y " + capTop() + "): " + cut(reading(F_SUB)));
+		if (holeY() > switchAt) {
+			log("FAILED: the cover not drilled on water mud: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
+			throw new IllegalStateException("cover not drilled");
+		}
+		// the change of mud system (rigs change mud partway down): stopped at the console, the water mud dumped, the tanks switched to oil
+		// mud, the lease's diesel poured, the OBM package through the hopper
+		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
+		click(F_CONSOLE);
+		log("stopped for the change of mud: " + cut(reading(F_SUB)));
 		standAt(F(4, 0, -12), Vec3.atCenterOf(F_TANKS));
 		context.waitTicks(wanted(n, "oil_mud") ? 40 : 3);
 		startFilm(n, "oil_mud");
 		cue("M05");
 		reach(F_TANKS);
-		sneakClick(F_TANKS);
+		for (int k = 0; k < 4 && !reading(F_SUB).contains("OIL MUD"); k++) {
+			sneakClick(F_TANKS);   // asks to dump, then dumps, then (the tanks empty) switches WATER / OIL MUD
+		}
 		mark("tanks: " + reading(F_SUB));
 		reach(F_DIESEL);
 		for (int i = 0; i < buckets; i++) {
@@ -5443,36 +5482,33 @@ final class Bfs08Episode {
 		settle();
 		stopFilm();
 		if (!reading(F_SUB).contains("OIL MUD")) {
-			log("FAILED: the tanks are not on OIL MUD after the sneak-click: " + cut(reading(F_SUB)));
+			log("FAILED: the tanks are not on OIL MUD after the dump and switch: " + cut(reading(F_SUB)));
 			throw new IllegalStateException("tanks not on oil mud");
 		}
 		if (carried("wildcatter:diesel_bucket") > 0) {
 			log("FAILED: the diesel bucket was not emptied into the rig's diesel tank: " + cut(reading(F_DIESEL)));
 			throw new IllegalStateException("diesel bucket not emptied");
 		}
-		layOff8("wildcatter:pipe", F_RIG_WATER, "the tanks' water, the pump's discharge on its top to the tanks");
 		sprint(() -> reading(F_SUB).contains("ES ok"), 6000, "the oil mud mixed");
 		log("oil mud: " + cut(reading(F_SUB)) + " | hopper " + cut(reading(F_MHOPPER)) + " | water pump " + cut(reading(F_WATER)) + " | diesel " + cut(reading(F_DIESEL)));
-		server.runCommand("forceload remove " + L(-24, 0, -24).getX() + " " + L(-24, 0, -24).getZ() + " " + L(40, 0, 32).getX() + " " + L(40, 0, 32).getZ());
-	}
-
-	/** Drilling on oil mud (oil_mud_drilling) down through the dome's cover into the caprock, stopped at the console with its bottom there. */
-	private void frDrill(int n) {
+		// drilling on into the caprock on oil mud: the quest ticks while it drills (its milestone comes on a drilling tick every 200)
 		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
-		context.waitTicks(wanted(n, "fr_drill") ? 40 : 3);
-		startFilm(n, "fr_drill");
-		cue("F02");
+		context.waitTicks(wanted(n, "fr_oil") ? 40 : 3);
+		startFilm(n, "fr_oil");
+		cue("M06");
 		click(F_CONSOLE);
-		mark("drilling: " + reading(F_SUB));
+		mark("drilling on oil mud: " + reading(F_SUB));
 		settle();
 		stopFilm();
+		sprint(() -> questDone("oil_mud") || !reading(F_SUB).contains("drilling"), 4000, "drilling on oil mud until the quest ticks");
+		log("oil mud drilling: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
 		waitQuest("oil_mud");
-		java.util.function.BooleanSupplier near = () -> {
-			String b = holeBottom(FH);
-			int y = b.contains(" at y ") ? Integer.parseInt(b.substring(b.lastIndexOf(' ') + 1)) : 999;
-			return y <= capTop() + 3;
-		};
+		java.util.function.BooleanSupplier near = () -> holeY() <= capTop() + 3;
 		sprint(near, 120000, "drilling on oil mud to three metres above the caprock");
+		if (!near.getAsBoolean()) {
+			log("FAILED: the oil mud ran out above the caprock: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
+			throw new IllegalStateException("oil mud ran out");
+		}
 		log("near the caprock: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
 		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
 		startFilm(n, "fr_stop");
@@ -5505,6 +5541,18 @@ final class Bfs08Episode {
 			}
 			return -64;
 		});
+	}
+
+	/** The hole's bottom y (999 before it is drilled). */
+	private int holeY() {
+		String b = holeBottom(FH);
+		return b.contains(" at y ") ? Integer.parseInt(b.substring(b.lastIndexOf(' ') + 1)) : 999;
+	}
+
+	/** The mud tanks' water, m3, as the rig reads it ("mud water N of 60 m3"). */
+	private int mudWater() {
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("mud water (\\d+) of").matcher(reading(F_SUB));
+		return m.find() ? Integer.parseInt(m.group(1)) : 0;
 	}
 
 	/** The top of the caprock under the hole (the highest calcite or sulfur in its column). */
