@@ -213,6 +213,7 @@ final class Bfs08Episode {
 					case "views8" -> views8();
 					case "pregen8" -> pregen8();
 					case "finish8" -> finish8(n);
+					case "power8" -> power8("step");
 					default -> {
 					}
 				}
@@ -2947,10 +2948,16 @@ final class Bfs08Episode {
 	/** A true-size part set by command, off camera (logged). */
 	/** Before an off-camera placement: anything built (not natural, not air) in the box from {@code main} out {@code reach} east, south and
 	 *  up, and a block west and north, is listed as a WARNING (episode 6 once set a tank on top of episode 4's genset). */
-	private void overlapCheck(BlockPos main, int reach, String what) {
+	/**
+	 * The cells a big part fills (BigParts.cells of the state it is set with), checked before it is set off camera: anything built in
+	 * them (not air, ground or a replaceable plant) and the part is not set: the run stops the step with a "would take" line, so no
+	 * inherited build is ever overwritten (bigPart sets every cell whatever is there). Dry 18's version scanned a 10 x 9 x 10 box round
+	 * the main cell, which listed neighbours (the turbine's inlet house beside a pole) and missed nothing but proved nothing either.
+	 */
+	private void footprintCheck(BlockPos main, BlockState state, String what) {
 		List<String> found = server.computeOnServer(srv -> {
 			List<String> out = new ArrayList<>();
-			for (BlockPos q : BlockPos.betweenClosed(main.offset(-1, 0, -1), main.offset(reach, reach, reach))) {
+			for (BlockPos q : dev.wildcatter.multiblock.BigParts.cells(main, state)) {
 				var st = srv.overworld().getBlockState(q);
 				if (!st.isAir() && !FilmGround.natural(st) && !st.canBeReplaced()) {
 					out.add(q.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath());
@@ -2959,13 +2966,15 @@ final class Bfs08Episode {
 			return out;
 		});
 		if (!found.isEmpty()) {
-			log("WARNING: built blocks where " + what + " goes (" + found.size() + "): " + found.subList(0, Math.min(16, found.size())));
+			log("FAILED: " + what + " would take built blocks (" + found.size() + "), not set: " + found.subList(0, Math.min(16, found.size())));
+			throw new IllegalStateException(what + " would take built blocks: " + found.subList(0, Math.min(4, found.size())));
 		}
 	}
 
 	private void bigOff(Block b, BlockPos main, Direction facing, String why) {
-		overlapCheck(main, 8, id(b) + " (" + why + ")");
-		bigPart(main, b.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, facing));
+		BlockState state = b.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, facing);
+		footprintCheck(main, state, id(b) + " (" + why + ")");
+		bigPart(main, state);
 		log("off camera: " + id(b) + " set at " + main.toShortString() + " facing " + facing + " (" + why + ")");
 	}
 
@@ -4180,34 +4189,24 @@ final class Bfs08Episode {
 		return top + 1;
 	}
 
-	/** Bare risers from the pole's insulators down to a cable cell at its foot: A and C at the arm's ends a block toward z+, B a block
-	 *  toward z-; the cable reaches (px, g + 1, pz + 2), touches A and C at (px, g + 1, pz + 1), and goes round to B. Returns the cable's
-	 *  first cell (the caller's run ends against it). */
-	private BlockPos distRisersOff(int px, int pz, int top) {
-		int y0 = groundAt(px, pz) + 1;
-		String w = "wildcatter:dist_wire_hot[conductor=";
-		List<String> held = new ArrayList<>();
-		for (int h = y0; h <= top; h++) {
-			int[][] cells = {{px - 1, pz + 1}, {px + 1, pz + 1}, {px, pz - 1}};
-			String[] ph = {"a", "c", "b"};
-			for (int k = 0; k < 3; k++) {
-				BlockPos q = new BlockPos(cells[k][0], h, cells[k][1]);
-				BlockState st = state(q);
-				if (!st.isAir() && !st.canBeReplaced() && !st.is(block("wildcatter:dist_wire_hot"))) {   // never over something built
-					held.add(q.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath());
-					continue;
-				}
-				server.runCommand("setblock " + q.getX() + " " + h + " " + q.getZ() + " " + w + ph[k] + "]");
-			}
-		}
-		if (!held.isEmpty()) {
-			log("WARNING: the risers at the pole " + px + ", " + pz + " held by other blocks: " + held);
-		}
-		List<BlockPos> foot = path(new BlockPos(px, y0, pz + 1), new BlockPos(px, y0, pz + 2), new BlockPos(px + 2, y0, pz + 2), new BlockPos(px + 2, y0, pz - 1),
-				new BlockPos(px + 1, y0, pz - 1));
-		layOff8("wildcatter:cable_dist", foot, "the cable at the pole's foot, onto its three risers");
-		log("off camera: risers at the pole " + px + ", " + pz + " up to " + top);
-		return new BlockPos(px, y0, pz + 2);
+	/**
+	 * The line's end at a pole: insulated 12.47 kV cable up the pole beside it, on the side away from the spans ({@code side} +1 or -1
+	 * in z), and along the top past the three insulators, each of which takes its own phase from the cable it touches (as the
+	 * distribution scenes' riser: "its A joins the pole-top insulator's A"); at the foot the cable goes round the pole to a landing cell
+	 * two blocks east, which it returns for the caller's run. Dry 18 used bare risers from the arm down to a cable at the foot: the first
+	 * pole's A and C were held off by grass and only B fed the line. The line's A and C still read B's voltage: the three pins on one
+	 * crossarm stand in touching cells and the solver joins touching bare terminals of different phases (Network: exposed ports short),
+	 * so the arm shorts its phases; fed on all three (the Mac, 2026-12-05) that is a dead short that burns the feed. A mod question,
+	 * reported; this cable end does not change it.
+	 */
+	private BlockPos distRisersOff(int px, int pz, int top, int side) {
+		int y0 = groundAt(px, pz) + 1, rz = pz + side;
+		List<BlockPos> run = new ArrayList<>(path(new BlockPos(px + 2, y0, pz - side), new BlockPos(px + 2, y0, rz), new BlockPos(px, y0, rz), new BlockPos(px, top, rz)));
+		run.add(new BlockPos(px - 1, top, rz));
+		run.add(new BlockPos(px + 1, top, rz));
+		layOff8("wildcatter:cable_dist", run, "insulated 12.47 kV cable up the pole at " + px + ", " + pz + " to its three insulators");
+		log("off camera: the line's end at the pole " + px + ", " + pz + ": cable at the insulators " + reading(new BlockPos(px, top, rz)));
+		return new BlockPos(px + 2, y0, pz - side);
 	}
 
 	private void distLineOff() {
@@ -4224,13 +4223,13 @@ final class Bfs08Episode {
 		}
 		// the yard's end: cable off the feeder cable's end (DIST_OUT, -427, 64, 1002) west to the first pole's foot
 		int[] p0 = DPOLES[0];
-		BlockPos in = distRisersOff(p0[0], p0[1], tops[0]);
+		BlockPos in = distRisersOff(p0[0], p0[1], tops[0], -Integer.signum(DPOLES[1][1] - p0[1]));
 		BlockPos end = DIST_OUT.get(DIST_OUT.size() - 1);
 		layOff8("wildcatter:cable_dist", path(new BlockPos(end.getX(), end.getY(), end.getZ() - 1), new BlockPos(end.getX(), in.getY(), end.getZ() - 1),
 				new BlockPos(in.getX(), in.getY(), end.getZ() - 1), in), "the yard's feeder cable to the line's first pole");
 		// the works' end: down the last pole to cable onto the rectifier's feed (K_DIST)
 		int[] pl = DPOLES[DPOLES.length - 1];
-		BlockPos out = distRisersOff(pl[0], pl[1], tops[tops.length - 1]);
+		BlockPos out = distRisersOff(pl[0], pl[1], tops[tops.length - 1], Integer.signum(pl[1] - DPOLES[DPOLES.length - 2][1]));
 		BlockPos feed = K_DIST.get(1);
 		layOff8("wildcatter:cable_dist", path(out, new BlockPos(out.getX(), out.getY(), feed.getZ() - 1), new BlockPos(feed.getX(), out.getY(), feed.getZ() - 1), feed),
 				"the last pole's foot to the rectifier's feed");
@@ -4240,6 +4239,17 @@ final class Bfs08Episode {
 		});
 		context.waitTicks(40);
 		log("the cell room's line: first pole " + reading(new BlockPos(p0[0], tops[0], p0[1])) + " | last " + reading(new BlockPos(pl[0], tops[tops.length - 1], pl[1])));
+		// episode 7's feeder cable must still be whole: a fault on this line burns cable cells back toward the yard (the Mac, 2026-12-05)
+		List<String> gone = new ArrayList<>();
+		for (BlockPos q : DIST_OUT) {
+			if (!state(q).is(block("wildcatter:cable_dist"))) {
+				gone.add(q.toShortString() + " " + state(q).getBlock());
+			}
+		}
+		if (!gone.isEmpty()) {
+			log("FAILED: episode 7's feeder cable cut after the cell room's line was built: " + gone);
+			throw new IllegalStateException("episode 7's feeder cable cut: " + gone);
+		}
 	}
 
 	/** Episode 6's land rig taken down off camera at the start (its well complete), with what fed only it: the rig feeder past episode 7's
@@ -4543,8 +4553,9 @@ final class Bfs08Episode {
 				new BlockPos(term.getX(), WG + RMV8, US8.getZ() - 1), new BlockPos(term.getX(), WG + RMV8, term.getZ()), term), "the works' medium voltage off episode 7's station cable");
 		bigOff(WildcatterBlocks.UNIT_SUBSTATION, US8, Direction.NORTH, "the works' unit substation, made off camera");
 		layOff8("wildcatter:cable_mv", MV_RACK, "the works' medium-voltage rack");
-		layOff8("wildcatter:cable_industrial", LV_RACK, "the works' 480 V rack");
-		sizeCables(LV_RACK, dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		// the works' 480 V main as 800 A busway off the unit substation (dry 18: as 500 kcmil cable, 380 A, it carried every 480 V load in the
+		// works, ran past its rating and burned open by the unit substation, so the dryer, the cell room's pumps and everything after were dead)
+		layOff8("wildcatter:busway_industrial", LV_RACK, "the works' 480 V main, 800 A busway");
 		// pipeline gas: a branch off the gas plant's flare line (episode 6's), overhead to the works' header
 		// pipeline gas: a delivery meter station on episode 7's sales line (its receipt at the gas plant books only the plant's surplus, so the
 		// works never starve the turbine), on real 120 V from a dry-type off the 480 V rack; its outlet feeds the works' own gas spine
@@ -4885,6 +4896,7 @@ final class Bfs08Episode {
 		placeBig("wildcatter:stock_tank", K_CAUSTIC, Direction.NORTH);
 		settle();
 		stopFilm();
+		power8("the cell room's parts placed");
 		layOff8("wildcatter:gas_line", K_CL2, "wet chlorine to the train");
 		layOff8("wildcatter:gas_line", K_NAOH, "caustic to its tank");
 		layOff8("wildcatter:gas_line", ACID_LINE, "drying acid from the acid plant's tank");
@@ -4892,8 +4904,10 @@ final class Bfs08Episode {
 		for (BlockPos box : new BlockPos[] {KK(110, 1, 4), KK(115, 1, 3), KK(115, 1, 21), KK(114, 1, 32)}) {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
+		power8("the cell room's pipes, MV and 480 V drops laid");
 		layOff8("wildcatter:cable_dist", K_DIST, "the rectifier's distribution feed at the works");
 		distLineOff();
+		power8("the cell room's 12.47 kV line built");
 		context.waitTicks(40);
 		log("works wired: largest circuit group " + dev.wildcatter.circuit.CircuitManager.largestNodes + " nodes");
 		log("the yard's feeder: " + cut(reading(Y_DISTB)));
@@ -4908,6 +4922,7 @@ final class Bfs08Episode {
 			return null;
 		});
 		log("off camera: 16 halite (rock salt from the dome, mined off camera) in the saturator, 4 empty ton containers in the filler");
+		power8("the saturator's pump set");
 		log("chlor-alkali: room " + cut(reading(K_ROOM)) + " | rectifier " + cut(reading(K_RECT)) + " | treatment " + cut(reading(K_TREAT)));
 	}
 
@@ -5046,16 +5061,24 @@ final class Bfs08Episode {
 		log("dryer: " + cut(reading(O_DRYER)) + " | bullet " + cut(reading(N_BULLET)));
 		sprint(() -> hopperCount(O_BAG_OUT, "wildcatter:obm_package") > 0, 30000, "the first bag of OBM package");
 		log("OBM: out " + hopperCount(O_BAG_OUT, "wildcatter:obm_package") + " | dryer " + cut(reading(O_DRYER)) + " | bagger " + cut(reading(O_BAGGER)));
-		server.computeOnServer(srv -> {
+		String left = server.computeOnServer(srv -> {
 			if (srv.overworld().getBlockEntity(O_BAG_OUT) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h) {
 				for (int i = 0; i < h.getContainerSize(); i++) {
 					if (h.getItem(i).is(item("wildcatter:obm_package"))) {
-						sp(srv).getInventory().add(h.removeItem(i, 64));
+						ItemStack bag = h.removeItem(i, 64);
+						if (!sp(srv).getInventory().add(bag) || !bag.isEmpty()) {
+							h.setItem(i, bag);   // no room in the pocket: the bag stays in the hopper, never lost
+							return "the pocket had no room for " + bag.getCount();
+						}
 					}
 				}
 			}
 			return null;
 		});
+		if (left != null) {
+			log("FAILED: OBM package not carried: " + left + "; pocket " + inventory());
+		}
+		context.waitTicks(10);   // the pocket as the client sees it, a few ticks after the server's change
 		log("OBM package carried: " + carried("wildcatter:obm_package"));
 	}
 
@@ -5532,6 +5555,28 @@ final class Bfs08Episode {
 			t.screenshot("bfs08-view-" + v[6]);
 		}
 		survival();
+	}
+
+	/** The works' power read at one moment: the unit substation, the 480 V rack at its foot and far end, the dryer's box, the rectifier. */
+	private void power8(String when) {
+		context.waitTicks(20);
+		java.util.function.Function<String, String> c = r -> r.length() > 520 ? r.substring(0, 520) : r;
+		log("power8 (" + when + "): unit sub " + c.apply(reading(US8)) + " | rack foot " + c.apply(reading(K(46, RLV8, -3))) + " | rack at rz 85 " + c.apply(reading(K(46, RLV8, 85)))
+				+ " | dryer box " + c.apply(reading(KN(77, 1, 40))) + " | rectifier " + c.apply(reading(K_RECT)) + " | nodes " + dev.wildcatter.circuit.CircuitManager.largestNodes);
+		int[] pl = DPOLES[DPOLES.length - 1];
+		int y0 = groundAt(pl[0], pl[1]) + 1;
+		log("power8 (" + when + ") the rectifier's feed: at its box " + c.apply(state(K_DIST.get(0)).toString()) + " " + c.apply(reading(K_DIST.get(0))) + " | feed "
+				+ c.apply(reading(K_DIST.get(1))) + " | the last pole's foot " + c.apply(state(new BlockPos(pl[0], y0, pl[1] + 1)).toString()) + " "
+				+ c.apply(reading(new BlockPos(pl[0], y0, pl[1] + 1))) + " | riser A " + c.apply(state(new BlockPos(pl[0] - 1, y0, pl[1] + 1)).toString()) + " "
+				+ c.apply(reading(new BlockPos(pl[0] - 1, y0, pl[1] + 1))) + " | riser A at the top " + c.apply(reading(new BlockPos(pl[0] - 1, y0 + 9, pl[1] + 1))));
+		int[] p0 = DPOLES[0];
+		int y1 = groundAt(p0[0], p0[1]) + 1;
+		BlockPos e = DIST_OUT.get(DIST_OUT.size() - 1);
+		for (BlockPos q : new BlockPos[] {Y_XFMR, Y_DISTB, DIST_OUT.get(0), e, new BlockPos(e.getX(), e.getY(), e.getZ() - 1), new BlockPos(e.getX(), 66, e.getZ() - 1),
+				new BlockPos(e.getX(), 67, e.getZ() - 1), new BlockPos(p0[0], y1, p0[1] + 2), new BlockPos(p0[0], y1, p0[1] + 1), new BlockPos(p0[0] - 1, y1, p0[1] + 1),
+				new BlockPos(p0[0] + 1, y1, p0[1] + 1), new BlockPos(p0[0], y1, p0[1] - 1), new BlockPos(p0[0] - 1, y1 + 10, p0[1])}) {
+			log("power8 (" + when + ") feed " + q.toShortString() + ": " + state(q).getBlock() + " " + c.apply(reading(q)));
+		}
 	}
 
 	private void finish8(int n) {
