@@ -204,6 +204,7 @@ final class Bfs08Episode {
 					case "obmPlace" -> obmPlace(n);
 					case "obmRun" -> obmRun(n);
 					case "rigMove" -> rigMove(n);
+					case "leaseFix" -> leaseFix(n);
 					case "oilMud" -> oilMud(n);
 					case "frBook" -> book(n, "frasch_book", "frasch", "F01", T8);
 					case "frDrill" -> frDrill(n);
@@ -214,6 +215,9 @@ final class Bfs08Episode {
 					case "pregen8" -> pregen8();
 					case "finish8" -> finish8(n);
 					case "power8" -> power8("step");
+					case "open8" -> open8(n);
+					case "ends8" -> ends8(n);
+					case "endBook8" -> book(n, "end_book", "frasch", "E01", T8);
 					default -> {
 					}
 				}
@@ -4091,6 +4095,10 @@ final class Bfs08Episode {
 				if (st.is(b)) {
 					continue;
 				}
+				// a 480 V drop's first cell is the rack, now the busway main, which joins cable_industrial by its port (not a block in the way)
+				if (id.equals("wildcatter:cable_industrial") && BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath().equals("busway_industrial")) {
+					continue;
+				}
 				boolean ground = st.is(BlockTags.DIRT) || st.is(Blocks.GRASS_BLOCK) || st.is(BlockTags.MINEABLE_WITH_SHOVEL) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(Blocks.STONE);
 				if (!st.isAir() && !st.canBeReplaced() && st.getFluidState().isEmpty() && !ground) {
 					held.add(q.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath());
@@ -5327,13 +5335,63 @@ final class Bfs08Episode {
 		log("off camera: " + cells.size() + " cells taken up (" + why + ")");
 	}
 
-	/** The tanks switched to oil mud (empty), the diesel poured, the water to 80/20, the OBM package through the hopper. */
-	private void oilMud(int n) {
-		int buckets = 1;   // 80/20: a bucket of diesel and a quarter of water make 1.25 m3 of oil mud, enough to drill on with one package bag
-		// the lease (episode 3's site, 400 m west) is in no force-load, so with the player at the dome its crude unit stood still (dry 18, 19:
-		// its diesel tank at 315 L after 68 min): its chunks loaded for the wait, as a crew there would keep it running
+	/** Episode 3's lease: its separator (facing east, back end west), the pumpjack over the oil wellhead east of it. */
+	static final BlockPos LEASE_SEP = L(21, 1, -8), LEASE_JACK = L(25, 1, -7);
+	/** The produced-water tank (facing east: cells x -690..-687, z 859..862), north-west of the separator, clear of the flare's pipe. */
+	static final BlockPos LEASE_WTANK = L(14, 1, -12);
+	/** The water side: off the west face of the separator's back cell, layer 0 (docs/ports.md), north a cell, west to the tank's east face;
+	 *  never beside the oil run (x -685..-684, z 864..866) nor the flare's pipe (x -683, z 861). */
+	static final List<BlockPos> LEASE_WATER = List.of(L(17, 1, -8), L(17, 1, -9), L(16, 1, -9), L(15, 1, -9));
+
+	/**
+	 * The lease restarted (Tim, 2026-12-05: on camera). Episode 3 never piped the separator's water side, so its produced water filled it and
+	 * it shut the lease in (SeparatorBlockEntity: "SHUT IN: water has nowhere to go"); the pumpjack's flowline stands full behind it. The fix
+	 * on camera: a water tank and its pipe; the separator then takes the flowline's crude through to the crude tank and the topping unit.
+	 */
+	private void leaseFix(int n) {
+		// the lease (episode 3's site, 400 m west of the works) is in no force-load: its chunks loaded while the crude unit runs, as a crew
+		// there would keep it running (dry 18, 19: the unit stood still with the player at the dome); removed after the oil mud
 		server.runCommand("forceload add " + L(-24, 0, -24).getX() + " " + L(-24, 0, -24).getZ() + " " + L(40, 0, 32).getX() + " " + L(40, 0, 32).getZ());
 		context.waitTicks(40);
+		log("the lease before: separator " + cut(reading(LEASE_SEP)) + " | pumpjack " + cut(reading(LEASE_JACK)) + " | crude tank " + cut(reading(CRUDE_TANK))
+				+ " | column " + cut(reading(COLUMN)) + " | diesel tank " + cut(reading(DIESEL_TANK)));
+		if (!reading(LEASE_SEP).contains("SHUT IN")) {
+			log("FAILED: the lease's separator is not shut in (the beat's premise): " + cut(reading(LEASE_SEP)));
+			throw new IllegalStateException("lease separator not shut in");
+		}
+		BlockState wt = block("wildcatter:water_tank").defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
+		footprintCheck(LEASE_WTANK, wt, "the lease's produced-water tank");
+		give("wildcatter:water_tank", 1, "made off camera");
+		give("wildcatter:gas_line", LEASE_WATER.size(), "steel pipe, made off camera");
+		survival();
+		standAt(L(19, 1, -12), Vec3.atCenterOf(LEASE_SEP));
+		context.waitTicks(wanted(n, "lease_fix") ? 40 : 3);
+		startFilm(n, "lease_fix");
+		cue("L01");
+		at(0.03);
+		meter(LEASE_SEP);
+		placeBig("wildcatter:water_tank", LEASE_WTANK, Direction.EAST);
+		reach(LEASE_WATER.get(1));
+		for (BlockPos q : LEASE_WATER) {
+			pipeAt(q);
+		}
+		context.waitTicks(40);
+		meter(LEASE_SEP);
+		settle();
+		stopFilm();
+		if (reading(LEASE_SEP).contains("SHUT IN")) {
+			log("FAILED: the separator still shut in with its water side piped: " + cut(reading(LEASE_SEP)) + " | tank " + cut(reading(LEASE_WTANK)));
+			throw new IllegalStateException("lease separator still shut in");
+		}
+		sprint(() -> litres(CRUDE_TANK) > 0, 2400, "the flowline's crude through the separator");
+		log("the lease after the fix: separator " + cut(reading(LEASE_SEP)) + " | water tank " + cut(reading(LEASE_WTANK)) + " | crude tank " + cut(reading(CRUDE_TANK))
+				+ " | column " + cut(reading(COLUMN)));
+	}
+
+	/** A bucket of diesel from the lease's tank (on camera), then the tanks switched to oil mud (empty), the diesel poured, the water to
+	 *  80/20, the OBM package through the hopper. */
+	private void oilMud(int n) {
+		int buckets = 1;   // 80/20: a bucket of diesel and a quarter of water make 1.25 m3 of oil mud, enough to drill on with one package bag
 		log("the crude unit before the wait: tank " + cut(reading(CRUDE_TANK)) + " | skid " + cut(reading(SKID)) + " | column " + cut(reading(COLUMN)) + " | heater "
 				+ cut(reading(HEATER)) + " | diesel tank " + cut(reading(DIESEL_TANK)));
 		if (litres(DIESEL_TANK) < buckets * 1000) {
@@ -5346,15 +5404,25 @@ final class Bfs08Episode {
 			}
 			log(String.format(Locale.ROOT, "CARD: the crude unit's diesel tank filled to a bucket off camera (%.0f min)", sec / 60));
 		}
-		int litres = litres(DIESEL_TANK);
-		double took = server.computeOnServer(srv -> dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), DIESEL_TANK) instanceof dev.wildcatter.block.StorageTankBlockEntity tank
-				? tank.take(DIESEL_TANK, Direction.UP, dev.wildcatter.fluid.Product.DIESEL, buckets * 1000, dev.wildcatter.block.FluidNode.Pull.MACHINE) : 0.0);
-		log("the lease's diesel tank had " + litres + " L; " + Math.round(took) + " L drawn off camera into " + buckets + " bucket (now " + litres(DIESEL_TANK) + " L)");
-		if (took < buckets * 1000 - 1) {
-			log("FAILED: only " + Math.round(took) + " L of diesel drawn");
+		give("minecraft:bucket", buckets, "an empty bucket");
+		survival();
+		standAt(DIESEL_TANK.offset(-2, 0, 5), Vec3.atCenterOf(DIESEL_TANK));
+		context.waitTicks(wanted(n, "lease_diesel") ? 40 : 3);
+		startFilm(n, "lease_diesel");
+		cue("L02");
+		at(0.05);
+		meter(COLUMN);
+		meter(DIESEL_TANK);
+		hold(Items.BUCKET);
+		useOn(DIESEL_TANK, faceToward(DIESEL_TANK));
+		mark("bucket: diesel buckets " + carried("wildcatter:diesel_bucket") + " | " + reading(DIESEL_TANK));
+		settle();
+		stopFilm();
+		if (carried("wildcatter:diesel_bucket") < buckets) {
+			log("FAILED: no diesel bucket filled at the lease's tank: " + cut(reading(DIESEL_TANK)));
 			throw new IllegalStateException("diesel not drawn");
 		}
-		give("wildcatter:diesel_bucket", buckets, "drawn from the lease's diesel tank and carried off camera");
+		log("CARD: the diesel carried to the Frasch dome off camera");
 		standAt(F(4, 0, -12), Vec3.atCenterOf(F_TANKS));
 		context.waitTicks(wanted(n, "oil_mud") ? 40 : 3);
 		startFilm(n, "oil_mud");
@@ -5582,6 +5650,37 @@ final class Bfs08Episode {
 		survival();
 	}
 
+	/**
+	 * The opening (series brief: the title card by 0:45): where episode 7 left off, the combined cycle and its yard from high in the
+	 * south-west at dawn (T01), then the bare ground east of it where the works go (T02). Cameras relative to their origins.
+	 */
+	private void open8(int n) {
+		spectator();
+		server.runCommand("time set 23500");
+		droneAt(n, "title", C_HRSG, cam(-40.0, 34.0, -30.0, 0.0, 4.0, 0.0), cam(-12.0, 30.0, -44.0, 0.0, 4.0, 0.0), "T01");
+		server.runCommand("time set 1500");
+		droneAt(n, "works_site", K(30, 1, 40), cam(-30.0, 30.0, -50.0, 0.0, 0.0, 0.0), cam(8.0, 34.0, -62.0, 0.0, 0.0, 10.0), "T02");
+		survival();
+	}
+
+	/**
+	 * The end flights, filmed once the works and the Frasch well run: the works from the air (V01); the cold open's hook, low over the
+	 * Frasch wellhead lifting sulfur (H01, used first in the cut, filmed here, never shown twice); the title card's footage over the works
+	 * in the morning ("title"); and the outro from the dome toward the works at sunset ("outro").
+	 */
+	private void ends8(int n) {
+		spectator();
+		server.runCommand("time set 6000");
+		droneAt(n, "view", K(40, 1, 40), cam(-40.0, 40.0, -40.0, 0.0, 4.0, 0.0), cam(-70.0, 46.0, 10.0, 0.0, 0.0, 0.0), "V01");
+		server.runCommand("time set 1500");
+		droneAt(n, "hook", FH, cam(-10.0, 5.0, 8.0, 0.0, 2.0, 0.0), cam(-6.0, 7.0, -6.0, 0.0, 2.0, 0.0), "H01");
+		server.runCommand("time set 2500");
+		droneAt(n, "title_card", K(40, 1, 40), cam(40.0, 36.0, 50.0, -10.0, 0.0, -10.0), cam(20.0, 42.0, 60.0, -20.0, 0.0, -15.0), "title");
+		server.runCommand("time set 12100");
+		droneAt(n, "outro", FH, cam(20.0, 26.0, 8.0, -40.0, 10.0, -10.0), cam(6.0, 22.0, 3.0, -90.0, 10.0, -20.0), "outro");
+		survival();
+	}
+
 	/** The works' power read at one moment: the unit substation, the 480 V rack at its foot and far end, the dryer's box, the rectifier. */
 	private void power8(String when) {
 		context.waitTicks(20);
@@ -5611,9 +5710,9 @@ final class Bfs08Episode {
 	/** The steps, BFS08_STEPS (comma list) picking some for working runs. */
 	private static String[] stepList8() {
 		String pick = System.getenv("BFS08_STEPS");
-		String[] all = {"setup8", "survey8", "scint", "acidBook", "acidCraft", "acidPlace", "acidRun", "cokeBook", "cokeCraft", "cokePlace", "cokeRun", "nh3Book", "nh3Craft",
-				"nh3Place", "nh3Run", "caBook", "caCraft", "caPlace", "caMistake", "caFix", "caRun", "muBook", "muCraft", "obmPlace", "obmRun", "rigMove", "oilMud", "frBook", "frDrill",
-				"frCraft", "frPlace", "frRun", "views8", "finish8"};
+		String[] all = {"setup8", "survey8", "open8", "scint", "acidBook", "acidCraft", "acidPlace", "acidRun", "cokeBook", "cokeCraft", "cokePlace", "cokeRun", "nh3Book", "nh3Craft",
+				"nh3Place", "nh3Run", "caBook", "caCraft", "caPlace", "caMistake", "caFix", "caRun", "muBook", "muCraft", "obmPlace", "obmRun", "rigMove", "leaseFix", "oilMud", "frBook", "frDrill",
+				"frCraft", "frPlace", "frRun", "ends8", "endBook8", "views8", "finish8"};
 		return pick == null || pick.isBlank() ? all : pick.split(",");
 	}
 }
