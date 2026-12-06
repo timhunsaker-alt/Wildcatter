@@ -3,6 +3,7 @@ package dev.wildcatter.gametest;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.WildcatterItems;
 import dev.wildcatter.client.quest.QuestScreen;
+import dev.wildcatter.gametest.TrailerClientGameTest.Kept;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
 import java.util.ArrayList;
@@ -52,8 +53,8 @@ final class Bfs08Episode {
 	private final ClientGameTestContext context;
 	private final TestServerContext server;
 	private final Set<String> shots;
-	private int bx, by, bz;
-	private BlockPos table;
+	@Kept private int bx, by, bz;
+	@Kept private BlockPos table;
 	private boolean filming;
 	private String filmId = "";
 
@@ -131,8 +132,20 @@ final class Bfs08Episode {
 			steps(play7.equals("all") ? EP7_STEPS : play7.split(","));
 			log("episode 7 played off camera: quests " + questsDone());
 		}
+		String[] list = stepList8();
+		int from = 0;
+		if (t.checkpoints != null && t.checkpoints.resuming()) {
+			// a working run from a checkpoint: its world is loaded (Bfs08Films); the scene state that lives only here put back
+			from = t.checkpoints.resumeAt(list);
+			t.checkpoints.restore(this);
+			domeAt(DX, DZ);   // the dome's positions follow its column
+			context.getInput().setCursorPos(mouse[0], mouse[1]);   // the drawn cursor where the full run left it
+			log("resumed after step " + from + " " + list[from - 1] + " (checkpoint " + t.checkpoints.resume + "): running steps " + (from + 1) + ".." + list.length);
+		} else if ((play7 == null || play7.isBlank()) && !java.util.Arrays.asList(list).contains("audit8")) {
+			audit8();   // the start world read before anything is done in it: a world not ready stops the run here, before any filming
+		}
 		gasChainLoaded("at the start");
-		steps(stepList8());
+		steps(list, from);
 		log("quests done: " + questsDone());
 		log("final inventory: " + inventory());
 	}
@@ -141,7 +154,12 @@ final class Bfs08Episode {
 			"ccStart", "peaker", "cavernBook", "thumps", "line", "drill", "brine", "leach", "sonar", "debrine", "views", "finish"};
 
 	private void steps(String[] steps) {
-		for (int i = 0; i < steps.length; i++) {
+		steps(steps, 0);
+	}
+
+	/** The steps from index {@code from} (a resumed run: the earlier ones are in its checkpoint), each numbered as in the whole list. */
+	private void steps(String[] steps, int from) {
+		for (int i = from; i < steps.length; i++) {
 			int n = i + 1;
 			log("step " + n + " " + steps[i]);
 			plantCare();   // episode 5's starting-set boiler (no piped feed) and the plant's coal topped up between steps too, not only in the waits
@@ -221,12 +239,14 @@ final class Bfs08Episode {
 					case "open8" -> open8(n);
 					case "ends8" -> ends8(n);
 					case "endBook8" -> book(n, "end_book", "frasch", "E01", T8);
+					case "audit8" -> audit8();
 					default -> {
 					}
 				}
 			} catch (Throwable e) {
 				log("step " + steps[i] + " FAILED: " + e);
 				e.printStackTrace();
+				stepsFailed.add(steps[i]);
 				if (System.getenv("BFS08_KEEP_GOING") != null) {   // working runs: carry on to find the next step's trouble too
 					climbing = false;
 					pin = null;
@@ -245,11 +265,55 @@ final class Bfs08Episode {
 				context.setScreen(() -> null);
 				break;
 			}
+			checkpoint8(n, steps[i], steps);
 		}
 		log("on-camera corrections (moved wrongly / too quickly while filming): " + correctionsFilming + "; off camera " + correctionsOff + "; heap peak "
 				+ FilmGround.peak() + " MB of " + FilmGround.maxHeapMb());
 		if (correctionsFilming > 0) {
 			log("WARNING: " + correctionsFilming + " server corrections while filming: the take fails");
+		}
+	}
+
+	// ---- checkpoints and the start-world audit (TrailerClientGameTest.Checkpoints, tools/worldaudit.py) ----------------------------------
+
+	/** The sections: a checkpoint is saved after each of these steps (when saving is on and no step has failed in the run). */
+	static final Map<String, String> CHECKPOINTS8 = Map.of("setup8", "setup", "nh3Run", "chem", "caRun", "cellroom", "obmRun", "obm", "oilMud", "lease",
+			"frDrill", "drilled", "frRun", "frasch");
+
+	/** The steps that failed in this run (a checkpoint is saved after one only with BFS08_CHECKPOINT_SAVE=always, and says so). */
+	private final List<String> stepsFailed = new ArrayList<>();
+
+	private void checkpoint8(int n, String step, String[] steps) {
+		String section = CHECKPOINTS8.get(step);
+		if (section == null || t.checkpoints == null || !t.checkpoints.save) {
+			return;
+		}
+		if (!stepsFailed.isEmpty() && !t.checkpoints.always) {
+			log("checkpoint " + section + " not saved: steps failed before it in this run " + stepsFailed + " (BFS08_CHECKPOINT_SAVE=always saves anyway)");
+			return;
+		}
+		t.checkpoints.save(server, section, n, step, steps, stepsFailed, this);
+	}
+
+	/**
+	 * The start-world audit, off camera (about a minute): every machine and cell episode 8 relies on from earlier episodes
+	 * (bfs08-deps.json, which tools/worldaudit.py reads on the Mac too), read with the mod's own readouts. It only reads. A check at level
+	 * fail that does not pass stops the run at once (BFS08_AUDIT=warn: logged only; off: skipped).
+	 */
+	private void audit8() {
+		String mode = System.getenv().getOrDefault("BFS08_AUDIT", "fail").trim().toLowerCase(Locale.ROOT);
+		if (mode.equals("off")) {
+			log("audit8: skipped (BFS08_AUDIT=off)");
+			return;
+		}
+		long t0 = System.nanoTime();
+		List<String> failed = TrailerClientGameTest.audit(server, "bfs08-deps.json", Bfs08Episode::log);
+		log(String.format(Locale.ROOT, "audit8: the start world read in %.1f s: %s", (System.nanoTime() - t0) / 1e9, failed.isEmpty() ? "ready" : failed.size() + " FAILED"));
+		for (String f : failed) {
+			log("AUDIT FAILED: " + f);
+		}
+		if (!failed.isEmpty() && !mode.equals("warn")) {
+			throw new IllegalStateException("the start world is not ready for episode 8 (" + failed.size() + " audit checks failed; first: " + failed.get(0) + ")");
 		}
 	}
 
@@ -612,7 +676,7 @@ final class Bfs08Episode {
 	}
 
 	/** Where the player stood when the camera took over, so survival() hands back on the ground, not at the drone's height. */
-	private Vec3 home;
+	@Kept private Vec3 home;
 
 	private void spectator() {
 		if (home == null) {
@@ -936,7 +1000,7 @@ final class Bfs08Episode {
 		}
 	}
 
-	private double[] mouse = {0, 0};
+	@Kept private double[] mouse = {0, 0};
 
 	/** Moves the mouse (window coordinates) smoothly to a slot's centre. */
 	private void moveTo(int slot) {
@@ -968,7 +1032,7 @@ final class Bfs08Episode {
 	}
 
 	/** The mouse's move to a slot and the pause after a click, in ticks (paceCraft sets them so a craft fills its time). */
-	private int glideTicks = 7, clickWait = 5;
+	@Kept private int glideTicks = 7, clickWait = 5;
 
 	private void click(int slot, int button, ContainerInput kind) {
 		moveTo(slot);
@@ -2067,13 +2131,13 @@ final class Bfs08Episode {
 	 */
 	/** From the switchgear on, episode five's steam plant carries the rig: its starting set's firebox (the feed pump's power) and its
 	 *  burner kept in coal off camera, as a player keeps them fed through the long waits; the coal added is counted for the card. */
-	private boolean fuelPlant;
-	private int plantCoal;
+	@Kept private boolean fuelPlant;
+	@Kept private int plantCoal;
 
-	private int careCalls;
-	private double peakWanted, peakDelivered;
+	@Kept private int careCalls;
+	@Kept private double peakWanted, peakDelivered;
 
-	private boolean gtWarned;
+	@Kept private boolean gtWarned;
 
 	private void plantCare() {
 		if (!fuelPlant) {
@@ -2162,8 +2226,8 @@ final class Bfs08Episode {
 		}
 	}
 
-	private int plantTrips, smallTrips, recloses;
-	private double dieselAdded;
+	@Kept private int plantTrips, smallTrips, recloses;
+	@Kept private double dieselAdded;
 
 	private String plantState() {
 		return "plant: gen " + reading(GEN) + " | drum " + reading(Bfs05Episode.DRUM) + " | burner " + reading(Bfs05Episode.BURNER) + " | feed " + reading(Bfs05Episode.FEED)
@@ -2512,12 +2576,12 @@ final class Bfs08Episode {
 
 	// ---- 24: drilling to the casing point (P35, P36) ----------------------------------------------------------------------------------------
 
-	private int target;
+	@Kept private int target;
 
 
 	// ---- 24b: what goes wrong: the rig trips the plant (P50); the gas set beside it (P51); the relays (P52); the restart (P53) --------------
 
-	private boolean fixed;
+	@Kept private boolean fixed;
 
 
 	/** Sneak-clicks a section's lower cell with the Power Meter {@code times} times: each steps its relay's selected setting, the 51 pickup. */
@@ -2553,8 +2617,8 @@ final class Bfs08Episode {
 
 	// ---- 29: barite, milled and weighted off camera (P43, the card) ------------------------------------------------------------------------
 
-	private double millSec, mixSec, killWeightSec;
-	private int bariteBags;
+	@Kept private double millSec, mixSec, killWeightSec;
+	@Kept private int bariteBags;
 
 
 	// ---- 30: drilled in: the kick, shut in (P44, P45) ----------------------------------------------------------------------------------------
@@ -2593,7 +2657,7 @@ final class Bfs08Episode {
 		atTable(n, film, time, tableNow);
 	}
 
-	private BlockPos tableNow = LEASE_TABLE;
+	@Kept private BlockPos tableNow = LEASE_TABLE;
 
 	private void atTable(int n, String film, long time, BlockPos at) {
 		tableNow = at;
@@ -3228,7 +3292,7 @@ final class Bfs08Episode {
 	/** The dome with no caprock pool (bfs07_scout): its centre column, and the ground top its site is levelled to. The hole's column is
 	 * picked at the dome by holeColumn() (salt all the way down to the small rig's depth, no cave); the site is laid round it. */
 	static final int DOME_X = -1018, DOME_Z = 876, DG = 71;
-	static int DX = DOME_X, DZ = DOME_Z;
+	@Kept static int DX = DOME_X, DZ = DOME_Z;
 	/** The dome by the base, with oil in its caprock (P29's first thump). */
 	static final int NEAR_DX = -669, NEAR_DZ = 996;
 
@@ -3273,7 +3337,7 @@ final class Bfs08Episode {
 	}
 
 	/** The depth (blocks of casing below the rig) the small rig is stopped at: the hole's bottom in solid salt, clear of the dome's caves. */
-	static int HOLE_DEPTH = dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH;
+	@Kept static int HOLE_DEPTH = dev.wildcatter.Tuning.SMALL_RIG_MAX_DEPTH;
 
 	/**
 	 * The hole's column and depth: the dome's salt has caves in it below about y -23, and a cavern grows up from the hole's bottom to 3 m
@@ -4390,7 +4454,7 @@ final class Bfs08Episode {
 		});
 	}
 
-	private int chainLogs;
+	@Kept private int chainLogs;
 
 	/** The gas chain's readings (logged every third tend: every few game minutes in the waits). */
 	private void gasChainLog() {
@@ -4583,7 +4647,7 @@ final class Bfs08Episode {
 	}
 
 	/** The works' utilities, off camera: the medium-voltage feed and main, the unit substation and the 480 V main, the gas header. */
-	private boolean utilities;
+	@Kept private boolean utilities;
 
 	private void utilities() {
 		if (utilities) {
@@ -5176,7 +5240,7 @@ final class Bfs08Episode {
 	static final int F_FRAME_X = FH.getX() + 30, F_FRAME_Z = FH.getZ() + 12;
 	static final BlockPos F_LV = F(23, 0, 9);
 
-	private boolean fraschPower;
+	@Kept private boolean fraschPower;
 
 	private void fraschPowerOff() {
 		if (fraschPower) {

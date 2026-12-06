@@ -17,11 +17,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
  * off-camera build of its own: the world comes from episode 7's film code (films-bfs07, its exported world), so the run starts where the
  * earlier episodes ended, nothing changed by hand.</li>
  * <li>BFS08_EXPORT (a folder) saves the world at the end of the run and copies it there as {@code bfs08-episode8-end}, for episode 9.</li>
+ * <li>Working runs only: BFS08_CHECKPOINTS (a folder, on the worker {@code {HANDOFF}\checkpoints}) with BFS08_CHECKPOINT_SAVE=1 saves a
+ * checkpoint after each section (Bfs08Episode.CHECKPOINTS8) to {@code <folder>/bfs08/<section>}; BFS08_RESUME=<section> loads that
+ * checkpoint instead of BFS08_WORLD and runs the steps after it. BFS08_AUDIT=warn or off: the start-world audit (audit8) only warns, or
+ * is skipped.</li>
  * </ul>
  */
 public class Bfs08Films extends TrailerClientGameTest {
 	static final String SAVE_NAME = "bfs08-world";
 	static final String END_NAME = "bfs08-episode8-end";
+	/** Checkpoints (TrailerClientGameTest.Checkpoints): BFS08_CHECKPOINTS, BFS08_CHECKPOINT_SAVE, BFS08_RESUME. */
+	Checkpoints checkpoints;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -37,9 +43,13 @@ public class Bfs08Films extends TrailerClientGameTest {
 			throw new RuntimeException(ex);
 		}
 		context.getInput().resizeWindow(1440, 810);
-		String from = System.getenv("BFS08_WORLD");
+		checkpoints = new Checkpoints("bfs08", "BFS08", Bfs08Episode::log);
+		String from = checkpoints.resuming() ? checkpoints.resumeWorld().toString() : System.getenv("BFS08_WORLD");
 		if (from == null || from.isBlank()) {
 			throw new IllegalStateException("BFS08_WORLD must name the world episode 7 left (an exported save)");
+		}
+		if (checkpoints.resuming()) {
+			Bfs08Episode.log("resuming: the world checkpoint " + checkpoints.resume + " saved, not episode 7's (a working run; takes start from BFS08_WORLD)");
 		}
 		TestSingleplayerContext world = load(context, Path.of(from));
 		server = world.getServer();
