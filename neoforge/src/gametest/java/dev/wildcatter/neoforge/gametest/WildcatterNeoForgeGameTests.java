@@ -81,6 +81,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(DryTypeScenes.scenes());   // the dry-type as a delta-wye unit (Tim, 2026-12-02)
 		GRID_SCENES.putAll(ReadoutScenes.scenes());   // the transformer readout's L-L and L-N labels and its use (Tim, 2026-12-02)
 		GRID_SCENES.putAll(FloatingReferenceScenes.scenes());   // floating islands' voltage to earth (PhasorSolver, Tim, 2026-12-03)
+		GRID_SCENES.putAll(CrossarmScenes.scenes());   // pins on one crossarm do not short each other (2026-12-05)
 	}
 
 	/** A stand-in for Tailings' zircon concentrate: in #wildcatter:zircon_feed at 50 kg by this mod's data (GridAnswerScenes.zirconFeed). */

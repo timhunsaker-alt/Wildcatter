@@ -48,6 +48,12 @@ y = ...     . | .
 - It needs its pole: if the pole goes, the arm drops, and its insulators with it.
 - The pin insulators sit on the arm's two cells, 2 m apart; the middle phase sits on a pole-top pin on top of the pole, 0.3 m
   higher, as on a real tangent pole.
+- The three pins stand in neighbouring cells, but their conductors are about 1 m apart (1 m across the line, the pole-top pin's
+  0.3 m higher), as on a real 8 ft arm, where phases on one arm do not flash over in service. So pins of one assembly (the pole-top
+  pin and the pins on the arm bolted beside that pole's top) never touch in the circuit: no short between phases, and two pins of
+  the same phase are not joined either (tie them with a span or lead). Bare pins of different poles or arms that touch still short
+  as any touching bare terminals of different phases do (crossarm fix, 2026-12-05; scenes `crossarm_three_phase_line`,
+  `crossarm_neighbours_still_short`).
 
 138 kV H-frame (seen along the line):
 ```

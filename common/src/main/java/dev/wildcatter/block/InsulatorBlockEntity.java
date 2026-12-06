@@ -29,6 +29,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One end of overhead spans. It is a node of the circuit; each span joins it to another insulator through a resistance
@@ -186,7 +187,11 @@ public class InsulatorBlockEntity extends BlockEntity implements CircuitPart, In
 	public void build(Circuit circuit) {
 		node = circuit.node();
 		circuit.publish(worldPosition, node);
+		BlockPos pole = assemblyPole();
 		for (Direction face : Direction.values()) {
+			if (pole != null && pole.equals(neighbourAssemblyPole(face))) {
+				continue;   // a fellow pin on the same pole and crossarm: they stand apart, not touching (see assemblyPole)
+			}
 			circuit.port(worldPosition, face, conductor(), lineTier(), node, Tuning.CONTACT_OHMS / 2, exposed());
 		}
 		for (Span span : spans) {
@@ -200,6 +205,34 @@ public class InsulatorBlockEntity extends BlockEntity implements CircuitPart, In
 		if (underRated()) {
 			circuit.ground(node);   // the arc: the line flashes over the insulator to earth
 		}
+	}
+
+	/**
+	 * The pole cell of the crossarm assembly this insulator stands on: the pole's top cell under a pole-top pin, or the pole an arm's
+	 * pin is bolted beside; null for any other mount. The three pins of one assembly (docs/multiblocks/poles.md) stand in neighbouring
+	 * cells, but their conductors are 1 m apart across the line and the pole-top pin's sits 0.3 m higher (Mount.ARM 0.26 m, POLE_TOP
+	 * 0.56 m up their cells): about 1 m between phases, as on a real 8 ft distribution arm, where phases on one arm do not flash over in
+	 * service. So two pins of one assembly never touch in the circuit; touching bare terminals of other parts (another pole's arm, a
+	 * wire) still short as before.
+	 */
+	private @Nullable BlockPos assemblyPole() {
+		if (level == null) {
+			return null;
+		}
+		BlockState state = level.getBlockState(worldPosition);
+		if (!(state.getBlock() instanceof InsulatorBlock)) {
+			return null;
+		}
+		return switch (state.getValue(InsulatorBlock.MOUNT)) {
+			case POLE_TOP -> worldPosition.below();
+			case ARM -> CrossarmPartBlock.poleOf(level, worldPosition.below());
+			default -> null;
+		};
+	}
+
+	private @Nullable BlockPos neighbourAssemblyPole(Direction face) {
+		BlockPos next = worldPosition.relative(face);
+		return level != null && level.isLoaded(next) && level.getBlockEntity(next) instanceof InsulatorBlockEntity other ? other.assemblyPole() : null;
 	}
 
 	/** The arc over an under-rated insulator: it is seen here, on the solve the fault appears in, even if a relay clears it at once. */
