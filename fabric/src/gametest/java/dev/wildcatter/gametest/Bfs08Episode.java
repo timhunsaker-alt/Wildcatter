@@ -4078,8 +4078,10 @@ final class Bfs08Episode {
 	static final List<BlockPos> K_NAOH = kpK(new int[] {123, 1, 20});
 	static final List<BlockPos> K_TRAIN_MV = mvDrop(KK(114, 1, 22));
 	static final List<BlockPos> K_DIST = kpK(new int[] {125, 1, 8}, new int[] {125, 1, 6}, new int[] {131, 1, 6});   // a stub: the distribution feed comes with episode 7's yard
-	/** The acid line: the acid plant's tank east and south, along rz 40, up to the chlorine train's drying acid (its east side). */
-	static final List<BlockPos> ACID_LINE = kp(new int[] {35, 1, 5}, new int[] {35, 1, 45}, new int[] {60, 1, 45}, new int[] {60, 1, 74}, new int[] {44, 1, 74});
+	/** The acid line: the acid plant's tank east and south, along rz 40, to the chlorine train's east side and north along it to its acid
+	 *  inlet, the east face of its second row (ChlorineTrainBlockEntity: at[0] 3, at[2] 1; the Mac 2026-12-05 ended it at the back, NO ACID). */
+	static final List<BlockPos> ACID_LINE = kp(new int[] {35, 1, 5}, new int[] {35, 1, 45}, new int[] {60, 1, 45}, new int[] {60, 1, 74}, new int[] {44, 1, 74},
+			new int[] {44, 1, 68});
 
 	/** The works' unit substation (facing north: medium voltage in west of its main cell, 480 V out east of its front east cell). */
 	static final BlockPos US8 = K(40, 1, -8);
@@ -4987,6 +4989,10 @@ final class Bfs08Episode {
 		log("chlor-alkali running: room " + cut(reading(K_ROOM)) + " | rectifier " + cut(reading(K_RECT)) + " | treatment " + cut(reading(K_TREAT)) + " | saturator "
 				+ cut(reading(K_SAT)) + " | train " + cut(reading(K_TRAIN)) + " | filler " + cut(reading(K_FILLER)) + " | caustic " + cut(reading(K_CAUSTIC)) + " | acid tank "
 				+ cut(reading(A_TANK)));
+		// the train's two supplies: the liquefier's 480 V drop (north of its main cell) and its tap off the spine; the compressor's MV drop
+		List<BlockPos> lv = drop(KK(115, 1, 21));
+		log("the train's supplies: 480 V drop bottom " + state(lv.get(lv.size() - 1)) + " " + cut(reading(lv.get(lv.size() - 1))) + " | its tap " + lv.get(0).toShortString() + " "
+				+ state(lv.get(0)) + " " + cut(reading(lv.get(0))) + " | beside the tap " + state(lv.get(0).east()) + " | MV drop bottom " + cut(reading(K_TRAIN_MV.get(K_TRAIN_MV.size() - 1))));
 	}
 
 	// ---- oil mud: the OBM package from the bentonite dryer (Tim's fix: it picks OBM when empty with lime and ammonia to hand) ----------
