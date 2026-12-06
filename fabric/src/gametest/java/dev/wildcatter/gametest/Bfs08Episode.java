@@ -4914,6 +4914,9 @@ final class Bfs08Episode {
 		for (BlockPos box : new BlockPos[] {KK(110, 1, 4), KK(115, 1, 3), KK(115, 1, 21), KK(114, 1, 32)}) {
 			layOff8("wildcatter:cable_industrial", drop(box), "480 V to the box at " + box.toShortString());
 		}
+		// the liquefier is 110 kW at 480 V (Tuning.CL2_LIQUEFIER_WATTS), more than 2 AWG's 115 A: its drop in 4/0 (230 A); dry 24 and the Mac
+		// burned the 2 AWG drop open once chlorine flowed ("liquefier NO POWER", the drop's bottom cell gone)
+		sizeCables(drop(KK(115, 1, 21)), dev.wildcatter.energy.ConductorSize.AWG_4_0);
 		power8("the cell room's pipes, MV and 480 V drops laid");
 		layOff8("wildcatter:cable_dist", K_DIST, "the rectifier's distribution feed at the works");
 		distLineOff();
