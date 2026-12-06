@@ -84,10 +84,20 @@ chlor-alkali cell, east face (x = 2), z = 3:     y = 2 +, y = 0 -
    DC voltages are real numbers at 0°.
 2. **Regulation:** each solve, the rectifier moves its EMF toward the voltage that drives its setpoint current, estimating the
    load's slope from its last two readings. It rises at most 15 V a second, up to 150 V, and comes down at once (phase control is
-   fast). A cell closing onto the open-circuit voltage overshoots for a moment and is pulled back; it is not a short.
+   fast). A cell closing onto the open-circuit voltage is not a short: its **current limit** acts within the solve, in the protection
+   pass, as phase control does in a few cycles. Over 1.25 x its setpoint (terminals not collapsed) it cuts its EMF as if the load were a
+   plain resistance and the group is solved again; the two tries then give the line's own slope, and a third lands within 5 % of the
+   setpoint. Nothing else sees the inrush (chlor-alkali fix, 2026-12-05: before it, the cell room closing onto 500 V took 48 kA for a
+   moment).
+   The current limit is the 4.16 kV and 12.47 kV rectifiers'. A rectiformer yard, whose units share one line, still pulls an inrush back
+   from solve to solve.
 3. **No reverse current:** while its EMF is below the load's own voltage, the rectifier is off (a diode bridge cannot drive
    current backward).
-4. **AC side:** it takes the DC watts of the last solve / 0.97 at PF 0.95. On an AC undervoltage it stops.
+4. **AC side:** a constant-power load at PF 0.95 taking the DC watts it will deliver on the coming solve / 0.97: the watts it measured,
+   moved by the EMF step it has just chosen along the load's slope. It takes that at once: it has no power management, so no pickup
+   ramp (its DC side already climbs at the tap changer's pace). On an AC undervoltage it stops. (Chlor-alkali fix, 2026-12-05: it used
+   the last solve's DC watts, a solve late, behind the drives' 10 %-a-second pickup; it read "POWER LIMITED" at half its DC watts while
+   climbing, 1.0 x its DC watts running, and 13 MW for 2.2 MW of DC the solve after a load closed onto its open-circuit voltage.)
 5. **Protection:** DC overcurrent trips it (right-click to reset). The ground-fault detector alarms but does not trip, as on a
    real ungrounded system.
 6. **An idle cell** (no feed, or nowhere for its product to go) opens its circuit, so it draws nothing. With nothing drawing,

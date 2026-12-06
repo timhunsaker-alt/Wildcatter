@@ -494,6 +494,7 @@ public final class Tuning {
 	public static final double RECTIFIER_OVERCURRENT_SECONDS = 1.0;
 	public static final double RECTIFIER_OVERCURRENT_INSTANT = 2.0; // x setpoint with its terminals collapsed (a bolted short): it trips at once
 	public static final double RECTIFIER_SHORT_VOLTS = 0.5;         // terminals below this share of its EMF: collapsed
+	public static final double RECTIFIER_LIMIT_BAND = 0.05;         // its current limit, pulling an inrush back within a solve, stops within this share of its setpoint
 	public static final double DC_JOINT_OHMS = 2e-6;               // a bolted bus bar joint, a few micro-ohms
 	public static final double DC_DETECTOR_OHMS = 10_000;          // each pole to earth through the ground-fault detector
 	public static final double DC_DETECTOR_ALARM = 0.30;           // a pole's share of the voltage outside 30-70 %: GROUND FAULT

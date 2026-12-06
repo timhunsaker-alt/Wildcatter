@@ -10,7 +10,9 @@ import net.minecraft.core.Direction;
  * the voltage that drives its setpoint current, as a potline rectifier's tap changer and saturable reactors hold the line current.
  * A diode bridge cannot drive current backward, so it is off while its EMF is below the load's own voltage. The ground-fault
  * detector's two balancing resistors hold the ungrounded system to earth. Its AC side is a constant-power {@link DriveLoad}
- * taking the DC watts of the last solve.
+ * taking the DC watts it will deliver on the coming solve over its efficiency, at once (no pickup ramp): what it measured, moved by
+ * the EMF step it has just chosen along the load's slope. Its current limit acts within the solve ({@link #limit}): a load closing
+ * onto its open-circuit voltage is held near its setpoint before anything sees the inrush, as phase control does in a few cycles.
  */
 public final class DcSupply {
 	private final DriveLoad ac;
@@ -30,7 +32,11 @@ public final class DcSupply {
 	private double volts;
 	private double plusToEarth;
 	private double minusToEarth;
+	/** The DC watts it expects to deliver on the coming solve: its AC side takes this over its efficiency. */
 	private double dcWatts;
+	/** Within one solve: the EMF and current of the attempt before, while its current limit is pulling an inrush back (NaN when not). */
+	private double probeEmf = Double.NaN;
+	private double probeAmps;
 	private double overSeconds;
 	private String trip = "";
 
@@ -47,7 +53,7 @@ public final class DcSupply {
 	/** As above, with its transformer's DC power: above maxWatts / maxVolts amps its volts are held under that power (dc-bus.md, 2026-11-22). */
 	public DcSupply(Voltage acVoltage, double maxVolts, double ohms, double ramp, double efficiency, double maxWatts) {
 		this.maxWatts = maxWatts;
-		this.ac = new DriveLoad(acVoltage, Tuning.RECTIFIER_POWER_FACTOR, 0);
+		this.ac = new DriveLoad(acVoltage, Tuning.RECTIFIER_POWER_FACTOR, 0, false);
 		this.maxVolts = maxVolts;
 		this.ohms = ohms;
 		this.ramp = ramp;
@@ -86,6 +92,41 @@ public final class DcSupply {
 		}
 	}
 
+	/**
+	 * Its current limit, called in the protection pass of every attempt at a solve: if the solve has it far over {@code setpoint} (a load
+	 * closing onto its open-circuit voltage) it pulls its EMF back and returns true, and the group is solved again. The first cut takes the
+	 * load as a plain resistance; after that the two attempts give the line's own slope, so the third lands on the setpoint. A bolted short
+	 * (its terminals collapsed) is left for {@link #apply} to trip.
+	 */
+	public boolean limit(Circuit circuit, double setpoint, boolean on) {
+		if (!on || !trip.isEmpty() || branch < 0 || emf <= 0 || setpoint <= 0) {
+			return false;
+		}
+		double i = circuit.dcAmps(branch);
+		double v = circuit.dcVolts(plus) - circuit.dcVolts(minus);
+		boolean probing = !Double.isNaN(probeEmf);
+		if (probing ? Math.abs(i - setpoint) <= setpoint * Tuning.RECTIFIER_LIMIT_BAND : i <= setpoint * Tuning.RECTIFIER_OVERCURRENT) {
+			return false;
+		}
+		if (!probing && i > setpoint * Tuning.RECTIFIER_OVERCURRENT_INSTANT && v < emf * Tuning.RECTIFIER_SHORT_VOLTS) {
+			return false;
+		}
+		double next = probing && Math.abs(i - probeAmps) > 1 ? emf + (setpoint - i) * (emf - probeEmf) / (i - probeAmps) : emf * setpoint / i;
+		next = Math.max(0, Math.min(ceiling(setpoint), next));
+		if (Math.abs(next - emf) < 1e-6) {
+			return false;
+		}
+		probeEmf = emf;
+		probeAmps = i;
+		emf = next;
+		dcWatts = Math.max(0, (emf - ohms * setpoint) * setpoint);
+		return true;
+	}
+
+	private double ceiling(double setpoint) {
+		return Math.min(maxVolts, maxWatts / Math.max(1, setpoint));
+	}
+
 	/** Reads the solve and regulates toward {@code setpoint} amps. */
 	public void apply(Circuit circuit, int ticks, double setpoint, boolean on) {
 		ac.apply(circuit, ticks);
@@ -94,7 +135,9 @@ public final class DcSupply {
 		minusToEarth = circuit.dcVolts(minus);
 		volts = plusToEarth - minusToEarth;
 		amps = branch < 0 ? 0 : circuit.dcAmps(branch);
-		dcWatts = Math.max(0, volts * amps);   // what it delivers; its own losses are in its efficiency
+		double held = probeEmf;
+		probeEmf = Double.NaN;
+		dcWatts = 0;   // what it will deliver on the coming solve; its own losses are in its efficiency
 		if (!on || !trip.isEmpty() || ac.undervoltage()) {
 			emf = 0;
 			lastEmf = Double.NaN;
@@ -115,11 +158,15 @@ public final class DcSupply {
 		}
 		double step = ramp * seconds;
 		double next;
+		double slope = ohms * 2;   // until two readings give the load's own slope
+		if (!Double.isNaN(held)) {
+			lastEmf = held;   // its current limit acted this solve: its last two attempts are on this very line
+			lastAmps = probeAmps;
+		}
 		if (amps < 1) {
 			// not conducting: the load stands at its own voltage, so start from there and climb
 			next = Math.max(emf, volts) + step;
 		} else {
-			double slope = ohms * 2;   // until two readings give the load's own slope
 			if (!Double.isNaN(lastEmf) && Math.abs(amps - lastAmps) > 1) {
 				slope = Math.max(ohms, Math.min(1.0, (emf - lastEmf) / (amps - lastAmps)));
 			}
@@ -127,7 +174,13 @@ public final class DcSupply {
 		}
 		lastEmf = emf;
 		lastAmps = amps;
-		emf = Math.max(0, Math.min(Math.min(maxVolts, maxWatts / Math.max(1, setpoint)), next));
+		next = Math.max(0, Math.min(ceiling(setpoint), next));
+		if (amps >= 1) {
+			// the coming solve: the current moves along the load's slope by the EMF step, and the volts are the EMF behind its resistance
+			double coming = Math.max(0, amps + (next - emf) / slope);
+			dcWatts = Math.max(0, (next - ohms * coming) * coming);
+		}
+		emf = next;
 	}
 
 	private void tripOn(double at) {

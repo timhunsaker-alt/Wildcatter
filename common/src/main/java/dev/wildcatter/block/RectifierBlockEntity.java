@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The cells' rectifier (docs/multiblocks/conversion.md, dc-bus.md): its rectifier transformer and 12-pulse diode bridge on 4.16 kV
- * three-phase (its box on the west face of its main cell), a constant-power AC load at 0.95 power factor. On the DC side it holds
+ * three-phase (its box on the west face of its main cell), a constant-power AC load at 0.95 power factor taking its DC watts over its
+ * 97 % efficiency. On the DC side it holds
  * its setpoint current through whatever is on its bus bars (+ at y 2 over - at y 0 on its east face, z 2), up to 150 V; set against a cell it
  * joins it directly and takes that cell's rated current. Its ground-fault detector alarms when a pole goes to earth.
  */
@@ -186,6 +187,12 @@ public class RectifierBlockEntity extends PlantUnitBlockEntity implements Circui
 		circuit.dcPort(LeasePartBlock.at(worldPosition, getBlockState(), 2, 0, 2), east, dc.minus(), Tuning.DC_JOINT_OHMS / 2, false);
 		circuit.publish(worldPosition, dc.plus());
 		circuit.publish(worldPosition.above(), dc.minus());
+	}
+
+	/** Its current limit: a load closing onto its open-circuit voltage is pulled back to its setpoint within the solve (DcSupply#limit). */
+	@Override
+	public boolean protect(Circuit circuit, int ticks) {
+		return dc.limit(circuit, setpoint(), enabled());
 	}
 
 	@Override
