@@ -5652,8 +5652,15 @@ final class Bfs08Episode {
 		context.waitTicks(wanted(n, "frasch_place") ? 60 : 3);
 		startFilm(n, "frasch_place");
 		cue("F05");
-		placeLooking("wildcatter:frasch_wellhead", FH, Direction.EAST);
+		// it faces away from where the player looks (FraschWellheadBlock: the look's opposite) and offers molten sulfur on the side it faces;
+		// its other sides take the heater and the compressor: facing east (the vat's side), the player stands east of it looking west (dry 25:
+		// placed looking east, it faced west onto the hot-water pipe: NO HOT WATER)
+		placeLooking("wildcatter:frasch_wellhead", FH, Direction.WEST);
 		mark("wellhead: " + state(FH) + " | " + reading(FH));
+		if (!state(FH).is(block("wildcatter:frasch_wellhead")) || state(FH).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) != Direction.EAST) {
+			log("FAILED: the Frasch wellhead not facing east (its sulfur side to the vat): " + state(FH));
+			throw new IllegalStateException("Frasch wellhead facing: " + state(FH));
+		}
 		placeBig("wildcatter:sulfur_vat", F_VAT, Direction.NORTH);
 		placeBig("wildcatter:frasch_water_heater", F_HEATER, Direction.NORTH);
 		placeBig("wildcatter:lift_air_compressor", F_AIR, Direction.NORTH);
