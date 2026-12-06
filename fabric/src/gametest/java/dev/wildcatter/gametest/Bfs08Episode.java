@@ -139,6 +139,9 @@ final class Bfs08Episode {
 			from = t.checkpoints.resumeAt(list);
 			t.checkpoints.restore(this);
 			domeAt(DX, DZ);   // the dome's positions follow its column
+			if (System.getenv("BFS08_PLAY7") == null || System.getenv("BFS08_PLAY7").isBlank()) {
+				domeFromWorld();   // the world's casing over the checkpoint's DX/DZ (a checkpoint saved before 2f90ccef holds the default -1018)
+			}
 			context.getInput().setCursorPos(mouse[0], mouse[1]);   // the drawn cursor where the full run left it
 			log("resumed after step " + from + " " + list[from - 1] + " (checkpoint " + t.checkpoints.resume + "): running steps " + (from + 1) + ".." + list.length);
 		} else if ((play7 == null || play7.isBlank()) && !java.util.Arrays.asList(list).contains("audit8")) {
@@ -5648,16 +5651,17 @@ final class Bfs08Episode {
 		settle();
 		stopFilm();
 		log("the hole: " + rigDepth() + " m down, " + holeBottom(FH) + " (caprock y " + cap + " and below) | " + cut(reading(F_SUB)));
-		waitQuest("oil_mud");
 		String b = holeBottom(FH);
+		// the wellhead melts only native sulfur within its reach of the hole's bottom (FraschWellheadBlockEntity.nearestSulfur): a bottom in
+		// barren calcite is good only with sulfur round it (dry 25 stopped in sulfur at y 19, dry 26 in calcite at y 19, sulfur at y 20 and 22).
+		// Read before the quest wait, so a quest failure still logs it (dry 27)
+		int sulfur = sulfurInReach(FH);
+		log("the hole's bottom " + b + ": " + sulfur + " native sulfur blocks within " + dev.wildcatter.Tuning.FRASCH_REACH + " blocks of it");
+		waitQuest("oil_mud");
 		if (!(b.startsWith("calcite") || b.startsWith("sulfur_ore"))) {
 			log("FAILED: the hole's bottom is not in the caprock: " + b + " | " + cut(reading(F_SUB)));
 			throw new IllegalStateException("the hole's bottom is not in the caprock: " + b);
 		}
-		// the wellhead melts only native sulfur within its reach of the hole's bottom (FraschWellheadBlockEntity.nearestSulfur): a bottom in
-		// barren calcite is good only with sulfur round it (dry 25 stopped in sulfur at y 19, dry 26 in calcite at y 19, sulfur at y 20 and 22)
-		int sulfur = sulfurInReach(FH);
-		log("the hole's bottom " + b + ": " + sulfur + " native sulfur blocks within " + dev.wildcatter.Tuning.FRASCH_REACH + " blocks of it");
 		if (sulfur == 0) {
 			log("FAILED: no native sulfur within the wellhead's reach of the hole's bottom: " + b);
 			throw new IllegalStateException("no sulfur in reach of the hole's bottom: " + b);
@@ -5812,7 +5816,12 @@ final class Bfs08Episode {
 		List<BlockPos> feeder = path(F_LV.above(), new BlockPos(F_LV.getX(), ry, F_LV.getZ()), new BlockPos(F_LV.getX(), ry, zf),
 				new BlockPos(F(-17, 0, 0).getX(), ry, zf), new BlockPos(F(-17, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-17, 0, -4));
 		layOff8("wildcatter:cable_industrial", feeder, "480 V to the heater");
-		sizeCables(feeder, dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		// F_LV, the cell on the unit substation's 480 V port, is the rig's old run's first cell, kept when the rig came down (rigDownF): it is
+		// the feeder's head and carries all of it (dry 27: left at 2 AWG, it burned open about 10 s into the charge pump's start, with the
+		// 500 kcmil after it whole)
+		List<BlockPos> head = new ArrayList<>(feeder);
+		head.add(0, F_LV);
+		sizeCables(head, dev.wildcatter.energy.ConductorSize.KCMIL_500);
 		List<BlockPos> air = path(new BlockPos(F(-12, 0, 0).getX(), ry, zf), new BlockPos(F(-12, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-12, 0, -4));
 		layOff8("wildcatter:cable_industrial", air, "480 V to the compressor");
 		sizeCables(air, dev.wildcatter.energy.ConductorSize.KCMIL_500);
@@ -5821,11 +5830,39 @@ final class Bfs08Episode {
 		List<BlockPos> wbranch = path(new BlockPos(F_HPUMP.getX(), ry, zf), new BlockPos(F_HPUMP.getX(), ry, F_HPUMP.getZ()),
 				new BlockPos(hbox.getX(), ry, F_HPUMP.getZ()), hbox);
 		layOff8("wildcatter:cable_industrial", wbranch, "480 V to the heater's water pump's terminal box");
-		sizeCables(wbranch, dev.wildcatter.energy.ConductorSize.AWG_4_0);
+		List<BlockPos> wdrop = wbranch.subList(1, wbranch.size());   // its first cell is the feeder's, which stays 500 kcmil (dry 27 sized it 4/0)
+		sizeCables(wdrop, dev.wildcatter.energy.ConductorSize.AWG_4_0);
+		cableSizes("the Frasch feeder (unit substation to the heater)", head, dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		cableSizes("the compressor's branch", air, dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		cableSizes("the heater's water pump's branch", wdrop, dev.wildcatter.energy.ConductorSize.AWG_4_0);
 		branchBreaker(new BlockPos(F(-12, 0, 0).getX(), ry, zb), 400, "the lift air compressor (110 kW)");
 		branchBreaker(new BlockPos(F(-17, 0, 0).getX(), ry, zb), 400, "the heater's charge pump (75 kW)");
 		branchBreaker(new BlockPos(F_HPUMP.getX(), ry, zb), 225, "the heater's water pump (37 kW)");
 		log("Frasch: wellhead " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | bleed " + cut(reading(F_BLEED)));
+	}
+
+	/** Each cable cell of a run read back: its conductor size. Logged; a cell not a cable, or of another size, fails the step. */
+	private void cableSizes(String what, List<BlockPos> cells, dev.wildcatter.energy.ConductorSize want) {
+		String bad = server.computeOnServer(srv -> {
+			java.util.Map<String, Integer> seen = new java.util.TreeMap<>();
+			StringBuilder wrong = new StringBuilder();
+			for (BlockPos q : cells) {
+				if (srv.overworld().getBlockEntity(q) instanceof dev.wildcatter.block.MultiCableBlockEntity c) {
+					seen.merge(c.size().name(), 1, Integer::sum);
+					if (c.size() != want) {
+						wrong.append(' ').append(q.toShortString()).append(' ').append(c.size().name());
+					}
+				} else {
+					seen.merge("not a cable", 1, Integer::sum);
+				}
+			}
+			System.out.println("[bfs08] " + what + ": " + cells.size() + " cells, sizes " + seen);
+			return wrong.toString();
+		});
+		if (!bad.isEmpty()) {
+			log("FAILED: " + what + " not all " + want.name() + ":" + bad);
+			throw new IllegalStateException(what + " cable sizes:" + bad);
+		}
 	}
 
 	/** A 480 V three-pole breaker in a branch's run, off camera: it takes the cable's cell, its line side north (the feeder), and is set to
@@ -5851,10 +5888,20 @@ final class Bfs08Episode {
 	}
 
 	private void frRun(int n) {
+		boolean probed = false;
 		for (int i = 0; i < 120 && !reading(FH).contains("lifting"); i++) {
 			context.waitTicks(20);
 			if (i % 10 == 0) {
 				log("Frasch waiting: " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | delivery " + cut(reading(delivery())));
+			}
+			if (!probed && reading(F_HEATER).contains("NO POWER") && i > 0) {
+				// the 480 V lost (dry 26, dry 27): the feeder read from the unit substation out, once, as found
+				probed = true;
+				int ry = F_LV.getY() + 8, zf = F(0, 0, -6).getZ();
+				log("Frasch 480 V lost: unit substation " + reading(F_UNIT) + " | its 480 V cell " + reading(F_LV) + " | up " + reading(F_LV.above())
+						+ " | feeder top " + reading(new BlockPos(F_LV.getX(), ry, F_LV.getZ())) + " | at the compressor's tap " + reading(new BlockPos(F(-12, 0, 0).getX(), ry, zf))
+						+ " | breakers: air " + reading(new BlockPos(F(-12, 0, 0).getX(), ry, zf + 1)) + "; heater " + reading(new BlockPos(F(-17, 0, 0).getX(), ry, zf + 1))
+						+ "; water pump " + reading(new BlockPos(F_HPUMP.getX(), ry, zf + 1)) + " | step-down " + reading(F_XFMR));
 			}
 		}
 		standAt(F(4, 0, 4), Vec3.atCenterOf(FH));
