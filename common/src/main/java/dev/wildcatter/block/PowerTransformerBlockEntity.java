@@ -20,8 +20,10 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * The substation (docs/multiblocks/substation.md), run from its power transformer: HV breaker, disconnect, bus, transformer, bus,
  * disconnect, feeder breaker in a line, and the relay panel in front of the transformer. The transformer is energized only while
- * the lineup stands. The relay panel watches the transformer's current: a time-overcurrent element (51, IEEE moderately inverse,
- * pickup 150 % of full load) and an instantaneous one (50, 800 %) open both breakers, which stay open until the panel is reset.
+ * the lineup stands. The relay panel holds two relays. The feeder relay (50/51 on the feeder breaker's CTs, settings on the breaker,
+ * as on the generator bus's feeders) opens the feeder breaker alone: the primary protection for the feeder. The transformer relay
+ * reads the 138 kV line current at the HV breaker: a time-overcurrent element (51, IEEE moderately inverse, pickup 150 % of full load)
+ * and an instantaneous one (50, 800 %) open both breakers, which stay open until the panel is reset; it backs the feeder relay up.
  */
 public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 	private boolean formed;
@@ -32,6 +34,10 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 	private boolean lockedOut;
 	private String lastTrip = "";
 	private double lineAmps;
+	/** The feeder relay's 51 element, and its last trip (the feeder breaker opened alone, no lockout). */
+	private final dev.wildcatter.circuit.RelaySettings.Element feederElement = new dev.wildcatter.circuit.RelaySettings.Element();
+	private String feederTrip = "";
+	private double feederAmps;
 
 	public PowerTransformerBlockEntity(BlockPos pos, BlockState state) {
 		super(WildcatterBlocks.POWER_TRANSFORMER_ENTITY, pos, state);
@@ -104,13 +110,15 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 		setChanged();
 	}
 
-	/** The relay panel's reset: clear the lockout and close both breakers again. */
+	/** The relay panel's reset: clear the lockout and the feeder relay's trip, and close both breakers again. */
 	public void resetRelays() {
 		if (level == null) {
 			return;
 		}
 		lockedOut = false;
 		timer = 0;
+		feederTrip = "";
+		feederElement.reset();
 		for (net.minecraft.world.level.block.Block kind : new net.minecraft.world.level.block.Block[] {WildcatterBlocks.HV_BREAKER_3P, WildcatterBlocks.DIST_BREAKER_3P}) {
 			BreakerBlockEntity b = breaker(level, kind);
 			if (b != null) {
@@ -127,14 +135,65 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 		}
 	}
 
-	/** 50: an instantaneous trip on a heavy fault, before anything else sees it. */
-	@Override
-	public boolean protect(Circuit circuit, int ticks) {
-		if (!formed || lockedOut) {
+	private BreakerBlockEntity feeder() {
+		return level == null ? null : breaker(level, WildcatterBlocks.DIST_BREAKER_3P);
+	}
+
+	/**
+	 * The 138 kV line current the transformer relay's CTs read: the largest pole current of the HV breaker. (Until 2026-12-05 it was the
+	 * largest delta winding current times sqrt(3), right for a balanced current but 2/sqrt(3) low on a phase-to-phase fault on the wye
+	 * side, where one line carries twice the winding current.)
+	 */
+	private double highLineAmps(Circuit circuit) {
+		BreakerBlockEntity hv = level == null ? null : breaker(level, WildcatterBlocks.HV_BREAKER_3P);
+		return hv != null && hv.closed() ? hv.mostAmps(circuit) : 0;
+	}
+
+	/** The feeder relay's 50 picks up: the feeder breaker is closed and carrying more than its 50 setting. */
+	private boolean feederFifty(BreakerBlockEntity b, Circuit circuit) {
+		if (b == null || !b.closed()) {
 			return false;
 		}
-		super.apply(circuit, 0);
-		double now = highWindingAmps() * Math.sqrt(3);   // line current of the delta
+		var relay = b.feederRelay();
+		return relay.instantaneous() > 0 && b.mostAmps(circuit) > relay.instantaneous() * b.feederPickup();
+	}
+
+	/**
+	 * The protection race: either relay's 50 clears in {@link Tuning#FAULT_CLEARING_CYCLES} (relay plus breaker), so a faster device
+	 * further out (a fuse, a 480 V breaker) clears its own fault alone. Its 51s act after the solve, not here.
+	 */
+	@Override
+	public double clearingSeconds(Circuit circuit) {
+		if (!formed) {
+			return Double.POSITIVE_INFINITY;
+		}
+		boolean transformer = !lockedOut && highLineAmps(circuit) > fullLoadAmps() * Tuning.RELAY_50_MULTIPLE;
+		return feederFifty(feeder(), circuit) || transformer ? Tuning.FAULT_CLEARING_CYCLES / circuit.hertz() : Double.POSITIVE_INFINITY;
+	}
+
+	/**
+	 * 50: an instantaneous trip on a heavy fault. The feeder relay's 50 first: a fault past the feeder breaker opens it alone, and the
+	 * circuit is solved again without the fault, so the transformer relay's 50 (both breakers) never sees it.
+	 */
+	@Override
+	public boolean protect(Circuit circuit, int ticks) {
+		if (!formed) {
+			return false;
+		}
+		BreakerBlockEntity b = feeder();
+		if (feederFifty(b, circuit)) {
+			double amps = b.mostAmps(circuit);
+			b.seeFault(amps);
+			b.tripByRelay(String.format("feeder relay 50 instantaneous, %,.0f A", amps));
+			feederTrip = String.format("50 instantaneous, %,.0f A", amps);
+			feederElement.reset();
+			setChanged();
+			return true;
+		}
+		if (lockedOut) {
+			return false;
+		}
+		double now = highLineAmps(circuit);
 		if (now > fullLoadAmps() * Tuning.RELAY_50_MULTIPLE) {
 			tripBoth(String.format("instantaneous overcurrent (50): %.0f A, set at %.0f A", now, fullLoadAmps() * Tuning.RELAY_50_MULTIPLE));
 			return true;
@@ -142,18 +201,33 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 		return false;
 	}
 
-	/** 51: a time-overcurrent trip, sooner the heavier the overload (IEEE moderately inverse). */
+	/** 51: the feeder relay's and the transformer relay's time-overcurrent elements, sooner the heavier the overload. */
 	@Override
 	public void apply(Circuit circuit, int ticks) {
 		if (!formed) {
 			return;
 		}
 		super.apply(circuit, ticks);
-		lineAmps = highWindingAmps() * Math.sqrt(3);
+		double dt = ticks / 20.0;
+		BreakerBlockEntity b = feeder();
+		feederAmps = b != null && b.closed() ? b.mostAmps(circuit) : 0;
+		if (b == null || !b.closed()) {
+			feederElement.reset();
+		} else {
+			var relay = b.feederRelay();
+			if (feederElement.step(feederAmps, b.feederPickup(), relay.curve(), relay.dial(), dt)) {
+				b.tripByRelay(String.format("feeder relay 51 time overcurrent, %,.0f A on a %,d A pickup", feederAmps, b.feederPickup()));
+				feederTrip = String.format("51 time overcurrent, %,.0f A on a %,d A pickup", feederAmps, b.feederPickup());
+				feederElement.reset();
+				setChanged();
+				return;   // the feeder is open: the transformer relay's element starts over on the next solve
+			}
+		}
+		lineAmps = highLineAmps(circuit);
 		double m = lineAmps / (fullLoadAmps() * Tuning.RELAY_51_PICKUP);
 		if (m > 1.0 && !lockedOut) {
 			double seconds = Tuning.RELAY_TIME_DIAL * (0.0515 / (Math.pow(m, 0.02) - 1.0) + 0.114);
-			timer += ticks / 20.0 / seconds;
+			timer += dt / seconds;
 			if (timer >= 1.0) {
 				tripBoth(String.format("time overcurrent (51): %.0f A, %.1fx the pickup", lineAmps, m));
 			}
@@ -170,6 +244,11 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 		}
 		String relay = lockedOut ? "; RELAY TRIPPED (" + lastTrip + "): right-click the relay panel to reset"
 				: String.format("; relays: 51 picks up at %.0f A, 50 at %.0f A (now %.0f A)", fullLoadAmps() * Tuning.RELAY_51_PICKUP, fullLoadAmps() * Tuning.RELAY_50_MULTIPLE, lineAmps);
+		BreakerBlockEntity b = feeder();
+		if (b != null) {
+			relay += !feederTrip.isEmpty() && !b.closed() ? "; FEEDER TRIPPED (feeder relay " + feederTrip + "): right-click the relay panel to reset"
+					: String.format("; feeder relay: %s (now %.0f A)", b.feederRelay().describe(b.rating(), false), feederAmps);
+		}
 		return Component.literal("Substation: ").append(super.inspect()).append(relay);
 	}
 
@@ -178,6 +257,7 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 		super.saveAdditional(output);
 		output.putBoolean("lockedOut", lockedOut);
 		output.putString("lastTrip", lastTrip);
+		output.putString("feederTrip", feederTrip);
 		output.putBoolean("formed", formed);
 	}
 
@@ -186,6 +266,7 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 		super.loadAdditional(input);
 		lockedOut = input.getBooleanOr("lockedOut", false);
 		lastTrip = input.getStringOr("lastTrip", "");
+		feederTrip = input.getStringOr("feederTrip", "");
 		formed = input.getBooleanOr("formed", false);
 	}
 }

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Substation feeder relay (Built From Scratch ep 7 and 8, Tim 2026-12-05)
+- **The yard's feeder breaker now has its own relay:** a fault on a substation's 12.47 kV feeder used to wait for the transformer's
+  relay. That relay's 51 is set at 150 % of the transformer's full load, so a feeder fault of a few thousand amps took about 2 s, and a
+  500 kcmil feeder cable burned first. The relay panel now also holds a feeder relay (50/51) on the feeder breaker, the same relay as
+  on a generator bus's feeders:
+  - Its 51 picks up at the breaker's rating (IEEE moderately inverse, time dial 1), and its 50 at 8 x that.
+  - It opens the feeder breaker alone, and the panel's reset closes it again.
+  - The Power Meter sets it on the feeder breaker's upper cells.
+  - The transformer's 50/51 is now the backup: it still opens both breakers and locks out.
+  - Both relays' 50s are in the protection race, so a faster fuse or breaker further out clears its own fault alone.
+- **The transformer relay reads the 138 kV line current:** it now reads the current through the 138 kV breaker's poles, where its CTs
+  are. It used to read the largest delta winding current times 1.73. That is right for a balanced load, but on a phase-to-phase fault
+  on the 12.47 kV side it read 13 % low.
+- **Readouts:** the transformer's readout adds "feeder relay: 51 pickup 200 A (MI, TD 1), 50 at 1,600 A (now 0 A)", or "FEEDER TRIPPED
+  (...)" after a trip. The feeder breaker's readout shows its rating and its relay settings.
+- Scene `feeder_fault_trips_breaker`.
+
 ### Fixes (Built From Scratch ep 8, Tim 2026-12-05)
 - **A three-phase line on a crossarm no longer shorts:** the two pins on a distribution crossarm and the pin on its pole top stand in
   neighbouring blocks, and with bare spans on them the circuit treated them as bare metal touching, so every three-phase pole line

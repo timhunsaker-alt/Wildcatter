@@ -1,0 +1,210 @@
+package dev.wildcatter.neoforge.gametest;
+
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.abs;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.check;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.entity;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.floor;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.genset;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.log;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.place;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.put;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.read;
+import static dev.wildcatter.neoforge.gametest.GridSceneKit.start;
+
+import dev.wildcatter.WildcatterBlocks;
+import dev.wildcatter.block.BreakerBlockEntity;
+import dev.wildcatter.block.GasTurbineBlockEntity;
+import dev.wildcatter.block.MultiCableBlockEntity;
+import dev.wildcatter.block.PowerTransformerBlockEntity;
+import dev.wildcatter.block.StorageTankBlockEntity;
+import dev.wildcatter.fluid.Product;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+
+/**
+ * The substation yard's feeder relay (docs/multiblocks/substation.md, "Protection"; Tim, 2026-12-05). A 16.5 MW gas turbine on its
+ * bus duct steps up through its 25 MVA GSU to 138 kV, cabled to a true-size yard built by its layout; the yard's 12.47 kV feeder leaves
+ * its feeder breaker as 500 kcmil cable. A grounding clamp set on that cable is a bolted three-phase fault from a source big enough to
+ * matter (the episode 7 yard's fault was about 5 kA on 12.47 kV, from the same turbine).
+ * <ul>
+ * <li>With the default settings the feeder relay's 50 opens the feeder breaker alone: the transformer relay does not trip, the 138 kV
+ * breaker and the turbine stay on, and the cable is whole.</li>
+ * <li>A fault further out, past the pad-mount at the feeder's end and its 480 V three-pole breaker, is cleared by that breaker alone:
+ * neither of the yard's relays trips.</li>
+ * </ul>
+ */
+final class FeederRelayScenes {
+	private FeederRelayScenes() {
+	}
+
+	private static final int U = 2;
+	private static final Direction NORTH = Direction.NORTH;
+	/** The yard's power transformer's main cell; its yard faces north: 138 kV in at x TX - 7, 12.47 kV out at x TX + 10, both at z TZ + 2. */
+	private static final int TX = 38, TZ = -5;
+	private static final int LINE = TZ + 2;
+	/** The feeder breaker's, the 138 kV breaker's and the relay panel's main cells, from the layout. */
+	private static final int[] FEEDER = {TX + 8, U, TZ + 1}, HV = {TX - 6, U, TZ - 2};
+	/** The feeder cable runs east from x FIRST to LAST on the centre line; the fault is at x FAULT. */
+	private static final int FIRST = TX + 10, LAST = TX + 22, FAULT = TX + 18;
+	/** The 300 kVA 480 V pad-mount's main cell at the feeder's end (12.47 kV in from x LAST), its 480 V out to a three-pole breaker at PAD + 1. */
+	private static final int PAD = LAST + 2;
+
+	static Map<String, Consumer<GameTestHelper>> scenes() {
+		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
+		scenes.put("feeder_fault_trips_breaker", FeederRelayScenes::feederFault);
+		return scenes;
+	}
+
+	private static String feeder(GameTestHelper helper) {
+		return read(helper, FEEDER[0], FEEDER[1], FEEDER[2]);
+	}
+
+	private static String hv(GameTestHelper helper) {
+		return read(helper, HV[0], HV[1], HV[2]);
+	}
+
+	private static String yard(GameTestHelper helper) {
+		return read(helper, TX, U, TZ);
+	}
+
+	private static BreakerBlockEntity feederBreaker(GameTestHelper helper) {
+		return entity(helper, FEEDER[0], FEEDER[1], FEEDER[2], BreakerBlockEntity.class);
+	}
+
+	private static void grounds(GameTestHelper helper, boolean on) {
+		entity(helper, FAULT, U, LINE, MultiCableBlockEntity.class).setGrounded(on);
+	}
+
+	/** Every cell of the feeder cable still a cable: none burned. */
+	private static boolean cableWhole(GameTestHelper helper) {
+		for (int x = FIRST; x <= LAST; x++) {
+			if (!(helper.getLevel().getBlockEntity(abs(helper, x, U, LINE)) instanceof MultiCableBlockEntity)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static double number(String text, String regex) {
+		Matcher m = Pattern.compile(regex).matcher(text);
+		return m.find() ? Double.parseDouble(m.group(1).replace(",", "")) : Double.NaN;
+	}
+
+	static void feederFault(GameTestHelper helper) {
+		floor(helper, -2, -12, PAD + 6, 14);
+		// the gas turbine, as unit_differentials builds it: inlet house, generator and its breaker, the HRSG for its exhaust, kerosene
+		place(helper, WildcatterBlocks.GAS_TURBINE, 20, U, 0, NORTH);          // x 20-23, z 0-9
+		place(helper, WildcatterBlocks.GT_INLET_HOUSE, 20, U, -4, NORTH);      // x 20-23, z -4..-1
+		place(helper, WildcatterBlocks.GT_GENERATOR, 24, U, 1, NORTH);         // x 24-27, z 1-6
+		place(helper, WildcatterBlocks.GEN_BREAKER, 25, U, 7, NORTH);          // x 25-26, z 7-8
+		place(helper, WildcatterBlocks.HRSG, 20, U, 10, NORTH);
+		place(helper, WildcatterBlocks.STOCK_TANK, 14, U, 4, NORTH);
+		put(helper, "gas_line", 18, U, 6);
+		put(helper, "gas_line", 19, U, 6);
+		for (int x = 25; x <= 31; x++) {
+			put(helper, "bus_duct_gen", x, U, 9);
+		}
+		put(helper, "bus_duct_gen", 31, U, 8);
+		place(helper, WildcatterBlocks.GSU_25, 31, U, 7, NORTH);               // x 29-33, z 4-7, its bushings over (31, 4)
+		for (int h = 0; h <= 4; h++) {
+			put(helper, "cable_hv", 31, U + h, 3);
+		}
+		for (int z = LINE; z <= 2; z++) {
+			put(helper, "cable_hv", 31, U, z);                                  // north to the yard's 138 kV breaker's west face
+		}
+		// the yard (x 32-47, z -7..1), built by its layout
+		check(helper, dev.wildcatter.block.SubstationLayout.layout().build(helper.getLevel(), abs(helper, TX, U, TZ), NORTH, 0).isEmpty(),
+				"the yard should be built on clear ground");
+		for (int x = FIRST; x <= LAST; x++) {
+			put(helper, "cable_dist", x, U, LINE);                              // the 12.47 kV feeder
+		}
+		// at its end a pad-mount down to 480 V, a three-pole breaker and 480 V cable
+		place(helper, WildcatterBlocks.PADMOUNT_480, PAD, U, LINE, Direction.SOUTH);
+		try {
+			helper.getLevel().setBlock(abs(helper, PAD + 1, U, LINE), net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK,
+					"wildcatter:breaker_3p_industrial[facing=east]", false).blockState(), 3);
+		} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+			throw new IllegalStateException(e);
+		}
+		put(helper, "cable_industrial", PAD + 2, U, LINE);
+		put(helper, "cable_industrial", PAD + 3, U, LINE);
+		// station power for the turbine's starter: a 480 V set and a unit substation run backward to 4.16 kV
+		genset(helper, 10, U, 2);
+		place(helper, WildcatterBlocks.UNIT_SUBSTATION, 14, U, 2, Direction.SOUTH);
+		for (int x = 15; x <= 19; x++) {
+			put(helper, "cable_mv", x, U, 2);
+		}
+		entity(helper, 14, U, 4, StorageTankBlockEntity.class).testFill(Product.KEROSENE, 40_000);
+		GasTurbineBlockEntity gt = entity(helper, 20, U, 0, GasTurbineBlockEntity.class);
+		start(helper, 10, U, 2, () -> {
+			gt.setWantRun(true);
+			helper.runAfterDelay(200, () -> {
+				gt.skipStartForTest();
+				helper.runAfterDelay(200, () -> fiftyTrip(helper));
+			});
+		});
+	}
+
+	/** The default settings: the feeder relay's 50 opens the feeder breaker alone. */
+	private static void fiftyTrip(GameTestHelper helper) {
+		String scene = "feeder_fault_trips_breaker";
+		String up = yard(helper);
+		log(scene, "up | turbine " + read(helper, 20, U, 0) + " | yard " + up + " | feeder " + feeder(helper) + " | 138 kV " + hv(helper));
+		check(helper, read(helper, 20, U, 0).contains("breaker CLOSED"), "the gas turbine should be on its bus: " + read(helper, 20, U, 0));
+		check(helper, up.contains("relays: 51 picks up") && up.contains("feeder relay: 51 pickup"), "the yard should form with both relays: " + up);
+		BreakerBlockEntity b = feederBreaker(helper);
+		check(helper, b.closed() && hv(helper).contains("CLOSED"), "both yard breakers should be closed: " + feeder(helper) + " | " + hv(helper));
+		int pickup = b.feederPickup();
+		check(helper, pickup == b.rating(), "the feeder's 51 pickup should follow its breaker's rating: " + pickup + " A on " + b.rating() + " A");
+		grounds(helper, true);
+		helper.runAfterDelay(20, () -> {
+			String f = feeder(helper);
+			String y = yard(helper);
+			log(scene, "50 | feeder " + f + " | yard " + y + " | 138 kV " + hv(helper) + " | turbine " + read(helper, 20, U, 0) + " | cable " + read(helper, FAULT, U, LINE));
+			double amps = number(f, "50 instantaneous, ([\\d,]+) A");
+			check(helper, !b.closed() && f.contains("feeder relay 50 instantaneous"), "the feeder relay's 50 should open the feeder breaker: " + f);
+			check(helper, amps > b.feederRelay().instantaneous() * pickup, "it should have seen more than its 50 setting: " + f);
+			check(helper, y.contains("FEEDER TRIPPED") && !y.contains("RELAY TRIPPED"), "the transformer relay should not trip for a fault the feeder cleared: " + y);
+			check(helper, hv(helper).contains("CLOSED"), "the 138 kV breaker should stay closed: " + hv(helper));
+			check(helper, read(helper, 20, U, 0).contains("breaker CLOSED"), "the turbine should stay on: " + read(helper, 20, U, 0));
+			check(helper, cableWhole(helper), "the feeder cable should be whole");
+			grounds(helper, false);
+			entity(helper, TX, U, TZ, PowerTransformerBlockEntity.class).resetRelays();
+			helper.runAfterDelay(40, () -> downstream(helper, amps));
+		});
+	}
+
+	/**
+	 * A fault further out: past the pad-mount at the feeder's end and its 480 V three-pole breaker. That breaker clears it (its magnetic
+	 * trip wins the protection race), and neither of the yard's relays trips: the feeder's current is under its 50, and the transformer's
+	 * under its 51 pickup.
+	 */
+	private static void downstream(GameTestHelper helper, double fiftyAmps) {
+		String scene = "feeder_fault_trips_breaker";
+		BreakerBlockEntity b = feederBreaker(helper);
+		String y0 = yard(helper);
+		check(helper, b.closed() && !y0.contains("TRIPPED"), "the relay panel's reset should close the feeder breaker again: " + feeder(helper) + " | " + y0);
+		check(helper, read(helper, PAD + 1, U, LINE).contains("CLOSED") || read(helper, PAD + 1, U, LINE).contains("ON"),
+				"the 480 V breaker past the pad-mount should be closed: " + read(helper, PAD + 1, U, LINE));
+		entity(helper, PAD + 3, U, LINE, MultiCableBlockEntity.class).setGrounded(true);
+		helper.runAfterDelay(20, () -> {
+			String lv = read(helper, PAD + 1, U, LINE);
+			String f = feeder(helper);
+			String y = yard(helper);
+			log(scene, "downstream | 480 V breaker " + lv + " | pad-mount " + read(helper, PAD, U, LINE) + " | feeder " + f + " | yard " + y + " | 138 kV " + hv(helper));
+			check(helper, lv.contains("TRIPPED"), "the 480 V breaker nearest the fault should clear it: " + lv);
+			check(helper, b.closed() && !f.contains("TRIPPED"), "the feeder breaker should stay closed for a fault its 480 V breaker cleared: " + f);
+			check(helper, !y.contains("TRIPPED") && hv(helper).contains("CLOSED"), "the transformer relay should not trip for a fault further out: " + y + " | " + hv(helper));
+			check(helper, read(helper, 20, U, 0).contains("breaker CLOSED"), "the turbine should stay on: " + read(helper, 20, U, 0));
+			entity(helper, PAD + 3, U, LINE, MultiCableBlockEntity.class).setGrounded(false);
+			log(scene, String.format("ok (the feeder's 50 saw %.0f A on the bolted feeder fault)", fiftyAmps));
+			helper.succeed();
+		});
+	}
+}

@@ -164,8 +164,10 @@ public class BigBreakerBlock extends BreakerBlock implements BigPart {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		BlockPos main = BigParts.main(pos, state);
-		// a 15 kV feeder breaker's relay and control compartment (its upper cells): the Power Meter sets its feeder relay
-		if (stack.getItem() instanceof PowerMeterItem && voltage() == dev.wildcatter.energy.Voltage.GENERATOR && pos.getY() > main.getY()
+		// a feeder breaker's relay and control compartment (its upper cells): the Power Meter sets its feeder relay (a 15 kV feeder's, read by
+		// the bus relay panel; the yard's 12.47 kV feeder breaker's, read by the yard's relay panel)
+		if (stack.getItem() instanceof PowerMeterItem && (voltage() == dev.wildcatter.energy.Voltage.GENERATOR || voltage() == dev.wildcatter.energy.Voltage.DISTRIBUTION)
+				&& pos.getY() > main.getY()
 				&& level.getBlockEntity(main) instanceof BreakerBlockEntity breaker) {
 			if (!level.isClientSide()) {
 				if (player.isShiftKeyDown()) {

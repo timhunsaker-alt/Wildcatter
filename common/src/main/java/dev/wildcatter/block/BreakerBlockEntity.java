@@ -150,8 +150,9 @@ public class BreakerBlockEntity extends BlockEntity implements CircuitPart, Prot
 	}
 
 	/**
-	 * The relay settings of a 15 kV feeder breaker's relay (in the bus relay panel, read on this breaker's CTs): null until a player
-	 * sets one, and until then the pickup follows the breaker's rating, MI, time dial 1, 50 at 8 x, as built in 10d1.
+	 * The relay settings of a feeder breaker's relay, read on this breaker's CTs: a 15 kV feeder's in the bus relay panel (10d1), the
+	 * substation yard's 12.47 kV feeder's in the yard's relay panel (2026-12-05). Null until a player sets one, and until then the
+	 * pickup follows the breaker's rating, MI, time dial 1, 50 at 8 x.
 	 */
 	private dev.wildcatter.circuit.RelaySettings feederRelay;
 	/** 50BF: the mechanism is stuck (a test hook), or the last relay trip failed to open it. */
@@ -462,6 +463,10 @@ public class BreakerBlockEntity extends BlockEntity implements CircuitPart, Prot
 				}
 				return Component.literal(String.format("Feeder breaker (%s metal-clad, vacuum, %,d A, opened by the bus relay panel): %s; relay %s; sneak and right-click changes the rating",
 						voltage().label(), rating(), state, feederRelay().describe(rating(), feederRelay != null)));
+			}
+			if (voltage() == Voltage.DISTRIBUTION) {   // the yard's feeder breaker: its feeder relay is in the yard's relay panel (2026-12-05)
+				return Component.literal("Substation breaker (" + voltage().label() + ", three-pole, relay operated, " + String.format("%,d A", rating()) + "): " + state
+						+ "; feeder relay " + feederRelay().describe(rating(), feederRelay != null) + "; the Power Meter on its upper cells sets it");
 			}
 			return Component.literal("Substation breaker (" + voltage().label() + ", three-pole, relay operated): " + state);
 		}
