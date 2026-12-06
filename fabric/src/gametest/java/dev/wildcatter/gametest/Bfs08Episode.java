@@ -5439,6 +5439,14 @@ final class Bfs08Episode {
 	 *  tanks switched, the lease's diesel and the OBM package), then on oil mud (oil_mud_drilling) into the caprock, stopped at the console. */
 	private void frDrill(int n) {
 		int buckets = 1;
+		// the caprock's top, read once before the hole is drilled (dry 22: read again after drilling, the cased column no longer showed it)
+		int cap = capTop();
+		// the rig's depth at the caprock's top: dry 22 read 41 m down with the bottom at y 24, so y = FH.y - 1 - depth (FH at y 66, ground 64)
+		int capDepth = FH.getY() - 1 - cap;
+		// one bucket's oil mud drilled 23 m before NO MUD in dry 22 (43 m to 66 m down, the water pump keeping 80/20); the change of mud set so
+		// it runs out in the caprock, and the console stopped at the first caprock under the bit
+		int changeDepth = capDepth + 1 - OIL_MUD_REACH_M;
+		log("the hole's plan: caprock top y " + cap + " (" + capDepth + " m down), the change of mud at " + changeDepth + " m down");
 		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
 		context.waitTicks(wanted(n, "fr_drill") ? 40 : 3);
 		startFilm(n, "fr_drill");
@@ -5447,19 +5455,16 @@ final class Bfs08Episode {
 		mark("drilling: " + reading(F_SUB));
 		settle();
 		stopFilm();
-		// the cover on water mud, down to ten metres above the caprock (the oil mud's 1.25 m3 drills about 15 m)
-		int switchAt = capTop() + 10;
-		sprint(() -> holeY() <= switchAt, 120000, "drilling the cover on water mud to ten metres above the caprock");
-		log("the change of mud at " + holeBottom(FH) + " (caprock top y " + capTop() + "): " + cut(reading(F_SUB)));
-		if (holeY() > switchAt) {
-			log("FAILED: the cover not drilled on water mud: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
-			throw new IllegalStateException("cover not drilled");
-		}
-		// the change of mud system (rigs change mud partway down): stopped at the console, the water mud dumped, the tanks switched to oil
-		// mud, the lease's diesel poured, the OBM package through the hopper
-		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
+		// the cover on water mud; the player stays at the console and stops it the moment the depth is reached
+		sprint(() -> rigDepth() >= changeDepth - 1, 120000, "drilling the cover on water mud to the change of mud");
 		click(F_CONSOLE);
-		log("stopped for the change of mud: " + cut(reading(F_SUB)));
+		log("stopped for the change of mud at " + rigDepth() + " m down (" + holeBottom(FH) + "): " + cut(reading(F_SUB)));
+		if (rigDepth() >= capDepth || !reading(F_SUB).contains("stopped")) {
+			log("FAILED: the change of mud not made above the caprock: " + rigDepth() + " m down | " + cut(reading(F_SUB)));
+			throw new IllegalStateException("change of mud not above the caprock");
+		}
+		// the change of mud system (rigs change mud partway down): the water mud dumped, the tanks switched to oil mud, the lease's diesel
+		// poured, the OBM package through the hopper
 		standAt(F(4, 0, -12), Vec3.atCenterOf(F_TANKS));
 		context.waitTicks(wanted(n, "oil_mud") ? 40 : 3);
 		startFilm(n, "oil_mud");
@@ -5491,43 +5496,53 @@ final class Bfs08Episode {
 		}
 		sprint(() -> reading(F_SUB).contains("ES ok"), 6000, "the oil mud mixed");
 		log("oil mud: " + cut(reading(F_SUB)) + " | hopper " + cut(reading(F_MHOPPER)) + " | water pump " + cut(reading(F_WATER)) + " | diesel " + cut(reading(F_DIESEL)));
-		// drilling on into the caprock on oil mud: the quest ticks while it drills (its milestone comes on a drilling tick every 200)
+		// on oil mud into the caprock. The quest's milestone comes on a drilling tick when the game time is a multiple of 200; the console is
+		// clicked a little before one (the player waits off camera), so the first stand on oil mud is drilling when it comes
 		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
 		context.waitTicks(wanted(n, "fr_oil") ? 40 : 3);
+		for (int i = 0; i < 200 && gameTime() % 200 != 150; i++) {
+			context.waitTick();
+		}
 		startFilm(n, "fr_oil");
 		cue("M06");
 		click(F_CONSOLE);
 		mark("drilling on oil mud: " + reading(F_SUB));
 		settle();
 		stopFilm();
-		sprint(() -> questDone("oil_mud") || !reading(F_SUB).contains("drilling"), 4000, "drilling on oil mud until the quest ticks");
-		log("oil mud drilling: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
-		waitQuest("oil_mud");
-		java.util.function.BooleanSupplier near = () -> holeY() <= capTop() + 3;
-		sprint(near, 120000, "drilling on oil mud to three metres above the caprock");
-		if (!near.getAsBoolean()) {
-			log("FAILED: the oil mud ran out above the caprock: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
-			throw new IllegalStateException("oil mud ran out");
+		// the stop (fr_stop): filmed from three metres above the caprock; the console clicked at the first caprock under the bit
+		for (int i = 0; i < 6000 && rigDepth() < capDepth - 3 && !reading(F_SUB).contains("NO MUD"); i++) {
+			context.waitTick();
 		}
-		log("near the caprock: " + holeBottom(FH) + " | " + cut(reading(F_SUB)));
-		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
+		log("near the caprock: " + rigDepth() + " m down (" + holeBottom(FH) + ") | " + cut(reading(F_SUB)));
 		startFilm(n, "fr_stop");
 		cue("F03");
-		for (int i = 0; i < 6000; i += 2) {
-			String b = holeBottom(FH);
-			if (b.startsWith("calcite") || b.startsWith("sulfur_ore")) {
-				break;
-			}
-			context.waitTicks(2);
+		for (int i = 0; i < 6000 && rigDepth() < capDepth && !reading(F_SUB).contains("NO MUD"); i++) {
+			context.waitTick();
 		}
 		click(F_CONSOLE);
 		mark("stopped: " + holeBottom(FH) + " | " + reading(F_SUB));
 		settle();
 		stopFilm();
+		log("the hole: " + rigDepth() + " m down, " + holeBottom(FH) + " (caprock y " + cap + " and below) | " + cut(reading(F_SUB)));
+		waitQuest("oil_mud");
 		String b = holeBottom(FH);
 		if (!(b.startsWith("calcite") || b.startsWith("sulfur_ore"))) {
+			log("FAILED: the hole's bottom is not in the caprock: " + b + " | " + cut(reading(F_SUB)));
 			throw new IllegalStateException("the hole's bottom is not in the caprock: " + b);
 		}
+	}
+
+	/** Metres one bucket's oil mud drilled before the rig read NO MUD (dry 22: from 43 m to 66 m down). */
+	static final int OIL_MUD_REACH_M = 23;
+
+	/** The rig's depth, m, as it reads it ("N m down"). */
+	private int rigDepth() {
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+) m down").matcher(reading(F_SUB));
+		return m.find() ? Integer.parseInt(m.group(1)) : 0;
+	}
+
+	private long gameTime() {
+		return server.computeOnServer(srv -> srv.overworld().getGameTime());
 	}
 
 	/** The top of the caprock in the column at (x, z). */
