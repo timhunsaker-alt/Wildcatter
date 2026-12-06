@@ -5657,7 +5657,7 @@ final class Bfs08Episode {
 		// Read before the quest wait, so a quest failure still logs it (dry 27)
 		int sulfur = sulfurInReach(FH);
 		log("the hole's bottom " + b + ": " + sulfur + " native sulfur blocks within " + dev.wildcatter.Tuning.FRASCH_REACH + " blocks of it");
-		waitQuest("oil_mud");
+		// the hole's own checks before the quest wait, so a hole short of the caprock fails as that (bfs08-ckpt1: the quest failure hid it)
 		if (!(b.startsWith("calcite") || b.startsWith("sulfur_ore"))) {
 			log("FAILED: the hole's bottom is not in the caprock: " + b + " | " + cut(reading(F_SUB)));
 			throw new IllegalStateException("the hole's bottom is not in the caprock: " + b);
@@ -5666,6 +5666,7 @@ final class Bfs08Episode {
 			log("FAILED: no native sulfur within the wellhead's reach of the hole's bottom: " + b);
 			throw new IllegalStateException("no sulfur in reach of the hole's bottom: " + b);
 		}
+		waitQuest("oil_mud");
 	}
 
 	/** The native sulfur blocks within the Frasch wellhead's reach of a cased hole's bottom, counted as the wellhead looks for them. */
@@ -5686,9 +5687,11 @@ final class Bfs08Episode {
 		});
 	}
 
-	/** Metres one bucket's oil mud drilled before the rig read NO MUD (dry 22: 43 m to 66 m down; dry 23: 27 m to 47 m, the bucket into a
-	 *  tank that kept 20 L): the smaller. */
-	static final int OIL_MUD_REACH_M = 20;
+	/** The metres planned on oil mud, from the change of mud to the caprock's top. One bucket's oil mud has drilled 10 to 23 m before the
+	 *  rig read NO MUD (dry 22: 23 m; dry 23: 20 m; dry 26: 19 m; bfs08-ckpt1: 10 m, 27 to 37 m, so it stopped in stone at y 28 above the
+	 *  caprock). The stop at the change of mud runs about 3 m past its mark and the stop in the caprock 3 m past its top, so 10 m planned
+	 *  needs about 10 m of mud, the least one bucket gave. The change then falls below the 30 m surface casing, as on a real well. */
+	static final int OIL_MUD_REACH_M = 10;
 
 	/** The driller's console in reach, the hand empty and the look on it: a press is then one tick. */
 	private void armConsole() {
