@@ -258,6 +258,11 @@ final class Bfs08Episode {
 					stopFilm();
 					context.setScreen(() -> null);
 					survival();
+					if (t.checkpoints != null && t.checkpoints.always) {
+						// BFS08_CHECKPOINT_SAVE=always: a section's checkpoint is saved after its own step failed too (bfs08-fr3: frDrill and frRun
+						// both failed and neither drilled nor frasch was saved), the save naming the failed steps
+						checkpoint8(n, steps[i], steps);
+					}
 					continue;
 				}
 				climbing = false;
@@ -5651,7 +5656,14 @@ final class Bfs08Episode {
 			log("FAILED: the diesel bucket was not emptied into the rig's diesel tank: " + cut(reading(F_DIESEL)));
 			throw new IllegalStateException("diesel bucket not emptied");
 		}
-		sprint(() -> reading(F_SUB).contains("ES ok"), 6000, "the oil mud mixed");
+		// the whole bucket into the mud tanks before drilling: the tanks' transfer pump takes the diesel off the rig's tank at 20 L/s
+		// (RigSubstructureBlockEntity.takeDiesel) and the water pump tops it to 80/20, while the rig drills 80 L a metre at about 6 m/s on
+		// oil mud. bfs08-fr3 drilled after 6 s, the tanks holding about 0.15 m3, the rig's tank still 980 L: 4 m, then NO MUD
+		sprint(() -> reading(F_SUB).contains("ES ok") && litres(F_DIESEL) < 1 && oilWaterRatio() <= 81, 6000, "the bucket's diesel into the mud tanks, to 80/20, and the oil mud mixed");
+		if (litres(F_DIESEL) >= 1 || !reading(F_SUB).contains("ES ok")) {
+			log("FAILED: the bucket's diesel not all in the mud tanks at 80/20: rig's tank " + litres(F_DIESEL) + " L | " + cut(reading(F_SUB)));
+			throw new IllegalStateException("oil mud not made up");
+		}
 		log("oil mud: " + cut(reading(F_SUB)) + " | hopper " + cut(reading(F_MHOPPER)) + " | water pump " + cut(reading(F_WATER)) + " | diesel " + cut(reading(F_DIESEL)));
 		// on oil mud into the caprock (the quest ticks while it drills on oil mud)
 		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
@@ -5714,11 +5726,18 @@ final class Bfs08Episode {
 		});
 	}
 
-	/** The metres planned on oil mud, from the change of mud to the caprock's top. One bucket's oil mud has drilled 10 to 23 m before the
-	 *  rig read NO MUD (dry 22: 23 m; dry 23: 20 m; dry 26: 19 m; bfs08-ckpt1: 10 m, 27 to 37 m, so it stopped in stone at y 28 above the
-	 *  caprock). The stop at the change of mud runs about 3 m past its mark and the stop in the caprock 3 m past its top, so 10 m planned
-	 *  needs about 10 m of mud, the least one bucket gave. The change then falls below the 30 m surface casing, as on a real well. */
-	static final int OIL_MUD_REACH_M = 10;
+	/** The oil mud's oil share, % (the rig's readout "OIL MUD 80/20"); 100 if it has none. */
+	private int oilWaterRatio() {
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("OIL MUD (\\d+)/(\\d+)").matcher(reading(F_SUB));
+		return m.find() ? Integer.parseInt(m.group(1)) : 100;
+	}
+
+	/** The metres planned on oil mud, from the change of mud to the caprock's top. The rig takes 80 L of mud a metre (LAND_RIG_MUD_PER_BLOCK,
+	 *  the same on water or oil mud), so one bucket's 1,000 L of diesel made up to 80/20 with the OBM package is about 1.3 m3: about 16 m,
+	 *  once all of it is in the tanks (frDrill now waits for that). The short reaches before (bfs08-ckpt1: 10 m; bfs08-fr3: 4 m) were the
+	 *  rig drilling at about 6 m/s while the transfer pump was still taking the diesel at 20 L/s. The change of mud is planned 6 m above the
+	 *  caprock (it stops about 1 m past its mark, and the stop in the caprock 3 m past the top): about 8 m on oil mud, half the bucket. */
+	static final int OIL_MUD_REACH_M = 6;
 
 	/** The driller's console in reach, the hand empty and the look on it: a press is then one tick. */
 	private void armConsole() {
