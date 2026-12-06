@@ -5554,6 +5554,32 @@ final class Bfs08Episode {
 			log("FAILED: the hole's bottom is not in the caprock: " + b + " | " + cut(reading(F_SUB)));
 			throw new IllegalStateException("the hole's bottom is not in the caprock: " + b);
 		}
+		// the wellhead melts only native sulfur within its reach of the hole's bottom (FraschWellheadBlockEntity.nearestSulfur): a bottom in
+		// barren calcite is good only with sulfur round it (dry 25 stopped in sulfur at y 19, dry 26 in calcite at y 19, sulfur at y 20 and 22)
+		int sulfur = sulfurInReach(FH);
+		log("the hole's bottom " + b + ": " + sulfur + " native sulfur blocks within " + dev.wildcatter.Tuning.FRASCH_REACH + " blocks of it");
+		if (sulfur == 0) {
+			log("FAILED: no native sulfur within the wellhead's reach of the hole's bottom: " + b);
+			throw new IllegalStateException("no sulfur in reach of the hole's bottom: " + b);
+		}
+	}
+
+	/** The native sulfur blocks within the Frasch wellhead's reach of a cased hole's bottom, counted as the wellhead looks for them. */
+	private int sulfurInReach(BlockPos top) {
+		return server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			BlockPos at = top.below();
+			while (level.getBlockState(at).is(WildcatterBlocks.CASING) && at.getY() > level.getMinY()) {
+				at = at.below();
+			}
+			int r = dev.wildcatter.Tuning.FRASCH_REACH, count = 0;
+			for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, -r), at.offset(r, r, r))) {
+				if (p.distSqr(at) <= r * r && level.getBlockState(p).is(dev.wildcatter.ore.OreBlocks.block(dev.wildcatter.ore.Ore.SULFUR))) {
+					count++;
+				}
+			}
+			return count;
+		});
 	}
 
 	/** Metres one bucket's oil mud drilled before the rig read NO MUD (dry 22: 43 m to 66 m down; dry 23: 27 m to 47 m, the bucket into a
@@ -5674,17 +5700,54 @@ final class Bfs08Episode {
 		int gy = Math.max(DG, FG) + 10;
 		layOff8("wildcatter:gas_line", path(dpipe.above(), new BlockPos(dpipe.getX(), gy, dpipe.getZ()), new BlockPos(burner.getX(), gy, dpipe.getZ()), new BlockPos(burner.getX(), gy,
 				burner.getZ()), burner), "pipeline gas from episode 7's delivery station to the heater's burner, about 200 m");
+		// the dome's 480 V: one feeder off the unit substation along z -6 with three motor branches tapped off it (the compressor at x -12, the
+		// heater's water pump at x -14, the heater and its 75 kW charge pump at its end). Dry 26: all of it in the default 2 AWG (115 A), the
+		// feeder carrying the heater's charge pump and then the compressor's 861 A start: it burned open, the charge pump and the compressor
+		// both NO POWER. The feeder and the heater's leg in 500 kcmil (380 A): full load about 113 + 166 + 54 A, 125 % of the largest motor
+		// plus the rest is 375 A (NEC 430.24). Each branch gets its own three-pole breaker at its tap, sized at 250 % of its motor's
+		// full-load current, the next frame up (NEC 430.52): the compressor 400 A, the charge pump 400 A, the water pump 225 A (its branch
+		// in 4/0 for it). A smaller frame trips on the motor's start (BreakerBlockEntity's curve: 2 x for 4 s, a start 2 s at 5 to 6 x).
 		int ry = F_LV.getY() + 8;
-		layOff8("wildcatter:cable_industrial", path(F_LV.above(), new BlockPos(F_LV.getX(), ry, F_LV.getZ()), new BlockPos(F_LV.getX(), ry, F(0, 0, -6).getZ()),
-				new BlockPos(F(-17, 0, 0).getX(), ry, F(0, 0, -6).getZ()), new BlockPos(F(-17, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-17, 0, -4)), "480 V to the heater");
-		List<BlockPos> air = path(new BlockPos(F(-12, 0, 0).getX(), ry, F(0, 0, -6).getZ()), new BlockPos(F(-12, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-12, 0, -4));
+		int zf = F(0, 0, -6).getZ(), zb = zf + 1;   // the feeder's line, and each branch's first cell south of it: its breaker
+		List<BlockPos> feeder = path(F_LV.above(), new BlockPos(F_LV.getX(), ry, F_LV.getZ()), new BlockPos(F_LV.getX(), ry, zf),
+				new BlockPos(F(-17, 0, 0).getX(), ry, zf), new BlockPos(F(-17, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-17, 0, -4));
+		layOff8("wildcatter:cable_industrial", feeder, "480 V to the heater");
+		sizeCables(feeder, dev.wildcatter.energy.ConductorSize.KCMIL_500);
+		List<BlockPos> air = path(new BlockPos(F(-12, 0, 0).getX(), ry, zf), new BlockPos(F(-12, 0, 0).getX(), ry, F(0, 0, -4).getZ()), F(-12, 0, -4));
 		layOff8("wildcatter:cable_industrial", air, "480 V to the compressor");
 		sizeCables(air, dev.wildcatter.energy.ConductorSize.KCMIL_500);
 		BlockPos hbox = pumpSet(F_HPUMP, Direction.NORTH);
 		layOff8("wildcatter:pipe", List.of(F_HPUMP.above()), "the heater's water, the pump's discharge on its top against the heater");
-		layOff8("wildcatter:cable_industrial", path(new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F(0, 0, -6).getZ()), new BlockPos(F_HPUMP.getX(), F_LV.getY() + 8, F_HPUMP.getZ()),
-				new BlockPos(hbox.getX(), F_LV.getY() + 8, F_HPUMP.getZ()), hbox), "480 V to the heater's water pump's terminal box");
+		List<BlockPos> wbranch = path(new BlockPos(F_HPUMP.getX(), ry, zf), new BlockPos(F_HPUMP.getX(), ry, F_HPUMP.getZ()),
+				new BlockPos(hbox.getX(), ry, F_HPUMP.getZ()), hbox);
+		layOff8("wildcatter:cable_industrial", wbranch, "480 V to the heater's water pump's terminal box");
+		sizeCables(wbranch, dev.wildcatter.energy.ConductorSize.AWG_4_0);
+		branchBreaker(new BlockPos(F(-12, 0, 0).getX(), ry, zb), 400, "the lift air compressor (110 kW)");
+		branchBreaker(new BlockPos(F(-17, 0, 0).getX(), ry, zb), 400, "the heater's charge pump (75 kW)");
+		branchBreaker(new BlockPos(F_HPUMP.getX(), ry, zb), 225, "the heater's water pump (37 kW)");
 		log("Frasch: wellhead " + cut(reading(FH)) + " | heater " + cut(reading(F_HEATER)) + " | air " + cut(reading(F_AIR)) + " | bleed " + cut(reading(F_BLEED)));
+	}
+
+	/** A 480 V three-pole breaker in a branch's run, off camera: it takes the cable's cell, its line side north (the feeder), and is set to
+	 *  {@code amps} the way a player sets one (each sneak-click steps its trip). Fails if it is not closed at that rating. */
+	private void branchBreaker(BlockPos cell, int amps, String what) {
+		set(cell, block("wildcatter:breaker_3p_industrial").defaultBlockState().setValue(dev.wildcatter.block.BreakerBlock.FACING, Direction.SOUTH));
+		String r = server.computeOnServer(srv -> {
+			if (!(srv.overworld().getBlockEntity(cell) instanceof dev.wildcatter.block.BreakerBlockEntity b)) {
+				return "no breaker";
+			}
+			for (int i = 0; i < 8 && b.rating() != amps; i++) {
+				b.nextRating();
+			}
+			b.setSwitch(true);
+			dev.wildcatter.circuit.CircuitManager.markDirty(srv.overworld());
+			return b.rating() == amps && b.closed() ? "ok" : "rating " + b.rating() + (b.closed() ? "" : ", open");
+		});
+		log("off camera: a " + amps + " A three-pole breaker for " + what + " at " + cell.toShortString() + ": " + r);
+		if (!r.equals("ok")) {
+			log("FAILED: the breaker for " + what + ": " + r);
+			throw new IllegalStateException("breaker for " + what + ": " + r);
+		}
 	}
 
 	private void frRun(int n) {
