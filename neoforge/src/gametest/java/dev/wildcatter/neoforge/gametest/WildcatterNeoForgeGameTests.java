@@ -232,8 +232,9 @@ public class WildcatterNeoForgeGameTests {
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 120)));
 			}
 			for (String scene : CHEM_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
+				int ticks = scene.equals("chlor_train_supplies") ? 10000 : 6000;   // its 2 AWG drop burns on the 120 s rule alone: up to about 280 s from cold
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
-						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), 6000, 1, true,
+						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), ticks, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 120)));
 			}
 			for (String scene : FERRO_SCENES.keySet()) {
