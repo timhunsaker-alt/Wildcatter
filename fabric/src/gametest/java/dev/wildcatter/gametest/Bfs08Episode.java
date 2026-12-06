@@ -4993,6 +4993,14 @@ final class Bfs08Episode {
 		settle();
 		stopFilm();
 		log("fixed: bar " + cut(reading(K_WEAK)) + " | rectifier " + cut(reading(K_RECT)) + " | room " + cut(reading(K_ROOM)));
+		// the bar's current against its rating and the setpoint (dry 24: "51.12 kA of 16 kA allowed" at a 14 kA setpoint, on camera; a possible
+		// mod bug raised with Tim): the shot is not used if the run is over either
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("([\\d.]+) kA of 16 kA allowed").matcher(reading(K_WEAK));
+		double ka = m.find() ? Double.parseDouble(m.group(1)) : -1;
+		if (ka > 14.05) {
+			log("FAILED: the DC run over its setpoint after the fix: " + ka + " kA (setpoint 14 kA, the bar 16 kA) | " + cut(reading(K_RECT)));
+			throw new IllegalStateException("DC current over the setpoint: " + ka + " kA");
+		}
 	}
 
 	private void caRun(int n) {
