@@ -121,6 +121,9 @@ final class Bfs08Episode {
 		by = 65;
 		table = new BlockPos(bx, by + 1, bz);
 		log("industrial tier " + Voltage.INDUSTRIAL.label() + ", medium " + Voltage.MEDIUM.label() + ", low " + Voltage.LOW.label());
+		if (System.getenv("BFS08_PLAY7") == null || System.getenv("BFS08_PLAY7").isBlank()) {
+			domeFromWorld();   // episode 7's world: the dome's column where its holeColumn() put it, read from the casing (not the default)
+		}
 		String play7 = System.getenv("BFS08_PLAY7");
 		if (play7 != null && !play7.isBlank()) {
 			// working runs only: episode 7's steps (this file's copy of its film code) played off camera first, on episode 6's world
@@ -3317,6 +3320,39 @@ final class Bfs08Episode {
 		log("the hole's column at the dome: (" + best[0] + ", " + best[1] + "), salt solid " + best[2] + " m down from the roof at y " + roof + "; its bottom at y " + bottom
 				+ ", the rig stopped at " + HOLE_DEPTH + " m" + (best[2] < CAVERN_M3 + 1 ? " WARNING: too little solid salt for the cavern" : ""));
 		disposalColumn();
+	}
+
+	/**
+	 * Episode 7's world: the dome hole's column read back from the world, as holeColumn() picked it within 2 of the dome's centre (take 5b
+	 * drilled at (-1019, 876), not the default -1018: delivery(), deliveryPipe(), D_FIRE and D_BOIL were one block off). The one column there
+	 * cased at the site's ground and the block under it; anything else stops the run.
+	 */
+	private void domeFromWorld() {
+		server.runCommand("forceload add " + (DOME_X - 8) + " " + (DOME_Z - 8) + " " + (DOME_X + 8) + " " + (DOME_Z + 8));
+		context.waitTicks(60);
+		List<int[]> cased = server.computeOnServer(srv -> {
+			var level = srv.overworld();
+			List<int[]> found = new ArrayList<>();
+			for (int dx = -2; dx <= 2; dx++) {
+				for (int dz = -2; dz <= 2; dz++) {
+					BlockPos q = new BlockPos(DOME_X + dx, DG, DOME_Z + dz);
+					if (level.getBlockState(q).is(WildcatterBlocks.CASING) && level.getBlockState(q.below()).is(WildcatterBlocks.CASING)) {
+						found.add(new int[] {q.getX(), q.getZ()});
+					}
+				}
+			}
+			return found;
+		});
+		// the force-load is left as it is: the world may already hold the dome forced from episode 7, and removing it would drop that
+		if (cased.size() != 1) {
+			StringBuilder at = new StringBuilder();
+			cased.forEach(c -> at.append(" (").append(c[0]).append(", ").append(c[1]).append(')'));
+			log("FAILED: the dome's hole: " + cased.size() + " cased columns within 2 of the dome's centre (" + DOME_X + ", " + DOME_Z + "):" + at);
+			throw new IllegalStateException("the dome's hole column: " + cased.size() + " cased columns");
+		}
+		domeAt(cased.get(0)[0], cased.get(0)[1]);
+		log("the dome's hole column read from the world: (" + DX + ", " + DZ + ")" + (DX == DOME_X && DZ == DOME_Z ? "" : ", not the default (" + DOME_X + ", " + DOME_Z + ")")
+				+ "; its small set's firebox " + state(D_FIRE) + ", boiler " + state(D_BOIL) + "; the delivery station " + state(delivery()));
 	}
 
 	private void cavernBook(int n) {
