@@ -87,6 +87,16 @@ The grid is a sketch; the game test is the layout of record.
   - the rectifier reads about **161 V and 2.4 MW**; chlorine fills a ton container (brought near full by hook); caustic and hydrogen flow;
   - the evaporator puts out 50 % caustic; the HCl unit 32 % acid;
   - the chlorine train broken: WET CHLORINE.
+- `chlor_rectifier_power` (chlor-alkali fix, 2026-12-05): the rectifier_mv east of the room on 16 kA bus bars, its dial at 14 kA, as
+  episode 8 builds it. **Win2's order:** a - bar out, so it stands at its 500 V open-circuit voltage; the bar laid, the room closes onto
+  that. **The Mac's order:** the run closed at 6 kA, then the dial stepped to 14 kA. In both, a second in still ramping (under 0.75 x
+  14 kA: its 10 s soft start), never past 1.25 x 14 kA at the rectifier or in the room, never NO AC on undervoltage, then 14 kA, and the AC side within 15 % of the DC watts / 0.97 at every solve and within 2 % settled, never "POWER
+  LIMITED". On the code before the fix, win2's order took 108 kA and 38 MW of AC.
+- `chlor_train_supplies` (2026-12-05): the train's two boxes in its one main cell, the compressor on 4.16 kV (west) and the liquefier on
+  480 V (north) by a default 2 AWG drop over rack height, as episode 8 wired it. Both join and run, the liquefier at about 162 A into the
+  filler; the drop (115 A) reads UNDERSIZED, heats and burns open, and the liquefier reads NO POWER. That was the film's "liquefier NO
+  POWER": a cable too small for the liquefier, not a box left out. Size a liquefier drop for its 165 A full-load current (the drop's own
+  warning asks for 4/0 AWG).
 - `brineWell`: a hole into a placed salt column, a brine wellhead and an injection pump: brine reaches the saturator, and a rock salt block
   at the hole's bottom becomes water.
 - **Screenshot:** the cell room.
@@ -112,3 +122,5 @@ The grid is a sketch; the game test is the layout of record.
 - **The small chlor-alkali cell** (7f) is unchanged.
 - **Tests:** unit `ChlorAlkaliPlantTest`; NeoForge `chlor_alkali` (rectifier 161 V, 15.0 kA, 2.42 MW; 990 kg/h of chlorine; 50 % caustic,
   100 kg/h of HCl, a ton container filled, WET CHLORINE with the train broken) and `brine_well`; client screenshots `chlorAlkali`.
+  Since 2026-12-05 also `chlor_rectifier_power` and `chlor_train_supplies` (above). The `chlor_alkali` rectifier now reads 2494 kW of AC
+  for its 2.42 MW of DC (it read 2393 kW, "POWER LIMITED", AC at 0.99 x DC).

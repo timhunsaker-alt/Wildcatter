@@ -68,6 +68,8 @@ final class ChemicalScenes {
 	static Map<String, Consumer<GameTestHelper>> scenes() {
 		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
 		scenes.put("chlor_alkali", ChemicalScenes::chlorAlkali);
+		scenes.put("chlor_rectifier_power", ChemicalScenes::chlorRectifierPower);
+		scenes.put("chlor_train_supplies", ChemicalScenes::chlorTrainSupplies);
 		scenes.put("brine_well", ChemicalScenes::brineWell);
 		scenes.put("ti_pigment", ChemicalScenes::tiPigment);
 		scenes.put("lithium", ChemicalScenes::lithium);
@@ -171,17 +173,30 @@ final class ChemicalScenes {
 		});
 	}
 
-	// ---- chlor_alkali ---------------------------------------------------------------------------------------------------------------
-	static void chlorAlkali(GameTestHelper helper) {
-		String scene = "chlor_alkali";
+	/**
+	 * The chlor_alkali plant: the peaker, the brine train, the room, the chlorine train and filler, the evaporator and the HCl unit, their
+	 * supplies and feeds. {@code apart} false: the rectifier_mv against the room's north end, as the scene has always had it; true: the
+	 * rectifier stands east of the room at (14, 7), x 14-16, z 7-10, its box (13, 7), joined to the room's terminals (east face, z 8) by
+	 * 16 kA bus bars, - at y U and + at y U+2, along (17, 9), (17, 12), (10, 12), (10, 8).
+	 */
+	static GasTurbineBlockEntity chlorAlkaliPlant(GameTestHelper helper, boolean apart) {
 		floor(helper, -42, -36, 20, 40);
 		GasTurbineBlockEntity gt = peaker(helper, -40, -20);
-		// 12.47 kV from the throat (-4, -25) east, then south along x 3 to the rectifier's box
-		run(helper, "cable_dist", new int[] {-4, -25}, new int[] {3, -25}, new int[] {3, -4});
 		place(helper, WildcatterBlocks.BRINE_TREATMENT, 0, U, 0, NORTH);        // x 0-3, z 0-7, its box north (0, -1)
 		place(helper, WildcatterBlocks.BRINE_SATURATOR, -4, U, 0, NORTH);       // x -4..-1, z 0-3, its box west (-5, 0)
 		place(helper, WildcatterBlocks.MEMBRANE_CELL_ROOM, 4, U, 0, NORTH);     // x 4-9, z 0-15
-		place(helper, WildcatterBlocks.RECTIFIER_MV, 4, U, -4, NORTH);          // x 4-6, z -4..-1, against the room's north end; box (3, -4)
+		if (apart) {
+			// 12.47 kV from the throat (-4, -25) east, then south along x 13 to the rectifier's box
+			run(helper, "cable_dist", new int[] {-4, -25}, new int[] {13, -25}, new int[] {13, 7});
+			place(helper, WildcatterBlocks.RECTIFIER_MV, 14, U, 7, NORTH);      // x 14-16, z 7-10; + (17, U+2, 9), - (17, U, 9)
+			for (int dy : new int[] {0, 2}) {
+				ConversionLargeScenes.bar(helper, dy, new int[] {17, 9}, new int[] {17, 12}, new int[] {10, 12}, new int[] {10, 8});
+			}
+		} else {
+			// 12.47 kV from the throat (-4, -25) east, then south along x 3 to the rectifier's box
+			run(helper, "cable_dist", new int[] {-4, -25}, new int[] {3, -25}, new int[] {3, -4});
+			place(helper, WildcatterBlocks.RECTIFIER_MV, 4, U, -4, NORTH);      // x 4-6, z -4..-1, against the room's north end; box (3, -4)
+		}
 		place(helper, WildcatterBlocks.CHLORINE_TRAIN, 0, U, 18, NORTH);        // x 0-3, z 18-27; MV box (-1, 18), LV box (0, 17)
 		place(helper, WildcatterBlocks.CHLORINE_FILLER, 0, U, 28, NORTH);       // x 0-2, z 28-30, against the train's south end; box (-1, 28)
 		place(helper, WildcatterBlocks.CAUSTIC_EVAPORATOR, 11, U, 18, NORTH);   // x 11-13, z 18-20
@@ -216,16 +231,30 @@ final class ChemicalScenes {
 		filler.slots().set(0, new ItemStack(WildcatterItems.EMPTY_TON_CONTAINER, 4));
 		int[][] wet = {{-4, 0}, {6, 30}};
 		water(helper, wet);
+		return gt;
+	}
+
+	/** Starts the plant's four sets (the peaker is started by the scene). */
+	static void startChlorAlkali(GameTestHelper helper) {
+		start(helper, -10, U, -6, () -> { });
+		start(helper, -12, U, 12, () -> { });
+		start(helper, -20, U, 26, () -> { });
+		start(helper, -8, U, 34, () -> { });
+	}
+
+	// ---- chlor_alkali ---------------------------------------------------------------------------------------------------------------
+	static void chlorAlkali(GameTestHelper helper) {
+		String scene = "chlor_alkali";
+		GasTurbineBlockEntity gt = chlorAlkaliPlant(helper, false);
+		int[][] wet = {{-4, 0}, {6, 30}};
+		ChlorineFillerBlockEntity filler = entity(helper, 0, U, 28, ChlorineFillerBlockEntity.class);
 		BrineTreatmentBlockEntity treatment = entity(helper, 0, U, 0, BrineTreatmentBlockEntity.class);
 		MembraneCellRoomBlockEntity room = entity(helper, 4, U, 0, MembraneCellRoomBlockEntity.class);
 		RectifierBlockEntity rectifier = entity(helper, 4, U, -4, RectifierBlockEntity.class);
 		ChlorineTrainBlockEntity train = entity(helper, 0, U, 18, ChlorineTrainBlockEntity.class);
 		CausticEvaporatorBlockEntity evaporator = entity(helper, 11, U, 18, CausticEvaporatorBlockEntity.class);
 		HclSynthesisBlockEntity hcl = entity(helper, 6, U, 30, HclSynthesisBlockEntity.class);
-		start(helper, -10, U, -6, () -> { });
-		start(helper, -12, U, 12, () -> { });
-		start(helper, -20, U, 26, () -> { });
-		start(helper, -8, U, 34, () -> { });
+		startChlorAlkali(helper);
 		startPeaker(helper, -40, -20, gt, () -> await(helper, 1600, wet, () -> room.making() > 0.9 * ChlorAlkaliPlant.cl2Kgs() * 3600 && evaporator.making() > 0
 				&& hcl.making() > 0 && train.liquefying() > 0, () -> {
 			String chain = " | rectifier " + read(helper, 4, U, -4) + " | room " + read(helper, 4, U, 0) + " | treatment " + read(helper, 0, U, 0) + " | saturator "
@@ -251,6 +280,168 @@ final class ChemicalScenes {
 					String wetRead = read(helper, 4, U, 0);
 					check(helper, wetRead.contains("WET CHLORINE"), "with the train gone the room should read WET CHLORINE: " + wetRead);
 					log(scene, "ok: " + wetRead);
+					helper.succeed();
+				});
+			});
+		}));
+	}
+
+	// ---- chlor_rectifier_power (bfs08's chlor-alkali room, 2026-12-05) -----------------------------------------------------------------
+	/**
+	 * The rectifier_mv apart from the room on 16 kA bus bars, as episode 8 builds it, in both orders the films met:
+	 * <ol>
+	 * <li>win2's: the dial stepped to 14 kA with a - bar still out, so the rectifier stands at its 500 V open-circuit voltage; the bar laid,
+	 * the room closes onto that (the films read 48 and 51 kA in the room, and 13 MW of AC wanted for 2.2 MW of DC);</li>
+	 * <li>the Mac's: the run closed at the dial's 6 kA, then the dial stepped to 14 kA.</li>
+	 * </ol>
+	 * In both it should ramp, not step (a second on, well short of 14 kA: its 10 s soft start), never pass 1.25 x 14 kA, never drop out on
+	 * AC undervoltage (win2 read "NO AC: UNDERVOLTAGE: 9286 V" as the inrush pulled the line down), settle at 14 kA, and its AC side take its
+	 * DC watts / 0.97 at every solve (no more than its DC side delivers, no "POWER LIMITED").
+	 */
+	static void chlorRectifierPower(GameTestHelper helper) {
+		String scene = "chlor_rectifier_power";
+		GasTurbineBlockEntity gt = chlorAlkaliPlant(helper, true);
+		int[][] wet = {{-4, 0}, {6, 30}};
+		MembraneCellRoomBlockEntity room = entity(helper, 4, U, 0, MembraneCellRoomBlockEntity.class);
+		RectifierBlockEntity rectifier = entity(helper, 14, U, 7, RectifierBlockEntity.class);
+		helper.getLevel().destroyBlock(abs(helper, 13, U, 12), false);   // a - bar left out: the run open
+		dial(helper, rectifier, 14_000);
+		BooleanSupplier open = () -> rectifier.dc().volts() > 0.95 * rectifier.dc().maxVolts() && rectifier.dc().amps() < 1;
+		startChlorAlkali(helper);
+		startPeaker(helper, -40, -20, gt, () -> await(helper, 2000, wet, () -> open.getAsBoolean() && read(helper, 4, U, 0).contains("NO DC"), () -> {
+			String before = " | rectifier " + read(helper, 14, U, 7) + " | room " + read(helper, 4, U, 0);
+			log(scene, "A, open at 14 kA:" + before);
+			check(helper, open.getAsBoolean() && read(helper, 4, U, 0).contains("NO DC"), "open, at 500 V, the room waiting on DC:" + before);
+			put(helper, "dc_bus_16k", 13, U, 12);                              // A: the bar laid with the dial already at 14 kA
+			closing(helper, scene, "A (win2's order: the run closed onto 500 V at 14 kA)", rectifier, room, 320, () -> {
+				helper.getLevel().destroyBlock(abs(helper, 13, U, 12), false);
+				dial(helper, rectifier, 6_000);
+				await(helper, 400, wet, open, () -> {
+					put(helper, "dc_bus_16k", 13, U, 12);                      // B: the run closed at 6 kA
+					await(helper, 600, wet, () -> near(rectifier.dc().amps(), 6_000, 0.02), () -> {
+						String at6 = " | rectifier " + read(helper, 14, U, 7);
+						log(scene, "B, at 6 kA:" + at6);
+						check(helper, near(rectifier.dc().amps(), 6_000, 0.02), "the run closed at 6 kA should hold 6 kA:" + at6);
+						dial(helper, rectifier, 14_000);                       // then the dial stepped to 14 kA
+						closing(helper, scene, "B (the Mac's order: the dial stepped to 14 kA on a closed run)", rectifier, room, 320, () -> {
+							log(scene, "ok");
+							helper.succeed();
+						});
+					});
+				});
+			});
+		}));
+	}
+
+	/** Steps the rectifier's dial round to {@code amps}. */
+	static void dial(GameTestHelper helper, RectifierBlockEntity rectifier, double amps) {
+		for (int i = 0; i < 12 && Math.abs(rectifier.setpoint() - amps) > 1; i++) {
+			rectifier.nextSetpoint();
+		}
+		check(helper, Math.abs(rectifier.setpoint() - amps) <= 1, "the dial should stand at " + amps + " A: " + rectifier.setpoint());
+	}
+
+	/**
+	 * Watches the rectifier every tick for {@code ticks} ticks after its run closed or its dial stepped: a second in, still ramping (under
+	 * 0.75 x its setpoint); never past 1.25 x its setpoint at the rectifier or in the room; never NO AC; its AC side never past its DC side's
+	 * watts; then at its setpoint, its AC side at its DC watts / 0.97.
+	 */
+	static void closing(GameTestHelper helper, String scene, String what, RectifierBlockEntity rectifier, MembraneCellRoomBlockEntity room, int ticks, Runnable then) {
+		double setpoint = rectifier.setpoint();
+		double rated = setpoint * ChlorAlkaliPlant.dcVolts();   // the room's DC watts at the setpoint, at most (161 V is its volts at 15 kA)
+		double[] most = {0, 0, 0, 0};   // DC amps, the room's amps, AC watts over the DC watts a solve could deliver, the worst AC/DC mismatch
+		double[] atOneSecond = {-1};
+		int[] tick = {0};
+		boolean[] dropped = {false};
+		sample(helper, ticks, () -> {
+			if (tick[0]++ == 20) {
+				atOneSecond[0] = rectifier.dc().amps();
+			}
+			dropped[0] |= rectifier.dc().ac().undervoltage();
+			double dcWatts = rectifier.dc().volts() * rectifier.dc().amps();
+			double acWatts = rectifier.dc().ac().watts();
+			most[0] = Math.max(most[0], rectifier.dc().amps());
+			most[1] = Math.max(most[1], room.electrolysis().amps());
+			most[2] = Math.max(most[2], acWatts);
+			if (dcWatts > 0.5 * rated) {
+				most[3] = Math.max(most[3], Math.abs(acWatts * Tuning.RECTIFIER_EFFICIENCY / dcWatts - 1));
+			}
+		}, () -> {
+			String after = " | rectifier " + read(helper, 14, U, 7) + " | room " + read(helper, 4, U, 0);
+			log(scene, String.format("%s: %.0f A a second in; most %.0f A DC, %.0f A in the room, %.0f W AC; worst AC/DC mismatch %.3f; NO AC %s%s", what, atOneSecond[0],
+					most[0], most[1], most[2], most[3], dropped[0], after));
+			check(helper, atOneSecond[0] >= 0 && atOneSecond[0] < 0.75 * setpoint,
+					String.format("%s: it should ramp up, not step: %.0f A a second in, against %.0f A%s", what, atOneSecond[0], setpoint, after));
+			check(helper, !dropped[0], what + ": it should never drop out on AC undervoltage" + after);
+			check(helper, most[0] < setpoint * Tuning.RECTIFIER_OVERCURRENT && most[1] < setpoint * Tuning.RECTIFIER_OVERCURRENT,
+					String.format("%s: the current should stay under 1.25 x %.0f A: %.0f A at the rectifier, %.0f A in the room%s", what, setpoint, most[0], most[1], after));
+			check(helper, most[2] < rated / Tuning.RECTIFIER_EFFICIENCY * 1.15,
+					String.format("%s: its AC side should never take more than its DC side delivers: %.0f W, against about %.0f W of DC at the setpoint%s", what, most[2], rated, after));
+			check(helper, most[3] < 0.15, String.format("%s: its AC side should follow its DC watts / 0.97 at every solve: worst mismatch %.3f%s", what, most[3], after));
+			double dcNow = rectifier.dc().volts() * rectifier.dc().amps();
+			check(helper, near(rectifier.dc().amps(), setpoint, 0.02), what + ": at its setpoint" + after);
+			check(helper, near(rectifier.dc().ac().watts(), dcNow / Tuning.RECTIFIER_EFFICIENCY, 0.02) && !rectifier.dc().ac().limited(), what + ": its AC side at its DC watts / 0.97" + after);
+			check(helper, rectifier.dc().tripped().isEmpty(), what + ": no trip" + after);
+			then.run();
+		});
+	}
+
+	/** Runs {@code each} every tick for {@code ticks} ticks, then {@code then}. */
+	static void sample(GameTestHelper helper, int ticks, Runnable each, Runnable then) {
+		each.run();
+		if (ticks <= 0) {
+			then.run();
+			return;
+		}
+		helper.runAfterDelay(1, () -> sample(helper, ticks - 1, each, then));
+	}
+
+	// ---- chlor_train_supplies (bfs08's chlorine train, 2026-12-05) ---------------------------------------------------------------------
+	/**
+	 * The chlorine train's two supplies in its one main cell: the compressor's box (west face) on 4.16 kV, the liquefier's (north face) on
+	 * 480 V, as episode 8 wires it: the 480 V comes over at rack height and drops onto the north box in the default cable (2 AWG, 115 A).
+	 * Both boxes join, and the liquefier runs into the filler. Its 110 kW draws about 165 A, so that drop heats and burns open, and the
+	 * liquefier reads NO POWER: the film's train had too small a cable on its liquefier, not a box left out.
+	 */
+	static void chlorTrainSupplies(GameTestHelper helper) {
+		String scene = "chlor_train_supplies";
+		floor(helper, -28, -14, 10, 16);
+		place(helper, WildcatterBlocks.CHLORINE_TRAIN, 0, U, 0, NORTH);         // x 0-3, z 0-9; MV box (-1, 0), LV box (0, -1)
+		place(helper, WildcatterBlocks.CHLORINE_FILLER, 0, U, 10, NORTH);       // x 0-2, z 10-12, against the train's south end
+		run(helper, "gas_line", new int[] {2, -1});
+		source(helper, 2, -2, Product.WET_CHLORINE, ChlorAlkaliPlant.cl2Kgs() * 1.1);                // wet chlorine to its front
+		run(helper, "gas_line", new int[] {4, 1});
+		source(helper, 5, 1, Product.SULFURIC_ACID, 0.1);                                           // drying acid
+		mvSet(helper, -20, 0);                                                                       // 4.16 kV out at (-15, 0)
+		run(helper, "cable_mv", new int[] {-15, 0}, new int[] {-1, 0});
+		genset(helper, -12, U, -8);                                                                  // 480 V out at (-11, -8)
+		for (int y = U; y <= U + 4; y++) {                                                           // up, over at rack height, and down onto the north box
+			put(helper, "cable_industrial", -11, y, -8);
+			put(helper, "cable_industrial", 0, y, -1);
+		}
+		for (int x = -10; x <= 0; x++) {
+			put(helper, "cable_industrial", x, U + 4, -8);
+		}
+		for (int z = -7; z <= -2; z++) {
+			put(helper, "cable_industrial", 0, U + 4, z);
+		}
+		ChlorineTrainBlockEntity train = entity(helper, 0, U, 0, ChlorineTrainBlockEntity.class);
+		ChlorineFillerBlockEntity filler = entity(helper, 0, U, 10, ChlorineFillerBlockEntity.class);
+		start(helper, -20, U, 0, () -> { });
+		start(helper, -12, U, -8, () -> await(helper, 2000, new int[0][], () -> train.liquefying() > 0 && read(helper, 0, U, 0).contains("liquefier: running"), () -> {
+			String chain = " | train " + read(helper, 0, U, 0) + " | drop " + read(helper, 0, U, -1) + " | filler " + read(helper, 0, U, 10);
+			log(scene, "running:" + chain);
+			check(helper, train.making() > 0 && read(helper, 0, U, 0).contains("chlorine compressor: running"), "the compressor (west box, 4.16 kV) should run: " + chain);
+			check(helper, train.liquefying() > 0 && read(helper, 0, U, 0).contains("liquefier: running"), "the liquefier (north box, 480 V) should run into the filler: " + chain);
+			check(helper, filler.liquidRoom() < 2 * Tuning.CL2_TON_KG, "the filler should take liquid chlorine: " + chain);
+			await(helper, 3600, new int[0][], () -> helper.getLevel().getBlockState(abs(helper, 0, U, -1)).isAir(), () -> {
+				String after = " | train " + read(helper, 0, U, 0) + " | filler " + read(helper, 0, U, 10);
+				check(helper, helper.getLevel().getBlockState(abs(helper, 0, U, -1)).isAir(), "the 2 AWG drop should burn open under the liquefier's 165 A: " + after);
+				helper.runAfterDelay(60, () -> {
+					String burnt = read(helper, 0, U, 0);
+					log(scene, "burnt: " + burnt);
+					check(helper, burnt.contains("NO POWER"), "with its drop burnt, the liquefier should read NO POWER: " + burnt);
+					log(scene, "ok");
 					helper.succeed();
 				});
 			});
