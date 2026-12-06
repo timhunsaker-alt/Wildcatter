@@ -184,6 +184,27 @@ class DcTest {
 		assertTrue(dc.tripped().isEmpty(), dc.tripped());
 	}
 
+	/**
+	 * A cell that idles between batches (zirconium: a magnesium cell waiting on MgCl2 opens its circuit for a solve or a second) picks
+	 * up near where it was: its soft start holds while the run is open, it does not start again from nothing.
+	 */
+	@Test
+	void aCellIdleForAMomentPicksUpWhereItWas() {
+		DcSupply dc = new DcSupply(Voltage.MEDIUM);
+		DcCell cells = f2(12);
+		run(dc, cells, Load.CELLS, false, 60);
+		for (int batch = 0; batch < 10; batch++) {
+			run(dc, cells, Load.OPEN, false, 1);
+			run(dc, cells, Load.CELLS, false, 1);
+		}
+		assertTrue(cells.amps() > SIX_KA * 0.75, "a cell idle a second at a time still runs near its setpoint: " + cells.amps());
+		for (int solve = 0; solve < 100; solve++) {   // on and off from solve to solve, as a magnesium cell on a slow MgCl2 feed
+			run(dc, cells, solve % 2 == 0 ? Load.OPEN : Load.CELLS, false, 0.2);
+		}
+		assertTrue(cells.amps() > SIX_KA * 0.75, "a cell on and off from solve to solve still runs near its setpoint: " + cells.amps());
+		assertTrue(dc.tripped().isEmpty(), dc.tripped());
+	}
+
 	/** A copper tankhouse on it (dc-bus.md, 2026-11-22): 72 cells at 0.30 V hold 20.5 kA at about 21.6 V, 443 kW, under its 2.4 MW. */
 	@Test
 	void itCarriesACopperTankhousesTwentyKiloamps() {

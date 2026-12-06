@@ -39,8 +39,9 @@ public final class DcSupply {
 	/** Within one solve: the EMF and current of the attempt before, while its current limit is pulling an inrush back (NaN when not). */
 	private double probeEmf = Double.NaN;
 	private double probeAmps;
-	/** Its soft start: the current it allows on the coming solve, ramping up to its setpoint; back to one step whenever nothing flows. */
+	/** Its soft start: the current it allows on the coming solve, ramping up to its setpoint; held while its run is open, back to one step once it has been open 10 s. */
 	private double allowed;
+	private double openSeconds;   // how long its run has carried nothing, while it is on
 	private double overSeconds;
 	private String trip = "";
 
@@ -128,6 +129,16 @@ public final class DcSupply {
 		return true;
 	}
 
+	/**
+	 * A unit of a yard whose share rises because another unit dropped out (the line's own current unchanged, so its AC line takes no new
+	 * load): while it is carrying current its soft start lets it take up {@code amps} at once.
+	 */
+	public void allowAtLeast(double amps) {
+		if (this.amps >= 1) {
+			allowed = Math.max(allowed, amps);
+		}
+	}
+
 	/** The current it allows on the coming solve: its soft start's, never more than its setpoint, never less than one step of it. */
 	private double target(double setpoint) {
 		return Math.min(setpoint, Math.max(allowed, softStep(setpoint, Tuning.SOLVE_INTERVAL / 20.0)));
@@ -154,6 +165,7 @@ public final class DcSupply {
 		dcWatts = 0;   // what it will deliver on the coming solve; its own losses are in its efficiency
 		if (!on || !trip.isEmpty() || ac.undervoltage()) {
 			allowed = 0;
+			openSeconds = 0;
 			emf = 0;
 			lastEmf = Double.NaN;
 			dcWatts = 0;
@@ -171,8 +183,15 @@ public final class DcSupply {
 			tripOn(amps);
 			return;
 		}
-		// the soft start: nothing flowing, it starts again from one step; flowing, it allows a step more each solve, up to its setpoint
-		allowed = amps < 1 ? 0 : Math.min(setpoint, allowed + softStep(setpoint, seconds));
+		// the soft start: flowing, it allows a step more each solve, up to its setpoint. Nothing flowing, it holds what it allowed for as
+		// long as its ramp takes, so a cell idle between batches (a magnesium cell waiting on MgCl2, on and off from solve to solve) picks
+		// up where it was; a run open longer (a bar burned and replaced) starts again from nothing
+		openSeconds = amps < 1 ? openSeconds + seconds : 0;
+		if (openSeconds >= Tuning.RECTIFIER_SOFT_START_SECONDS) {
+			allowed = 0;
+		} else if (amps >= 1) {
+			allowed = Math.min(setpoint, allowed + softStep(setpoint, seconds));
+		}
 		double target = target(setpoint);
 		double step = ramp * seconds;
 		double next;
