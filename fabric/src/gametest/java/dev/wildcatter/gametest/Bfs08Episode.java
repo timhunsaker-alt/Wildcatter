@@ -5602,8 +5602,19 @@ final class Bfs08Episode {
 		// the cover on water mud; the player stays at the console, hand empty and aimed, and stops it the tick the depth is reached (dry 23: a
 		// click that first walked into reach and cleared the hand let the rig make 7 m more)
 		armConsole();
-		sprint(() -> rigDepth() >= changeDepth, 120000, "drilling the cover on water mud to the change of mud");
+		// polled every tick at the game's own pace, not sprinted: sprint() checks only every 100 ticks (5 s of drilling), and bfs08-fr2 ran
+		// from 0 to 43 m, the caprock's top, between two checks
+		long w0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
+		for (int i = 0; i < 12000 && rigDepth() < changeDepth; i++) {
+			context.waitTick();
+			if (i % 400 == 0) {
+				plantCare();
+				log("drilling the cover on water mud: " + rigDepth() + " m down of " + changeDepth);
+			}
+		}
 		pressConsole();
+		long w1 = server.computeOnServer(srv -> srv.overworld().getGameTime());
+		log(String.format(Locale.ROOT, "off camera: %.0f s of game time (drilling the cover on water mud to the change of mud)", (w1 - w0) / 20.0));
 		log("stopped for the change of mud at " + rigDepth() + " m down (" + holeBottom(FH) + "): " + cut(reading(F_SUB)));
 		if (rigDepth() >= capDepth || !reading(F_SUB).contains("stopped")) {
 			log("FAILED: the change of mud not made above the caprock: " + rigDepth() + " m down | " + cut(reading(F_SUB)));
