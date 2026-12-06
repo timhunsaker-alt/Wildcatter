@@ -5069,7 +5069,8 @@ final class Bfs08Episode {
 		}
 		lay("wildcatter:dc_bus_16k", plus);
 		mark("rectifier: " + reading(K_RECT));
-		for (int i = 0; i < 60 && state(K_WEAK).is(block("wildcatter:dc_bus_4k")); i++) {
+		// chlor-fix: the rectifier soft-starts over 10 s, so the 4 kA bar sees its overload build up over that time: up to 45 s allowed
+		for (int i = 0; i < 90 && state(K_WEAK).is(block("wildcatter:dc_bus_4k")); i++) {
 			context.waitTicks(10);
 		}
 		mark("the 4 kA bar: " + state(K_WEAK) + " | room " + reading(K_ROOM));
@@ -5077,6 +5078,10 @@ final class Bfs08Episode {
 		settle();
 		stopFilm();
 		log("mistake: weak bar now " + state(K_WEAK) + " | rectifier " + cut(reading(K_RECT)) + " | room " + cut(reading(K_ROOM)));
+		if (state(K_WEAK).is(block("wildcatter:dc_bus_4k"))) {
+			log("FAILED: the 4 kA bar did not burn open at 14 kA within 45 s: " + cut(reading(K_WEAK)));
+			throw new IllegalStateException("the 4 kA bar did not burn");
+		}
 	}
 
 	private void caFix(int n) {
@@ -5091,19 +5096,30 @@ final class Bfs08Episode {
 		for (int i = 0; i < 40 && !reading(K_ROOM).contains("kg/h of chlorine"); i++) {
 			context.waitTicks(10);
 		}
+		// chlor-fix: the rectifier soft-starts over 10 s; the bar is metered once the run is at its setpoint (up to 30 s more; dry 25 read 8.16 kA, POWER LIMITED, while it ramped)
+		double ka = barKa();
+		for (int i = 0; i < 60 && ka < 13.9; i++) {
+			context.waitTicks(10);
+			ka = barKa();
+		}
 		meter(K_WEAK);
 		meter(K_ROOM_EAST);
 		settle();
 		stopFilm();
+		ka = barKa();
 		log("fixed: bar " + cut(reading(K_WEAK)) + " | rectifier " + cut(reading(K_RECT)) + " | room " + cut(reading(K_ROOM)));
-		// the bar's current against its rating and the setpoint (dry 24: "51.12 kA of 16 kA allowed" at a 14 kA setpoint, on camera; a possible
-		// mod bug raised with Tim): the shot is not used if the run is over either
-		java.util.regex.Matcher m = java.util.regex.Pattern.compile("([\\d.]+) kA of 16 kA allowed").matcher(reading(K_WEAK));
-		double ka = m.find() ? Double.parseDouble(m.group(1)) : -1;
-		if (ka > 14.05) {
-			log("FAILED: the DC run over its setpoint after the fix: " + ka + " kA (setpoint 14 kA, the bar 16 kA) | " + cut(reading(K_RECT)));
-			throw new IllegalStateException("DC current over the setpoint: " + ka + " kA");
+		// the bar's current against the setpoint (dry 24: "51.12 kA of 16 kA allowed" at a 14 kA setpoint, on camera; fixed in chlor-fix):
+		// the shot is not used if the run is over it or never reached it
+		if (ka > 14.05 || ka < 13.5) {
+			log("FAILED: the DC run not at its setpoint after the fix: " + ka + " kA (setpoint 14 kA, the bar 16 kA) | " + cut(reading(K_RECT)));
+			throw new IllegalStateException("DC current not at the setpoint: " + ka + " kA");
 		}
+	}
+
+	/** The new 16 kA bar's current, kA, from its readout ("N kA of 16 kA allowed"); -1 if it has none. */
+	private double barKa() {
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("([\\d.]+) kA of 16 kA allowed").matcher(reading(K_WEAK));
+		return m.find() ? Double.parseDouble(m.group(1)) : -1;
 	}
 
 	private void caRun(int n) {
