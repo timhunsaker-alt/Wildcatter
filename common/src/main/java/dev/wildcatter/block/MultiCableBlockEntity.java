@@ -41,6 +41,8 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 	private final int[] node = new int[CONDUCTORS.length];
 	private final double[] volts = new double[CONDUCTORS.length];
 	private final double[] amps = new double[CONDUCTORS.length];
+	/** A fault's I²t against the conductor's short-circuit withstand (energy/FaultHeat). */
+	private final dev.wildcatter.energy.FaultHeat faultHeat = new dev.wildcatter.energy.FaultHeat();
 	/** 0 to 1: how close the hottest conductor is to burning out. */
 	private double heat;
 	private double lineVolts;
@@ -226,14 +228,23 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 		for (Conductor conductor : block().conductors()) {
 			int k = conductor.ordinal();
 			volts[k] = circuit.voltage(node[k]);
-			amps[k] = circuit.through(node[k]);
+			amps[k] = circuit.through(node[k], clamps);   // the grounding set's three clamps as one branch: their currents cancel on G
 			worst = Math.max(worst, amps[k]);
 		}
 		lineVolts = block().singlePhase() ? circuit.across(node[Conductor.A.ordinal()], node[Conductor.N.ordinal()])
 				: circuit.across(node[Conductor.A.ordinal()], node[Conductor.B.ordinal()]);
 		double ratio = worst / size().amps();
-		heat = dev.wildcatter.energy.WireHeat.step(heat, ratio, ticks / 20.0);
-		if (dev.wildcatter.energy.WireHeat.burnt(heat) && level instanceof ServerLevel server) {
+		// past a motor's locked-rotor multiple of its ampacity a fault: its I²t against its short-circuit withstand; otherwise the 120 s rule
+		double withstand = size().insulatedWithstand();
+		boolean burnt;
+		if (withstand > 0 && dev.wildcatter.energy.FaultHeat.isFault(ratio)) {
+			burnt = faultHeat.step(worst, ratio, withstand, ticks / 20.0);
+		} else {
+			faultHeat.step(worst, ratio, withstand, ticks / 20.0);
+			heat = dev.wildcatter.energy.WireHeat.step(heat, ratio, ticks / 20.0);
+			burnt = dev.wildcatter.energy.WireHeat.burnt(heat);
+		}
+		if (burnt && level instanceof ServerLevel server) {
 			server.sendParticles(ParticleTypes.LARGE_SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 10, 0.2, 0.2, 0.2, 0.02);
 			server.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6F, 1.6F);
 			server.destroyBlock(worldPosition, false);
@@ -272,7 +283,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 			return Component.literal(warning + "Single-phase cable (" + voltage().label() + ", " + size().label() + ", hot, neutral and ground, insulated): "
 					+ (grounded ? "GROUNDED (protective grounds applied), " : "") + (burnedOff ? "UNGROUNDED: the grounding clamps BURNED OFF, " : "")
 					+ String.format("hot %.0f V %.1f A, neutral %.1f A, hot to neutral %.0f V; %.0f A per conductor allowed%s, %.1f Hz", volts[Conductor.A.ordinal()],
-							amps[Conductor.A.ordinal()], amps[Conductor.N.ordinal()], lineVolts, size().amps(), dev.wildcatter.energy.WireHeat.readout(heat), hertz));
+							amps[Conductor.A.ordinal()], amps[Conductor.N.ordinal()], lineVolts, size().amps(), dev.wildcatter.energy.WireHeat.readout(heat) + faultHeat.readout(size().insulatedWithstand()), hertz));
 		}
 		StringBuilder text = new StringBuilder(warning + (block().busway() ? "Busway (" : "Three-phase cable (") + voltage().label() + ", " + size().label() + ", insulated): "
 				+ (grounded ? (clampHeat.share() > 0.01 ? String.format("GROUNDED (protective grounds applied, %.0f%% of their I²t used), ", clampHeat.share() * 100)
@@ -283,7 +294,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 			text.append(String.format("%s %.0f V %.1f A, ", conductor.name(), volts[k], amps[k]));
 		}
 		text.append(String.format("N %.1f A, A to B %.0f V; %.0f A per conductor allowed%s, %.1f Hz", amps[Conductor.N.ordinal()],
-				lineVolts, size().amps(), dev.wildcatter.energy.WireHeat.readout(heat), hertz));
+				lineVolts, size().amps(), dev.wildcatter.energy.WireHeat.readout(heat) + faultHeat.readout(size().insulatedWithstand()), hertz));
 		return Component.literal(text.toString());
 	}
 
@@ -291,6 +302,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.putDouble("heat", heat);
+		output.putDouble("faultI2t", faultHeat.used());
 		output.putBoolean("grounded", grounded);
 		output.putBoolean("burnedOff", burnedOff);
 		if (lifted != 0) {
@@ -305,6 +317,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		heat = input.getDoubleOr("heat", 0);
+		faultHeat.setUsed(input.getDoubleOr("faultI2t", 0));
 		grounded = input.getBooleanOr("grounded", false);
 		burnedOff = input.getBooleanOr("burnedOff", false);
 		lifted = input.getIntOr("lifted", 0) & 63;

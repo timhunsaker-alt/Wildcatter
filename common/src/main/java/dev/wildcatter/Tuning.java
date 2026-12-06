@@ -494,6 +494,8 @@ public final class Tuning {
 	public static final double RECTIFIER_OVERCURRENT_SECONDS = 1.0;
 	public static final double RECTIFIER_OVERCURRENT_INSTANT = 2.0; // x setpoint with its terminals collapsed (a bolted short): it trips at once
 	public static final double RECTIFIER_SHORT_VOLTS = 0.5;         // terminals below this share of its EMF: collapsed
+	public static final double RECTIFIER_LIMIT_BAND = 0.05;         // its current limit, pulling an inrush back within a solve, stops within this share of its setpoint
+	public static final double RECTIFIER_SOFT_START_SECONDS = 10.0; // its soft start: the current it allows climbs from nothing to its setpoint in this (the films' 10 %-a-second pickup; a thyristor rectifier ramps in seconds)
 	public static final double DC_JOINT_OHMS = 2e-6;               // a bolted bus bar joint, a few micro-ohms
 	public static final double DC_DETECTOR_OHMS = 10_000;          // each pole to earth through the ground-fault detector
 	public static final double DC_DETECTOR_ALARM = 0.30;           // a pole's share of the voltage outside 30-70 %: GROUND FAULT
@@ -1363,6 +1365,17 @@ public final class Tuning {
 	public static final double WIRE_HEAT_SECONDS = 120.0;
 	/** It burns out when its temperature rise reaches this many times its rated rise (75 C wire in 30 C air: about 110 C). */
 	public static final double WIRE_BURN_RISE = 1.8;
+	// ---- Short-circuit withstand (docs/phase4-conductors.md, "Short-circuit withstand"; Tim, 2026-12-06) -------------------------------
+	// Above MOTOR_LOCKED_ROTOR_MULTIPLE x its ampacity a conductor is in a fault and burns on its adiabatic I²t (energy/FaultHeat), not
+	// on the 120 s rule. IEEE Std 242 / ICEA P-32-382 as given in SKM's "Equipment Damage Curves: Conductors" (valid 0.01 to 10 s):
+	// insulated copper t = 0.0297 log10[(T2 + 234) / (T1 + 234)] (A / I)^2; bare stranded ACSR t = (0.0862 A / I)^2 (645 C); A in cmil.
+	public static final double CU_SHORT_K = 0.0297;
+	public static final double CU_SHORT_BASE_C = 234.0;
+	public static final double THWN_OPERATING_C = 75.0;          // building wire and cable (NEC 310.16 75 C column): THWN, 75 C
+	public static final double THWN_SHORT_CIRCUIT_C = 150.0;     // thermoplastic short-circuit limit
+	public static final double XLP_OPERATING_C = 90.0;           // MV cable (NEC 310.60, 90 C copper): XLP or EPR, 90 C
+	public static final double XLP_SHORT_CIRCUIT_C = 250.0;      // XLP / EPR short-circuit limit
+	public static final double ACSR_SHORT_K = 0.0862;            // bare stranded ACSR, 645 C (605 C rise over 40 C)
 
 	// ---- Wool insulation: it wears with time, current and weather ------------------------------------------------
 	public static final double WOOL_LIFE_TICKS = 72000;       // three game days of ordinary use

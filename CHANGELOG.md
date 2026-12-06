@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Cable short circuits (Tim chose "Fix both", 2026-12-06)
+- **A short no longer burns a big cable in a fraction of a second.**
+  - **What changed:** a dead short used to heat cable on the same 120 s rule as an overload, so 500 kcmil MV cable burned in about
+    0.65 s at 5.6 kA. Now a current more than 6 x the conductor's ampacity (a motor's locked-rotor multiple, more than any load draws)
+    is a fault, and the conductor burns on its short-circuit withstand. That is the adiabatic I²t of IEEE Std 242 / ICEA P-32-382.
+  - **The limits:** building wire and cable, as THWN copper, 75 to 150 C; MV cable, as XLP/EPR copper, 90 to 250 C; bare ACSR wire, to
+    645 C. So 500 kcmil MV cable carries 5.6 kA for about 41 s, and 12 AWG carries 1,000 A for about 0.1 s.
+  - **Overloads are unchanged:** up to 6 x, the 120 s rule still applies.
+  - **What keeps the old rule:** busway, bus duct, wool and bare copper wire, covered ACSR, spans and the DC bus bars.
+  - Readouts show "SHORT-CIRCUIT HEATING n% of its I²t withstand" during a fault.
+- **A grounded cable cell reads its real current:** at a cell with protective grounds on it, the three clamp currents meet on the
+  ground conductor and cancel, but the readout added them up. So it read, and heated on, 1.5 x the phase current (8,449 A on a
+  5,632 A fault). It now reads 5,632 A.
+- Scenes `feeder_51_clears_before_cable` (with its 50 off, the yard's feeder 51 clears a 5.6 kA fault in 1.0 s; the transformer's
+  51 would take 1.9 s and the cable lasts 41 s) and `cable_overload_still_burns` (10 AWG at 3.6 x burns open in about 16 s, on the
+  120 s rule).
+
 ### Substation feeder relay (Built From Scratch ep 7 and 8, Tim 2026-12-05)
 - **The yard's feeder breaker now has its own relay:** a fault on a substation's 12.47 kV feeder used to wait for the transformer's
   relay. That relay's 51 is set at 150 % of the transformer's full load, so a feeder fault of a few thousand amps took about 2 s, and a
@@ -20,6 +37,24 @@
 - Scene `feeder_fault_trips_breaker`.
 
 ### Fixes (Built From Scratch ep 8, Tim 2026-12-05)
+- **The cell rectifiers hold their setpoint and draw what they deliver:** a cell room closing onto a rectifier standing at its
+  open-circuit voltage (a bus bar replaced, or the dial set before the bars were laid) took several times its setpoint for a moment
+  (48 and 51 kA in the episode's cell room at 14 kA; 108 kA in the new scene), and the AC side then wanted 13-16 MW for 2.2 MW of DC.
+  The rectifiers (4.16 kV and 12.47 kV) now act as current-limited sources: their current limit pulls an inrush back within the same
+  solve, so the current never passes 1.25 x the setpoint, whatever the order of closing the run and setting the dial, and a soft start
+  ramps the current up to the setpoint over 10 s each time the run closes or the dial is raised (a cell idle between batches picks up
+  where it was: the rectifier holds the current it allowed while its run is open, for up to 10 s), so the inrush no longer pulls the
+  12.47 kV line down until the rectifier drops out ("NO AC: UNDERVOLTAGE: 9286 V"). Their AC side
+  takes the DC watts of the coming solve / 0.97 at power factor 0.95, at once: before, it lagged a solve and picked up at the drives'
+  10 % a second, so it read "POWER LIMITED" at half the DC watts while climbing and about 1.0 x the DC watts when running (the
+  `chlor_alkali` rectifier now reads 2494 kW of AC for 2.42 MW of DC). The rectiformer takes the same AC side; a rectiformer yard still
+  pulls an inrush back from solve to solve. Scene `chlor_rectifier_power`; unit tests in `DcTest`.
+- **The Oil mud quest ticks on a short oil-mud section:** the land rig gave the `oil_mud_drilling` milestone only on a drilling tick
+  whose game time was a multiple of 200, so a section of a few seconds could miss it. It now gives it on any drilling tick on oil mud
+  (the quest book still counts it once). Scene `oil_mud_quest`.
+- **Not a bug: the chlorine train's liquefier on a 2 AWG drop.** Both of the train's boxes join in its one main cell. The episode's
+  "liquefier NO POWER" came from its 480 V drop in the default 2 AWG cable (115 A), which the liquefier's 162 A heats until it burns
+  open. Scene `chlor_train_supplies` shows both.
 - **A three-phase line on a crossarm no longer shorts:** the two pins on a distribution crossarm and the pin on its pole top stand in
   neighbouring blocks, and with bare spans on them the circuit treated them as bare metal touching, so every three-phase pole line
   was a dead short between phases. On a real arm those conductors are about 1 m apart and do not flash over, and now the pins of one

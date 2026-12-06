@@ -260,7 +260,8 @@ was at Spindletop).
 - **23d:** the heater and vat from steel, brick and burners; the compressor from steel and a motor. Available with the acid plant.
 - **Quest book** (`oil_and_gas`, Wildcatter's chapter 30, new quests after "The lease"; each may require quests in later chapters):
   *A casing point* (milestone `casing_set`), *A leak-off test* (`lot_done`), *Kill a kick through the choke* (`well_killed_choke`),
-  *Oil mud* (a land rig drilling on oil mud, `oil_mud_drilling`), *A storage cavern* (`cavern_dry`, requires the sales line quest),
+  *Oil mud* (a land rig drilling on oil mud, `oil_mud_drilling`: on any drilling tick on oil mud, so a section of a few seconds counts;
+  until 2026-12-05 only on a tick that was a multiple of 200), *A storage cavern* (`cavern_dry`, requires the sales line quest),
   *Frasch sulfur* (`frasch_flowing`, in `chemicals` after the acid plant).
 
 ## Sounds and art

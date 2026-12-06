@@ -41,6 +41,9 @@ import net.minecraft.world.level.block.Blocks;
  * and a bagging station against it fills a bag; the rig's empty tanks switched to OIL MUD take diesel off a pipe, water to 80/20, CaCl2
  * and the OBM package by hook: the readout reads OIL MUD 80/20 with ES ok; the rig drills through placed rock salt with no WASHOUT and no
  * LOW GEL, on into a forced deep field where the kick in light oil mud shows late: the alarm long after the influx began.</li>
+ * <li>{@code oil_mud_quest} (bfs08, 2026-12-05): a short oil-mud section, the rig on OIL MUD 80/20 drilling only from game tick 10 to 190
+ * of a 200-tick cycle (9 s, never on a multiple of 200), ticks the oil_mud_drilling milestone for a player beside it. It fired only on a
+ * drilling tick where the game time was a multiple of 200, so a short section missed it.</li>
  * </ul>
  */
 final class OilfieldFollowOnScenes {
@@ -51,6 +54,7 @@ final class OilfieldFollowOnScenes {
 		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
 		scenes.put("casing_lot", OilfieldFollowOnScenes::casingLot);
 		scenes.put("oil_mud", OilfieldFollowOnScenes::oilMud);
+		scenes.put("oil_mud_quest", OilfieldFollowOnScenes::oilMudQuest);
 		scenes.put("choke_kill", OilfieldFollowOnScenes::chokeKill);
 		scenes.put("gas_storage", OilfieldFollowOnScenes::gasStorage);
 		scenes.put("frasch", OilfieldFollowOnScenes::frasch);
@@ -279,6 +283,65 @@ final class OilfieldFollowOnScenes {
 						}
 					}
 					default -> {
+					}
+				}
+			});
+		}
+	}
+
+	// ---- oil_mud_quest (bfs08, 2026-12-05) -------------------------------------------------------------------------------------------
+	static void oilMudQuest(GameTestHelper helper) {
+		String scene = "oil_mud_quest";
+		BlockPos o = abs(helper, 0, 0, 0);
+		int y = FLOOR_Y - o.getY() + 1;
+		floor(helper, -16, -16, 52, 18, y - 1);
+		RigSubstructureBlockEntity rig = OilfieldScenes.landRig(helper, y);
+		net.minecraft.server.level.ServerPlayer player = QuestScenes.player(helper, 20, y, 12);
+		net.minecraft.resources.Identifier key = dev.wildcatter.quest.Milestones.OIL_MUD_DRILLING;
+		net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+		GridSceneKit.start(helper, 10, y, 7, () -> {});
+		helper.runAfterDelay(40, () -> {
+			check(helper, rig.formed() && rig.installTopDrive(), "the rig should be built: " + read(helper, 26, y, -4));
+			rig.testWater(0);
+			String sw = rig.tanksSwitch(helper.getLevel().getGameTime()).getString();
+			check(helper, rig.oilMud() && sw.contains("OIL MUD"), "the empty tanks should switch to OIL MUD: " + sw);
+			// by hook, as oil_mud: diesel to 36 m3, water to 80/20, CaCl2 to 28 %, the package to 20 lb/bbl
+			rig.testDiesel(36_000 - rig.diesel());
+			rig.addWater((int) (36_000 * 0.25 * 0.885));   // the flake brings the rest of the water phase
+			while (rig.cacl2Strength() < Tuning.OIL_MUD_CACL2) {
+				rig.testMix(Solid.CACL2, 100);
+			}
+			rig.testMix(Solid.OBM, 0.057 * rig.mudVolume());
+		});
+		int[] drilled = {0};
+		int[] cycles = {0};
+		// from tick 400: each 200-tick cycle, drill from its tick 10 to its tick 190, until a cycle has drilled on oil mud
+		for (int t = 400; t <= 5600; t++) {
+			helper.runAfterDelay(t, () -> {
+				if (cycles[0] < 0) {
+					return;
+				}
+				long now = helper.getLevel().getGameTime();
+				long phase = Math.floorMod(now, 200L);
+				String read = read(helper, 26, y, -4);
+				if (phase == 10 && rig.phase() == RigSubstructureBlockEntity.Phase.IDLE) {
+					check(helper, rig.oilMudWorking(), "the mud should be working oil mud: " + read);
+					rig.toggle();
+				} else if (phase > 10 && phase < 190 && read.contains("on oil mud, drilling")) {
+					drilled[0]++;
+				} else if (phase == 190 && rig.phase() == RigSubstructureBlockEntity.Phase.DRILLING) {
+					rig.toggle();
+					cycles[0]++;
+					log(scene, "cycle " + cycles[0] + ": " + drilled[0] + " ticks drilling on oil mud | " + read);
+					if (drilled[0] > 0) {
+						cycles[0] = -1;
+						boolean reached = QuestScenes.reached(server, player, key);
+						QuestScenes.leave(helper, player);
+						check(helper, reached, "a short oil-mud section (" + drilled[0] + " ticks, none on a multiple of 200) should tick the oil_mud_drilling milestone");
+						finish(helper, scene, "ok: milestone after " + drilled[0] + " ticks of oil-mud drilling", y, null);
+					} else if (cycles[0] >= 20) {
+						QuestScenes.leave(helper, player);
+						check(helper, false, "the rig never drilled on oil mud: " + read);
 					}
 				}
 			});

@@ -40,6 +40,9 @@ public class RectiformerBlockEntity extends PlantUnitBlockEntity implements Circ
 		super(WildcatterBlocks.RECTIFORMER_ENTITY, pos, state);
 	}
 
+	private double lastShare;   // its share and the line setpoint at the last solve: a share risen at the same setpoint is a unit dropped out
+	private double lastLine;
+
 	public DcSupply dc() {
 		return dc;
 	}
@@ -152,7 +155,13 @@ public class RectiformerBlockEntity extends PlantUnitBlockEntity implements Circ
 	@Override
 	public void apply(Circuit circuit, int ticks) {
 		boolean was = dc.tripped().isEmpty();
-		dc.apply(circuit, ticks, share(), true);
+		double share = share();
+		if (share > lastShare && lineSetpoint() == lastLine) {
+			dc.allowAtLeast(share);   // a unit dropped out: the others take up its share at once, the line's current unchanged (no soft start)
+		}
+		lastShare = share;
+		lastLine = lineSetpoint();
+		dc.apply(circuit, ticks, share, true);
 		if (was && !dc.tripped().isEmpty() && level instanceof net.minecraft.server.level.ServerLevel server) {
 			BlockPos at = LeasePartBlock.at(worldPosition, getBlockState(), 7, 1, 2);
 			server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.2);

@@ -83,6 +83,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(FloatingReferenceScenes.scenes());   // floating islands' voltage to earth (PhasorSolver, Tim, 2026-12-03)
 		GRID_SCENES.putAll(CrossarmScenes.scenes());   // pins on one crossarm do not short each other (2026-12-05)
 		GRID_SCENES.putAll(FeederRelayScenes.scenes());   // the yard's feeder relay is primary, the transformer relay backup (Tim, 2026-12-05)
+		GRID_SCENES.putAll(CableHeatScenes.scenes());   // overloads keep the 120 s rule; faults burn on their I²t withstand (Tim, 2026-12-06)
 	}
 
 	/** A stand-in for Tailings' zircon concentrate: in #wildcatter:zircon_feed at 50 kg by this mod's data (GridAnswerScenes.zirconFeed). */

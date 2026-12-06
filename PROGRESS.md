@@ -243,6 +243,13 @@ Every block now runs on the AC phasor solver. Generators and the big transformer
   - Scene `feeder_fault_trips_breaker`: a 16.5 MW gas turbine through its 25 MVA GSU and the yard feeds a bolted fault on the feeder
     cable. With the defaults, the feeder's 50 opens the feeder breaker alone; the 138 kV breaker, the turbine and the cable stay.
     A fault past the pad-mount at the feeder's end is cleared by its 480 V breaker alone, and neither yard relay trips.
+- **Short-circuit withstand (2026-12-06, Tim: "Fix both"; docs/phase4-conductors.md):**
+  - Past 6 x its ampacity (`MOTOR_LOCKED_ROTOR_MULTIPLE`) a conductor is in a fault and burns on its adiabatic I²t (energy/FaultHeat:
+    IEEE 242 / ICEA P-32-382; THWN copper 75-150 C, XLP/EPR copper 90-250 C, bare ACSR 645 C).
+  - Up to 6 x, the 120 s WireHeat rule is unchanged.
+  - Busway, bus duct, wool and bare copper wire, covered ACSR, spans and DC bus bars keep the old rule.
+  - A grounded cable cell reads the phase current, not 1.5 x it (`Network.through(node, together)`).
+  - Scenes `feeder_51_clears_before_cable` and `cable_overload_still_burns`.
 
 ## Phase 4f: sounds
 - Looping sounds for the pump, pumpjack, drilling rig (motor hum), refinery (fan) and the starter turbine (turbine whine), kept in step with the client by `kinetic/RunningSound`. One-shots: fuse pop, insulator flashover, power-breaker bang (4.16 kV and up), disconnect arc. All from Ludo, sources in `art/sound_source/`.
@@ -2250,6 +2257,12 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
 - **Field Manual:** CHLOR-ALKALI PLANT, CHLORINE, CAUSTIC, HCl, BRINE WELLS. JEI: rock salt's uses name the plant and brine wells.
 - **Tests:** `ChlorAlkaliPlantTest` (3); NeoForge `chlor_alkali`, `brine_well`; client screenshots `chlorAlkali` (plant, cell room, train).
 - **Existing worlds:** unchanged: all new parts; the injection pump takes fresh water only when its discharge reaches a brine wellhead.
+- **Chlor-alkali fix (2026-12-05, Built From Scratch ep 8):** the cell rectifiers are current-limited sources: a load closing onto their
+  open-circuit voltage is pulled back within the solve (`DcSupply.limit`, in `RectifierBlockEntity.protect`), and a 10 s soft start
+  ramps the current to the setpoint whenever the run closes or the dial is raised, in either order of closing the run and setting the
+  dial; their AC side takes the coming solve's DC watts / 0.97 at PF 0.95 with no pickup ramp
+  (`DriveLoad` gains a no-ramp front end). The liquefier's "NO POWER" in the episode was its undersized 2 AWG drop burning open; both of
+  the train's boxes join. NeoForge `chlor_rectifier_power`, `chlor_train_supplies`; `DcTest` (11).
 
 ## 16b2: the full-size conversion plant (2026-11-12; built while Tim was away; decisions: `docs/questions/phase16-uranium.md`, 36-40)
 - Spec `docs/multiblocks/conversion-extensions.md` ("As built (16b2)"). Four fluorine cell houses in series on DC bus bars from the
@@ -2457,6 +2470,8 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
   sulfur for a hopper under it); a disposal wellhead into the same caprock within 16 blocks takes the bleed water, or the rate falls to
   a third (NO BLEED). NO HOT WATER, NO AIR, CAPROCK SPENT. NeoForge scene `frasch`. Field Manual: FRASCH SULFUR. Quests: five in Oil and
   gas, Frasch sulfur in Chemicals (milestones casing_set, lot_done, well_killed_choke, oil_mud_drilling, cavern_dry, frasch_flowing).
+  The rig gives oil_mud_drilling on any drilling tick on oil mud (2026-12-05; it gave it only when the game time was a multiple of 200, so
+  a short section missed it). NeoForge `oil_mud_quest`.
 - **Phase 23 tests:** `build` passes; the full NeoForge suite passed, 119 of 119 (2026-11-19), and 124 of 124 with Phase 22 merged
   (`world_rules` checks all three new rules). The Fabric client suite was not run (no new
   client scenes).
