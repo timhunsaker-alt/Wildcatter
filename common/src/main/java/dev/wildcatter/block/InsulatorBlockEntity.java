@@ -67,11 +67,19 @@ public class InsulatorBlockEntity extends BlockEntity implements CircuitPart, In
 		}
 	}
 
-	/** The game test shrinks every span's ampacity by this factor, so a small set can overload one; null in play. */
-	public static Double testAmpacityScale;
+	/**
+	 * A game test hook: the spans and leads owned by insulators inside {@code area} have their ampacity shrunk by {@code scale}, so a small
+	 * set can overload one. Kept to the test's own area: the game tests run side by side in one world, and a world-wide scale burnt down the
+	 * neighbouring scenes' spans too (mv_span_flashover's fault span, 2026-12-06). Null in play.
+	 */
+	public record TestAmpacity(net.minecraft.world.level.levelgen.structure.BoundingBox area, double scale) {
+	}
 
-	private static double rated(ConductorSize size) {
-		return size.amps() * (testAmpacityScale != null ? testAmpacityScale : 1.0);
+	public static volatile TestAmpacity testAmpacity;
+
+	private double rated(ConductorSize size) {
+		TestAmpacity test = testAmpacity;
+		return size.amps() * (test != null && test.area().isInside(worldPosition) ? test.scale() : 1.0);
 	}
 
 	private final List<Span> spans = new ArrayList<>();

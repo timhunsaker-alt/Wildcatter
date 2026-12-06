@@ -118,12 +118,29 @@ public final class DriveLoad {
 			return;
 		}
 		undervoltage = false;
-		double floor = ElectricalStandard.active().hertz() * frequencyFloor;
+		limit = nextLimit(limit, hertz, ElectricalStandard.active().hertz(), frequencyFloor, seconds);
+	}
+
+	/**
+	 * The power management's next limit after {@code seconds} at {@code hertz}. It sheds 15 % and 2 points of the demand every solve
+	 * interval ({@link Tuning#SOLVE_INTERVAL}) the frequency is under the floor, and picks up {@link #RAMP_PER_SECOND} a second once it
+	 * is back. Both are counted in solve intervals, not in solves: under load a solve pass runs past its tick budget and a group waits
+	 * several intervals for its next solve, and a shed of 15 % a solve then shed too slowly while the pick-up came in big steps; the
+	 * island sat under the generators' low limit and the set tripped (the client test's land rig, 2026-12-06). The pick-up is held to
+	 * one interval's worth a solve, as the load stays where it is until the next solve sees the frequency. At the normal interval both
+	 * are as they were.
+	 */
+	static double nextLimit(double limit, double hertz, double nominalHertz, double frequencyFloor, double seconds) {
+		double floor = nominalHertz * frequencyFloor;
+		double interval = Tuning.SOLVE_INTERVAL / 20.0;
 		if (hertz < floor) {
-			limit = Math.max(0, limit * 0.85 - 0.02);   // shed at once
-		} else if (hertz >= floor + ElectricalStandard.active().hertz() * 0.003) {
-			limit = Math.min(1.0, limit + RAMP_PER_SECOND * seconds);
+			double intervals = Math.max(1.0, seconds / interval);
+			return Math.max(0, limit * Math.pow(0.85, intervals) - 0.02 * intervals);   // shed at once
 		}
+		if (hertz >= floor + nominalHertz * 0.003) {
+			return Math.min(1.0, limit + RAMP_PER_SECOND * Math.min(seconds, interval));
+		}
+		return limit;
 	}
 
 	public double volts() {

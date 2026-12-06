@@ -129,9 +129,11 @@ final class DistributionScenes {
 			check(helper, farRead.contains("1 span") && farRead.matches(".*\\b7[0-2]\\d\\d V.*"), "the far insulator should hold about 7.2 kV: " + farRead);
 			check(helper, lit(helper, 35, U + 5, 1) && lit(helper, 34, U + 6, 1), "the heaters should run through the span, the lead and the pole unit: " + unitRead);
 			// the span's #2 ACSR is rated 180 A; shrunk to 0.06 A its 3 kW load is about 7 x: it heats and parts in about half a minute
-			InsulatorBlockEntity.testAmpacityScale = 0.06 / 180.0;
+			// only this scene's insulators: the other grid scenes run beside it in the same world
+			InsulatorBlockEntity.testAmpacity = new InsulatorBlockEntity.TestAmpacity(
+					net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(abs(helper, -2, U - 1, -6), abs(helper, 40, U + 12, 8)), 0.06 / 180.0);
 			helper.runAfterDelay(900, () -> {
-				InsulatorBlockEntity.testAmpacityScale = null;
+				InsulatorBlockEntity.testAmpacity = null;
 				String burnt = read(helper, 15, U + 10, 0);
 				log("span_burns", "burnt | " + burnt + " | " + read(helper, 35, U + 10, 0));
 				check(helper, burnt.contains("no spans"), "the overloaded span should have burnt down: " + burnt);

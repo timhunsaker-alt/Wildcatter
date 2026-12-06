@@ -98,6 +98,10 @@ game at 10,000 nodes).
 With twenty 2,000-node meshes on one level, a pass used to take **112–118 ms in one tick**. With the budget the worst tick is
 **13–15 ms** and the pass is spread over 10 ticks, so each group is solved about every 10 ticks instead of every 4.
 
+So a part's control that acts on each solve has to count in time, not in solves.
+
+For example, the land rig's power management (`DriveLoad.nextLimit`) sheds load in steps of one solve interval, and it picks up at most one interval's worth per solve. It used to shed 15 % per solve. With solves 0.6 s apart, that shed too slowly against its 10 % a second pick-up, and a 500 kW set under the rig tripped on under-frequency. This was the client test's flaky landRig, 2026-12-06.
+
 ## Practical limits
 
 - Up to a few thousand nodes of ordinary feeders: no measurable load.

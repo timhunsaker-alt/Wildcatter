@@ -98,6 +98,16 @@ public class ReservoirData extends SavedData {
 		return r != null ? Reservoir.at(r.seed(), x + r.dx(), z + r.dz(), site(level)) : Reservoir.at(seed(level, x, z), x, z, site(level));
 	}
 
+	/**
+	 * The roll-front under this column from this world's seed (or the test seed), or null. A game test region has none: a region forces
+	 * the fields its scene drills into, and before 2026-12-06 its rig could still meet the world's own roll-front over that field (the
+	 * test world is a desert), complete an ISR well short of the field and stall the scene (the flaky well_control). A scene that wants
+	 * a roll-front sets the test seed instead, as the ISR scenes do.
+	 */
+	public static @org.jspecify.annotations.Nullable RollFront rollFront(ServerLevel level, int x, int z) {
+		return region(x, z) != null ? null : RollFront.at(seed(level), x, z);
+	}
+
 	/** The grid dome under this column in this world (its middle or flanks), or null. */
 	public static @org.jspecify.annotations.Nullable SaltDome dome(ServerLevel level, int x, int z) {
 		TestRegion r = region(x, z);

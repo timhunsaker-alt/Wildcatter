@@ -535,6 +535,11 @@ final class OilfieldScenes {
 			final int at = t;
 			helper.runAfterDelay(t, () -> {
 				String now = read(helper, 26, y, -4);
+				if (state[0] != 99 && (at % 1000 == 0 || at == 5800)) {
+					// where it stands, so a scene that stalls says why instead of only timing out
+					log(scene, "at " + at + " ticks, step " + state[0] + " | " + now + " | set " + read(helper, 10, y, 7) + " | hole " + holeColumn(helper, hole));
+					check(helper, at < 5800, "the scene stalled at step " + state[0] + ": " + now + " | set " + read(helper, 10, y, 7) + " | hole " + holeColumn(helper, hole));
+				}
 				switch (state[0]) {
 					case 0 -> {   // drilling with no BOP: it stops short of the geopressured field
 						if (now.contains("NO BOP:")) {
@@ -612,6 +617,19 @@ final class OilfieldScenes {
 				}
 			});
 		}
+	}
+
+	/** What the hole meets below its bottom, and the field and region the rig reads there: for a stalled scene's message. */
+	private static String holeColumn(GameTestHelper helper, BlockPos hole) {
+		StringBuilder out = new StringBuilder();
+		Reservoir field = dev.wildcatter.block.Drilling.field(level(helper), hole);
+		out.append("field ").append(field == null ? "none" : field.key() + (field.deep() ? " deep" : "") + " top y " + field.topY());
+		out.append(", regions over it ").append(ReservoirData.TEST_REGIONS.stream().filter(r -> hole.getX() >= r.minX() && hole.getX() <= r.maxX() && hole.getZ() >= r.minZ() && hole.getZ() <= r.maxZ()).count());
+		out.append(", below:");
+		for (int y = hole.getY() - 1; y >= level(helper).getMinY() && out.length() < 600; y -= 8) {
+			out.append(' ').append(y).append('=').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level(helper).getBlockState(new BlockPos(hole.getX(), y, hole.getZ())).getBlock()).getPath());
+		}
+		return out.toString();
 	}
 
 	private static void finish(GameTestHelper helper, String scene, String text, int y, ReservoirData.TestRegion region) {

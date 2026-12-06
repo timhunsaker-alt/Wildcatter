@@ -33,7 +33,7 @@ public final class Drilling {
 	 * one; the biome at the hole decides.
 	 */
 	public static dev.wildcatter.well.@Nullable RollFront rollFront(ServerLevel level, BlockPos hole) {
-		dev.wildcatter.well.RollFront front = dev.wildcatter.well.RollFront.at(ReservoirData.seed(level), hole.getX(), hole.getZ());
+		dev.wildcatter.well.RollFront front = ReservoirData.rollFront(level, hole.getX(), hole.getZ());
 		if (front == null) {
 			return null;
 		}
