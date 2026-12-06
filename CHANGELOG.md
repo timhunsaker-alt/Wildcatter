@@ -24,7 +24,9 @@
   open-circuit voltage (a bus bar replaced, or the dial set before the bars were laid) took several times its setpoint for a moment
   (48 and 51 kA in the episode's cell room at 14 kA; 108 kA in the new scene), and the AC side then wanted 13-16 MW for 2.2 MW of DC.
   The rectifiers (4.16 kV and 12.47 kV) now act as current-limited sources: their current limit pulls an inrush back within the same
-  solve, so the current never passes 1.25 x the setpoint, whatever the order of closing the run and setting the dial. Their AC side
+  solve, so the current never passes 1.25 x the setpoint, whatever the order of closing the run and setting the dial, and a soft start
+  ramps the current up to the setpoint over 10 s each time the run closes or the dial is raised, so the inrush no longer pulls the
+  12.47 kV line down until the rectifier drops out ("NO AC: UNDERVOLTAGE: 9286 V"). Their AC side
   takes the DC watts of the coming solve / 0.97 at power factor 0.95, at once: before, it lagged a solve and picked up at the drives'
   10 % a second, so it read "POWER LIMITED" at half the DC watts while climbing and about 1.0 x the DC watts when running (the
   `chlor_alkali` rectifier now reads 2494 kW of AC for 2.42 MW of DC). The rectiformer takes the same AC side; a rectiformer yard still

@@ -89,8 +89,8 @@ The grid is a sketch; the game test is the layout of record.
   - the chlorine train broken: WET CHLORINE.
 - `chlor_rectifier_power` (chlor-alkali fix, 2026-12-05): the rectifier_mv east of the room on 16 kA bus bars, its dial at 14 kA, as
   episode 8 builds it. **Win2's order:** a - bar out, so it stands at its 500 V open-circuit voltage; the bar laid, the room closes onto
-  that. **The Mac's order:** the run closed at 6 kA, then the dial stepped to 14 kA. In both, never past 1.25 x 14 kA at the rectifier
-  or in the room, then 14 kA, and the AC side within 15 % of the DC watts / 0.97 at every solve and within 2 % settled, never "POWER
+  that. **The Mac's order:** the run closed at 6 kA, then the dial stepped to 14 kA. In both, a second in still ramping (under 0.75 x
+  14 kA: its 10 s soft start), never past 1.25 x 14 kA at the rectifier or in the room, never NO AC on undervoltage, then 14 kA, and the AC side within 15 % of the DC watts / 0.97 at every solve and within 2 % settled, never "POWER
   LIMITED". On the code before the fix, win2's order took 108 kA and 38 MW of AC.
 - `chlor_train_supplies` (2026-12-05): the train's two boxes in its one main cell, the compressor on 4.16 kV (west) and the liquefier on
   480 V (north) by a default 2 AWG drop over rack height, as episode 8 wired it. Both join and run, the liquefier at about 162 A into the

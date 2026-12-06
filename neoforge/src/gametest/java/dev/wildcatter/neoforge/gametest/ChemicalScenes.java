@@ -294,8 +294,9 @@ final class ChemicalScenes {
 	 * the room closes onto that (the films read 48 and 51 kA in the room, and 13 MW of AC wanted for 2.2 MW of DC);</li>
 	 * <li>the Mac's: the run closed at the dial's 6 kA, then the dial stepped to 14 kA.</li>
 	 * </ol>
-	 * In both it should never pass 1.25 x 14 kA, settle at 14 kA, and its AC side take its DC watts / 0.97 at every solve (no more than
-	 * its DC side delivers, no "POWER LIMITED").
+	 * In both it should ramp, not step (a second on, well short of 14 kA: its 10 s soft start), never pass 1.25 x 14 kA, never drop out on
+	 * AC undervoltage (win2 read "NO AC: UNDERVOLTAGE: 9286 V" as the inrush pulled the line down), settle at 14 kA, and its AC side take its
+	 * DC watts / 0.97 at every solve (no more than its DC side delivers, no "POWER LIMITED").
 	 */
 	static void chlorRectifierPower(GameTestHelper helper) {
 		String scene = "chlor_rectifier_power";
@@ -312,7 +313,7 @@ final class ChemicalScenes {
 			log(scene, "A, open at 14 kA:" + before);
 			check(helper, open.getAsBoolean() && read(helper, 4, U, 0).contains("NO DC"), "open, at 500 V, the room waiting on DC:" + before);
 			put(helper, "dc_bus_16k", 13, U, 12);                              // A: the bar laid with the dial already at 14 kA
-			closing(helper, scene, "A (win2's order: the run closed onto 500 V at 14 kA)", rectifier, room, 160, () -> {
+			closing(helper, scene, "A (win2's order: the run closed onto 500 V at 14 kA)", rectifier, room, 320, () -> {
 				helper.getLevel().destroyBlock(abs(helper, 13, U, 12), false);
 				dial(helper, rectifier, 6_000);
 				await(helper, 400, wet, open, () -> {
@@ -322,7 +323,7 @@ final class ChemicalScenes {
 						log(scene, "B, at 6 kA:" + at6);
 						check(helper, near(rectifier.dc().amps(), 6_000, 0.02), "the run closed at 6 kA should hold 6 kA:" + at6);
 						dial(helper, rectifier, 14_000);                       // then the dial stepped to 14 kA
-						closing(helper, scene, "B (the Mac's order: the dial stepped to 14 kA on a closed run)", rectifier, room, 200, () -> {
+						closing(helper, scene, "B (the Mac's order: the dial stepped to 14 kA on a closed run)", rectifier, room, 320, () -> {
 							log(scene, "ok");
 							helper.succeed();
 						});
@@ -341,14 +342,22 @@ final class ChemicalScenes {
 	}
 
 	/**
-	 * Watches the rectifier every tick for {@code ticks} ticks after its run closed or its dial stepped: never past 1.25 x its setpoint at
-	 * the rectifier or in the room, its AC side never past its DC side's watts; then at its setpoint, its AC side at its DC watts / 0.97.
+	 * Watches the rectifier every tick for {@code ticks} ticks after its run closed or its dial stepped: a second in, still ramping (under
+	 * 0.75 x its setpoint); never past 1.25 x its setpoint at the rectifier or in the room; never NO AC; its AC side never past its DC side's
+	 * watts; then at its setpoint, its AC side at its DC watts / 0.97.
 	 */
 	static void closing(GameTestHelper helper, String scene, String what, RectifierBlockEntity rectifier, MembraneCellRoomBlockEntity room, int ticks, Runnable then) {
 		double setpoint = rectifier.setpoint();
 		double rated = setpoint * ChlorAlkaliPlant.dcVolts();   // the room's DC watts at the setpoint, at most (161 V is its volts at 15 kA)
 		double[] most = {0, 0, 0, 0};   // DC amps, the room's amps, AC watts over the DC watts a solve could deliver, the worst AC/DC mismatch
+		double[] atOneSecond = {-1};
+		int[] tick = {0};
+		boolean[] dropped = {false};
 		sample(helper, ticks, () -> {
+			if (tick[0]++ == 20) {
+				atOneSecond[0] = rectifier.dc().amps();
+			}
+			dropped[0] |= rectifier.dc().ac().undervoltage();
 			double dcWatts = rectifier.dc().volts() * rectifier.dc().amps();
 			double acWatts = rectifier.dc().ac().watts();
 			most[0] = Math.max(most[0], rectifier.dc().amps());
@@ -359,7 +368,11 @@ final class ChemicalScenes {
 			}
 		}, () -> {
 			String after = " | rectifier " + read(helper, 14, U, 7) + " | room " + read(helper, 4, U, 0);
-			log(scene, String.format("%s: most %.0f A DC, %.0f A in the room, %.0f W AC; worst AC/DC mismatch %.3f%s", what, most[0], most[1], most[2], most[3], after));
+			log(scene, String.format("%s: %.0f A a second in; most %.0f A DC, %.0f A in the room, %.0f W AC; worst AC/DC mismatch %.3f; NO AC %s%s", what, atOneSecond[0],
+					most[0], most[1], most[2], most[3], dropped[0], after));
+			check(helper, atOneSecond[0] >= 0 && atOneSecond[0] < 0.75 * setpoint,
+					String.format("%s: it should ramp up, not step: %.0f A a second in, against %.0f A%s", what, atOneSecond[0], setpoint, after));
+			check(helper, !dropped[0], what + ": it should never drop out on AC undervoltage" + after);
 			check(helper, most[0] < setpoint * Tuning.RECTIFIER_OVERCURRENT && most[1] < setpoint * Tuning.RECTIFIER_OVERCURRENT,
 					String.format("%s: the current should stay under 1.25 x %.0f A: %.0f A at the rectifier, %.0f A in the room%s", what, setpoint, most[0], most[1], after));
 			check(helper, most[2] < rated / Tuning.RECTIFIER_EFFICIENCY * 1.15,

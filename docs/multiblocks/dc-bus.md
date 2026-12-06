@@ -84,13 +84,15 @@ chlor-alkali cell, east face (x = 2), z = 3:     y = 2 +, y = 0 -
    DC voltages are real numbers at 0°.
 2. **Regulation:** each solve, the rectifier moves its EMF toward the voltage that drives its setpoint current, estimating the
    load's slope from its last two readings. It rises at most 15 V a second, up to 150 V, and comes down at once (phase control is
-   fast). A cell closing onto the open-circuit voltage is not a short: its **current limit** acts within the solve, in the protection
-   pass, as phase control does in a few cycles. Over 1.25 x its setpoint (terminals not collapsed) it cuts its EMF as if the load were a
-   plain resistance and the group is solved again; the two tries then give the line's own slope, and a third lands within 5 % of the
-   setpoint. Nothing else sees the inrush (chlor-alkali fix, 2026-12-05: before it, the cell room closing onto 500 V took 48 kA for a
-   moment).
+   fast). Its **soft start** ramps the current it allows from nothing to its setpoint over 10 s whenever its DC run closes (and toward a
+   raised setpoint at the same pace), so the AC line takes the load gently: it never steps its full setpoint onto a closing circuit. A
+   cell closing onto the open-circuit voltage is not a short: its **current limit** acts within the solve, in the protection pass, as
+   phase control does in a few cycles. Over 1.25 x the current its soft start allows (terminals not collapsed) it cuts its EMF as if the
+   load were a plain resistance and the group is solved again; the two tries then give the line's own slope, and a third lands within
+   5 % of that current. Nothing else sees the inrush (chlor-alkali fix, 2026-12-05: before it, the cell room closing onto 500 V took 48-108 kA
+   for a moment, and the inrush pulled the 12.47 kV line to 75 %, so the rectifier dropped out on AC undervoltage).
    The current limit is the 4.16 kV and 12.47 kV rectifiers'. A rectiformer yard, whose units share one line, still pulls an inrush back
-   from solve to solve.
+   from solve to solve; the soft start is every rectifier's, the rectiformers' too (each unit ramps toward its share).
 3. **No reverse current:** while its EMF is below the load's own voltage, the rectifier is off (a diode bridge cannot drive
    current backward).
 4. **AC side:** a constant-power load at PF 0.95 taking the DC watts it will deliver on the coming solve / 0.97: the watts it measured,

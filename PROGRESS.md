@@ -2251,8 +2251,9 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
 - **Tests:** `ChlorAlkaliPlantTest` (3); NeoForge `chlor_alkali`, `brine_well`; client screenshots `chlorAlkali` (plant, cell room, train).
 - **Existing worlds:** unchanged: all new parts; the injection pump takes fresh water only when its discharge reaches a brine wellhead.
 - **Chlor-alkali fix (2026-12-05, Built From Scratch ep 8):** the cell rectifiers are current-limited sources: a load closing onto their
-  open-circuit voltage is pulled back to the setpoint within the solve (`DcSupply.limit`, in `RectifierBlockEntity.protect`), in either
-  order of closing the run and setting the dial; their AC side takes the coming solve's DC watts / 0.97 at PF 0.95 with no pickup ramp
+  open-circuit voltage is pulled back within the solve (`DcSupply.limit`, in `RectifierBlockEntity.protect`), and a 10 s soft start
+  ramps the current to the setpoint whenever the run closes or the dial is raised, in either order of closing the run and setting the
+  dial; their AC side takes the coming solve's DC watts / 0.97 at PF 0.95 with no pickup ramp
   (`DriveLoad` gains a no-ramp front end). The liquefier's "NO POWER" in the episode was its undersized 2 AWG drop burning open; both of
   the train's boxes join. NeoForge `chlor_rectifier_power`, `chlor_train_supplies`; `DcTest` (11).
 

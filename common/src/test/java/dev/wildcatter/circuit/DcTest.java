@@ -160,7 +160,8 @@ class DcTest {
 
 	/**
 	 * A load closing onto its open-circuit voltage (bfs08: a burned bar replaced, the room at 48 kA and the AC at 13 MW for 2.2 MW of DC):
-	 * its current limit holds it near its setpoint within the solve, and its AC side never takes more than its DC side can.
+	 * its current limit holds it within the solve, and its soft start ramps it up to its setpoint over 10 s (no step); its AC side never takes
+	 * more than its DC side can.
 	 */
 	@Test
 	void aLoadClosingOntoItsOpenCircuitVoltageIsHeldAtItsSetpoint() {
@@ -171,7 +172,9 @@ class DcTest {
 		run(dc, cells, Load.OPEN, false, 20);
 		assertEquals(Tuning.RECTIFIER_MAX_DC_VOLTS, dc.volts(), 0.5, "open: up at its maximum");
 		double[] most = {0, 0};
-		run(dc, cells, Load.CELLS, false, 10, SIX_KA, () -> {
+		run(dc, cells, Load.CELLS, false, 1, SIX_KA, () -> most[0] = Math.max(most[0], dc.amps()));
+		assertTrue(most[0] < SIX_KA * 0.25, "a second after closing it is still ramping, not stepped to its setpoint: " + most[0]);
+		run(dc, cells, Load.CELLS, false, 15, SIX_KA, () -> {
 			most[0] = Math.max(most[0], dc.amps());
 			most[1] = Math.max(most[1], dc.ac().watts());
 		});
