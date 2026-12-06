@@ -1569,7 +1569,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 			rpm = (float) Tuning.TOP_DRIVE_RPM;
 			double rate = power * (rig.lowGel() ? Tuning.LOW_GEL_RATE : 1) * (rig.oilMudWorking() ? Tuning.OIL_MUD_RATE : 1);
 			rig.progress += rig.holdBit ? 0 : rate;
-			if (rig.oilMudWorking() && server.getGameTime() % 200 == 0) {
+			if (rig.oilMudWorking()) {   // every drilling tick: QuestEvents.milestone's own once-per-100-ticks limit keeps it cheap, and a short oil-mud section still counts
 				dev.wildcatter.quest.QuestEvents.milestone(server, rig.hole(), dev.wildcatter.quest.Milestones.OIL_MUD_DRILLING);
 			}
 			rig.status = rig.lossText() + (rig.oilMudWorking() ? "on oil mud, " : "") + "drilling at " + Math.round(rate * 100) + "% of full rate" + (rig.lowGel() ? " (LOW GEL: the cuttings settle; mix bentonite to " + Math.round(Tuning.LOW_GEL_KG_PER_L * 350.5) + " lb/bbl)" : "");
