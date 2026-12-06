@@ -1310,4 +1310,552 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		log("tower: stage " + stage + " | " + read(main));
 	}
+
+	// ==== checkpoints and the start-world audit (the long episodes' film code: Bfs08Films, and later episodes) ===========================
+	// A working run of a long episode starts at the last good checkpoint instead of the start world: after a section of steps passes, the
+	// world is saved and copied to <root>/<episode>/<section>/world with checkpoint.json beside it (the step it was saved after and the
+	// episode's @Kept fields, the scene state that lives only in Java). A resumed run loads that world, puts the fields back and runs the
+	// steps after it, so it plays on exactly as the full run did from there. Final takes stay full runs from the real start world.
+	//   <P>_CHECKPOINTS      the root folder (on the worker: {HANDOFF}\checkpoints)
+	//   <P>_CHECKPOINT_SAVE  1 / on / true: save a checkpoint after each section's last step (off by default, so takes are unchanged);
+	//                        always: also after a step failed earlier in the run (the checkpoint records the failed steps)
+	//   <P>_RESUME           a section: load its checkpoint and run from the step after it
+
+	/** A field of an episode that earlier steps set and later steps read (positions, flags, counters, the cursor): saved with a checkpoint
+	 *  and put back on resume. Instance or static; int, long, double, float, boolean, String, BlockPos, Vec3, int[] or double[]. */
+	@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+	@java.lang.annotation.Target(java.lang.annotation.ElementType.FIELD)
+	@interface Kept {
+	}
+
+	static final class Checkpoints {
+		final String episode;
+		final Path root;
+		final boolean save;
+		/** {@code <P>_CHECKPOINT_SAVE=always}: saved even after a failed step (working runs past a known failure; the checkpoint says so). */
+		final boolean always;
+		final String resume;
+		private final Consumer<String> log;
+		private com.google.gson.JsonObject resumed;
+
+		/** From the environment: {@code <prefix>_CHECKPOINTS}, {@code <prefix>_CHECKPOINT_SAVE} and {@code <prefix>_RESUME}. */
+		Checkpoints(String episode, String prefix, Consumer<String> log) {
+			this.episode = episode;
+			this.log = log;
+			String r = System.getenv(prefix + "_CHECKPOINTS");
+			root = r == null || r.isBlank() ? null : Path.of(r);
+			String s = System.getenv(prefix + "_CHECKPOINT_SAVE");
+			save = root != null && s != null && List.of("1", "on", "true", "yes", "always").contains(s.trim().toLowerCase(java.util.Locale.ROOT));
+			always = save && s.trim().equalsIgnoreCase("always");
+			String res = System.getenv(prefix + "_RESUME");
+			resume = res == null || res.isBlank() ? null : res.trim();
+			if (resume != null && root == null) {
+				throw new IllegalStateException(prefix + "_RESUME=" + resume + " needs " + prefix + "_CHECKPOINTS (the checkpoints' root folder)");
+			}
+			if (s != null && !s.isBlank() && root == null) {
+				log.accept("WARNING: " + prefix + "_CHECKPOINT_SAVE is set but " + prefix + "_CHECKPOINTS is not: no checkpoints saved");
+			}
+			log.accept("checkpoints: root " + root + ", saving " + (always ? "always (after failed steps too)" : save ? "on" : "off") + (resume != null ? ", resuming after section " + resume : ""));
+		}
+
+		boolean resuming() {
+			return resume != null;
+		}
+
+		Path dir(String section) {
+			return root.resolve(episode).resolve(section);
+		}
+
+		/** The world to load for the resumed run (a folder holding the save). */
+		Path resumeWorld() {
+			Path w = dir(resume).resolve("world");
+			if (!Files.exists(w.resolve("level.dat"))) {
+				throw new IllegalStateException("no checkpoint world for section " + resume + " at " + w);
+			}
+			return w;
+		}
+
+		/** The resumed checkpoint's checkpoint.json. */
+		com.google.gson.JsonObject state() {
+			if (resumed == null) {
+				try {
+					resumed = com.google.gson.JsonParser.parseString(Files.readString(dir(resume).resolve("checkpoint.json"))).getAsJsonObject();
+				} catch (java.io.IOException ex) {
+					throw new IllegalStateException("no checkpoint.json for section " + resume + " in " + dir(resume), ex);
+				}
+			}
+			return resumed;
+		}
+
+		/** The index in {@code steps} of the first step a resumed run plays: the one after the step the checkpoint was saved after (the
+		 *  same index when the list is the one it was saved with, so the films keep their numbers). */
+		int resumeAt(String[] steps) {
+			int n = state().get("step").getAsInt();
+			String name = state().get("stepName").getAsString();
+			if (n >= 1 && n <= steps.length && steps[n - 1].equals(name)) {
+				return n;
+			}
+			for (int i = steps.length - 1; i >= 0; i--) {
+				if (steps[i].equals(name)) {
+					log.accept("WARNING: checkpoint " + resume + " was saved after step " + n + " " + name + " of another list; resuming after step " + (i + 1)
+							+ " of this one");
+					return i + 1;
+				}
+			}
+			throw new IllegalStateException("checkpoint " + resume + " was saved after step " + name + ", which the step list does not have: " + String.join(",", steps));
+		}
+
+		/** Puts the resumed checkpoint's fields back into {@code holders} (each one's @Kept fields). */
+		void restore(Object... holders) {
+			com.google.gson.JsonObject fields = state().getAsJsonObject("fields");
+			for (Object h : holders) {
+				TrailerClientGameTest.restore(h, fields, log);
+			}
+			log.accept("checkpoint " + resume + ": " + fields.size() + " fields put back (saved after step " + state().get("step").getAsInt() + " "
+					+ state().get("stepName").getAsString() + " at game time " + state().get("gameTime") + ", " + state().get("saved").getAsString() + "): " + fields);
+		}
+
+		/**
+		 * The world saved (every chunk, the players and the saved data, flushed) and copied to {@code <root>/<episode>/<section>/world},
+		 * with checkpoint.json (the step, the game time and the holders' @Kept fields). The new copy is written beside the old and swapped in,
+		 * so only the latest is kept and a failed copy leaves the last good one. Never fails the run: a checkpoint that cannot be written is
+		 * logged. Off camera between steps: the server does not tick while it copies.
+		 */
+		void save(TestServerContext server, String section, int step, String stepName, String[] steps, Object... holders) {
+			save(server, section, step, stepName, steps, List.of(), holders);
+		}
+
+		/** As above, recording {@code failed}: the steps that failed earlier in the run (empty for a clean checkpoint). */
+		void save(TestServerContext server, String section, int step, String stepName, String[] steps, List<String> failed, Object... holders) {
+			if (!save) {
+				return;
+			}
+			long t0 = System.nanoTime();
+			try {
+				Object[] got = server.computeOnServer(srv -> {
+					srv.saveEverything(true, true, true);
+					return new Object[] {srv.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize(), srv.overworld().getGameTime()};
+				});
+				Path world = (Path) got[0];
+				Path dest = dir(section), part = dest.resolveSibling(section + ".part");
+				deleteTree(part);
+				copySave(world, part.resolve("world"));
+				com.google.gson.JsonObject j = new com.google.gson.JsonObject();
+				j.addProperty("episode", episode);
+				j.addProperty("section", section);
+				j.addProperty("step", step);
+				j.addProperty("stepName", stepName);
+				j.addProperty("steps", String.join(",", steps));
+				j.addProperty("gameTime", (Long) got[1]);
+				j.addProperty("saved", java.time.OffsetDateTime.now().toString());
+				j.addProperty("failedBefore", String.join(",", failed));
+				com.google.gson.JsonObject fields = new com.google.gson.JsonObject();
+				for (Object h : holders) {
+					capture(h, fields);
+				}
+				j.add("fields", fields);
+				Files.writeString(part.resolve("checkpoint.json"), new com.google.gson.GsonBuilder().setPrettyPrinting().serializeNulls().create().toJson(j));
+				deleteTree(dest);
+				Files.move(part, dest);
+				long bytes;
+				try (var all = Files.walk(dest)) {
+					bytes = all.filter(Files::isRegularFile).mapToLong(p -> p.toFile().length()).sum();
+				}
+				log.accept(String.format(java.util.Locale.ROOT, "checkpoint %s saved after step %d %s: %.1f MB in %.1f s, %d fields, at %s%s", section, step, stepName,
+						bytes / 1048576.0, (System.nanoTime() - t0) / 1e9, fields.size(), dest, failed.isEmpty() ? "" : " (after failed steps: " + failed + ")"));
+				log.accept("checkpoint " + section + " fields: " + fields);
+			} catch (Exception ex) {
+				log.accept("WARNING: checkpoint " + section + " not saved: " + ex);
+				ex.printStackTrace();
+			}
+		}
+	}
+
+	/** Every @Kept field of {@code holder} (its class's own, instance and static) into {@code into}. */
+	static void capture(Object holder, com.google.gson.JsonObject into) {
+		for (java.lang.reflect.Field f : holder.getClass().getDeclaredFields()) {
+			if (!f.isAnnotationPresent(Kept.class)) {
+				continue;
+			}
+			try {
+				f.setAccessible(true);
+				Object v = f.get(java.lang.reflect.Modifier.isStatic(f.getModifiers()) ? null : holder);
+				into.add(f.getName(), toJson(v));
+			} catch (ReflectiveOperationException ex) {
+				throw new IllegalStateException("@Kept " + f, ex);
+			}
+		}
+	}
+
+	/** The @Kept fields of {@code holder} set from {@code from} (a field the checkpoint lacks keeps its value, logged). */
+	static void restore(Object holder, com.google.gson.JsonObject from, Consumer<String> log) {
+		for (java.lang.reflect.Field f : holder.getClass().getDeclaredFields()) {
+			if (!f.isAnnotationPresent(Kept.class)) {
+				continue;
+			}
+			if (!from.has(f.getName())) {
+				log.accept("WARNING: the checkpoint has no field " + f.getName() + "; it keeps its start value");
+				continue;
+			}
+			try {
+				f.setAccessible(true);
+				f.set(java.lang.reflect.Modifier.isStatic(f.getModifiers()) ? null : holder, fromJson(from.get(f.getName()), f.getType()));
+			} catch (ReflectiveOperationException ex) {
+				throw new IllegalStateException("@Kept " + f, ex);
+			}
+		}
+	}
+
+	private static com.google.gson.JsonElement toJson(Object v) {
+		if (v == null) {
+			return com.google.gson.JsonNull.INSTANCE;
+		}
+		if (v instanceof Number n) {
+			return new com.google.gson.JsonPrimitive(n);
+		}
+		if (v instanceof Boolean b) {
+			return new com.google.gson.JsonPrimitive(b);
+		}
+		if (v instanceof String s) {
+			return new com.google.gson.JsonPrimitive(s);
+		}
+		com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+		if (v instanceof BlockPos p) {
+			a.add(p.getX());
+			a.add(p.getY());
+			a.add(p.getZ());
+		} else if (v instanceof net.minecraft.world.phys.Vec3 p) {
+			a.add(p.x);
+			a.add(p.y);
+			a.add(p.z);
+		} else if (v instanceof int[] xs) {
+			for (int x : xs) {
+				a.add(x);
+			}
+		} else if (v instanceof double[] xs) {
+			for (double x : xs) {
+				a.add(x);
+			}
+		} else {
+			throw new IllegalArgumentException("a @Kept field of type " + v.getClass().getName() + " is not kept");
+		}
+		return a;
+	}
+
+	private static Object fromJson(com.google.gson.JsonElement e, Class<?> type) {
+		if (e == null || e.isJsonNull()) {
+			if (type.isPrimitive()) {
+				throw new IllegalArgumentException("null for a " + type);
+			}
+			return null;
+		}
+		if (type == int.class || type == Integer.class) {
+			return e.getAsInt();
+		}
+		if (type == long.class || type == Long.class) {
+			return e.getAsLong();
+		}
+		if (type == double.class || type == Double.class) {
+			return e.getAsDouble();
+		}
+		if (type == float.class || type == Float.class) {
+			return e.getAsFloat();
+		}
+		if (type == boolean.class || type == Boolean.class) {
+			return e.getAsBoolean();
+		}
+		if (type == String.class) {
+			return e.getAsString();
+		}
+		com.google.gson.JsonArray a = e.getAsJsonArray();
+		if (type == BlockPos.class) {
+			return new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+		}
+		if (type == net.minecraft.world.phys.Vec3.class) {
+			return new net.minecraft.world.phys.Vec3(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble());
+		}
+		if (type == int[].class) {
+			int[] out = new int[a.size()];
+			for (int i = 0; i < out.length; i++) {
+				out[i] = a.get(i).getAsInt();
+			}
+			return out;
+		}
+		if (type == double[].class) {
+			double[] out = new double[a.size()];
+			for (int i = 0; i < out.length; i++) {
+				out[i] = a.get(i).getAsDouble();
+			}
+			return out;
+		}
+		throw new IllegalArgumentException("a @Kept field of type " + type.getName() + " is not kept");
+	}
+
+	/** The save under {@code from}: the folder itself when it holds level.dat, else the one sub-folder that does. */
+	static Path findSave(Path from) {
+		if (Files.exists(from.resolve("level.dat"))) {
+			return from;
+		}
+		try (java.util.stream.Stream<Path> kids = Files.list(from)) {
+			return kids.filter(p -> Files.exists(p.resolve("level.dat"))).findFirst()
+					.orElseThrow(() -> new IllegalStateException("no save (level.dat) in " + from));
+		} catch (java.io.IOException ex) {
+			throw new RuntimeException(ex);
+		}
+	}
+
+	static void deleteTree(Path dir) throws java.io.IOException {
+		if (Files.exists(dir)) {
+			try (java.util.stream.Stream<Path> old = Files.walk(dir)) {
+				for (Path p : (Iterable<Path>) old.sorted(java.util.Comparator.reverseOrder())::iterator) {
+					Files.delete(p);
+				}
+			}
+		}
+	}
+
+	/** A save copied (session.lock left behind: the running game holds it). */
+	static void copySave(Path src, Path dest) throws java.io.IOException {
+		try (java.util.stream.Stream<Path> all = Files.walk(src)) {
+			for (Path p : (Iterable<Path>) all::iterator) {
+				if (p.getFileName().toString().equals("session.lock")) {
+					continue;
+				}
+				Path to = dest.resolve(src.relativize(p).toString());
+				if (Files.isDirectory(p)) {
+					Files.createDirectories(to);
+				} else {
+					Files.createDirectories(to.getParent());
+					Files.copy(p, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				}
+			}
+		}
+	}
+
+	/**
+	 * The start-world audit, in game (the Mac reads the same manifest with tools/worldaudit.py): every check of the manifest {@code resource}
+	 * (on the test classpath, e.g. bfs08-deps.json) that the game can read, read with the mod's own readouts (a check's "readout": contains,
+	 * absent, re [[regex, cond]] on its first group) or the blocks themselves (block, cells, count) and the pocket (player). Chunks are read
+	 * as they are loaded, never made to tick, and nothing is changed. Logs a line a check and returns the lines of the checks at level fail
+	 * that did not pass (empty: ready).
+	 */
+	static List<String> audit(TestServerContext server, String resource, Consumer<String> log) {
+		com.google.gson.JsonObject manifest;
+		try (var in = TrailerClientGameTest.class.getResourceAsStream("/" + resource)) {
+			if (in == null) {
+				throw new IllegalStateException("no audit manifest " + resource + " on the test classpath");
+			}
+			manifest = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+		} catch (java.io.IOException ex) {
+			throw new RuntimeException(ex);
+		}
+		List<String> failed = new ArrayList<>();
+		int n = 0, pass = 0, warn = 0, skipped = 0;
+		for (com.google.gson.JsonElement el : manifest.getAsJsonArray("checks")) {
+			com.google.gson.JsonObject c = el.getAsJsonObject();
+			n++;
+			String name = c.get("name").getAsString(), kind = c.get("kind").getAsString();
+			String level = c.has("level") ? c.get("level").getAsString() : "fail";
+			if (kind.equals("be") && !c.has("readout") || kind.equals("quests") || kind.equals("data")) {
+				skipped++;
+				continue;   // read on the Mac only (block entity data, quests.dat, the rules file)
+			}
+			String found;
+			boolean ok;
+			try {
+				String[] r = server.computeOnServer(srv -> auditOne(srv, c));
+				ok = r[0].equals("ok");
+				found = r[1];
+			} catch (Exception ex) {
+				ok = false;
+				found = "ERROR " + ex;
+			}
+			String res = ok ? "PASS" : switch (level) {
+				case "warn" -> "WARN";
+				case "info" -> "INFO";
+				default -> "FAIL";
+			};
+			pass += ok ? 1 : 0;
+			warn += res.equals("WARN") ? 1 : 0;
+			String line = String.format(java.util.Locale.ROOT, "audit %-4s %s: %s", res, name, found.length() > 400 ? found.substring(0, 400) + "..." : found);
+			if (!ok && c.has("why")) {
+				line += " | why: " + c.get("why").getAsString();
+			}
+			log.accept(line);
+			if (res.equals("FAIL")) {
+				failed.add(name + ": " + found + (c.has("why") ? " (" + c.get("why").getAsString() + ")" : ""));
+			}
+		}
+		log.accept(String.format(java.util.Locale.ROOT, "audit of %s: %d checks, %d read in game: %d PASS, %d WARN, %d FAIL (%d read on the Mac only)", resource, n, n - skipped, pass,
+				warn, failed.size(), skipped));
+		return failed;
+	}
+
+	private static BlockPos posOf(com.google.gson.JsonArray a) {
+		return new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+	}
+
+	private static String blockId(BlockState st) {
+		return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString();
+	}
+
+	private static List<String> ids(com.google.gson.JsonElement e) {
+		List<String> out = new ArrayList<>();
+		if (e.isJsonArray()) {
+			e.getAsJsonArray().forEach(x -> out.add(x.getAsString()));
+		} else {
+			out.add(e.getAsString());
+		}
+		return out;
+	}
+
+	/** One check on the server thread: {"ok" or "no", what was found}. */
+	private static String[] auditOne(MinecraftServer srv, com.google.gson.JsonObject c) {
+		ServerLevel level = srv.overworld();
+		switch (c.get("kind").getAsString()) {
+			case "be" -> {
+				BlockPos at = posOf(c.getAsJsonArray("at"));
+				level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+				var be = BigParts.entity(level, at);
+				if (!(be instanceof Inspectable i)) {
+					return new String[] {"no", "no readout at " + at.toShortString() + " (" + blockId(level.getBlockState(at)) + ")"};
+				}
+				String text = i.inspect().getString();
+				com.google.gson.JsonObject r = c.getAsJsonObject("readout");
+				List<String> bad = new ArrayList<>();
+				if (r.has("contains")) {
+					for (String s : ids(r.get("contains"))) {
+						if (!text.contains(s)) {
+							bad.add("no '" + s + "'");
+						}
+					}
+				}
+				if (r.has("absent")) {
+					for (String s : ids(r.get("absent"))) {
+						if (text.contains(s)) {
+							bad.add("'" + s + "'");
+						}
+					}
+				}
+				if (r.has("re")) {
+					for (com.google.gson.JsonElement x : r.getAsJsonArray("re")) {
+						String re = x.getAsJsonArray().get(0).getAsString(), cond = x.getAsJsonArray().get(1).getAsString();
+						java.util.regex.Matcher m = java.util.regex.Pattern.compile(re).matcher(text);
+						if (!m.find()) {
+							bad.add("no /" + re + "/");
+						} else if (!cond(cond, m.group(1).replace(",", ""))) {
+							bad.add(m.group(0) + " not " + cond);
+						}
+					}
+				}
+				return new String[] {bad.isEmpty() ? "ok" : "no", (bad.isEmpty() ? "" : String.join(", ", bad) + " | ") + text};
+			}
+			case "block" -> {
+				BlockPos at = posOf(c.getAsJsonArray("at"));
+				level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+				BlockState st = level.getBlockState(at);
+				boolean ok = ids(c.get("block")).contains(blockId(st));
+				if (c.has("props")) {
+					for (var e : c.getAsJsonObject("props").entrySet()) {
+						String v = st.getProperties().stream().filter(p -> p.getName().equals(e.getKey())).findFirst().map(p -> propValue(st, p)).orElse(null);
+						ok &= e.getValue().getAsString().equals(v);
+					}
+				}
+				return new String[] {ok ? "ok" : "no", st.toString()};
+			}
+			case "cells" -> {
+				List<BlockPos> cells = new ArrayList<>();
+				if (c.has("cells")) {
+					c.getAsJsonArray("cells").forEach(x -> cells.add(posOf(x.getAsJsonArray())));
+				} else {
+					com.google.gson.JsonArray b = c.getAsJsonArray("box");
+					BlockPos.betweenClosed(b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt(), b.get(3).getAsInt(), b.get(4).getAsInt(), b.get(5).getAsInt())
+							.forEach(p -> cells.add(p.immutable()));
+				}
+				List<String> want = ids(c.get("block"));
+				List<String> bad = new ArrayList<>();
+				for (BlockPos q : cells) {
+					level.getChunk(q.getX() >> 4, q.getZ() >> 4);
+					BlockState st = level.getBlockState(q);
+					String id = blockId(st);
+					boolean ok = want.contains(id) || want.contains("air") && st.isAir() || want.contains("replaceable") && st.canBeReplaced()
+							|| want.contains("unbuilt") && (st.isAir() || st.canBeReplaced() || !id.startsWith("wildcatter:") && !BUILT.contains(id.substring(id.indexOf(':') + 1)));
+					if (!ok) {
+						bad.add(q.toShortString() + " " + id);
+					}
+				}
+				return new String[] {bad.isEmpty() ? "ok" : "no", bad.isEmpty() ? cells.size() + " cells " + String.join("/", want) : bad.toString()};
+			}
+			case "count" -> {
+				com.google.gson.JsonArray b = c.getAsJsonArray("box");
+				List<String> want = ids(c.get("block"));
+				String group = c.has("group") ? c.get("group").getAsString() : null;
+				java.util.Map<Integer, Integer> groups = new java.util.TreeMap<>();
+				int total = 0;
+				for (BlockPos q : BlockPos.betweenClosed(b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt(), b.get(3).getAsInt(), b.get(4).getAsInt(), b.get(5).getAsInt())) {
+					level.getChunk(q.getX() >> 4, q.getZ() >> 4);
+					if (want.contains(blockId(level.getBlockState(q)))) {
+						total++;
+						int g = group == null ? 0 : group.equals("x") ? q.getX() : group.equals("y") ? q.getY() : q.getZ();
+						groups.merge(g, 1, Integer::sum);
+					}
+				}
+				int got = group == null ? total : groups.values().stream().max(Integer::compare).orElse(0);
+				int min = c.has("min") ? c.get("min").getAsInt() : 1, max = c.has("max") ? c.get("max").getAsInt() : Integer.MAX_VALUE;
+				return new String[] {got >= min && got <= max ? "ok" : "no", total + " " + String.join("/", want) + (group == null ? "" : " by " + group + " " + groups)};
+			}
+			case "player" -> {
+				var p = srv.getPlayerList().getPlayers().get(0);
+				List<String> found = new ArrayList<>();
+				boolean ok = true;
+				for (var e : c.getAsJsonObject("items").entrySet()) {
+					var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(e.getKey()));
+					int count = 0;
+					for (int k = 0; k < p.getInventory().getContainerSize(); k++) {
+						ItemStack st = p.getInventory().getItem(k);
+						count += st.is(item) ? st.getCount() : 0;
+					}
+					ok &= cond(e.getValue().getAsString(), String.valueOf(count));
+					found.add(e.getKey() + " x" + count);
+				}
+				return new String[] {ok ? "ok" : "no", String.join(", ", found)};
+			}
+			default -> {
+				return new String[] {"no", "unknown kind " + c.get("kind").getAsString()};
+			}
+		}
+	}
+
+	/** Blocks a player puts down: an "unbuilt" cell may hold anything else (ground, plants, water, ore); tools/worldaudit.py's BUILT. */
+	private static final java.util.Set<String> BUILT = java.util.Set.of("chest", "crafting_table", "furnace", "hopper", "torch", "ladder", "glass", "bricks", "cobblestone",
+			"stone_bricks", "iron_block", "oak_planks", "spruce_planks", "birch_planks", "barrel", "campfire", "rail", "scaffolding");
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static String propValue(BlockState st, net.minecraft.world.level.block.state.properties.Property p) {
+		return p.getName((Comparable) st.getValue(p));
+	}
+
+	/** The manifest's conditions on a read value: ">0", ">=1000", "<1", "<=5", "!=x", "~part", or a value it must equal. */
+	static boolean cond(String cond, String value) {
+		for (String op : new String[] {">=", "<=", "!=", ">", "<"}) {
+			if (cond.startsWith(op)) {
+				String rest = cond.substring(op.length()).trim();
+				if (op.equals("!=")) {
+					return !value.equals(rest);
+				}
+				try {
+					double a = Double.parseDouble(value), b = Double.parseDouble(rest);
+					return switch (op) {
+						case ">=" -> a >= b;
+						case "<=" -> a <= b;
+						case ">" -> a > b;
+						default -> a < b;
+					};
+				} catch (NumberFormatException ex) {
+					return false;
+				}
+			}
+		}
+		return cond.startsWith("~") ? value.contains(cond.substring(1)) : value.equals(cond);
+	}
 }
