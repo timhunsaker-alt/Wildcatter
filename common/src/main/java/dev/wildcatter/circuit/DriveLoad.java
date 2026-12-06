@@ -25,6 +25,8 @@ public final class DriveLoad {
 	private final Voltage voltage;
 	private final double powerFactor;
 	private final double frequencyFloor;
+	/** False for a front end that takes its demand at once (a rectifier, whose DC side already climbs at its tap changer's pace). */
+	private final boolean rampsUp;
 	private double demand;
 	/** The share of the demand the power management lets the drives take. */
 	private double limit;
@@ -48,9 +50,15 @@ public final class DriveLoad {
 	 * (docs/multiblocks/conversion.md), which has no power management to hold the island's frequency.
 	 */
 	public DriveLoad(Voltage voltage, double powerFactor, double frequencyFloor) {
+		this(voltage, powerFactor, frequencyFloor, true);
+	}
+
+	/** As above; {@code rampsUp} false: it takes its whole demand at once, with no power management (a cell rectifier's front end). */
+	public DriveLoad(Voltage voltage, double powerFactor, double frequencyFloor, boolean rampsUp) {
 		this.voltage = voltage;
 		this.powerFactor = powerFactor;
 		this.frequencyFloor = frequencyFloor;
+		this.rampsUp = rampsUp;
 	}
 
 	public Voltage voltage() {
@@ -118,6 +126,10 @@ public final class DriveLoad {
 			return;
 		}
 		undervoltage = false;
+		if (!rampsUp) {
+			limit = 1.0;
+			return;
+		}
 		double floor = ElectricalStandard.active().hertz() * frequencyFloor;
 		if (hertz < floor) {
 			limit = Math.max(0, limit * 0.85 - 0.02);   // shed at once

@@ -2,7 +2,42 @@
 
 ## Unreleased
 
+### Substation feeder relay (Built From Scratch ep 7 and 8, Tim 2026-12-05)
+- **The yard's feeder breaker now has its own relay:** a fault on a substation's 12.47 kV feeder used to wait for the transformer's
+  relay. That relay's 51 is set at 150 % of the transformer's full load, so a feeder fault of a few thousand amps took about 2 s, and a
+  500 kcmil feeder cable burned first. The relay panel now also holds a feeder relay (50/51) on the feeder breaker, the same relay as
+  on a generator bus's feeders:
+  - Its 51 picks up at the breaker's rating (IEEE moderately inverse, time dial 1), and its 50 at 8 x that.
+  - It opens the feeder breaker alone, and the panel's reset closes it again.
+  - The Power Meter sets it on the feeder breaker's upper cells.
+  - The transformer's 50/51 is now the backup: it still opens both breakers and locks out.
+  - Both relays' 50s are in the protection race, so a faster fuse or breaker further out clears its own fault alone.
+- **The transformer relay reads the 138 kV line current:** it now reads the current through the 138 kV breaker's poles, where its CTs
+  are. It used to read the largest delta winding current times 1.73. That is right for a balanced load, but on a phase-to-phase fault
+  on the 12.47 kV side it read 13 % low.
+- **Readouts:** the transformer's readout adds "feeder relay: 51 pickup 200 A (MI, TD 1), 50 at 1,600 A (now 0 A)", or "FEEDER TRIPPED
+  (...)" after a trip. The feeder breaker's readout shows its rating and its relay settings.
+- Scene `feeder_fault_trips_breaker`.
+
 ### Fixes (Built From Scratch ep 8, Tim 2026-12-05)
+- **The cell rectifiers hold their setpoint and draw what they deliver:** a cell room closing onto a rectifier standing at its
+  open-circuit voltage (a bus bar replaced, or the dial set before the bars were laid) took several times its setpoint for a moment
+  (48 and 51 kA in the episode's cell room at 14 kA; 108 kA in the new scene), and the AC side then wanted 13-16 MW for 2.2 MW of DC.
+  The rectifiers (4.16 kV and 12.47 kV) now act as current-limited sources: their current limit pulls an inrush back within the same
+  solve, so the current never passes 1.25 x the setpoint, whatever the order of closing the run and setting the dial, and a soft start
+  ramps the current up to the setpoint over 10 s each time the run closes or the dial is raised (a cell idle between batches picks up
+  where it was: the rectifier holds the current it allowed while its run is open, for up to 10 s), so the inrush no longer pulls the
+  12.47 kV line down until the rectifier drops out ("NO AC: UNDERVOLTAGE: 9286 V"). Their AC side
+  takes the DC watts of the coming solve / 0.97 at power factor 0.95, at once: before, it lagged a solve and picked up at the drives'
+  10 % a second, so it read "POWER LIMITED" at half the DC watts while climbing and about 1.0 x the DC watts when running (the
+  `chlor_alkali` rectifier now reads 2494 kW of AC for 2.42 MW of DC). The rectiformer takes the same AC side; a rectiformer yard still
+  pulls an inrush back from solve to solve. Scene `chlor_rectifier_power`; unit tests in `DcTest`.
+- **The Oil mud quest ticks on a short oil-mud section:** the land rig gave the `oil_mud_drilling` milestone only on a drilling tick
+  whose game time was a multiple of 200, so a section of a few seconds could miss it. It now gives it on any drilling tick on oil mud
+  (the quest book still counts it once). Scene `oil_mud_quest`.
+- **Not a bug: the chlorine train's liquefier on a 2 AWG drop.** Both of the train's boxes join in its one main cell. The episode's
+  "liquefier NO POWER" came from its 480 V drop in the default 2 AWG cable (115 A), which the liquefier's 162 A heats until it burns
+  open. Scene `chlor_train_supplies` shows both.
 - **A three-phase line on a crossarm no longer shorts:** the two pins on a distribution crossarm and the pin on its pole top stand in
   neighbouring blocks, and with bare spans on them the circuit treated them as bare metal touching, so every three-phase pole line
   was a dead short between phases. On a real arm those conductors are about 1 m apart and do not flash over, and now the pins of one

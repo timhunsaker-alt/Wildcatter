@@ -232,6 +232,17 @@ Every block now runs on the AC phasor solver. Generators and the big transformer
 - Disconnect switches swing their blades open (a moving part); opening one under load draws an arc.
 - **Removed:** the single-block `distribution_transformer`. Scenes that only needed 12.47 kV from the starter plant now use a 75 kVA pad-mount run backward; the industrial scene uses the GSU; the 138 kV line scene ends in a real substation.
 - Game test: the substation forms at the end of the 138 kV line with its high side 30 degrees ahead and runs the far heater; a feeder fault trips both breakers by relay; a reset brings the feeder back; a disconnect opened after its breaker opens without an arc.
+- **Feeder relay (2026-12-05, Tim):** the relay panel also holds a feeder relay on the feeder breaker. It is the primary protection
+  for the feeder and the transformer's 50/51 is the backup:
+  - 51 picks up at the breaker's rating (MI, TD 1), and 50 at 8 x that.
+  - It opens the feeder breaker alone.
+  - The Power Meter on the breaker's upper cells sets it.
+  - The transformer relay now reads the 138 kV line current at the HV breaker's poles (it used to read the winding current x 1.73,
+    13 % low on a phase-to-phase fault on the 12.47 kV side).
+  - Both 50s are in the protection race.
+  - Scene `feeder_fault_trips_breaker`: a 16.5 MW gas turbine through its 25 MVA GSU and the yard feeds a bolted fault on the feeder
+    cable. With the defaults, the feeder's 50 opens the feeder breaker alone; the 138 kV breaker, the turbine and the cable stay.
+    A fault past the pad-mount at the feeder's end is cleared by its 480 V breaker alone, and neither yard relay trips.
 
 ## Phase 4f: sounds
 - Looping sounds for the pump, pumpjack, drilling rig (motor hum), refinery (fan) and the starter turbine (turbine whine), kept in step with the client by `kinetic/RunningSound`. One-shots: fuse pop, insulator flashover, power-breaker bang (4.16 kV and up), disconnect arc. All from Ludo, sources in `art/sound_source/`.
@@ -2239,6 +2250,12 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
 - **Field Manual:** CHLOR-ALKALI PLANT, CHLORINE, CAUSTIC, HCl, BRINE WELLS. JEI: rock salt's uses name the plant and brine wells.
 - **Tests:** `ChlorAlkaliPlantTest` (3); NeoForge `chlor_alkali`, `brine_well`; client screenshots `chlorAlkali` (plant, cell room, train).
 - **Existing worlds:** unchanged: all new parts; the injection pump takes fresh water only when its discharge reaches a brine wellhead.
+- **Chlor-alkali fix (2026-12-05, Built From Scratch ep 8):** the cell rectifiers are current-limited sources: a load closing onto their
+  open-circuit voltage is pulled back within the solve (`DcSupply.limit`, in `RectifierBlockEntity.protect`), and a 10 s soft start
+  ramps the current to the setpoint whenever the run closes or the dial is raised, in either order of closing the run and setting the
+  dial; their AC side takes the coming solve's DC watts / 0.97 at PF 0.95 with no pickup ramp
+  (`DriveLoad` gains a no-ramp front end). The liquefier's "NO POWER" in the episode was its undersized 2 AWG drop burning open; both of
+  the train's boxes join. NeoForge `chlor_rectifier_power`, `chlor_train_supplies`; `DcTest` (11).
 
 ## 16b2: the full-size conversion plant (2026-11-12; built while Tim was away; decisions: `docs/questions/phase16-uranium.md`, 36-40)
 - Spec `docs/multiblocks/conversion-extensions.md` ("As built (16b2)"). Four fluorine cell houses in series on DC bus bars from the
@@ -2446,6 +2463,8 @@ Answers 2, 15, 20, 21, 22 and 23 of Tailings' `docs/questions/answers-2026-11-10
   sulfur for a hopper under it); a disposal wellhead into the same caprock within 16 blocks takes the bleed water, or the rate falls to
   a third (NO BLEED). NO HOT WATER, NO AIR, CAPROCK SPENT. NeoForge scene `frasch`. Field Manual: FRASCH SULFUR. Quests: five in Oil and
   gas, Frasch sulfur in Chemicals (milestones casing_set, lot_done, well_killed_choke, oil_mud_drilling, cavern_dry, frasch_flowing).
+  The rig gives oil_mud_drilling on any drilling tick on oil mud (2026-12-05; it gave it only when the game time was a multiple of 200, so
+  a short section missed it). NeoForge `oil_mud_quest`.
 - **Phase 23 tests:** `build` passes; the full NeoForge suite passed, 119 of 119 (2026-11-19), and 124 of 124 with Phase 22 merged
   (`world_rules` checks all three new rules). The Fabric client suite was not run (no new
   client scenes).

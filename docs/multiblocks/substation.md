@@ -74,10 +74,59 @@ How the yard works:
 `power_transformer` (`T`) is the controller. Four facings. Forms when the parts touch; the transformer only
 energizes when both breakers can see their buses. Removing a part dissolves it and the transformer de-energizes.
 
-## Protection (Phase 4 plan, approved 2026-10-30)
-The relay panel runs a time-overcurrent relay (51, moderately inverse, pickup 150 % of the transformer's full-load current) and an
-instantaneous relay (50, 800 %) on the transformer, and opens both breakers. Opening a disconnect switch under load draws an arc;
+## Protection (Phase 4 plan, approved 2026-10-30; feeder relay added 2026-12-05)
+The relay panel holds two relays, as a real distribution substation does: a feeder relay on the feeder breaker and a transformer
+overcurrent relay. The feeder relay is the primary protection for the feeder; the transformer relay is the backup for a feeder fault
+and the primary protection for the transformer and the station bus. Opening a disconnect switch under load draws an arc;
 disconnects are opened only after the breakers. The disconnect blades swing open (moving part).
+
+**Feeder relay (50/51 on the feeder breaker's CTs; Tim, 2026-12-05).** It is the same relay as on the 13.8 kV generator bus's feeders
+(docs/multiblocks/gen-bus-protection.md) and the 4.16 kV switchgear: a SEL-351-class feeder relay.
+- **Settings:** the defaults follow the feeder breaker's rating, the mod's feeder-relay convention:
+  - 51 picks up at the highest pickup step at or under the rating, so a 200 A breaker picks up at 200 A.
+  - The curve is IEEE C37.112 moderately inverse at time dial 1.
+  - 50 is set at 8 x the pickup.
+  - As on the generator bus's feeders, the Power Meter sets them on the feeder breaker's upper cells (its relay and control
+    compartment): right-click moves to the next setting, sneak and right-click steps it. Pickup, curve, dial and 50 (off, or 4 to
+    20 x) are all settable.
+- **What it opens:** it opens the feeder breaker alone. There is no lockout: the relay panel's reset closes the breaker again.
+- **50:** it picks up on the solve in which the fault appears and clears in 5 cycles (relay plus breaker, `FAULT_CLEARING_CYCLES`).
+  It takes part in the protection race, so a faster device further out (a fuse, a 480 V breaker) clears its own fault alone.
+- **51:** it runs its curve on the feeder breaker's largest pole current after each solve.
+
+**Transformer relay (50/51 on the 138 kV CTs).**
+- **Settings:** 51 picks up at 150 % of the transformer's full-load current (IEEE moderately inverse, time dial 1), and 50 at 800 %.
+- **What it opens:** both breakers, and it locks out until the panel is reset.
+- **What it reads:** the 138 kV line current through the HV breaker's poles, which is where its CTs sit. Before 2026-12-05 it read
+  the largest delta winding current times sqrt(3). That is right for a balanced load or a three-phase fault, but on a
+  phase-to-phase fault on the 12.47 kV side one 138 kV line carries twice the winding current, so the relay read 2/sqrt(3) low
+  (13 %).
+- **50's race:** it clears in the same 5 cycles and is in the protection race too. On the solve in which both 50s pick up, the
+  feeder's acts first; if it opens the fault, the transformer's never sees it.
+
+**Coordination (worked from the settings; nothing is set by hand).** Everything is referred to the 12.47 kV side, for this
+20 MVA, 138/12.47 kV transformer:
+- **Full-load current:** 20 MVA / (sqrt(3) x 12.47 kV) = 926 A.
+- **51s:**
+  - The transformer's 51 picks up at about 1,390 A and its 50 at about 7,400 A.
+  - A feeder pickup at or under the breaker's largest rating (1,200 A) sits under the transformer's 51 pickup, on the same curve
+    and dial, so the feeder's 51 is faster at every current: it trips and the transformer's 51 resets.
+  - On a phase-to-phase fault the transformer relay sees 2/sqrt(3) more per unit than the feeder. A 1,200 A feeder pickup then
+    runs almost level with it, so keep the pickup at 600 A or under for a clear margin.
+- **50s:**
+  - The feeder's 50 at 8 x the pickup sits under the transformer's 50 for pickups up to 600 A (4,800 A at 600 A).
+  - At a 1,200 A pickup (50 at 9,600 A), a feeder fault between 7,400 and 9,600 A trips the transformer relay as well. Set that
+    feeder's 50 at 6 x (7,200 A) or lower.
+- **The cable:** at a 200 A pickup the feeder's 51 clears a fault under its 50 long before the yard's cable burns. At 1,500 A on
+  500 kcmil MV cable (450 A), the 51 takes 1.4 s and the cable lasts about 21 s.
+
+**Game test (`feeder_fault_trips_breaker`):**
+- **Setup:** a 16.5 MW gas turbine feeds the yard through its 25 MVA GSU, and a three-phase fault (protective grounds) goes on the
+  feeder cable.
+- **With the defaults:** the feeder's 50 opens the feeder breaker alone. The transformer relay does not trip, the 138 kV breaker
+  stays closed, and the cable stays whole.
+- **A fault further out:** a fault past the pad-mount at the feeder's end is cleared by its 480 V three-pole breaker alone. Neither
+  of the yard's relays trips.
 
 ## As built (Phase 4e)
 - One line of parts, the 138 kV side first, the relay panel in front of the transformer:

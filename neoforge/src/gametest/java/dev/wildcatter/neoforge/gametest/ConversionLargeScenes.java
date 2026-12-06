@@ -54,7 +54,7 @@ final class ConversionLargeScenes {
 	}
 
 	/** A run of DC bus bar at height dy between the corners (x, z), both ends included. */
-	private static void bar(GameTestHelper helper, int dy, int[]... corners) {
+	static void bar(GameTestHelper helper, int dy, int[]... corners) {
 		for (int i = 0; i + 1 < corners.length; i++) {
 			int[] a = corners[i];
 			int[] b = corners[i + 1];

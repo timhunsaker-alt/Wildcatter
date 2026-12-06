@@ -47,8 +47,8 @@ layer 0   layer 1
 - **Controls:**
   - **Right-click:** after a trip, it resets and recloses the breaker. Otherwise it reads the cabinet.
   - **Sneak and right-click with the Power Meter:** steps the 51 pickup.
-- A breaker inside a substation yard is still worked by the yard's relay panel (the power transformer's 50/51). A cabinet beside
-  such a breaker adds its own elements too.
+- A breaker inside a substation yard is still worked by the yard's relay panel: the feeder breaker by its feeder relay (50/51, from
+  2026-12-05), and both breakers by the transformer's 50/51. A cabinet beside such a breaker adds its own elements too.
 
 ## Readout (right-click)
 - "Breaker relay cabinet: 12.47 kV breaker (600 A), CLOSED, 42 A; 51 pickup 100 A (MI, TD 1), 50 at 800 A; 81U at 59.3 Hz,

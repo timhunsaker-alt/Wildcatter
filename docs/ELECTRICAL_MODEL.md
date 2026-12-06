@@ -170,6 +170,9 @@ voltage transformers (wye-grounded, 1 MΩ a phase) give the 13.8 kV bus its grou
   51V on each generator breaker, and 50/51 on each 15 kV feeder breaker.
 - 4.16 kV (10d2, docs/multiblocks/mv-switchgear.md): metal-clad switchgear, a main and feeder sections that bus together, each a
   draw-out vacuum breaker (CONNECTED, TEST, DISCONNECTED) with its own 50/51.
+- The 138/12.47 kV substation yard (docs/multiblocks/substation.md): its relay panel holds a feeder relay (50/51 on the feeder
+  breaker, the primary protection for the feeder, from 2026-12-05) and the transformer's 50/51 on the 138 kV CTs, which is the
+  backup for the feeder and opens both breakers.
 - A standalone 12.47 kV or 138 kV breaker (10d2, docs/multiblocks/breaker-relay-cabinet.md) is a yard breaker worked by a breaker
   relay cabinet: 50/51, and 81U under-frequency load shedding on a 12.47 kV breaker.
 - Panels (10d3, docs/multiblocks/panelboards.md): a 120/240 V load centre and a 480Y/277 V panelboard, each a thermal-magnetic
