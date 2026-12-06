@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Cable short circuits (Tim chose "Fix both", 2026-12-06)
+- **A short no longer burns a big cable in a fraction of a second.**
+  - **What changed:** a dead short used to heat cable on the same 120 s rule as an overload, so 500 kcmil MV cable burned in about
+    0.65 s at 5.6 kA. Now a current more than 6 x the conductor's ampacity (a motor's locked-rotor multiple, more than any load draws)
+    is a fault, and the conductor burns on its short-circuit withstand. That is the adiabatic I²t of IEEE Std 242 / ICEA P-32-382.
+  - **The limits:** building wire and cable, as THWN copper, 75 to 150 C; MV cable, as XLP/EPR copper, 90 to 250 C; bare ACSR wire, to
+    645 C. So 500 kcmil MV cable carries 5.6 kA for about 41 s, and 12 AWG carries 1,000 A for about 0.1 s.
+  - **Overloads are unchanged:** up to 6 x, the 120 s rule still applies.
+  - **What keeps the old rule:** busway, bus duct, wool and bare copper wire, covered ACSR, spans and the DC bus bars.
+  - Readouts show "SHORT-CIRCUIT HEATING n% of its I²t withstand" during a fault.
+- **A grounded cable cell reads its real current:** at a cell with protective grounds on it, the three clamp currents meet on the
+  ground conductor and cancel, but the readout added them up. So it read, and heated on, 1.5 x the phase current (8,449 A on a
+  5,632 A fault). It now reads 5,632 A.
+- Scenes `feeder_51_clears_before_cable` (with its 50 off, the yard's feeder 51 clears a 5.6 kA fault in 1.0 s; the transformer's
+  51 would take 1.9 s and the cable lasts 41 s) and `cable_overload_still_burns` (10 AWG at 3.6 x burns open in about 16 s, on the
+  120 s rule).
+
 ### Substation feeder relay (Built From Scratch ep 7 and 8, Tim 2026-12-05)
 - **The yard's feeder breaker now has its own relay:** a fault on a substation's 12.47 kV feeder used to wait for the transformer's
   relay. That relay's 51 is set at 150 % of the transformer's full load, so a feeder fault of a few thousand amps took about 2 s, and a

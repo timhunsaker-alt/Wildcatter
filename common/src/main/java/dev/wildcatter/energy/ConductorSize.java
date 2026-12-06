@@ -10,26 +10,26 @@ import net.minecraft.util.StringRepresentable;
  * duct tables. A wire block is 1 m of conductor; a span block is {@code SPAN_METERS_PER_BLOCK} metres.
  */
 public enum ConductorSize implements StringRepresentable {
-	AWG_12("awg_12", "12 AWG", Family.BUILDING, 20, 6.50e-3, 1.0, 185),
-	AWG_10("awg_10", "10 AWG", Family.BUILDING, 30, 4.07e-3, 1.0, 293),
-	AWG_6("awg_6", "6 AWG", Family.BUILDING, 65, 1.61e-3, 1.0, 742),
-	AWG_2("awg_2", "2 AWG", Family.BUILDING, 115, 0.636e-3, 1.0, 1880),
-	AWG_4_0("awg_4_0", "4/0 AWG", Family.BUILDING, 230, 0.199e-3, 1.0, 5980),
-	KCMIL_500("kcmil_500", "500 kcmil", Family.BUILDING, 380, 0.0846e-3, 1.0, 14140),
-	BUSWAY_800("busway_800", "800 A busway", Family.BUSWAY, 800, 0.02e-3, 1.0, 0),
-	ACSR_SPARROW("acsr_sparrow", "#2 ACSR (Sparrow)", Family.ACSR, 180, 1.05e-3, 1.0, 2850),
-	ACSR_RAVEN("acsr_raven", "1/0 ACSR (Raven)", Family.ACSR, 240, 0.66e-3, 1.0, 4380),
-	ACSR_PENGUIN("acsr_penguin", "4/0 ACSR (Penguin)", Family.ACSR, 340, 0.36e-3, 0.9, 8350),
-	ACSR_LINNET("acsr_linnet", "336.4 kcmil ACSR (Linnet)", Family.ACSR, 530, 0.205e-3, 0.8, 14100),
-	ACSR_DRAKE("acsr_drake", "795 kcmil ACSR (Drake)", Family.ACSR, 900, 0.087e-3, 0.7, 31200),
-	MV_1_0("mv_1_0", "1/0 MV cable", Family.MV_CABLE, 195, 0.40e-3, 1.0, 0),
-	MV_4_0("mv_4_0", "4/0 MV cable", Family.MV_CABLE, 290, 0.199e-3, 1.0, 0),
-	MV_500("mv_500", "500 kcmil MV cable", Family.MV_CABLE, 450, 0.0846e-3, 1.0, 0),
-	STATION_BUS_2000("station_bus_2000", "2000 A station bus", Family.STATION_BUS, 2000, 0.015e-3, 1.0, 0),
+	AWG_12("awg_12", "12 AWG", Family.BUILDING, 20, 6.50e-3, 1.0, 185, 6530),
+	AWG_10("awg_10", "10 AWG", Family.BUILDING, 30, 4.07e-3, 1.0, 293, 10380),
+	AWG_6("awg_6", "6 AWG", Family.BUILDING, 65, 1.61e-3, 1.0, 742, 26240),
+	AWG_2("awg_2", "2 AWG", Family.BUILDING, 115, 0.636e-3, 1.0, 1880, 66360),
+	AWG_4_0("awg_4_0", "4/0 AWG", Family.BUILDING, 230, 0.199e-3, 1.0, 5980, 211600),
+	KCMIL_500("kcmil_500", "500 kcmil", Family.BUILDING, 380, 0.0846e-3, 1.0, 14140, 500000),
+	BUSWAY_800("busway_800", "800 A busway", Family.BUSWAY, 800, 0.02e-3, 1.0, 0, 0),
+	ACSR_SPARROW("acsr_sparrow", "#2 ACSR (Sparrow)", Family.ACSR, 180, 1.05e-3, 1.0, 2850, 66360),
+	ACSR_RAVEN("acsr_raven", "1/0 ACSR (Raven)", Family.ACSR, 240, 0.66e-3, 1.0, 4380, 105600),
+	ACSR_PENGUIN("acsr_penguin", "4/0 ACSR (Penguin)", Family.ACSR, 340, 0.36e-3, 0.9, 8350, 211600),
+	ACSR_LINNET("acsr_linnet", "336.4 kcmil ACSR (Linnet)", Family.ACSR, 530, 0.205e-3, 0.8, 14100, 336400),
+	ACSR_DRAKE("acsr_drake", "795 kcmil ACSR (Drake)", Family.ACSR, 900, 0.087e-3, 0.7, 31200, 795000),
+	MV_1_0("mv_1_0", "1/0 MV cable", Family.MV_CABLE, 195, 0.40e-3, 1.0, 0, 105600),
+	MV_4_0("mv_4_0", "4/0 MV cable", Family.MV_CABLE, 290, 0.199e-3, 1.0, 0, 211600),
+	MV_500("mv_500", "500 kcmil MV cable", Family.MV_CABLE, 450, 0.0846e-3, 1.0, 0, 500000),
+	STATION_BUS_2000("station_bus_2000", "2000 A station bus", Family.STATION_BUS, 2000, 0.015e-3, 1.0, 0, 0),
 	/** 15 kV non-segregated phase bus duct from a generator (docs/multiblocks/gas-turbine.md). */
-	BUS_DUCT_1200("bus_duct_1200", "1,200 A generator bus duct", Family.STATION_BUS, 1200, 0.025e-3, 1.0, 0),
+	BUS_DUCT_1200("bus_duct_1200", "1,200 A generator bus duct", Family.STATION_BUS, 1200, 0.025e-3, 1.0, 0, 0),
 	/** The 45 MW peaker's generator bus (docs/multiblocks/aeroderivative.md). */
-	BUS_DUCT_3000("bus_duct_3000", "3,000 A generator bus duct", Family.STATION_BUS, 3000, 0.010e-3, 1.0, 0);
+	BUS_DUCT_3000("bus_duct_3000", "3,000 A generator bus duct", Family.STATION_BUS, 3000, 0.010e-3, 1.0, 0, 0);
 
 	/** Which set of sizes a conductor comes in. */
 	public enum Family {
@@ -50,8 +50,9 @@ public enum ConductorSize implements StringRepresentable {
 	private final double ohmsPerMeter;
 	private final double spanFactor;
 	private final double breakingLbf;
+	private final double circularMils;
 
-	ConductorSize(String id, String label, Family family, double amps, double ohmsPerMeter, double spanFactor, double breakingLbf) {
+	ConductorSize(String id, String label, Family family, double amps, double ohmsPerMeter, double spanFactor, double breakingLbf, double circularMils) {
 		this.id = id;
 		this.label = label;
 		this.family = family;
@@ -59,6 +60,29 @@ public enum ConductorSize implements StringRepresentable {
 		this.ohmsPerMeter = ohmsPerMeter;
 		this.spanFactor = spanFactor;
 		this.breakingLbf = breakingLbf;
+		this.circularMils = circularMils;
+	}
+
+	/** The conductor's area in circular mils (the AWG table; an ACSR code word's aluminium area); 0 for busway and bus duct. */
+	public double circularMils() {
+		return circularMils;
+	}
+
+	/**
+	 * Its short-circuit withstand, A²s, insulated (docs/phase4-conductors.md): building wire and cable as THWN copper, 75 C to 150 C; MV
+	 * cable as XLP/EPR copper, 90 C to 250 C. 0 for a family the source gives no insulated withstand for.
+	 */
+	public double insulatedWithstand() {
+		return switch (family) {
+			case BUILDING -> FaultHeat.insulatedCopper(circularMils, dev.wildcatter.Tuning.THWN_OPERATING_C, dev.wildcatter.Tuning.THWN_SHORT_CIRCUIT_C);
+			case MV_CABLE -> FaultHeat.insulatedCopper(circularMils, dev.wildcatter.Tuning.XLP_OPERATING_C, dev.wildcatter.Tuning.XLP_SHORT_CIRCUIT_C);
+			default -> 0;
+		};
+	}
+
+	/** Its short-circuit withstand, A²s, bare: stranded ACSR to 645 C. 0 for the others (no source for bare copper here). */
+	public double bareWithstand() {
+		return family == Family.ACSR ? FaultHeat.bareAcsr(circularMils) : 0;
 	}
 
 	/**

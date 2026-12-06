@@ -58,6 +58,7 @@ final class FeederRelayScenes {
 	static Map<String, Consumer<GameTestHelper>> scenes() {
 		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
 		scenes.put("feeder_fault_trips_breaker", FeederRelayScenes::feederFault);
+		scenes.put("feeder_51_clears_before_cable", h -> build(h, () -> fiftyOneAlone(h)));   // the cable's short-circuit withstand (2026-12-06)
 		return scenes;
 	}
 
@@ -97,6 +98,11 @@ final class FeederRelayScenes {
 	}
 
 	static void feederFault(GameTestHelper helper) {
+		build(helper, () -> fiftyTrip(helper));
+	}
+
+	/** The turbine, its GSU, the yard, the feeder cable, the pad-mount and its 480 V breaker; {@code then} once the turbine is on its bus. */
+	private static void build(GameTestHelper helper, Runnable then) {
 		floor(helper, -2, -12, PAD + 6, 14);
 		// the gas turbine, as unit_differentials builds it: inlet house, generator and its breaker, the HRSG for its exhaust, kerosene
 		place(helper, WildcatterBlocks.GAS_TURBINE, 20, U, 0, NORTH);          // x 20-23, z 0-9
@@ -146,7 +152,7 @@ final class FeederRelayScenes {
 			gt.setWantRun(true);
 			helper.runAfterDelay(200, () -> {
 				gt.skipStartForTest();
-				helper.runAfterDelay(200, () -> fiftyTrip(helper));
+				helper.runAfterDelay(200, then);
 			});
 		});
 	}
@@ -206,5 +212,71 @@ final class FeederRelayScenes {
 			log(scene, String.format("ok (the feeder's 50 saw %.0f A on the bolted feeder fault)", fiftyAmps));
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The feeder's 50 set off with the Power Meter's steps: the bolted fault on the feeder cable is cleared by the feeder's 51 alone, before
+	 * the transformer relay's 51 (worked out from the 138 kV current it reads) and before the cable burns, now that 500 kcmil MV cable
+	 * burns on its short-circuit withstand (1.29 x 10^9 A²s, about 41 s at 5.6 kA), not the 120 s overload rule (about 0.65 s). The faulted
+	 * cell reads the phase current, not 1.5 times it.
+	 */
+	private static void fiftyOneAlone(GameTestHelper helper) {
+		String scene = "feeder_51_clears_before_cable";
+		BreakerBlockEntity b = feederBreaker(helper);
+		check(helper, read(helper, 20, U, 0).contains("breaker CLOSED") && b.closed(), "the turbine and the feeder should be on: " + read(helper, 20, U, 0) + " | " + feeder(helper));
+		for (int k = 0; k < 3; k++) {
+			b.nextFeederSetting();   // right-click: pickup, curve, dial, to the 50 setting
+		}
+		for (int k = 0; k < 8 && b.feederRelay().instantaneous() > 0; k++) {
+			b.stepFeederRelay();     // sneak and right-click until it reads off
+		}
+		check(helper, b.feederRelay().instantaneous() == 0, "the feeder's 50 should step to off: " + feeder(helper));
+		long t0 = helper.getLevel().getGameTime();
+		long[] opened = {-1};
+		double[] during = {0, 0, 0};   // the feeder's current, the 138 kV current, the faulted cell's reading
+		grounds(helper, true);
+		helper.runAfterDelay(6, () -> {
+			String y = yard(helper);
+			String cell = read(helper, FAULT, U, LINE);
+			during[0] = number(y, "feeder relay: .*\\(now ([\\d,.]+) A\\)");
+			during[1] = number(y, "relays: 51 picks up at [\\d,]+ A, 50 at [\\d,]+ A \\(now ([\\d,.]+) A\\)");
+			during[2] = number(cell, "carrying ([\\d,]+) A");
+			log(scene, "fault | yard " + y + " | cell " + cell);
+		});
+		watch(helper, b, t0, opened);
+		helper.runAfterDelay(101, () -> {
+			String f = feeder(helper);
+			String y = yard(helper);
+			log(scene, "after " + opened[0] + " ticks | feeder " + f + " | yard " + y + " | 138 kV " + hv(helper) + " | turbine " + read(helper, 20, U, 0) + " | cell " + read(helper, FAULT, U, LINE));
+			check(helper, opened[0] > 0 && f.contains("feeder relay 51 time overcurrent"), "the feeder relay's 51 should open the feeder breaker: " + f);
+			check(helper, !y.contains("RELAY TRIPPED") && hv(helper).contains("CLOSED"), "the transformer relay should not trip first: " + y + " | " + hv(helper));
+			check(helper, read(helper, 20, U, 0).contains("breaker CLOSED"), "the feeder should clear before the turbine's stator trips: " + read(helper, 20, U, 0));
+			check(helper, cableWhole(helper), "the feeder should clear before its cable burns");
+			check(helper, Math.abs(during[2] - during[0]) < 0.02 * during[0], String.format("the faulted cell should read the phase current (%.0f A), not 1.5 x it: %.0f A", during[0], during[2]));
+			double seconds = opened[0] / 20.0;
+			double m = during[1] / number(y, "relays: 51 picks up at ([\\d,]+) A");
+			double transformer = m > 1 ? dev.wildcatter.Tuning.RELAY_TIME_DIAL * (0.0515 / (Math.pow(m, 0.02) - 1.0) + 0.114) : Double.POSITIVE_INFINITY;
+			MultiCableBlockEntity cable = entity(helper, FIRST, U, LINE, MultiCableBlockEntity.class);
+			double burn = dev.wildcatter.energy.FaultHeat.secondsToBurn(during[0], cable.size().insulatedWithstand());
+			log(scene, String.format("feeder %.0f A cleared by its 51 in %.2f s; the transformer's 51 at %.0f A on 138 kV (%.2f x) would take %.2f s; the cable withstands %.1f s",
+					during[0], seconds, during[1], m, transformer, burn));
+			check(helper, during[0] > dev.wildcatter.Tuning.MOTOR_LOCKED_ROTOR_MULTIPLE * cable.size().amps(), "the fault should be in the cable's fault regime: " + during[0]);
+			check(helper, seconds < transformer && seconds < burn, String.format("the feeder's 51 (%.2f s) should beat the transformer's (%.2f s) and the cable (%.1f s)", seconds, transformer, burn));
+			grounds(helper, false);
+			log(scene, "ok");
+			helper.succeed();
+		});
+	}
+
+	/** Notes the tick the feeder breaker opens: one callback at a time (a hundred scheduled at once can rehash the test's map under its walk). */
+	private static void watch(GameTestHelper helper, BreakerBlockEntity b, long t0, long[] opened) {
+		long at = helper.getLevel().getGameTime() - t0;
+		if (at > 0 && !b.closed()) {
+			opened[0] = at;
+			return;
+		}
+		if (at < 100) {
+			helper.runAfterDelay(1, () -> watch(helper, b, t0, opened));
+		}
 	}
 }

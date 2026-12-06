@@ -323,4 +323,9 @@ public final class Circuit {
 	public double through(int node) {
 		return network.through(node);
 	}
+
+	/** As {@link #through(int)}, with the shunt branches in {@code together} counted as one: their phasor sum. */
+	public double through(int node, int[] together) {
+		return network.through(node, together);
+	}
 }

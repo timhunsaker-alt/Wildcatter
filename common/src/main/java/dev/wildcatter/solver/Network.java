@@ -352,6 +352,33 @@ public final class Network {
 	}
 
 	/** How much current is passing through a node: half the sum of everything flowing in and out of it. */
+	/**
+	 * As {@link #through(int)}, with the branches in {@code together} (a set of shunts, such as the three clamps of a grounding set) taken
+	 * as one branch: their phasor sum, oriented as declared. At the clamps' common node their currents meet 120 degrees apart and
+	 * cancel, so summing their magnitudes would read 1.5 times the phase current there.
+	 */
+	public double through(int node, int[] together) {
+		double sum = 0;
+		Complex joint = Complex.ZERO;
+		boolean any = false;
+		for (int id : resistorsAt.getOrDefault(node, List.of())) {
+			if (groundTies.contains(id)) {
+				continue;
+			}
+			boolean grouped = false;
+			for (int t : together) {
+				grouped |= t == id;
+			}
+			if (grouped) {
+				joint = joint.plus(solver.current(id));
+				any = true;
+			} else {
+				sum += solver.current(id).abs();
+			}
+		}
+		return (sum + (any ? joint.abs() : 0)) / 2.0;
+	}
+
 	public double through(int node) {
 		double sum = 0;
 		for (int id : resistorsAt.getOrDefault(node, List.of())) {

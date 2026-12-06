@@ -223,4 +223,33 @@ class NetworkTest {
 		assertTrue(!net.reachesAcross(c, generator, java.util.Set.of(second)), "its high side does not, without passing through it");
 		assertTrue(!net.reachesAcross(d, generator, java.util.Set.of(first, second)), "nor its low side with the GSU skipped too");
 	}
+
+	/**
+	 * A grounding set on a cable cell: three clamps from A, B and C to the cell's G node. Each phase's node reads its phase current; G,
+	 * where the clamps meet 120 degrees apart, reads their phasor sum (nothing, balanced), not half their magnitudes' sum (1.5 x).
+	 */
+	@Test
+	void groundingSetReadsThePhaseCurrentNotOneAndAHalfTimesIt() {
+		Network net = new Network(0.01, 0.01);
+		int[] hot = new int[3];
+		int neutral = net.node();
+		supply(net, hot, neutral);
+		int[] cell = new int[3];
+		int g = net.node();
+		net.ground(g);
+		int[] clamps = new int[3];
+		for (int k = 0; k < 3; k++) {
+			cell[k] = net.node();
+			net.port(new Network.Cell(1, 0, 0), WEST, k, 0, cell[k], 0.001, false);
+			clamps[k] = net.resistor(cell[k], g, 0.001);
+		}
+		assertTrue(net.solve());
+		double phase = net.current(clamps[0]);
+		assertTrue(phase > 1000, "a bolted fault: " + phase);
+		for (int k = 0; k < 3; k++) {
+			assertEquals(phase, net.through(cell[k], clamps), phase * 0.01, "phase " + k + " reads its own current");
+		}
+		assertEquals(1.5 * phase, net.through(g), phase * 0.01, "summing magnitudes reads G at 1.5 x the phase current");
+		assertEquals(0, net.through(g, clamps), phase * 0.01, "the clamps' currents cancel on G");
+	}
 }
