@@ -5469,9 +5469,11 @@ final class Bfs08Episode {
 		mark("drilling: " + reading(F_SUB));
 		settle();
 		stopFilm();
-		// the cover on water mud; the player stays at the console and stops it the moment the depth is reached
-		sprint(() -> rigDepth() >= changeDepth - 1, 120000, "drilling the cover on water mud to the change of mud");
-		click(F_CONSOLE);
+		// the cover on water mud; the player stays at the console, hand empty and aimed, and stops it the tick the depth is reached (dry 23: a
+		// click that first walked into reach and cleared the hand let the rig make 7 m more)
+		armConsole();
+		sprint(() -> rigDepth() >= changeDepth, 120000, "drilling the cover on water mud to the change of mud");
+		pressConsole();
 		log("stopped for the change of mud at " + rigDepth() + " m down (" + holeBottom(FH) + "): " + cut(reading(F_SUB)));
 		if (rigDepth() >= capDepth || !reading(F_SUB).contains("stopped")) {
 			log("FAILED: the change of mud not made above the caprock: " + rigDepth() + " m down | " + cut(reading(F_SUB)));
@@ -5510,13 +5512,9 @@ final class Bfs08Episode {
 		}
 		sprint(() -> reading(F_SUB).contains("ES ok"), 6000, "the oil mud mixed");
 		log("oil mud: " + cut(reading(F_SUB)) + " | hopper " + cut(reading(F_MHOPPER)) + " | water pump " + cut(reading(F_WATER)) + " | diesel " + cut(reading(F_DIESEL)));
-		// on oil mud into the caprock. The quest's milestone comes on a drilling tick when the game time is a multiple of 200; the console is
-		// clicked a little before one (the player waits off camera), so the first stand on oil mud is drilling when it comes
+		// on oil mud into the caprock (the quest ticks while it drills on oil mud)
 		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
 		context.waitTicks(wanted(n, "fr_oil") ? 40 : 3);
-		for (int i = 0; i < 200 && gameTime() % 200 != 150; i++) {
-			context.waitTick();
-		}
 		startFilm(n, "fr_oil");
 		cue("M06");
 		click(F_CONSOLE);
@@ -5528,12 +5526,13 @@ final class Bfs08Episode {
 			context.waitTick();
 		}
 		log("near the caprock: " + rigDepth() + " m down (" + holeBottom(FH) + ") | " + cut(reading(F_SUB)));
+		armConsole();
 		startFilm(n, "fr_stop");
 		cue("F03");
 		for (int i = 0; i < 6000 && rigDepth() < capDepth && !reading(F_SUB).contains("NO MUD"); i++) {
 			context.waitTick();
 		}
-		click(F_CONSOLE);
+		pressConsole();
 		mark("stopped: " + holeBottom(FH) + " | " + reading(F_SUB));
 		settle();
 		stopFilm();
@@ -5546,8 +5545,22 @@ final class Bfs08Episode {
 		}
 	}
 
-	/** Metres one bucket's oil mud drilled before the rig read NO MUD (dry 22: from 43 m to 66 m down). */
-	static final int OIL_MUD_REACH_M = 23;
+	/** Metres one bucket's oil mud drilled before the rig read NO MUD (dry 22: 43 m to 66 m down; dry 23: 27 m to 47 m, the bucket into a
+	 *  tank that kept 20 L): the smaller. */
+	static final int OIL_MUD_REACH_M = 20;
+
+	/** The driller's console in reach, the hand empty and the look on it: a press is then one tick. */
+	private void armConsole() {
+		reach(F_CONSOLE);
+		emptyHand();
+		face(Vec3.atCenterOf(F_CONSOLE), 4);
+	}
+
+	/** The console pressed at once (armConsole first). */
+	private void pressConsole() {
+		useOn(F_CONSOLE, faceToward(F_CONSOLE));
+		mark("console: " + reading(F_SUB));
+	}
 
 	/** The rig's depth, m, as it reads it ("N m down"). */
 	private int rigDepth() {
@@ -5555,9 +5568,6 @@ final class Bfs08Episode {
 		return m.find() ? Integer.parseInt(m.group(1)) : 0;
 	}
 
-	private long gameTime() {
-		return server.computeOnServer(srv -> srv.overworld().getGameTime());
-	}
 
 	/** The top of the caprock in the column at (x, z). */
 	private int capTopAt(int x, int z) {
