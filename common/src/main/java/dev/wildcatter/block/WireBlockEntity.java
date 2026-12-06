@@ -113,6 +113,19 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		return size().amps();
 	}
 
+	private final dev.wildcatter.energy.FaultHeat faultHeat = new dev.wildcatter.energy.FaultHeat();
+
+	/**
+	 * Its short-circuit withstand, A²s (docs/phase4-conductors.md): plastic building wire as THWN copper; bare ACSR to 645 C. 0 for wool,
+	 * bare copper and covered ACSR, which keep the 120 s rule at every current (the source gives no withstand for them).
+	 */
+	private double withstand() {
+		if (block().plastic()) {
+			return size().family() == dev.wildcatter.energy.ConductorSize.Family.BUILDING ? size().insulatedWithstand() : 0;
+		}
+		return block().wool() ? 0 : size().bareWithstand();
+	}
+
 	/** Bare copper, because there is no insulation or because it has worn through. */
 	public boolean exposed() {
 		return block().plastic() ? false : !block().wool() || wear >= 1.0;
@@ -162,9 +175,18 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		amps = circuit.through(node);
 		double ratio = amps / ampacity();
 
-		// Heat: its temperature follows the square of its current over a couple of minutes (energy/WireHeat)
-		heat = dev.wildcatter.energy.WireHeat.step(heat, ratio, ticks / 20.0);
-		if (dev.wildcatter.energy.WireHeat.burnt(heat) && level instanceof ServerLevel server) {
+		// Heat: its temperature follows the square of its current over a couple of minutes (energy/WireHeat); past a motor's locked-rotor
+		// multiple of its ampacity it is a fault, and its I²t runs against its short-circuit withstand (energy/FaultHeat)
+		double withstand = withstand();
+		boolean burnt;
+		if (withstand > 0 && dev.wildcatter.energy.FaultHeat.isFault(ratio)) {
+			burnt = faultHeat.step(amps, ratio, withstand, ticks / 20.0);
+		} else {
+			faultHeat.step(amps, ratio, withstand, ticks / 20.0);
+			heat = dev.wildcatter.energy.WireHeat.step(heat, ratio, ticks / 20.0);
+			burnt = dev.wildcatter.energy.WireHeat.burnt(heat);
+		}
+		if (burnt && level instanceof ServerLevel server) {
 			burnOut(server);
 			return;
 		}
@@ -263,7 +285,7 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 				: wear >= 1.0 ? "wool worn OUT, bare " + metal() : "wool " + Math.round(wear * 100) + "% worn";
 		return Component.literal((undersized().isEmpty() ? "" : undersized() + ". ") + getBlockState().getValue(CableBlock.CONDUCTOR).label() + " wire (" + block.voltage().label() + (block.voltage() == Voltage.LOW ? "" : ", " + fmt(block.voltage().nominal()) + " V to neutral") + ", " + size().label() + ", " + insulation + "): "
 				+ fmt(volts) + " V, " + fmt(amps) + " A of " + fmt(ampacity()) + " A allowed"
-				+ (dev.wildcatter.energy.WireHeat.readout(heat)) + String.format(", %.1f Hz", hertz) + (lifted == 0 ? "" : "; " + notLanded()));
+				+ (dev.wildcatter.energy.WireHeat.readout(heat) + faultHeat.readout(withstand())) + String.format(", %.1f Hz", hertz) + (lifted == 0 ? "" : "; " + notLanded()));
 	}
 
 	private static String fmt(double value) {
@@ -275,6 +297,7 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		super.saveAdditional(output);
 		output.putDouble("wear", wear);
 		output.putDouble("heat", heat);
+		output.putDouble("faultI2t", faultHeat.used());
 		if (lifted != 0) {
 			output.putInt("lifted", lifted);
 		}
@@ -288,6 +311,7 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 		super.loadAdditional(input);
 		wear = input.getDoubleOr("wear", 0);
 		heat = input.getDoubleOr("heat", 0);
+		faultHeat.setUsed(input.getDoubleOr("faultI2t", 0));
 		lifted = input.getIntOr("lifted", 0) & 63;
 		size = ConductorSize.byId(input.getStringOr("size", ""));
 	}

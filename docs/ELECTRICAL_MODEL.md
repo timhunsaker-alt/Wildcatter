@@ -192,6 +192,9 @@ voltage transformers (wye-grounded, 1 MΩ a phase) give the 13.8 kV bus its grou
     the 4.16 kV lineup has 87B in its main.
   - 87T on every true-size transformer of 10 MVA and up but the yard's (0.3 pu, 25 % slope, zone to the bounding breakers, 86T);
     87G on the big generators (0.1 pu, 10 % slope). 86B transfer-trips the 138 kV breakers of a GSU straight off a generator bus.
+  - Short-circuit withstand (2026-12-06, docs/phase4-conductors.md): a conductor carrying more than 6 x its ampacity (a motor's
+    locked-rotor multiple) is in a fault, and burns on its adiabatic I²t (IEEE 242 / ICEA P-32-382: copper THWN 75-150 C, XLP/EPR
+    90-250 C; bare ACSR 645 C). Up to 6 x, the 120 s overload rule is unchanged.
   - The grounding clamp set is ASTM F855 grade 3 (35 kA for 15 cycles, I²t 3.06 x 10^8 A²s) and burns off past it.
   - GFCI/RCD: a shock puts a 1,000 ohm body path (IEC 60479-1) from the touched conductor to earth.
   - Current-limiting fuses (class J, E-rated) clear inside half a cycle above 15 x or 20 x their rating; peak let-through

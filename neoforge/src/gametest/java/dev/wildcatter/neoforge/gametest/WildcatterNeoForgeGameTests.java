@@ -83,6 +83,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(FloatingReferenceScenes.scenes());   // floating islands' voltage to earth (PhasorSolver, Tim, 2026-12-03)
 		GRID_SCENES.putAll(CrossarmScenes.scenes());   // pins on one crossarm do not short each other (2026-12-05)
 		GRID_SCENES.putAll(FeederRelayScenes.scenes());   // the yard's feeder relay is primary, the transformer relay backup (Tim, 2026-12-05)
+		GRID_SCENES.putAll(CableHeatScenes.scenes());   // overloads keep the 120 s rule; faults burn on their I²t withstand (Tim, 2026-12-06)
 	}
 
 	/** A stand-in for Tailings' zircon concentrate: in #wildcatter:zircon_feed at 50 kg by this mod's data (GridAnswerScenes.zirconFeed). */
@@ -233,8 +234,9 @@ public class WildcatterNeoForgeGameTests {
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 120)));
 			}
 			for (String scene : CHEM_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
+				int ticks = scene.equals("chlor_train_supplies") ? 10000 : 6000;   // its 2 AWG drop burns on the 120 s rule alone: up to about 280 s from cold
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
-						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), 6000, 1, true,
+						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), ticks, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 120)));
 			}
 			for (String scene : FERRO_SCENES.keySet()) {

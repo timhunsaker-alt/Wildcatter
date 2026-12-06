@@ -102,3 +102,55 @@ to earth at every piece, as a ground wire is. Sizes are the building wire's, 12 
 
 Proof: NeoForge `single_phase_cable_lamp`, `single_phase_cable_one_conductor`, `wire_undersized`, `fittings_on_placement`; Fabric client
 `wireLook` (screenshots).
+
+# Short-circuit withstand (Tim chose "Fix both", 2026-12-06; branch `cable-fault`)
+
+A dead short used to burn a cable on the same 120 s heating rule as an overload (energy/WireHeat). On that rule, 500 kcmil MV cable
+burned in about 0.65 s at 5.6 kA. A real 500 kcmil copper XLPE cable carries 5.6 kA for about 40 s before reaching its short-circuit
+temperature. Now there are two regimes, split by the current.
+
+## Where the regimes split
+- **Overload regime:** the conductor carries up to `MOTOR_LOCKED_ROTOR_MULTIPLE` (6, NEMA design B) times its ampacity.
+  - WireHeat is unchanged: the rise follows ratio² with the 120 s time constant and burns at 1.8 x the rated rise.
+  - A motor's locked-rotor current is the most any load in the mod draws (WireHeat is already built so a motor's start passes). A
+    conductor is sized for at least its load's full-load current, so nothing but a fault puts more than 6 x its ampacity through it.
+- **Fault regime:** above 6 x its ampacity the current is a short circuit.
+  - The conductor heats adiabatically: I²t adds up against its short-circuit withstand, and it burns when the total passes the limit.
+  - Its overload rise is held while the fault flows.
+  - Below 6 x, the I²t it has taken cools away on the same 120 s time constant.
+  - The withstand assumes the conductor starts at its rated operating temperature, as the standard does (the conservative case).
+- **The step at 6 x:** for a large conductor there is a jump at the split. On the 120 s rule, 500 kcmil MV cable at just under 6 x
+  burns in a few seconds; just over, it lasts about 3 minutes. The 120 s rule is kept for overloads as Tim decided. It is what is
+  pessimistic for large conductors: their real thermal time constant is tens of minutes.
+
+## The withstand (IEEE Std 242, ICEA P-32-382; SKM "Equipment Damage Curves: Conductors")
+- **Insulated copper:** t = 0.0297 log10[(T2 + 234) / (T1 + 234)] (A / I)², where A is the area in circular mils, I the rms amps and t
+  the seconds. T1 is the insulation's rated operating temperature and T2 its short-circuit limit. The same source gives insulated
+  aluminium as 0.0125 and 228; the mod has no insulated aluminium conductor.
+- **Bare stranded ACSR:** t = (0.0862 A / I)², with A the aluminium area in circular mils (645 C limit).
+- **Range:** the source gives these for 0.01 to 10 s, with an "emergency" range beyond. IEC 60364-4-43 uses the adiabatic method up
+  to 5 s. Above 6 x its ampacity a fault on any conductor here is cleared, or burns it, well inside that.
+
+| Conductor in the mod | Insulation (temperatures) | Area, cmil | I²t limit, A²s |
+|---|---|---|---|
+| Building wire and cable, 12 AWG to 500 kcmil (plastic wire, three-phase and single-phase cable) | THWN, 75 C to 150 C (copper) | 6,530 to 500,000 | 1.19 x 10^5 (12 AWG) to 7.0 x 10^8 (500 kcmil) |
+| MV cable 1/0, 4/0, 500 kcmil | XLP or EPR, 90 C to 250 C (copper) | 105,600 / 211,600 / 500,000 | 5.8 x 10^7 / 2.3 x 10^8 / 1.29 x 10^9 |
+| Bare ACSR wire, Sparrow to Drake | bare, 645 C | aluminium 66,360 to 795,000 | 3.3 x 10^7 to 4.7 x 10^9 |
+
+Areas are the standard sizes' (AWG table; the ACSR code words' aluminium kcmil).
+
+## What keeps the overload rule at every current
+The source gives no conductor withstand for these, so their burn-out is unchanged:
+- busway, station bus and generator bus duct (rated by short-circuit tests, UL 857 and IEEE C37.23);
+- wool-insulated and bare copper wire;
+- covered (plastic) ACSR wire;
+- overhead spans and leads (their own 10 minute rule);
+- the DC bus bars.
+
+## Current at a faulted cable cell
+Reading the cable's current used to be wrong at a cell with protective grounds on it.
+- **How it was read:** each conductor's current was half the sum of the magnitudes of every branch at its node. At the grounds, the
+  three clamp currents meet on the ground conductor 120 degrees apart and cancel, but their magnitudes added up. So the cell read 1.5
+  times the phase current (8,449 A on a 5,632 A fault) and heated on that.
+- **How it is read now:** the clamps count as one branch, their phasor sum. The phase conductors read their own current, and the
+  ground conductor reads what really flows in it.

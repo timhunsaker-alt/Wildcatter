@@ -434,7 +434,9 @@ final class ChemicalScenes {
 			check(helper, train.making() > 0 && read(helper, 0, U, 0).contains("chlorine compressor: running"), "the compressor (west box, 4.16 kV) should run: " + chain);
 			check(helper, train.liquefying() > 0 && read(helper, 0, U, 0).contains("liquefier: running"), "the liquefier (north box, 480 V) should run into the filler: " + chain);
 			check(helper, filler.liquidRoom() < 2 * Tuning.CL2_TON_KG, "the filler should take liquid chlorine: " + chain);
-			await(helper, 3600, new int[0][], () -> helper.getLevel().getBlockState(abs(helper, 0, U, -1)).isAir(), () -> {
+			// 162 A on 115 A is 1.41x: on the 120 s rule its heat heads for 2.0 against a burn at 1.8, so it burns in about 195 s from its
+			// rating, 280 s from cold. The liquefier's start, past 6x, counts against its short-circuit withstand and no longer heats it first.
+			await(helper, 7000, new int[0][], () -> helper.getLevel().getBlockState(abs(helper, 0, U, -1)).isAir(), () -> {
 				String after = " | train " + read(helper, 0, U, 0) + " | filler " + read(helper, 0, U, 10);
 				check(helper, helper.getLevel().getBlockState(abs(helper, 0, U, -1)).isAir(), "the 2 AWG drop should burn open under the liquefier's 165 A: " + after);
 				helper.runAfterDelay(60, () -> {

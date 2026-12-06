@@ -243,6 +243,13 @@ Every block now runs on the AC phasor solver. Generators and the big transformer
   - Scene `feeder_fault_trips_breaker`: a 16.5 MW gas turbine through its 25 MVA GSU and the yard feeds a bolted fault on the feeder
     cable. With the defaults, the feeder's 50 opens the feeder breaker alone; the 138 kV breaker, the turbine and the cable stay.
     A fault past the pad-mount at the feeder's end is cleared by its 480 V breaker alone, and neither yard relay trips.
+- **Short-circuit withstand (2026-12-06, Tim: "Fix both"; docs/phase4-conductors.md):**
+  - Past 6 x its ampacity (`MOTOR_LOCKED_ROTOR_MULTIPLE`) a conductor is in a fault and burns on its adiabatic I²t (energy/FaultHeat:
+    IEEE 242 / ICEA P-32-382; THWN copper 75-150 C, XLP/EPR copper 90-250 C, bare ACSR 645 C).
+  - Up to 6 x, the 120 s WireHeat rule is unchanged.
+  - Busway, bus duct, wool and bare copper wire, covered ACSR, spans and DC bus bars keep the old rule.
+  - A grounded cable cell reads the phase current, not 1.5 x it (`Network.through(node, together)`).
+  - Scenes `feeder_51_clears_before_cable` and `cable_overload_still_burns`.
 
 ## Phase 4f: sounds
 - Looping sounds for the pump, pumpjack, drilling rig (motor hum), refinery (fan) and the starter turbine (turbine whine), kept in step with the client by `kinetic/RunningSound`. One-shots: fuse pop, insulator flashover, power-breaker bang (4.16 kV and up), disconnect arc. All from Ludo, sources in `art/sound_source/`.
