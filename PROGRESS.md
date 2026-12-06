@@ -353,6 +353,8 @@ Every block now runs on the AC phasor solver. Generators and the big transformer
   with steps, brand tag and ground wire moulding, climbable.
   - **Crossarm**, 8 ft fir on two braces: clicked on a pole within 2 m of its top it bolts on 0.3 m below the top, across
     the line; lower, where clicked. It fills the cells either side of the pole (the first footprint with a gap).
+    Its two pins and the pole-top pin stand in neighbouring cells but never touch in the circuit (about 1 m apart): a three-phase
+    line on one arm no longer shorts phase to phase (crossarm fix, 2026-12-05). Pins of different poles that touch still short.
   - **H-frame** for 138 kV: two 75 ft poles 4 m apart, a 9 m crossbeam clicked onto their tops, an X-brace below.
   - Hardware needs its poles: break a pole and its arm, crossbeam or brace drops, and their insulators with them.
 - **Insulators** now know their mount: on an arm, on a pole-top pin (0.3 m higher), or a 138 kV string of nine bells

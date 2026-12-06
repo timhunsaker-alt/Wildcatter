@@ -1,10 +1,13 @@
 package dev.wildcatter.block;
 
+import dev.wildcatter.multiblock.BigParts;
 import dev.wildcatter.multiblock.Footprint;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An 8 ft distribution crossarm (docs/multiblocks/poles.md): a fir arm 2.44 m long on two braces, bolted across a pole 0.3 m
@@ -18,6 +21,17 @@ public class CrossarmPartBlock extends PoleHardwareBlock {
 
 	public CrossarmPartBlock(Properties properties) {
 		super(properties, FOOTPRINT, "crossarm_dist");
+	}
+
+	/** The pole cell the arm with a cell at {@code cell} is bolted to (beside its top cell in the standard place), or null if no arm is there. */
+	public static @Nullable BlockPos poleOf(BlockGetter level, BlockPos cell) {
+		BlockState state = level.getBlockState(cell);
+		if (!(state.getBlock() instanceof CrossarmPartBlock arm)) {
+			return null;
+		}
+		BlockPos main = BigParts.main(cell, state);
+		BlockState at = level.getBlockState(main);
+		return arm.poles(main, arm.facing(at.is(arm) ? at : state)).get(0);
 	}
 
 	@Override

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixes (Built From Scratch ep 8, Tim 2026-12-05)
+- **A three-phase line on a crossarm no longer shorts:** the two pins on a distribution crossarm and the pin on its pole top stand in
+  neighbouring blocks, and with bare spans on them the circuit treated them as bare metal touching, so every three-phase pole line
+  was a dead short between phases. On a real arm those conductors are about 1 m apart and do not flash over, and now the pins of one
+  pole and arm never touch in the circuit (nor are two of the same phase joined: tie them with a span or a lead). Bare pins on
+  different poles or arms that touch still short. Scenes `crossarm_three_phase_line`, `crossarm_neighbours_still_short`.
+
 ### Fixes (Tim, 2026-12-03)
 - **Ungrounded buses read their true voltage to earth:** a bus with no ground of its own, such as the bus duct on a GSU's
   ungrounded delta, could read megavolts to earth (for example "A 255188120 V") because of a rounding error in the circuit solver. It
