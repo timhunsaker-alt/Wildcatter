@@ -1716,11 +1716,26 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 			case "be" -> {
 				BlockPos at = posOf(c.getAsJsonArray("at"));
 				level.getChunk(at.getX() >> 4, at.getZ() >> 4);
-				var be = BigParts.entity(level, at);
-				if (!(be instanceof Inspectable i)) {
-					return new String[] {"no", "no readout at " + at.toShortString() + " (" + blockId(level.getBlockState(at)) + ")"};
+				// 'radius' as tools/worldaudit.py reads it: the nearest block entity of 'id' within that box round 'at' (the manifest's own rule;
+				// bfs08-dry28 read only 'at' and failed on the dome's wellhead one block off it)
+				BlockPos use = at;
+				int rad = c.has("radius") ? c.get("radius").getAsInt() : 0;
+				if (rad > 0 && c.has("id") && !(blockId(level.getBlockState(at)).equals(c.get("id").getAsString()) && BigParts.entity(level, at) instanceof Inspectable)) {
+					String want = c.get("id").getAsString();
+					double best = Double.MAX_VALUE;
+					for (BlockPos q : BlockPos.betweenClosed(at.offset(-rad, -rad, -rad), at.offset(rad, rad, rad))) {
+						double d = q.distSqr(at);
+						if (d < best && blockId(level.getBlockState(q)).equals(want) && BigParts.entity(level, q) instanceof Inspectable) {
+							best = d;
+							use = q.immutable();
+						}
+					}
 				}
-				String text = i.inspect().getString();
+				var be = BigParts.entity(level, use);
+				if (!(be instanceof Inspectable i)) {
+					return new String[] {"no", "no readout at " + at.toShortString() + (rad > 0 ? " or within " + rad : "") + " (" + blockId(level.getBlockState(at)) + ")"};
+				}
+				String text = (use.equals(at) ? "" : "[at " + use.toShortString() + "] ") + i.inspect().getString();
 				com.google.gson.JsonObject r = c.getAsJsonObject("readout");
 				List<String> bad = new ArrayList<>();
 				if (r.has("contains")) {
