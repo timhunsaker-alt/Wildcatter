@@ -4940,6 +4940,20 @@ final class Bfs08Episode {
 	private void caMistake(int n) {
 		give("wildcatter:dc_bus_16k", 16, "made off camera");
 		standAt(K_BUS_STAND, Vec3.atCenterOf(KK(127, 2, 12)));
+		// the rectifier set to the room's current off camera, before the bars are laid (the coordinator, 2026-12-05: its AC power readout stays
+		// off camera until a possible mod bug is settled; its overlay shows it while the dial is stepped). Nothing flows on an open DC run.
+		for (int i = 0; i < 9; i++) {   // the dial stepped up to 14 kA (its steps: 1, 2, 2.8, 4, 6, 8, 10, 12, 14, 16 kA)
+			if (reading(K_RECT).contains("setpoint 14")) {
+				break;
+			}
+			sneakClick(K_RECT.offset(1, 0, 3));   // the rectifier's cell nearest the stand
+		}
+		log("off camera: the rectifier set to 14 kA: " + cut(reading(K_RECT)));
+		if (!reading(K_RECT).contains("setpoint 14")) {
+			log("FAILED: the rectifier's setpoint not at 14 kA: " + cut(reading(K_RECT)));
+			throw new IllegalStateException("setpoint not 14 kA");
+		}
+		clearReadout();
 		context.waitTicks(wanted(n, "ca_mistake") ? 40 : 3);
 		startFilm(n, "ca_mistake");
 		cue("K04");
@@ -4948,12 +4962,6 @@ final class Bfs08Episode {
 			lay(q.equals(K_WEAK) ? "wildcatter:dc_bus_4k" : "wildcatter:dc_bus_16k", List.of(q));
 		}
 		lay("wildcatter:dc_bus_16k", plus);
-		for (int i = 0; i < 9; i++) {   // the dial stepped up to 14 kA (its steps: 1, 2, 2.8, 4, 6, 8, 10, 12, 14, 16 kA)
-			if (reading(K_RECT).contains("setpoint 14")) {
-				break;
-			}
-			sneakClick(K_RECT.offset(1, 0, 3));   // the rectifier's cell nearest the stand
-		}
 		mark("rectifier: " + reading(K_RECT));
 		for (int i = 0; i < 60 && state(K_WEAK).is(block("wildcatter:dc_bus_4k")); i++) {
 			context.waitTicks(10);
