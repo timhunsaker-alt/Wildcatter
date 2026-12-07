@@ -1376,6 +1376,25 @@ final class Bfs08Episode {
 		}
 	}
 
+	/** As meter(), the click held until {@code ready} reads true on a tick (up to 10 s); logged if it never does. */
+	private void meterWhen(BlockPos at, java.util.function.BooleanSupplier ready) {
+		reach(at);
+		hold(WildcatterItems.POWER_METER);
+		context.waitTicks(4);
+		int i = 0;
+		for (; i < 200 && !ready.getAsBoolean(); i++) {
+			context.waitTick();
+		}
+		if (i >= 200) {
+			log("WARNING: the meter on " + at.toShortString() + " clicked without its reading ready: " + cut(reading(at)));
+		}
+		useOn(at, faceToward(at));
+		mark("meter on " + at.toShortString() + ": " + reading(at));
+		if (!filming) {
+			context.waitTicks(10);
+		}
+	}
+
 	private String reading(BlockPos at) {
 		return server.computeOnServer(srv -> {
 			var be = dev.wildcatter.multiblock.BigParts.entity(srv.overworld(), at);
@@ -5115,8 +5134,10 @@ final class Bfs08Episode {
 			context.waitTicks(10);
 			ka = barKa();
 		}
-		meter(K_WEAK);
-		meter(K_ROOM_EAST);
+		// each meter clicked on a tick the run reads its current (dry 29: with chlor-fix the room runs in brine batches, and both meters
+		// caught an idle tick on camera: the bar "0.00 kA", the room "NO DC", the run at 14.00 kA a second later)
+		meterWhen(K_WEAK, () -> barKa() >= 13.9);
+		meterWhen(K_ROOM_EAST, () -> reading(K_ROOM).contains("kg/h of chlorine"));
 		settle();
 		stopFilm();
 		ka = barKa();
