@@ -1587,60 +1587,81 @@ final class Bfs08Episode {
 		if (w[0] >= FILM_DRAW_TICKS) {
 			// a wait that runs out with a few far sections unbuilt is usual (bfs08-take1's works table: 60 s waits, films fine; take2-4 stopped
 			// at scint on 22-23 of 1282, take4's list: lakebed sections at y 48 west of the works, and treetops); what spoils a film is ground
-			// missing in front of the camera (take1's lease). So only the unbuilt sections that can be on screen at the film's first frame
-			// count: inside the camera's cull frustum now (the film's first view) and in the renderer's visible set this frame. The renderer
-			// keeps an unbuilt section in that set (the occlusion graph sees through a section with no mesh yet), so ground missing in front
-			// of the camera is counted. The 96-block and 5 % rules apply to those; the rest are logged as culled.
+			// missing in sight of the camera (take1's lease). A section counts as missing only if the first frame can show it: in the camera's
+			// cull frustum, in the renderer's visible set this frame, and with a clear line of sight from the eye to its centre or its nearest
+			// face (a block raycast that stops at fluids too: water hides a lakebed, as on screen). The 96-block and 5 % rules apply to those.
 			int[] near = context.computeOnClient(c -> {
 				var frustum = c.gameRenderer.mainCamera().getCullFrustum();
 				Vec3 eye = c.gameRenderer.mainCamera().position();
-				int n48 = 0, n96 = 0, n192 = 0, nearest = Integer.MAX_VALUE, counted = 0, culled = 0, open = 0;
+				int n48 = 0, n96 = 0, n192 = 0, nearest = Integer.MAX_VALUE, inFrustum = 0, culled = 0, seen = 0;
 				for (var sec : c.levelRenderer.visibleSections()) {
 					if (sec.getSectionMesh() != net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
 						continue;
 					}
-					if (!frustum.isVisible(sec.getBoundingBox())) {
+					var box = sec.getBoundingBox();
+					if (!frustum.isVisible(box)) {
 						culled++;
 						continue;
 					}
-					counted++;
+					inFrustum++;
+					if (!inSight(c.level, c.player, eye, box)) {
+						continue;
+					}
+					seen++;
 					BlockPos o = sec.getRenderOrigin();
 					int d = (int) Math.hypot(o.getX() + 8 - at.x, o.getZ() + 8 - at.z);
 					nearest = Math.min(nearest, d);
 					n48 += d < 48 ? 1 : 0;
 					n96 += d < 96 ? 1 : 0;
 					n192 += d < 192 ? 1 : 0;
-					if (d < 96) {
-						// logged only: a line of sight from the eye to the section (its centre and the eight corners of a box 1 block in)
-						var box = sec.getBoundingBox().deflate(1);
-						Vec3[] pts = {box.getCenter(), new Vec3(box.minX, box.minY, box.minZ), new Vec3(box.maxX, box.minY, box.minZ), new Vec3(box.minX, box.maxY, box.minZ),
-								new Vec3(box.minX, box.minY, box.maxZ), new Vec3(box.maxX, box.maxY, box.minZ), new Vec3(box.maxX, box.minY, box.maxZ),
-								new Vec3(box.minX, box.maxY, box.maxZ), new Vec3(box.maxX, box.maxY, box.maxZ)};
-						for (Vec3 pt : pts) {
-							var hit = c.level.clip(new net.minecraft.world.level.ClipContext(eye, pt, net.minecraft.world.level.ClipContext.Block.VISUAL,
-									net.minecraft.world.level.ClipContext.Fluid.NONE, c.player));
-							if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || sec.getBoundingBox().contains(hit.getLocation())) {
-								open++;
-								break;
-							}
-						}
-					}
 				}
-				return new int[] {n48, n96, n192, nearest == Integer.MAX_VALUE ? -1 : nearest, counted, culled, open};
+				return new int[] {n48, n96, n192, nearest == Integer.MAX_VALUE ? -1 : nearest, inFrustum, culled, seen};
 			});
-			String where = String.format(Locale.ROOT, "the area round %.0f %.0f %.0f: %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock); in the camera's frustum %d (%d within 48 blocks, %d within 96, %d within 192, the nearest %d blocks away; of those within 96, %d with a clear line of sight from the eye), culled %d",
-					at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s, near[4], near[0], near[1], near[2], near[3], near[6], near[5]);
-			if (near[1] > 0 || near[4] * 20 > FilmGround.lastVisible) {
+			String where = String.format(Locale.ROOT, "the area round %.0f %.0f %.0f: %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock); in the camera's frustum %d, culled %d, in sight of the eye %d (%d within 48 blocks, %d within 96, %d within 192, the nearest %d blocks away)",
+					at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s, near[4], near[5], near[6], near[0], near[1], near[2], near[3]);
+			if (near[1] > 0 || near[6] * 20 > FilmGround.lastVisible) {
 				log("unbuilt sections nearest the camera before " + film + ": " + unbuilt(at, 12));
 				String msg = film + " not drawn: " + where + "; not filmed";
 				log("FAILED: " + msg);
 				throw new IllegalStateException(msg);
 			}
-			log("WARNING: " + film + " drawn but for sections it cannot show or far ones: " + where + "; filmed (none in the frustum within 96 blocks)");
+			log("WARNING: " + film + " drawn but for sections it cannot show or far ones: " + where + "; filmed (none in sight within 96 blocks)");
 		}
 	}
 
 	static final int FILM_DRAW_TICKS = 2400;
+
+	/** A clear line of sight from {@code eye} to the box's centre or to its nearest face (its nearest point and that face's corners), by
+	 *  a block raycast that stops at fluids as well as blocks: a sight line that reaches the box (or ends inside it) sees it. */
+	private static boolean inSight(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity viewer, Vec3 eye, net.minecraft.world.phys.AABB box) {
+		java.util.List<Vec3> pts = new java.util.ArrayList<>();
+		pts.add(box.getCenter());
+		double nx = Math.clamp(eye.x, box.minX, box.maxX), ny = Math.clamp(eye.y, box.minY, box.maxY), nz = Math.clamp(eye.z, box.minZ, box.maxZ);
+		pts.add(new Vec3(nx, ny, nz));
+		// the face nearest the eye: the axis with the largest gap
+		double gx = eye.x < box.minX ? box.minX - eye.x : eye.x > box.maxX ? eye.x - box.maxX : 0;
+		double gy = eye.y < box.minY ? box.minY - eye.y : eye.y > box.maxY ? eye.y - box.maxY : 0;
+		double gz = eye.z < box.minZ ? box.minZ - eye.z : eye.z > box.maxZ ? eye.z - box.maxZ : 0;
+		double e = 0.5;
+		if (gx >= gy && gx >= gz && gx > 0) {
+			for (double y : new double[] {box.minY + e, box.maxY - e}) for (double z : new double[] {box.minZ + e, box.maxZ - e}) pts.add(new Vec3(nx, y, z));
+		} else if (gy >= gz && gy > 0) {
+			for (double x : new double[] {box.minX + e, box.maxX - e}) for (double z : new double[] {box.minZ + e, box.maxZ - e}) pts.add(new Vec3(x, ny, z));
+		} else if (gz > 0) {
+			for (double x : new double[] {box.minX + e, box.maxX - e}) for (double y : new double[] {box.minY + e, box.maxY - e}) pts.add(new Vec3(x, y, nz));
+		} else {
+			return true;   // the eye inside the section
+		}
+		var reach = box.inflate(0.6);
+		for (Vec3 pt : pts) {
+			var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, pt, net.minecraft.world.level.ClipContext.Block.VISUAL,
+					net.minecraft.world.level.ClipContext.Fluid.ANY, viewer));
+			if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || reach.contains(hit.getLocation())) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 	/** The visible sections without a mesh nearest {@code at}: origin, horizontal distance (bfs08-take2/3: where scint's never built). */
 	private String unbuilt(Vec3 at, int max) {
