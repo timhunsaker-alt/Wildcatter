@@ -1604,6 +1604,7 @@ final class Bfs08Episode {
 			String where = String.format(Locale.ROOT, "the area round %.0f %.0f %.0f still had %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock): %d within 48 blocks, %d within 96, %d within 192, the nearest %d blocks away",
 					at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s, near[0], near[1], near[2], near[3]);
 			if (near[1] > 0 || FilmGround.lastUncompiled * 20 > FilmGround.lastVisible) {
+				log("unbuilt sections nearest the camera before " + film + ": " + unbuilt(at, 12));
 				String msg = film + " not drawn: " + where + "; not filmed";
 				log("FAILED: " + msg);
 				throw new IllegalStateException(msg);
@@ -1613,6 +1614,27 @@ final class Bfs08Episode {
 	}
 
 	static final int FILM_DRAW_TICKS = 2400;
+
+	/** The visible sections without a mesh nearest {@code at}: origin, horizontal distance (bfs08-take2/3: where scint's never built). */
+	private String unbuilt(Vec3 at, int max) {
+		return context.computeOnClient(c -> {
+			java.util.List<int[]> l = new java.util.ArrayList<>();
+			for (var sec : c.levelRenderer.visibleSections()) {
+				if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+					BlockPos o = sec.getRenderOrigin();
+					l.add(new int[] {o.getX(), o.getY(), o.getZ(), (int) Math.hypot(o.getX() + 8 - at.x, o.getZ() + 8 - at.z)});
+				}
+			}
+			l.sort(java.util.Comparator.comparingInt(v -> v[3]));
+			StringBuilder sb = new StringBuilder(l.size() + " in all;");
+			for (int i = 0; i < Math.min(max, l.size()); i++) {
+				int[] v = l.get(i);
+				boolean loaded = c.level.getChunkSource().hasChunk(v[0] >> 4, v[2] >> 4);
+				sb.append(String.format(Locale.ROOT, " (%d %d %d) %d m%s;", v[0], v[1], v[2], v[3], loaded ? "" : " chunk not loaded"));
+			}
+			return sb.toString();
+		});
+	}
 
 	private void drawn(String why) {
 		long t0 = System.nanoTime();
@@ -6105,6 +6127,16 @@ final class Bfs08Episode {
 			int[] w = FilmGround.waitDrawn(context, 6000, 40, FilmGround.expectedChunks(RD), 600);
 			log(String.format(Locale.ROOT, "pregen8 view at %d %d: %d ticks, %.0f s, %d chunks on the client (expected %d); heap peak %d MB", a[0], a[1], w[0],
 					(System.nanoTime() - t1) / 1e9, w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
+		}
+		// the works table at ground level (bfs08-take2 and take3: scint's draw wait ran out there twice, 22-23 sections never built, the
+		// nearest 45 m away), drawn here first, the way the lease is
+		stand(-461.5, 66, 1064.5, 0, 10);
+		long t2 = System.nanoTime();
+		int[] w2 = FilmGround.waitDrawn(context, 6000, 40, FilmGround.expectedChunks(RD), 600);
+		log(String.format(Locale.ROOT, "pregen8 view at the works table (-462 66 1065, ground level): %d ticks, %.0f s, %d chunks on the client (expected %d), %d of %d visible sections without a mesh; heap peak %d MB",
+				w2[0], (System.nanoTime() - t2) / 1e9, w2[1], FilmGround.expectedChunks(RD), FilmGround.lastUncompiled, FilmGround.lastVisible, FilmGround.peak()));
+		if (w2[0] >= 6000) {
+			log("pregen8: unbuilt at the works table: " + unbuilt(new Vec3(-461.5, 66, 1064.5), 12));
 		}
 		survival();
 	}
