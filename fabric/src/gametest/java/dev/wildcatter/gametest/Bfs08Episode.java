@@ -1630,7 +1630,25 @@ final class Bfs08Episode {
 			for (int i = 0; i < Math.min(max, l.size()); i++) {
 				int[] v = l.get(i);
 				boolean loaded = c.level.getChunkSource().hasChunk(v[0] >> 4, v[2] >> 4);
-				sb.append(String.format(Locale.ROOT, " (%d %d %d) %d m%s;", v[0], v[1], v[2], v[3], loaded ? "" : " chunk not loaded"));
+				String contents = "";
+				if (loaded) {
+					// what the section holds, as the client has it: air count and the three commonest blocks
+					java.util.Map<String, Integer> count = new java.util.HashMap<>();
+					BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+					for (int dx = 0; dx < 16; dx++) {
+						for (int dy = 0; dy < 16; dy++) {
+							for (int dz = 0; dz < 16; dz++) {
+								q.set(v[0] + dx, v[1] + dy, v[2] + dz);
+								count.merge(BuiltInRegistries.BLOCK.getKey(c.level.getBlockState(q).getBlock()).getPath(), 1, Integer::sum);
+							}
+						}
+					}
+					StringBuilder cs = new StringBuilder(" air " + count.getOrDefault("air", 0) + "/4096");
+					count.entrySet().stream().filter(e -> !e.getKey().equals("air")).sorted((x, y) -> y.getValue() - x.getValue()).limit(3)
+							.forEach(e -> cs.append(", ").append(e.getKey()).append(' ').append(e.getValue()));
+					contents = cs.toString();
+				}
+				sb.append(String.format(Locale.ROOT, " (%d %d %d) %d m%s%s;", v[0], v[1], v[2], v[3], loaded ? " loaded" : " chunk not loaded", contents));
 			}
 			return sb.toString();
 		});
