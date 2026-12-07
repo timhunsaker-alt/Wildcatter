@@ -98,9 +98,15 @@ final class Bfs08Episode {
 		server.runCommand("gamerule spawn_mobs false");
 		server.runCommand("weather clear");
 		server.runCommand("difficulty peaceful");
+		// the options this run found (fabric/build/run/options.txt persists between runs on a worker): takes 4-6 filmed at 0.43x the clock
+		// with no writer waits, takes 1-3 at 0.66-0.79x; the settings the graphics preset leaves alone are logged and pinned
+		log("client options as found: " + context.computeOnClient(Bfs08Episode::optionsLine));
 		context.runOnClient(client -> {
 			var o = client.options;
 			o.applyGraphicsPreset(net.minecraft.client.GraphicsPreset.FANCY);
+			o.enableVsync().set(false);
+			o.framerateLimit().set(net.minecraft.client.Options.UNLIMITED_FRAMERATE_CUTOFF);
+			o.prioritizeChunkUpdates().set(net.minecraft.client.PrioritizeChunkUpdates.NONE);
 			o.renderDistance().set(RD);
 			o.simulationDistance().set(12);
 			o.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
@@ -111,6 +117,7 @@ final class Bfs08Episode {
 			o.broadcastOptions();   // the render and simulation distance sent to the server, as closing the options screen does (films-bfs07 40fa5f86)
 		});
 		correctionsHook();
+		log("client options pinned: " + context.computeOnClient(Bfs08Episode::optionsLine));
 		log("render distance " + RD + ", simulation 12, heap max " + FilmGround.maxHeapMb() + " MB");
 		cursorHook();
 		tickHook();
@@ -1585,9 +1592,40 @@ final class Bfs08Episode {
 			// takes 4-5: the same sections never got a mesh however long the wait (lakebed and treetops west of the works); say why (the
 			// renderer builds a section only while it is marked dirty and its eight neighbouring columns are loaded with light on), mark
 			// the unbuilt ones dirty once, and wait the rest
-			log("unbuilt before " + film + " after " + w[0] + " ticks; marked dirty once: " + nudgeUnbuilt(at, 8));
-			int[] w2 = FilmGround.waitDrawn(context, FILM_DRAW_TICKS - FILM_NUDGE_TICKS, 20, FilmGround.expectedChunks(RD), 200);
-			w = new int[] {w[0] + w2[0], w2[1]};
+			log("unbuilt before " + film + " after " + w[0] + " ticks; marked dirty: " + nudgeUnbuilt(at, 8));
+			// take6's lease: the 7 marked were built, and the sections behind them, newly in the visible set, were unbuilt and not dirty in
+			// turn (13 at the end, none of the first 7): the build spreads outward one ring at a time. So the marking is repeated every 40
+			// ticks for the rest of the wait, with what it finds each time logged
+			int ticks = w[0], chunks = w[1];
+			StringBuilder rounds = new StringBuilder();
+			while (ticks < FILM_DRAW_TICKS) {
+				int[] w2 = FilmGround.waitDrawn(context, Math.min(40, FILM_DRAW_TICKS - ticks), 20, FilmGround.expectedChunks(RD), 200);
+				ticks += w2[0];
+				chunks = w2[1];
+				if (w2[0] < 40 && ticks < FILM_DRAW_TICKS) {
+					break;   // drawn
+				}
+				int[] r = context.computeOnClient(c -> {
+					var tr = tracker(c);
+					int unbuilt = 0, dirty = 0, visible = 0;
+					for (var sec : c.levelRenderer.visibleSections()) {
+						visible++;
+						if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+							unbuilt++;
+							var st = tr == null ? null : tr.getDirtyState(sec.getSectionNode());
+							dirty += st != null && st.isDirty() ? 1 : 0;
+							BlockPos o = sec.getRenderOrigin();
+							c.levelExtractor.setSectionDirty(o.getX() >> 4, o.getY() >> 4, o.getZ() >> 4);
+						}
+					}
+					return new int[] {visible, unbuilt, dirty};
+				});
+				if (rounds.length() < 600) {
+					rounds.append(String.format(Locale.ROOT, " %d: %d visible, %d unbuilt (%d still dirty);", ticks, r[0], r[1], r[2]));
+				}
+			}
+			log("marking rounds before " + film + ":" + rounds);
+			w = new int[] {ticks, chunks};
 		}
 		double s = (System.nanoTime() - t0) / 1e9;
 		log(String.format(Locale.ROOT, "drawn before %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", film, w[0], s,
@@ -1638,6 +1676,17 @@ final class Bfs08Episode {
 	}
 
 	static final int FILM_DRAW_TICKS = 2400, FILM_NUDGE_TICKS = 400;
+
+	/** The client settings that bear on frame time, and the window. */
+	private static String optionsLine(net.minecraft.client.Minecraft c) {
+		var o = c.options;
+		return "preset " + o.graphicsPreset().get() + ", vsync " + o.enableVsync().get() + ", fps limit " + o.framerateLimit().get() + ", inactivity limit "
+				+ o.inactivityFpsLimit().get() + ", chunk updates " + o.prioritizeChunkUpdates().get() + ", render " + o.renderDistance().get() + ", simulation "
+				+ o.simulationDistance().get() + ", biome blend " + o.biomeBlendRadius().get() + ", mipmaps " + o.mipmapLevels().get() + ", filtering "
+				+ o.textureFiltering().get() + ", improved transparency " + o.improvedTransparency().get() + ", entity distance " + o.entityDistanceScaling().get()
+				+ ", fade-in " + o.chunkSectionFadeInTime().get() + ", gui scale " + o.guiScale().get() + ", fullscreen " + o.fullscreen().get() + ", window "
+				+ c.getWindow().getWidth() + "x" + c.getWindow().getHeight();
+	}
 
 	/** The client's section update tracker (LevelExtractor's, private), found by its type. */
 	private static net.minecraft.client.SectionUpdateTracker tracker(net.minecraft.client.Minecraft c) {
