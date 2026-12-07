@@ -5073,10 +5073,18 @@ final class Bfs08Episode {
 			lay(q.equals(K_WEAK) ? "wildcatter:dc_bus_4k" : "wildcatter:dc_bus_16k", List.of(q));
 		}
 		lay("wildcatter:dc_bus_16k", plus);
+		long laid = server.computeOnServer(srv -> srv.overworld().getGameTime());   // the last bar laid: the DC run closed
 		mark("rectifier: " + reading(K_RECT));
 		// chlor-fix: the rectifier soft-starts over 10 s, so the 4 kA bar sees its overload build up over that time: up to 45 s allowed
-		for (int i = 0; i < 90 && state(K_WEAK).is(block("wildcatter:dc_bus_4k")); i++) {
-			context.waitTicks(10);
+		long gone = -1;
+		for (int i = 0; i < 900 && gone < 0; i++) {
+			context.waitTick();
+			if (!state(K_WEAK).is(block("wildcatter:dc_bus_4k"))) {
+				gone = server.computeOnServer(srv -> srv.overworld().getGameTime());
+			}
+		}
+		if (gone >= 0) {
+			log(String.format(Locale.ROOT, "the 4 kA bar burned open %d ticks (%.1f s of game time) after the last bar was laid", gone - laid, (gone - laid) / 20.0));
 		}
 		mark("the 4 kA bar: " + state(K_WEAK) + " | room " + reading(K_ROOM));
 		meter(K_ROOM_EAST);
