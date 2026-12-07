@@ -5644,6 +5644,13 @@ final class Bfs08Episode {
 		// it runs out in the caprock, and the console stopped at the first caprock under the bit
 		int changeDepth = capDepth + 1 - OIL_MUD_REACH_M;
 		log("the hole's plan: caprock top y " + cap + " (" + capDepth + " m down), the change of mud at " + changeDepth + " m down");
+		log("the caprock beside the hole (x+1), y " + cap + " down: " + server.computeOnServer(srv -> {
+			StringBuilder sb = new StringBuilder();
+			for (int y = cap; y >= cap - 7; y--) {
+				sb.append(y).append(' ').append(BuiltInRegistries.BLOCK.getKey(srv.overworld().getBlockState(new BlockPos(FH.getX() + 1, y, FH.getZ())).getBlock()).getPath()).append("; ");
+			}
+			return sb.toString();
+		}));
 		standAt(F(3, 6, -2), Vec3.atCenterOf(F(-1, 7, 1)));
 		context.waitTicks(wanted(n, "fr_drill") ? 40 : 3);
 		startFilm(n, "fr_drill");
@@ -5730,7 +5737,7 @@ final class Bfs08Episode {
 		for (; ticks < 6000 && rigDepth() < stopDepth && !reading(F_SUB).contains("NO MUD"); ticks++) {
 			context.waitTick();
 		}
-		pressConsole();
+		pressConsoleNow();
 		long s1 = server.computeOnServer(srv -> srv.overworld().getGameTime());
 		log(String.format(Locale.ROOT, "stopped in the caprock at %d m down (mark %d m, caprock top %d m): %d ticks (%.2f s of game time, game tick %d) after the oil-mud click | %s | %s",
 				rigDepth(), stopDepth, capDepth, s1 - s0, (s1 - s0) / 20.0, s1, holeBottom(FH), cut(reading(F_SUB))));
@@ -5739,11 +5746,17 @@ final class Bfs08Episode {
 			throw new IllegalStateException("rig not stopped at the caprock mark");
 		}
 		mark("stopped: " + holeBottom(FH) + " | " + reading(F_SUB));
+		// the readout read again with the meter once stopped: the console's own message is the one its click made, and bfs08-frtest1 showed
+		// 'drilling at 125 %' for the rest of the film with the rig stopped
+		context.waitTicks(10);
+		meter(F_CONSOLE);
 		settle();
 		stopFilm();
-		// fr_stop: the stopped rig, its readout at the depth it stopped (no drilling in it)
+		// fr_stop: the stopped rig, its readout at the depth it stopped read with the meter (no drilling in it)
 		startFilm(n, "fr_stop");
 		cue("F03");
+		context.waitTicks(20);
+		meter(F_CONSOLE);
 		mark("stopped: " + holeBottom(FH) + " | " + reading(F_SUB));
 		settle();
 		stopFilm();
@@ -5805,6 +5818,20 @@ final class Bfs08Episode {
 		reach(F_CONSOLE);
 		emptyHand();
 		face(Vec3.atCenterOf(F_CONSOLE), 4);
+	}
+
+	/** The console pressed this tick, no head turn (armConsole first; useOn turns the head over 8 ticks first, and bfs08-frtest1's caprock
+	 *  stop ran 2 m past its mark on oil mud, about 0.4 m a tick). */
+	private void pressConsoleNow() {
+		Direction side = faceToward(F_CONSOLE);
+		context.runOnClient(c -> {
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(F_CONSOLE).add(Vec3.atLowerCornerOf(side.getUnitVec3i()).scale(0.5)), side, F_CONSOLE, false);
+			if (c.gameMode.useItemOn(c.player, InteractionHand.MAIN_HAND, hit).consumesAction()) {
+				c.player.swing(InteractionHand.MAIN_HAND, c.player.getMainHandItem().getAttackAnimation(), false);
+			}
+		});
+		context.waitTicks(2);
+		mark("console: " + reading(F_SUB));
 	}
 
 	/** The console pressed at once (armConsole first). */
