@@ -628,7 +628,7 @@ final class Bfs08Episode {
 		if (items > 0) {
 			log("off camera: " + items + " loose items taken away before " + filmId);
 		}
-		drawn("before " + filmId);
+		drawnForFilm(filmId);
 		clearReadout();
 		context.waitTicks(2);
 		correctionsThisFilm = 0;
@@ -1575,6 +1575,25 @@ final class Bfs08Episode {
 	static final int BAND = 16;
 
 	/** Waits until the world in view is drawn (FilmGround.waitDrawn), and logs the wait. */
+	/** Before a film: the camera's area drawn, or the step fails (bfs08-take1: the lease's wait ran out at 60 s and 30_lease_fix and
+	 *  31_lease_diesel were filmed with the ground missing). Up to {@value #FILM_DRAW_TICKS} ticks. */
+	private void drawnForFilm(String film) {
+		long t0 = System.nanoTime();
+		int[] w = FilmGround.waitDrawn(context, FILM_DRAW_TICKS, 20, FilmGround.expectedChunks(RD), 200);
+		double s = (System.nanoTime() - t0) / 1e9;
+		Vec3 at = context.computeOnClient(c -> c.player.position());
+		log(String.format(Locale.ROOT, "drawn before %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", film, w[0], s,
+				w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
+		if (w[0] >= FILM_DRAW_TICKS) {
+			String msg = String.format(Locale.ROOT, "%s not drawn: the area round %.0f %.0f %.0f still had %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock); not filmed",
+					film, at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s);
+			log("FAILED: " + msg);
+			throw new IllegalStateException(msg);
+		}
+	}
+
+	static final int FILM_DRAW_TICKS = 2400;
+
 	private void drawn(String why) {
 		long t0 = System.nanoTime();
 		int[] w = FilmGround.waitDrawn(context, 1200, 20, FilmGround.expectedChunks(RD), 200);
@@ -5701,20 +5720,30 @@ final class Bfs08Episode {
 		cue("M06");
 		click(F_CONSOLE);
 		mark("drilling on oil mud: " + reading(F_SUB));
-		settle();
-		stopFilm();
-		// the stop (fr_stop): filmed from three metres above the caprock; the console clicked at the first caprock under the bit
-		for (int i = 0; i < 6000 && rigDepth() < capDepth - 3 && !reading(F_SUB).contains("NO MUD"); i++) {
-			context.waitTick();
-		}
-		log("near the caprock: " + rigDepth() + " m down (" + holeBottom(FH) + ") | " + cut(reading(F_SUB)));
+		// the stop, inside this film: the depth read every tick and the console pressed the tick the bit reaches its mark in the caprock
+		// (bfs08-take1: the depth was read only after the 8 s film, and the rig ran from 39 m to 54 m, into the halite under the caprock);
+		// the rest of the cue shows the stopped rig and its readout. The mark: 3 m into the caprock (dry29 and fr4 stopped at 46 m, y 19)
+		int stopDepth = capDepth + CAPROCK_STOP_M;
 		armConsole();
-		startFilm(n, "fr_stop");
-		cue("F03");
-		for (int i = 0; i < 6000 && rigDepth() < capDepth && !reading(F_SUB).contains("NO MUD"); i++) {
+		long s0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
+		int ticks = 0;
+		for (; ticks < 6000 && rigDepth() < stopDepth && !reading(F_SUB).contains("NO MUD"); ticks++) {
 			context.waitTick();
 		}
 		pressConsole();
+		long s1 = server.computeOnServer(srv -> srv.overworld().getGameTime());
+		log(String.format(Locale.ROOT, "stopped in the caprock at %d m down (mark %d m, caprock top %d m): %d ticks (%.2f s of game time, game tick %d) after the oil-mud click | %s | %s",
+				rigDepth(), stopDepth, capDepth, s1 - s0, (s1 - s0) / 20.0, s1, holeBottom(FH), cut(reading(F_SUB))));
+		if (!reading(F_SUB).contains("stopped")) {
+			log("FAILED: the rig not stopped at the caprock mark: " + cut(reading(F_SUB)));
+			throw new IllegalStateException("rig not stopped at the caprock mark");
+		}
+		mark("stopped: " + holeBottom(FH) + " | " + reading(F_SUB));
+		settle();
+		stopFilm();
+		// fr_stop: the stopped rig, its readout at the depth it stopped (no drilling in it)
+		startFilm(n, "fr_stop");
+		cue("F03");
 		mark("stopped: " + holeBottom(FH) + " | " + reading(F_SUB));
 		settle();
 		stopFilm();
@@ -5767,6 +5796,9 @@ final class Bfs08Episode {
 	 *  rig drilling at about 6 m/s while the transfer pump was still taking the diesel at 20 L/s. The change of mud is planned 6 m above the
 	 *  caprock (it stops about 1 m past its mark, and the stop in the caprock 3 m past the top): about 8 m on oil mud, half the bucket. */
 	static final int OIL_MUD_REACH_M = 6;
+
+	/** How far into the caprock the oil-mud film stops the bit, m below its top (dry29 and fr4: 46 m, y 19, with the top at 43 m). */
+	static final int CAPROCK_STOP_M = 3;
 
 	/** The driller's console in reach, the hand empty and the look on it: a press is then one tick. */
 	private void armConsole() {
@@ -6011,13 +6043,15 @@ final class Bfs08Episode {
 		long t0 = System.nanoTime();
 		int done = FilmGround.generate(context, server, (-480 >> 4) - r, (990 >> 4) - r, (-380 >> 4) + r, (1170 >> 4) + r, 8, Bfs08Episode::log);
 		done += FilmGround.generate(context, server, (-1090 >> 4) - r, (870 >> 4) - r, (-995 >> 4) + r, (1090 >> 4) + r, 8, Bfs08Episode::log);
+		// the lease (separator, crude unit and diesel tank round -682, 74, 860): outside both boxes, and bfs08-take1's lease films had ground missing
+		done += FilmGround.generate(context, server, (-720 >> 4) - r, (830 >> 4) - r, (-650 >> 4) + r, (900 >> 4) + r, 8, Bfs08Episode::log);
 		context.runOnClient(c -> {
 			c.options.renderDistance().set(RD);
 			c.options.broadcastOptions();
 		});
 		log(String.format(Locale.ROOT, "pregen8: %d chunks generated or loaded in %.0f s; heap peak %d MB", done, (System.nanoTime() - t0) / 1e9, FilmGround.peak()));
 		spectator();
-		int[][] at = {{-420, 1110}, {-436, 1030}, {-1073, 1064}};
+		int[][] at = {{-420, 1110}, {-436, 1030}, {-1073, 1064}, {-682, 860}};
 		for (int[] a : at) {
 			stand(a[0] + 0.5, 110, a[1] + 0.5, 0, 30);
 			long t1 = System.nanoTime();
