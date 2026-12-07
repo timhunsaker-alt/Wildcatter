@@ -1579,9 +1579,17 @@ final class Bfs08Episode {
 	 *  31_lease_diesel were filmed with the ground missing). Up to {@value #FILM_DRAW_TICKS} ticks. */
 	private void drawnForFilm(String film) {
 		long t0 = System.nanoTime();
-		int[] w = FilmGround.waitDrawn(context, FILM_DRAW_TICKS, 20, FilmGround.expectedChunks(RD), 200);
-		double s = (System.nanoTime() - t0) / 1e9;
+		int[] w = FilmGround.waitDrawn(context, FILM_NUDGE_TICKS, 20, FilmGround.expectedChunks(RD), 200);
 		Vec3 at = context.computeOnClient(c -> c.player.position());
+		if (w[0] >= FILM_NUDGE_TICKS) {
+			// takes 4-5: the same sections never got a mesh however long the wait (lakebed and treetops west of the works); say why (the
+			// renderer builds a section only while it is marked dirty and its eight neighbouring columns are loaded with light on), mark
+			// the unbuilt ones dirty once, and wait the rest
+			log("unbuilt before " + film + " after " + w[0] + " ticks; marked dirty once: " + nudgeUnbuilt(at, 8));
+			int[] w2 = FilmGround.waitDrawn(context, FILM_DRAW_TICKS - FILM_NUDGE_TICKS, 20, FilmGround.expectedChunks(RD), 200);
+			w = new int[] {w[0] + w2[0], w2[1]};
+		}
+		double s = (System.nanoTime() - t0) / 1e9;
 		log(String.format(Locale.ROOT, "drawn before %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", film, w[0], s,
 				w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
 		if (w[0] >= FILM_DRAW_TICKS) {
@@ -1629,7 +1637,63 @@ final class Bfs08Episode {
 		}
 	}
 
-	static final int FILM_DRAW_TICKS = 2400;
+	static final int FILM_DRAW_TICKS = 2400, FILM_NUDGE_TICKS = 400;
+
+	/** The client's section update tracker (LevelExtractor's, private), found by its type. */
+	private static net.minecraft.client.SectionUpdateTracker tracker(net.minecraft.client.Minecraft c) {
+		try {
+			for (var f : net.minecraft.client.renderer.extract.LevelExtractor.class.getDeclaredFields()) {
+				if (f.getType() == net.minecraft.client.SectionUpdateTracker.class) {
+					f.setAccessible(true);
+					return (net.minecraft.client.SectionUpdateTracker) f.get(c.levelExtractor);
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			log("no section tracker: " + e);
+		}
+		return null;
+	}
+
+	/** The visible sections without a mesh: for the {@code max} nearest {@code at}, why the renderer has not built them (dirty or not,
+	 *  every neighbouring column loaded with light on, or which is not); then each one marked dirty once, as a block change would. */
+	private String nudgeUnbuilt(Vec3 at, int max) {
+		return context.computeOnClient(c -> {
+			var tr = tracker(c);
+			java.util.List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> l = new java.util.ArrayList<>();
+			for (var sec : c.levelRenderer.visibleSections()) {
+				if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+					l.add(sec);
+				}
+			}
+			l.sort(java.util.Comparator.comparingDouble(sec -> Math.hypot(sec.getRenderOrigin().getX() + 8 - at.x, sec.getRenderOrigin().getZ() + 8 - at.z)));
+			StringBuilder sb = new StringBuilder(l.size() + " unbuilt;");
+			for (int i = 0; i < l.size(); i++) {
+				var sec = l.get(i);
+				BlockPos o = sec.getRenderOrigin();
+				int sx = o.getX() >> 4, sy = o.getY() >> 4, sz = o.getZ() >> 4;
+				if (i < max) {
+					long node = net.minecraft.core.SectionPos.asLong(sx, sy, sz);
+					var st = tr == null ? null : tr.getDirtyState(node);
+					String dirty = tr == null ? "tracker ?" : st == null ? "no dirty state" : st.isDirty() ? "dirty" : "not dirty";
+					String all = tr == null ? "?" : String.valueOf(tr.hasAllNeighbors(c.level, node));
+					StringBuilder miss = new StringBuilder();
+					for (int dx = -1; dx <= 1; dx++) {
+						for (int dz = -1; dz <= 1; dz++) {
+							boolean chunk = c.level.getChunk(sx + dx, sz + dz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) != null;
+							boolean light = c.level.getLightEngine().lightOnInColumn(net.minecraft.core.SectionPos.getZeroNode(sx + dx, sz + dz));
+							if (!chunk || !light) {
+								miss.append(String.format(Locale.ROOT, " column %d,%d%s%s", sx + dx, sz + dz, chunk ? "" : " no chunk", light ? "" : " no light"));
+							}
+						}
+					}
+					sb.append(String.format(Locale.ROOT, " (%d %d %d) %.0f m: %s, all neighbours %s%s;", o.getX(), o.getY(), o.getZ(),
+							Math.hypot(o.getX() + 8 - at.x, o.getZ() + 8 - at.z), dirty, all, miss.length() == 0 ? "" : " (missing:" + miss + ")"));
+				}
+				c.levelExtractor.setSectionDirty(sx, sy, sz);
+			}
+			return sb.toString();
+		});
+	}
 
 	/** A clear line of sight from {@code eye} to the box's centre or to its nearest face (its nearest point and that face's corners), by
 	 *  a block raycast that stops at fluids as well as blocks: a sight line that reaches the box (or ends inside it) sees it. */
@@ -6201,8 +6265,11 @@ final class Bfs08Episode {
 		int[] w2 = FilmGround.waitDrawn(context, 6000, 40, FilmGround.expectedChunks(RD), 600);
 		log(String.format(Locale.ROOT, "pregen8 view at the works table (-462 66 1065, ground level): %d ticks, %.0f s, %d chunks on the client (expected %d), %d of %d visible sections without a mesh; heap peak %d MB",
 				w2[0], (System.nanoTime() - t2) / 1e9, w2[1], FilmGround.expectedChunks(RD), FilmGround.lastUncompiled, FilmGround.lastVisible, FilmGround.peak()));
-		if (w2[0] >= 6000) {
-			log("pregen8: unbuilt at the works table: " + unbuilt(new Vec3(-461.5, 66, 1064.5), 12));
+		if (FilmGround.lastUncompiled > 0) {
+			log("pregen8: unbuilt at the works table, marked dirty once: " + nudgeUnbuilt(new Vec3(-461.5, 66, 1064.5), 12));
+			int[] w3 = FilmGround.waitDrawn(context, 1200, 40, FilmGround.expectedChunks(RD), 600);
+			log(String.format(Locale.ROOT, "pregen8: the works table after the marking: %d ticks, %d of %d visible sections without a mesh", w3[0],
+					FilmGround.lastUncompiled, FilmGround.lastVisible));
 		}
 		survival();
 	}
