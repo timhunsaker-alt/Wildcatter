@@ -1585,10 +1585,30 @@ final class Bfs08Episode {
 		log(String.format(Locale.ROOT, "drawn before %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", film, w[0], s,
 				w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
 		if (w[0] >= FILM_DRAW_TICKS) {
-			String msg = String.format(Locale.ROOT, "%s not drawn: the area round %.0f %.0f %.0f still had %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock); not filmed",
-					film, at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s);
-			log("FAILED: " + msg);
-			throw new IllegalStateException(msg);
+			// a wait that runs out with a few far sections unbuilt is usual (bfs08-take1's works table: 60 s waits, films fine; take2 stopped
+			// at scint on 22 of 1282); what spoils a film is ground missing near the camera (take1's lease). So: where are the unbuilt ones
+			int[] near = context.computeOnClient(c -> {
+				int n48 = 0, n96 = 0, n192 = 0, nearest = Integer.MAX_VALUE;
+				for (var sec : c.levelRenderer.visibleSections()) {
+					if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+						BlockPos o = sec.getRenderOrigin();
+						int d = (int) Math.hypot(o.getX() + 8 - at.x, o.getZ() + 8 - at.z);
+						nearest = Math.min(nearest, d);
+						n48 += d < 48 ? 1 : 0;
+						n96 += d < 96 ? 1 : 0;
+						n192 += d < 192 ? 1 : 0;
+					}
+				}
+				return new int[] {n48, n96, n192, nearest};
+			});
+			String where = String.format(Locale.ROOT, "the area round %.0f %.0f %.0f still had %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock): %d within 48 blocks, %d within 96, %d within 192, the nearest %d blocks away",
+					at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s, near[0], near[1], near[2], near[3]);
+			if (near[1] > 0 || FilmGround.lastUncompiled * 20 > FilmGround.lastVisible) {
+				String msg = film + " not drawn: " + where + "; not filmed";
+				log("FAILED: " + msg);
+				throw new IllegalStateException(msg);
+			}
+			log("WARNING: " + film + " drawn but for far sections: " + where + "; filmed (none within 96 blocks of the camera)");
 		}
 	}
 
