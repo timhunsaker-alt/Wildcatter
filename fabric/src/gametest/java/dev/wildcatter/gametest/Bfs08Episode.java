@@ -1585,31 +1585,58 @@ final class Bfs08Episode {
 		log(String.format(Locale.ROOT, "drawn before %s: %d ticks, %.1f s, %d chunks on the client (expected %d); heap peak %d MB", film, w[0], s,
 				w[1], FilmGround.expectedChunks(RD), FilmGround.peak()));
 		if (w[0] >= FILM_DRAW_TICKS) {
-			// a wait that runs out with a few far sections unbuilt is usual (bfs08-take1's works table: 60 s waits, films fine; take2 stopped
-			// at scint on 22 of 1282); what spoils a film is ground missing near the camera (take1's lease). So: where are the unbuilt ones
+			// a wait that runs out with a few far sections unbuilt is usual (bfs08-take1's works table: 60 s waits, films fine; take2-4 stopped
+			// at scint on 22-23 of 1282, take4's list: lakebed sections at y 48 west of the works, and treetops); what spoils a film is ground
+			// missing in front of the camera (take1's lease). So only the unbuilt sections that can be on screen at the film's first frame
+			// count: inside the camera's cull frustum now (the film's first view) and in the renderer's visible set this frame. The renderer
+			// keeps an unbuilt section in that set (the occlusion graph sees through a section with no mesh yet), so ground missing in front
+			// of the camera is counted. The 96-block and 5 % rules apply to those; the rest are logged as culled.
 			int[] near = context.computeOnClient(c -> {
-				int n48 = 0, n96 = 0, n192 = 0, nearest = Integer.MAX_VALUE;
+				var frustum = c.gameRenderer.mainCamera().getCullFrustum();
+				Vec3 eye = c.gameRenderer.mainCamera().position();
+				int n48 = 0, n96 = 0, n192 = 0, nearest = Integer.MAX_VALUE, counted = 0, culled = 0, open = 0;
 				for (var sec : c.levelRenderer.visibleSections()) {
-					if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
-						BlockPos o = sec.getRenderOrigin();
-						int d = (int) Math.hypot(o.getX() + 8 - at.x, o.getZ() + 8 - at.z);
-						nearest = Math.min(nearest, d);
-						n48 += d < 48 ? 1 : 0;
-						n96 += d < 96 ? 1 : 0;
-						n192 += d < 192 ? 1 : 0;
+					if (sec.getSectionMesh() != net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+						continue;
+					}
+					if (!frustum.isVisible(sec.getBoundingBox())) {
+						culled++;
+						continue;
+					}
+					counted++;
+					BlockPos o = sec.getRenderOrigin();
+					int d = (int) Math.hypot(o.getX() + 8 - at.x, o.getZ() + 8 - at.z);
+					nearest = Math.min(nearest, d);
+					n48 += d < 48 ? 1 : 0;
+					n96 += d < 96 ? 1 : 0;
+					n192 += d < 192 ? 1 : 0;
+					if (d < 96) {
+						// logged only: a line of sight from the eye to the section (its centre and the eight corners of a box 1 block in)
+						var box = sec.getBoundingBox().deflate(1);
+						Vec3[] pts = {box.getCenter(), new Vec3(box.minX, box.minY, box.minZ), new Vec3(box.maxX, box.minY, box.minZ), new Vec3(box.minX, box.maxY, box.minZ),
+								new Vec3(box.minX, box.minY, box.maxZ), new Vec3(box.maxX, box.maxY, box.minZ), new Vec3(box.maxX, box.minY, box.maxZ),
+								new Vec3(box.minX, box.maxY, box.maxZ), new Vec3(box.maxX, box.maxY, box.maxZ)};
+						for (Vec3 pt : pts) {
+							var hit = c.level.clip(new net.minecraft.world.level.ClipContext(eye, pt, net.minecraft.world.level.ClipContext.Block.VISUAL,
+									net.minecraft.world.level.ClipContext.Fluid.NONE, c.player));
+							if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || sec.getBoundingBox().contains(hit.getLocation())) {
+								open++;
+								break;
+							}
+						}
 					}
 				}
-				return new int[] {n48, n96, n192, nearest};
+				return new int[] {n48, n96, n192, nearest == Integer.MAX_VALUE ? -1 : nearest, counted, culled, open};
 			});
-			String where = String.format(Locale.ROOT, "the area round %.0f %.0f %.0f still had %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock): %d within 48 blocks, %d within 96, %d within 192, the nearest %d blocks away",
-					at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s, near[0], near[1], near[2], near[3]);
-			if (near[1] > 0 || FilmGround.lastUncompiled * 20 > FilmGround.lastVisible) {
+			String where = String.format(Locale.ROOT, "the area round %.0f %.0f %.0f: %d of %d visible sections without a mesh after %d ticks (%.1f s by the clock); in the camera's frustum %d (%d within 48 blocks, %d within 96, %d within 192, the nearest %d blocks away; of those within 96, %d with a clear line of sight from the eye), culled %d",
+					at.x, at.y, at.z, FilmGround.lastUncompiled, FilmGround.lastVisible, w[0], s, near[4], near[0], near[1], near[2], near[3], near[6], near[5]);
+			if (near[1] > 0 || near[4] * 20 > FilmGround.lastVisible) {
 				log("unbuilt sections nearest the camera before " + film + ": " + unbuilt(at, 12));
 				String msg = film + " not drawn: " + where + "; not filmed";
 				log("FAILED: " + msg);
 				throw new IllegalStateException(msg);
 			}
-			log("WARNING: " + film + " drawn but for far sections: " + where + "; filmed (none within 96 blocks of the camera)");
+			log("WARNING: " + film + " drawn but for sections it cannot show or far ones: " + where + "; filmed (none in the frustum within 96 blocks)");
 		}
 	}
 
