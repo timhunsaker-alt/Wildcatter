@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.11.0 (2026-12-12): real ports, the pipe wrench, cable short-circuit ratings
 
 ### Cable short circuits (Tim chose "Fix both", 2026-12-06)
 - **A short no longer burns a big cable in a fraction of a second.**
