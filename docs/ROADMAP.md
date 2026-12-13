@@ -648,6 +648,11 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
 - **23d, Frasch sulfur:** the Frasch water heater, lift air compressor, Frasch wellhead and sulfur vat, with bleed water to a disposal well.
 - NeoForge scenes `casing_lot`, `oil_mud`, `choke_kill`, `gas_storage`, `frasch`; unit tests `WellControlTest`, `CavernTest`.
 
+## Phase 24 — What the films showed — CURRENT: 24a (approved by Tim 2026-12-13, branch `phase24a`)
+Spec: docs/phase24-ports-terminations-substations.md; 24a's build plan: docs/phase24a-build-plan.md. 24a real ports on the remaining
+machines (genset and decant tower nozzles to be approved first), then 24c ungrounded systems, then 24b terminations and riser guard.
+24c and 24b are specced, not approved to build.
+
 ## Ideas (not scheduled)
 - Raised by the floating-island solver fix (Tim, 2026-12-03): a floating island's earth reference from stray capacitance to earth per
   metre of conductor (cable, bus duct, overhead line), so an ungrounded system's voltages to earth follow its real charging
