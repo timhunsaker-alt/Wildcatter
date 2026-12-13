@@ -19,7 +19,14 @@ import net.minecraft.world.phys.BlockHitResult;
  * The Christmas tree on a gas well at true size (docs/multiblocks/well-site.md): a 2 1/16 in 5,000 psi tree about 2 m tall, 1 x 2 x 1.
  * The gas comes up under its own pressure and flows to fireboxes touching its bottom cell or its steel pipe.
  */
-public class GasWellheadBlock extends BigPartBlock {
+public class GasWellheadBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): the flowline off the tree's wing valve: the front of its bottom cell, where the line comes down to. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && state.getValue(piece()) == 0 && face == state.getValue(FACING);
+	}
+
 	public static final Footprint FOOTPRINT = Footprint.box(1, 2, 1, 0, 0);
 
 	public GasWellheadBlock(Properties properties) {

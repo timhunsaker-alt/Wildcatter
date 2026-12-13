@@ -26,6 +26,8 @@ public class ValveRenderer implements BlockEntityRenderer<ValveBlockEntity, Valv
 	public static class State extends BlockEntityRenderState {
 		double position;
 		ValveBlock.Type type = ValveBlock.Type.CONTROL;
+		/** The side the actuator is on. */
+		net.minecraft.core.Direction face = net.minecraft.core.Direction.UP;
 		/** The pipe runs east-west through it. */
 		boolean alongX;
 	}
@@ -47,6 +49,7 @@ public class ValveRenderer implements BlockEntityRenderer<ValveBlockEntity, Valv
 		boolean x = dev.wildcatter.block.PipeBlock.joined(block, net.minecraft.core.Direction.EAST) || dev.wildcatter.block.PipeBlock.joined(block, net.minecraft.core.Direction.WEST);
 		boolean z = dev.wildcatter.block.PipeBlock.joined(block, net.minecraft.core.Direction.NORTH) || dev.wildcatter.block.PipeBlock.joined(block, net.minecraft.core.Direction.SOUTH);
 		state.alongX = x || !z;
+		state.face = state.type == ValveBlock.Type.MOTOR_OPERATED ? ValveBlock.actuatorFace(block) : net.minecraft.core.Direction.UP;
 	}
 
 	@Override
@@ -70,6 +73,16 @@ public class ValveRenderer implements BlockEntityRenderer<ValveBlockEntity, Valv
 		int r = (int) (0xD0 * (1 - open) + 0x2A * open), g = (int) (0x30 * (1 - open) + 0xB0 * open), b = (int) (0x2A * (1 - open) + 0x48 * open);
 		int colour = 0xFF000000 | r << 16 | g << 8 | b;
 		pose.pushPose();
+		if (state.face != net.minecraft.core.Direction.UP) {   // the actuator stands out of a side: the indicator goes with it
+			pose.translate(0.5F, 0.5F, 0.5F);
+			switch (state.face) {
+				case NORTH -> pose.rotateDegrees(Axis.XP, -90);
+				case SOUTH -> pose.rotateDegrees(Axis.XP, 90);
+				case EAST -> pose.rotateDegrees(Axis.ZP, -90);
+				default -> pose.rotateDegrees(Axis.ZP, 90);
+			}
+			pose.translate(-0.5F, -0.5F, -0.5F);
+		}
 		pose.translate(0.5F, 0.0F, 0.5F);
 		pose.rotateDegrees(Axis.YP, turn + 90);   // at 0 open the arrow lies across the pipe
 		pose.translate(-0.5F, 0.0F, -0.5F);

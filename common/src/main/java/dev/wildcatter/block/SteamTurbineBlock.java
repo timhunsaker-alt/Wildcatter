@@ -22,6 +22,17 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class SteamTurbineBlock extends BaseEntityBlock implements PipeBlock.Nozzles, TerminalBox {
+	/** Turned with a blueprint, so its port goes round with the pipes and cables laid to it. */
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
 	/**
 	 * Real ports (docs/ports.md): the exhaust and drain, off the casing's left side; the steam comes straight from the boiler beside it.
 	 */

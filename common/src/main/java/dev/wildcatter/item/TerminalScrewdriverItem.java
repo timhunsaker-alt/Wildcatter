@@ -22,13 +22,15 @@ public class TerminalScrewdriverItem extends Item {
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
-		if (!(level.getBlockEntity(pos) instanceof Leads)) {
+		boolean network = level.getBlockState(pos).getBlock() instanceof dev.wildcatter.block.PipeBlock pipe && pipe.kind() == dev.wildcatter.block.PipeBlock.Kind.NETWORK;
+		if (!network && !(level.getBlockEntity(pos) instanceof Leads)) {
 			return InteractionResult.PASS;
 		}
 		if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
-		String done = Leads.toggle(level, pos, PipeWrenchItem.sideHit(context));
+		String done = network ? dev.wildcatter.block.PipeBlock.toggleBlind(level, pos, PipeWrenchItem.sideHit(context))
+				: Leads.toggle(level, pos, PipeWrenchItem.sideHit(context));
 		if (context.getPlayer() != null && !done.isEmpty()) {
 			context.getPlayer().sendOverlayMessage(Component.literal(done));
 		}

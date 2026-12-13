@@ -76,7 +76,7 @@ public class ControlSupplyBlockEntity extends BlockEntity implements CircuitPart
 
 	@Override
 	public boolean hasPort(Direction face, Conductor role, Voltage voltage) {
-		return voltage == Voltage.LOW;
+		return face == ControlSupplyBlock.terminal(getBlockState()) && voltage == Voltage.LOW;
 	}
 
 	@Override
@@ -85,10 +85,9 @@ public class ControlSupplyBlockEntity extends BlockEntity implements CircuitPart
 		neutral = circuit.node();
 		double nominal = Voltage.LOW.nominal();
 		circuit.resistor(hot, neutral, nominal * nominal / WATTS);
-		for (Direction face : Direction.values()) {
-			circuit.hotPort(worldPosition, face, Voltage.LOW, hot, Tuning.CONTACT_OHMS / 2, false);
-			circuit.port(worldPosition, face, Conductor.N, Voltage.LOW, neutral, Tuning.CONTACT_OHMS / 2, false);
-		}
+		Direction face = ControlSupplyBlock.terminal(getBlockState());
+		circuit.hotPort(worldPosition, face, Voltage.LOW, hot, Tuning.CONTACT_OHMS / 2, false);
+		circuit.port(worldPosition, face, Conductor.N, Voltage.LOW, neutral, Tuning.CONTACT_OHMS / 2, false);
 	}
 
 	@Override
@@ -104,6 +103,7 @@ public class ControlSupplyBlockEntity extends BlockEntity implements CircuitPart
 		long now = level == null ? 0 : level.getGameTime();
 		String state = overloaded() ? String.format("OVERLOAD: over its %.0f A, off and trying again", RATED_AMPS)
 				: live() ? String.format("making 24 V, %.2f A of %.0f A", amps(now), RATED_AMPS) : "NO 24 V: it needs " + Voltage.LOW.label() + " hot and neutral";
-		return Component.literal("24 V DC control supply, 10 A: " + state + String.format(", mains %.0f V", volts) + (overloads > 0 ? ", " + overloads + " overload(s)" : ""));
+		return Component.literal("24 V DC control supply, 10 A: " + state + String.format(", mains %.0f V", volts) + (overloads > 0 ? ", " + overloads + " overload(s)" : "")
+				+ "; terminals: " + dev.wildcatter.block.PipeBlock.faceName(ControlSupplyBlock.terminal(getBlockState())));
 	}
 }

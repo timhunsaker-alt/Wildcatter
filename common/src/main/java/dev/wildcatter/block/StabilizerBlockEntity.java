@@ -32,6 +32,13 @@ public class StabilizerBlockEntity extends PlantUnitBlockEntity {
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		java.util.List<Lines.Face> out = new java.util.ArrayList<>(inlet());
+		out.addAll(fuel());
+		return out;
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (at[1] != 0) {
 			return null;

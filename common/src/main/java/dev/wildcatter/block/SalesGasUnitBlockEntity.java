@@ -42,6 +42,11 @@ public class SalesGasUnitBlockEntity extends PlantUnitBlockEntity {
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		return kind().equals("filter_separator") ? inlet() : java.util.List.of();
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return kind().equals("regulator_skid") && at[2] == 4 && at[1] == 0 && side == Direction.SOUTH ? Product.PIPELINE_GAS : null;
 	}

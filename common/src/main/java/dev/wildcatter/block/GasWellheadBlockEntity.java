@@ -121,7 +121,8 @@ public class GasWellheadBlockEntity extends BlockEntity implements Inspectable, 
 				pressure = Math.round(data.pressure(field) * 100) + "% pressure, about " + data.remaining(field) + " units of gas left";
 			}
 		}
-		return Component.literal("Gas wellhead (Christmas tree): " + pressure + ", " + status);
+		return Component.literal("Gas wellhead (Christmas tree): " + pressure + ", " + status + "; flowline: "
+				+ PipeBlock.faceName(getBlockState().getValue(GasWellheadBlock.FACING)));
 	}
 
 	@Override

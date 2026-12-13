@@ -515,7 +515,7 @@ final class GasPowerScenes {
 		// a firebox under a starter boiler, on its own digester's biogas (it would take a whole small digester's gas)
 		TestGasSource.SourceEntity fireGas = source(helper, 0, -4, Product.BIOGAS, 1.0);
 		pipe(helper, 0, U, -3);
-		level(helper).setBlock(abs(helper, 0, U, -2), WildcatterBlocks.FIREBOX.defaultBlockState(), 3);
+		level(helper).setBlock(abs(helper, 0, U, -2), WildcatterBlocks.FIREBOX.defaultBlockState().setValue(dev.wildcatter.block.FireboxBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
 		level(helper).setBlock(abs(helper, 0, U + 1, -2), WildcatterBlocks.BOILER.defaultBlockState(), 3);
 		if (level(helper).getBlockEntity(abs(helper, 0, U + 1, -2)) instanceof BoilerBlockEntity boiler) {
 			boiler.addWater(4000);
@@ -543,8 +543,9 @@ final class GasPowerScenes {
 		// the steam plant, its burner on a second digester's biogas
 		BlockPos gen = abs(helper, 40, U, 0);
 		dev.wildcatter.block.SteamPlantLayout.layout().build(level(helper), gen, NORTH, 0);
-		source(helper, 37, -3, Product.BIOGAS, 1.0);
-		pipe(helper, 38, U, -3);                                                    // to the burner at x 39
+		source(helper, 37, -4, Product.BIOGAS, 1.0);
+		pipe(helper, 38, U, -4);                                                    // to the burner at x 39, on its front (north)
+		pipe(helper, 39, U, -4);
 		// the bank set to 1 MW before the set starts: an unloaded 13.8 kV delta behind the transformer floats, and the set closes onto its load
 		helper.runAfterDelay(20, () -> ((LoadBankBlockEntity) at(helper, 20, U, 2)).setSteps(1));
 		helper.runAfterDelay(30, () -> panel(helper, 8, 0).setWantRun(true));

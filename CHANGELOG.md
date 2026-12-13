@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Real ports on the remaining machines
+- **Existing worlds:** a pipe or cable on a face that is no longer a port stops connecting. Right-click the machine (empty hand or
+  Power Meter) and it names its ports; move the run there.
+- **Pipes** now join only at: the firebox's back; the burner's front (bottom west cell); the condenser's two ends; each wellhead's
+  front; the mud tanks' water suction (west side, near the south end; the oil-mud
+  diesel line still joins any face); the sides of the day tank and tower basin; the inlet and outlet faces
+  of the gas plant, refinery, petrochemical, turbine and sales gas parts; the LPG bullet's bottom-ring sides.
+- **Cables:** the air compressor (box on its right) and the 24 V supply (terminals on its back) now have a facing; ones already placed
+  face north. A motor-operated valve takes its cable on its actuator: top of a level run, a free side of a riser.
+- **Fixed:** the sales-gas regulator skid draws its arm; instrument air tubing draws to air-actuated valves.
+- **Cap and unplug:** the pipe wrench caps a side of instrument air tubing; the terminal screwdriver unplugs a network cable's port.
+- The oil and gas wellhead, mud tank, burner, compressor, 24 V supply and valve models show where their ports are.
+
 ## v0.11.0 (2026-12-12): real ports, the pipe wrench, cable short-circuit ratings
 
 ### Cable short circuits (Tim chose "Fix both", 2026-12-06)

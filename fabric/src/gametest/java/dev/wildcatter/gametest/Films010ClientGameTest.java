@@ -776,7 +776,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 		block(0, 2, 0, WildcatterBlocks.BRINE_WELLHEAD.defaultBlockState().setValue(dev.wildcatter.block.BrineWellheadBlock.FACING, Direction.EAST));
 		run("gas_line", 2, new int[] {1, 0}, new int[] {6, 0});
 		put(7, 1, 0, "wildcatter:casing");
-		block(7, 2, 0, WildcatterBlocks.DISPOSAL_WELLHEAD.defaultBlockState());
+		block(7, 2, 0, WildcatterBlocks.DISPOSAL_WELLHEAD.defaultBlockState().setValue(dev.wildcatter.block.DisposalWellheadBlock.FACING, Direction.WEST));
 		place(WildcatterBlocks.INJECTION_PUMP, -6, 1, -4, NORTH);
 		put(-6, 2, -1, "wildcatter:gas_line");
 		run("gas_line", 2, new int[] {-6, 0}, new int[] {-1, 0});

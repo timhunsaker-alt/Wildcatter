@@ -165,7 +165,7 @@ for x in (0.45, 2.45):
 for z in (4.0, 8.5, 10.5):   # the agitators' motors and gearboxes
 	MT.cylinder("y", (1.5, z), 0.25, 2.36, 2.8, "blue", 12)
 	MT.box((1.3, 2.8, z - 0.2), (1.7, 3.0, z + 0.2), "grey")
-MT.pipe([(0.0, 0.6, 11.0), (0.15, 0.6, 11.0)], 4, "steel")                   # the suction to the pumps
+MT.pipe([(0.0, 0.5, 11.5), (0.15, 0.5, 11.5)], 4, "steel")                   # the suction to the pumps: the water pipe's nozzle
 MT.collide((0.1, 0.0, 0.0), (2.9, 2.36, 12.0))
 
 # ---- the drive house -----------------------------------------------------------------------------------------------------------------

@@ -28,7 +28,25 @@ import org.jspecify.annotations.Nullable;
  * below. It has no logic of its own: steel pipe joins its flowline outlet on any side, and buckets and pipes reach the pumpjack's
  * tank through it.
  */
-public class OilWellheadBlock extends Block {
+public class OilWellheadBlock extends Block implements PipeBlock.Nozzles {
+	/** Turned with a blueprint, so its port goes round with the pipes and cables laid to it. */
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
+	/** Real ports (docs/ports.md): the one flowline off the wing valve, on the front. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && face == state.getValue(FACING);
+	}
+
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	private static final VoxelShape SHAPE = Block.box(5, 0, 5, 11, 16, 11);
 
@@ -82,8 +100,9 @@ public class OilWellheadBlock extends Block {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide()) {
 			PumpjackBlockEntity jack = pumpjack(level, pos);
-			player.sendOverlayMessage(jack != null ? jack.inspect()
-					: Component.literal("Oil wellhead: no pumpjack over it. Click it with a pumpjack to set one over the well"));
+			player.sendOverlayMessage((jack != null ? jack.inspect().copy()
+					: Component.literal("Oil wellhead: no pumpjack over it. Click it with a pumpjack to set one over the well"))
+					.append("; flowline: " + PipeBlock.faceName(state.getValue(FACING))));
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -26,7 +26,19 @@ import net.minecraft.world.phys.BlockHitResult;
  * and runs the rig; every other part snaps into its place when clicked on its floor or on the ground near it (see {@link LandRig}).
  * The top drive is an item clicked into the mast.
  */
-public class RigPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder {
+public class RigPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder, PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): only the mud tanks take a pipe: water at the suction on their west side near the south end, and diesel. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		if (part != Part.MUD_TANKS || kind != PipeBlock.Kind.WATER) {
+			// the oil-mud diesel line (steel) keeps any face of the tanks until a fill nozzle is approved (docs/ports.md)
+			return part == Part.MUD_TANKS && kind == PipeBlock.Kind.GAS;
+		}
+		int[] at = LeasePartBlock.local(dev.wildcatter.multiblock.BigParts.main(pos, state), state, pos);
+		return at[0] == 0 && at[1] == 0 && at[2] == 11 && face == LeasePartBlock.world(state, net.minecraft.core.Direction.WEST);
+	}
+
 	public enum Part {
 		SUBSTRUCTURE("rig_substructure", substructure()),
 		MAST("rig_mast", mast()),

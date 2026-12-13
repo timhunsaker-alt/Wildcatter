@@ -53,7 +53,8 @@ public class PipeWrenchItem extends Item {
 		if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
-		String done = PipeBlock.toggleBlind(level, pos, sideHit(context));
+		String done = ((PipeBlock) level.getBlockState(pos).getBlock()).kind() == PipeBlock.Kind.NETWORK ? "Network cable unplugs: use the terminal screwdriver"
+				: PipeBlock.toggleBlind(level, pos, sideHit(context));
 		if (context.getPlayer() != null && !done.isEmpty()) {
 			context.getPlayer().sendOverlayMessage(Component.literal(done));
 		}

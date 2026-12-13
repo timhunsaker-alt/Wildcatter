@@ -677,8 +677,8 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 		put(38, 1, hz + 10, "minecraft:stone");
 		put(38, 2, hz + 9, "minecraft:stone");
 		put(38, 1, hz + 9, "minecraft:water");
-		for (int z = hz + 8; z >= hz + 6; z--) {
-			put(39, 1, z, "wildcatter:pipe");
+		for (int[] p : new int[][] {{39, 1, 8}, {39, 1, 7}, {38, 1, 7}, {37, 1, 7}, {36, 1, 7}, {36, 0, 7}, {35, 0, 7}, {35, 0, 6}, {35, 1, 6}}) {   // to the mud tanks' suction, west side
+			put(p[0], p[1], hz + p[2], "wildcatter:pipe");
 		}
 		on(level -> ((dev.wildcatter.block.BoilerBlockEntity) level.getBlockEntity(A(42, 1, hz + 9))).addWater(4000));
 		// power: a 500 kW diesel set, a unit substation run backward to 4.16 kV, MV cable to the drive house's west end
@@ -733,9 +733,10 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 			put(27, 1, zz, "wildcatter:gas_line");
 		}
 		pipes(new int[][] {{29, 1, 7}, {29, 1, 8}, {29, 1, 9}, {29, 1, 10}, {28, 1, 10}});   // onto the H-pump's main column (docs/ports.md)
-		for (int zz = 10; zz <= 13; zz++) {
+		for (int zz = 10; zz <= 12; zz++) {
 			put(25, 2, zz, "wildcatter:gas_line");
 		}
+		put(25, 1, 12, "wildcatter:gas_line");   // down onto the disposal wellhead's front
 		for (int x = 26; x <= 33; x++) {
 			put(x, 3, 0, "wildcatter:gas_line");
 		}
@@ -817,7 +818,7 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 	}
 
 	void buildGasPlant() {
-		placeBig(WildcatterBlocks.GAS_WELLHEAD, A(8, 1, 0), NORTH);
+		placeBig(WildcatterBlocks.GAS_WELLHEAD, A(8, 1, 0), Direction.EAST);
 		placeBig(WildcatterBlocks.SEPARATOR, A(10, 1, 0), Direction.WEST);
 		placeBig(WildcatterBlocks.GAS_COMPRESSOR, A(18, 1, 0), Direction.WEST);
 		placeBig(WildcatterBlocks.TEG_DEHYDRATOR, A(28, 1, -1), Direction.WEST);

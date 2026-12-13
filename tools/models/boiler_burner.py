@@ -38,6 +38,7 @@ for z, tex in ((0.4, "padgreen"), (0.5, "padgreen")):
 	M.box((0.1, 0.68, z - 0.03), (0.2, 0.8, z + 0.03), "dark")    # their actuators
 M.cylinder("y", (0.27, 0.65), 0.1, 0.85, 1.0, "padgreen", 12)   # regulator
 M.cylinder("y", (0.27, 0.65), 0.06, 1.0, 1.08, "padgreen", 10)
+M.pipe([(0.5, 0.5, 0.0), (0.5, 0.5, 0.12), (0.15, 0.5, 0.12)], 2, "padgreen")   # from the gas nozzle, the middle of the north face
 # burner management panel on its stand, at the north front corner
 M.box((0.06, 0.0, 0.06), (0.1, 1.0, 0.1), "iron")
 M.box((0.02, 1.0, 0.04), (0.3, 1.7, 0.5), "grey")

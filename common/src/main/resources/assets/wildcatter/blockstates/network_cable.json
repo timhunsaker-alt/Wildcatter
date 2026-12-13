@@ -57,6 +57,59 @@
         "model": "wildcatter:block/network_cable_arm",
         "x": 90
       }
+    },
+    {
+      "when": {
+        "north": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/network_cable_unplugged"
+      }
+    },
+    {
+      "when": {
+        "east": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/network_cable_unplugged",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/network_cable_unplugged",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/network_cable_unplugged",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/network_cable_unplugged",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/network_cable_unplugged",
+        "x": 90
+      }
     }
   ]
 }

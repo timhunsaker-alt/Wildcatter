@@ -228,13 +228,13 @@ public class ValveBlockEntity extends BlockEntity implements ControlDevice, Circ
 
 	@Override
 	public boolean hasPort(Direction face, Conductor role, Voltage voltage) {
-		return electric() && voltage == motor.voltage() && role != Conductor.N;
+		return electric() && face == ValveBlock.actuatorFace(getBlockState()) && voltage == motor.voltage() && role != Conductor.N;
 	}
 
 	@Override
 	public void build(Circuit circuit) {
 		if (electric()) {
-			motor.build(circuit, worldPosition);
+			motor.build(circuit, worldPosition, java.util.List.of(ValveBlock.actuatorFace(getBlockState())));
 		}
 	}
 
@@ -249,7 +249,8 @@ public class ValveBlockEntity extends BlockEntity implements ControlDevice, Circ
 	public Component inspect() {
 		String drive = electric() ? (motor.output() > 0 ? "actuator powered" : moving ? "NO POWER, staying put" : "actuator idle")
 				: (air ? "air OK" : "NO AIR, at its fail position") + ", fails " + (failOpen ? "open" : "shut") + " (sneak-click to change)";
-		return Component.literal(String.format(Locale.ROOT, "%s [%s]: %.0f %% open, %s", deviceName(), hoa, position * 100, drive));
+		String box = electric() ? "; terminal box: " + dev.wildcatter.block.PipeBlock.faceName(ValveBlock.actuatorFace(getBlockState())) : "";
+		return Component.literal(String.format(Locale.ROOT, "%s [%s]: %.0f %% open, %s", deviceName(), hoa, position * 100, drive) + box);
 	}
 
 	@Override

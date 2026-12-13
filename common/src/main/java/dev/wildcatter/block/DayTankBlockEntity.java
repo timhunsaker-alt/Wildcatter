@@ -53,7 +53,7 @@ public class DayTankBlockEntity extends BlockEntity implements WaterUser, Inspec
 
 	public static void tick(Level level, BlockPos pos, BlockState state, DayTankBlockEntity tank) {
 		double rate = 0;
-		for (Direction side : Direction.values()) {
+		for (Direction side : Direction.Plane.HORIZONTAL) {
 			if (level.getBlockEntity(pos.relative(side)) instanceof ValveBlockEntity valve && level.getBlockState(pos.relative(side)).getBlock() instanceof PipeBlock pipe && pipe.kind() == PipeBlock.Kind.WATER) {
 				rate += Tuning.DAY_TANK_OUTLET_LITRES_PER_SECOND * valve.position() * Math.sqrt(Math.max(0, tank.waterLevel()));
 			}
@@ -94,7 +94,7 @@ public class DayTankBlockEntity extends BlockEntity implements WaterUser, Inspec
 
 	@Override
 	public Component inspect() {
-		return Component.literal(String.format(Locale.ROOT, "Water day tank: %.0f of %.0f L (%.1f %%), %.1f L/s out", litres, Tuning.DAY_TANK_LITRES, waterLevel() * 100, outflow));
+		return Component.literal(String.format(Locale.ROOT, "Water day tank: %.0f of %.0f L (%.1f %%), %.1f L/s out; water: its sides", litres, Tuning.DAY_TANK_LITRES, waterLevel() * 100, outflow));
 	}
 
 	@Override

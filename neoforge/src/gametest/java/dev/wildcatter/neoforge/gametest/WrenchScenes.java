@@ -47,6 +47,7 @@ import net.minecraft.world.phys.Vec3;
  * <li>{@code wrench_water_blind}: a pump's pipe past two boilers' feed nozzles, one blinded: only the other fills;</li>
  * <li>{@code wrench_cable_lifted}: a cable past two lamps, one lead lifted while dead: only the other lights; on the live cable the
  * screwdriver refuses;</li>
+ * <li>{@code wrench_cap_and_unplug}: the wrench caps instrument tubing, the screwdriver unplugs a network port; each draws and names it;</li>
  * <li>{@code wrench_persists}: a blind survives a neighbour update; a lifted mask survives a save and load.</li>
  * </ul>
  */
@@ -61,6 +62,7 @@ final class WrenchScenes {
 		out.put("wrench_water_blind", WrenchScenes::waterBlind);
 		out.put("wrench_cable_lifted", WrenchScenes::cableLifted);
 		out.put("wrench_persists", WrenchScenes::persists);
+		out.put("wrench_cap_and_unplug", WrenchScenes::capAndUnplug);
 		return out;
 	}
 
@@ -103,7 +105,7 @@ final class WrenchScenes {
 			put(helper, "gas_line", x, 1, 0);
 		}
 		for (int x : new int[] {2, 4}) {
-			helper.setBlock(x, 1, 1, WildcatterBlocks.FIREBOX);
+			helper.setBlock(new BlockPos(x, 1, 1), WildcatterBlocks.FIREBOX.defaultBlockState().setValue(dev.wildcatter.block.FireboxBlock.FACING, Direction.SOUTH));   // its gas inlet (the back) to the run
 		}
 		helper.runAfterDelay(3, () -> {
 			// blinded before the boilers go on, so neither firebox has wanted heat (or taken gas) yet
@@ -259,6 +261,33 @@ final class WrenchScenes {
 				log("wrench_persists", "ok");
 				helper.succeed();
 			});
+		});
+	}
+
+	/** Push-fit runs (docs/wrench.md, Phase 24a): a tube cap on instrument tubing, a port unplugged on network cable. */
+	static void capAndUnplug(GameTestHelper helper) {
+		ground(helper, 6, 4);
+		Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+		put(helper, "air_tubing", 1, 1, 1);
+		put(helper, "air_tubing", 2, 1, 1);
+		put(helper, "control_valve", 3, 1, 1);
+		put(helper, "network_cable", 1, 1, 3);
+		put(helper, "network_cable", 2, 1, 3);
+		helper.runAfterDelay(3, () -> {
+			BlockPos tube = new BlockPos(2, 1, 1), cable = new BlockPos(1, 1, 3);
+			check(helper, PipeBlock.end(helper.getBlockState(tube), Direction.EAST) != PipeBlock.End.NONE, "tubing draws to an air-actuated valve: " + helper.getBlockState(tube));
+			use(helper, player, WildcatterItems.PIPE_WRENCH, 1, 1, 1, Direction.EAST);
+			check(helper, PipeBlock.blind(helper.getBlockState(new BlockPos(1, 1, 1)), Direction.EAST) && PipeBlock.blind(helper.getBlockState(tube), Direction.WEST),
+					"the wrench caps both ends of the joint");
+			use(helper, player, WildcatterItems.PIPE_WRENCH, 1, 1, 3, Direction.EAST);
+			check(helper, !PipeBlock.blind(helper.getBlockState(cable), Direction.EAST), "the wrench leaves network cable alone");
+			use(helper, player, WildcatterItems.TERMINAL_SCREWDRIVER, 1, 1, 3, Direction.EAST);
+			check(helper, PipeBlock.blind(helper.getBlockState(cable), Direction.EAST), "the screwdriver unplugs it");
+			check(helper, PipeBlock.blinds(helper.getBlockState(cable)).equals("unplugged: east"), PipeBlock.blinds(helper.getBlockState(cable)));
+			use(helper, player, WildcatterItems.TERMINAL_SCREWDRIVER, 1, 1, 3, Direction.EAST);
+			check(helper, !PipeBlock.blind(helper.getBlockState(cable), Direction.EAST), "and plugs it back");
+			log("wrench_cap_and_unplug", "ok");
+			helper.succeed();
 		});
 	}
 }

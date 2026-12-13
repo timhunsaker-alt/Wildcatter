@@ -48,6 +48,33 @@ public class ValveBlock extends PipeBlock implements EntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
+	/**
+	 * Which side of the valve its actuator, and so its terminal box, is on: the top on a level run, else a side at right angles to
+	 * the pipe (north, east, south or west, the first with no end of pipe on it).
+	 */
+	public static net.minecraft.core.Direction actuatorFace(BlockState state) {
+		if (dev.wildcatter.block.PipeBlock.joined(state, net.minecraft.core.Direction.UP) || dev.wildcatter.block.PipeBlock.joined(state, net.minecraft.core.Direction.DOWN)) {
+			for (net.minecraft.core.Direction side : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST,
+					net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST}) {
+				if (!dev.wildcatter.block.PipeBlock.joined(state, side)) {
+					return side;
+				}
+			}
+		}
+		return net.minecraft.core.Direction.UP;
+	}
+
+	/** When the pipe round it moves its actuator, the cables beside it look again. */
+	@Override
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block neighborBlock,
+			net.minecraft.world.level.redstone.@Nullable Orientation orientation, boolean movedByPiston) {
+		super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
+		BlockState now = level.getBlockState(pos);
+		if (type == Type.MOTOR_OPERATED && now.getBlock() == this && actuatorFace(now) != actuatorFace(state)) {
+			level.updateNeighborsAt(pos, this);
+		}
+	}
+
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new ValveBlockEntity(pos, state);

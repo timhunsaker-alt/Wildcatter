@@ -270,8 +270,8 @@ public class PlcTrailerClientGameTest extends TrailerClientGameTest {
 	/** The plant, its 120 V into a 24 V supply, a box and the cabinet at x 15, grown. */
 	BlockPos cabinetAt(int z) {
 		plant(z);
-		put(12, 1, z, "wildcatter:plastic_wire_hot");
-		put(13, 1, z, "wildcatter:control_supply");
+		put(12, 1, z, "wildcatter:single_phase_cable");   // hot and neutral together onto the supply's back terminals
+		put(13, 1, z, "wildcatter:control_supply[facing=east]");
 		for (int x = 11; x <= 13; x++) {
 			put(x, 1, z + 1, "wildcatter:plastic_wire_neutral");
 		}
@@ -821,7 +821,7 @@ public class PlcTrailerClientGameTest extends TrailerClientGameTest {
 		put(20, 1, 3, "wildcatter:day_tank");
 		BlockPos fcv = A(21, 1, 3);
 		put(21, 1, 3, "wildcatter:control_valve");
-		put(19, 3, 3, "wildcatter:air_compressor");
+		put(19, 3, 3, "wildcatter:air_compressor[facing=south]");
 		put(20, 3, 3, "wildcatter:air_dryer");
 		put(21, 3, 3, "wildcatter:air_tubing");
 		put(21, 2, 3, "wildcatter:air_tubing");

@@ -32,14 +32,15 @@ final class PlcKit {
 
 	/**
 	 * The starter plant and supply along x from (x, y, z): a campfire under a boiler at x, its turbine at x + 1, single-phase cable on its terminal
-	 * box at x + 2, the supply at x + 3, the neutral along z + 1 from the cable. The supply's 24 V leaves by its east face, at x + 4.
+	 * box at x + 2, the supply at x + 3, the neutral along z + 1 from the cable. Its mains terminals are on its back (west); the 24 V is taken at x + 4.
 	 */
 	static void supply(GameTestHelper helper, int x, int y, int z) {
 		helper.getLevel().setBlock(abs(helper, x, y - 1, z), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true), 3);
 		put(helper, "boiler", x, y, z);
 		put(helper, "steam_turbine", x + 1, y, z);
 		put(helper, "single_phase_cable", x + 2, y, z);   // on the turbine's terminal box, its neutral split off south (docs/ports.md)
-		put(helper, "control_supply", x + 3, y, z);
+		helper.getLevel().setBlock(abs(helper, x + 3, y, z), dev.wildcatter.GridBlocks.CONTROL_SUPPLY.defaultBlockState()
+				.setValue(dev.wildcatter.control.ControlSupplyBlock.FACING, net.minecraft.core.Direction.EAST), 3);   // terminals on its back, west
 		for (int xx = x + 2; xx <= x + 3; xx++) {
 			put(helper, "plastic_wire_neutral", xx, y, z + 1);
 		}

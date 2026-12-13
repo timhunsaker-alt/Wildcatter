@@ -34,6 +34,13 @@ public class GlycolDehydratorBlockEntity extends UnitMotorBlockEntity {
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		java.util.List<Lines.Face> out = new java.util.ArrayList<>(inlet());
+		out.addAll(burner());
+		return out;
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return side == Direction.SOUTH && at[2] == 2 && at[1] == 0 ? Product.PIPELINE_GAS : null;
 	}

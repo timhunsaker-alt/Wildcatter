@@ -61,7 +61,8 @@ public class RigPartBlockEntity extends BlockEntity implements Inspectable, BigP
 			case MUD_TANKS -> "Mud tanks (60 m3)";
 			default -> "Rig part";
 		};
-		return Component.literal(name + ": " + (rig != null ? rig.inspect().getString() : "NOT PART OF A RIG: set it in its place by a substructure"));
+		String water = part() != RigPartBlock.Part.MUD_TANKS ? "" : " (water: " + PipeBlock.faceName(LeasePartBlock.world(getBlockState(), net.minecraft.core.Direction.WEST)) + ", at the suction)";
+		return Component.literal(name + water + ": " + (rig != null ? rig.inspect().getString() : "NOT PART OF A RIG: set it in its place by a substructure"));
 	}
 
 	// ---- moving parts ------------------------------------------------------------------------------------------------------

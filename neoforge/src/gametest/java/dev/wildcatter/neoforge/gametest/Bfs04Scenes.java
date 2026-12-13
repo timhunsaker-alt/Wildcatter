@@ -164,7 +164,9 @@ final class Bfs04Scenes {
 				}
 			}
 		}
-		put(helper, "gas_wellhead", 0, 1, 0);
+		helper.getLevel().setBlock(GridSceneKit.abs(helper, 0, 1, 0), WildcatterBlocks.GAS_WELLHEAD.defaultBlockState()
+				.setValue(dev.wildcatter.block.GasWellheadBlock.FACING, Direction.SOUTH), 3);
+		dev.wildcatter.multiblock.BigParts.grow(helper.getLevel(), GridSceneKit.abs(helper, 0, 1, 0), helper.getLevel().getBlockState(GridSceneKit.abs(helper, 0, 1, 0)));
 		// the gas set, its base frame in the ground (y 0), the parts on it at y 1-2
 		dev.wildcatter.block.GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, PANEL[0], PANEL[1], PANEL[2]), Direction.NORTH, true);
 		GensetControlPanelBlockEntity panel = GridSceneKit.gensetPanel(helper, PANEL[0], PANEL[1], PANEL[2]);

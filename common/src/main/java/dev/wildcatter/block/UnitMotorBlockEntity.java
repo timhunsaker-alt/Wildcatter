@@ -408,6 +408,11 @@ public class UnitMotorBlockEntity extends PlantUnitBlockEntity implements Circui
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		return kind().equals("desalter") || kind().equals("topping_skid") ? feed() : java.util.List.of();
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (side != Direction.SOUTH) {
 			return null;

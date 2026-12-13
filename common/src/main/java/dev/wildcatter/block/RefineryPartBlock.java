@@ -22,7 +22,14 @@ import net.minecraft.world.phys.BlockHitResult;
  * air-cooler skid) or the late crude unit (column, heater, desalter, charge pump, side strippers, overhead condenser). The parts form
  * a unit by touching; the column runs it.
  */
-public class RefineryPartBlock extends BigPartBlock {
+public class RefineryPartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): each part's own nozzles, as its block entity names them. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
 	public enum Part {
 		TOPPING_COLUMN("topping_column", Footprint.box(2, 12, 2, 0, 0)),
 		TOPPING_HEATER("topping_heater", Footprint.box(2, 6, 2, 0, 0)),

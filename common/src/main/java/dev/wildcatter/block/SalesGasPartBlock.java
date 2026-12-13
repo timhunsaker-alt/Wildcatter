@@ -23,7 +23,14 @@ import net.minecraft.world.phys.BlockHitResult;
  * separator (receipt stations), the ultrasonic meter run, the regulator skid (delivery stations) and the pipeline tap. Each is placed
  * on its own; they work by touching. Sneak and right-click on the building sets RECEIPT or DELIVERY.
  */
-public class SalesGasPartBlock extends BigPartBlock {
+public class SalesGasPartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): the filter separator's inlet and the regulator skid's outlet. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
 	public enum Part {
 		METER_BUILDING("meter_building", Footprint.box(3, 3, 4, 0, 0)),
 		FILTER_SEPARATOR("filter_separator", Footprint.box(2, 4, 2, 0, 0)),

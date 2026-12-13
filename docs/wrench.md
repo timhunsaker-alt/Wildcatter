@@ -28,10 +28,13 @@ was hit, or, on the core, the face clicked.
   It toggles a blind on that side. A side can be blinded only if it would join (another pipe of its kind or a machine's nozzle) or is
   already blinded. Pipe to pipe, both pieces take the blind together (the spectacle blind between them); pipe to machine, only the
   pipe changes. A blinded side carries nothing: the run stops there for flow, for what a run carries, and for which machines it
-  reaches. Instrument air tubing and network cable have no flanges (they push-fit); the wrench says so and does nothing.
+  reaches.
+- **Pipe wrench on instrument air tubing** (Tim 2026-12-13): caps that side (a tube cap), or takes the cap off. A capped side carries no
+  air. Network cable push-fits and is unplugged with the screwdriver; the wrench says so.
 - **Terminal screwdriver, on any wire or cable (single conductor, single-phase, three-phase, busway).** It lifts or lands the lead on
   that side. Only a side that would join, or is already lifted, can be changed. Wire to wire or cable to cable, both pieces change
   together; at a machine only the conductor changes. A lifted side has no arm, no lug or gland, and no connection in the circuit.
+  - **Network cable** (Tim 2026-12-13): it unplugs the port on that side, or plugs it back. Nothing is read across an unplugged port.
   - **A live lead is refused:** if the piece reads more than 50 V (the shock-protection threshold of NFPA 70E, the same check the
     grounding clamp set uses), it says "Live: de-energise it first" and does nothing. Open the breaker first.
 
@@ -44,7 +47,7 @@ After a change the arms are redrawn and the circuit or the pipe run is found aga
   `lifted` table, turned with the blueprint).
 
 ## Readout
-The Power Meter on a pipe ends with `blind: east` (each blinded side); on a wire or cable with `not landed: north`.
+The Power Meter on a pipe, tubing or network cable ends with `blind: east` (each blinded side; `capped:` on tubing, `unplugged:` on network cable); on a wire or cable with `not landed: north`.
 
 ## Look
 `tools/wire_look.py` (pipes only): a `{name}_blind` model for each flanged pipe, the arm to the cell face ending in its weld-neck

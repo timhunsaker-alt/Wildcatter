@@ -23,6 +23,11 @@ public class PolyethyleneReactorBlockEntity extends UnitMotorBlockEntity {
 		super(WildcatterBlocks.PE_REACTOR_ENTITY, pos, state);
 	}
 
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return inlet();
+	}
+
 	private List<Lines.Face> inlet() {
 		List<Lines.Face> out = new ArrayList<>();
 		for (Direction side : Direction.Plane.HORIZONTAL) {

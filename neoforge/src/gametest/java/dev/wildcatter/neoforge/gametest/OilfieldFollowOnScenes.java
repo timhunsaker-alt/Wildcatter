@@ -709,7 +709,8 @@ final class OilfieldFollowOnScenes {
 		for (int x = 1; x <= 6; x++) {
 			put(helper, "gas_line", x, 15, 0);
 		}
-		helper.getLevel().setBlock(abs(helper, 7, 15, 0), WildcatterBlocks.DISPOSAL_WELLHEAD.defaultBlockState(), 3);
+		helper.getLevel().setBlock(abs(helper, 7, 15, 0), WildcatterBlocks.DISPOSAL_WELLHEAD.defaultBlockState()
+				.setValue(dev.wildcatter.block.DisposalWellheadBlock.FACING, Direction.WEST), 3);
 		// fresh water: the injection pump's discharge to the wellhead's west, as the brine_well scene
 		place(helper, WildcatterBlocks.INJECTION_PUMP, -6, u, -4, Direction.NORTH);
 		for (int y = u + 1; y <= 15; y++) {

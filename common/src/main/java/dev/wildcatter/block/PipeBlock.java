@@ -130,7 +130,7 @@ public class PipeBlock extends Block {
 		return !blind(level.getBlockState(pos), side) && !blind(level.getBlockState(pos.relative(side)), side.getOpposite());
 	}
 
-	/** The sides blinded, for a readout: "blind: east, north", or empty. */
+	/** The sides closed, for a readout: "blind: east, north" (tubing "capped:", network cable "unplugged:"), or empty. */
 	public static String blinds(BlockState state) {
 		java.util.List<String> sides = new java.util.ArrayList<>();
 		for (Direction side : Direction.values()) {
@@ -138,7 +138,9 @@ public class PipeBlock extends Block {
 				sides.add(side.getName());
 			}
 		}
-		return sides.isEmpty() ? "" : "blind: " + String.join(", ", sides);
+		Kind kind = state.getBlock() instanceof PipeBlock pipe ? pipe.kind : Kind.GAS;
+		String word = kind == Kind.AIR ? "capped: " : kind == Kind.NETWORK ? "unplugged: " : "blind: ";
+		return sides.isEmpty() ? "" : word + String.join(", ", sides);
 	}
 
 	/** Pipes with flanges, that a blind can close: water, steel, slurry pipe and the air header (and the valves on them). */
@@ -155,9 +157,9 @@ public class PipeBlock extends Block {
 		if (!(state.getBlock() instanceof PipeBlock pipe)) {
 			return "";
 		}
-		if (!pipe.flanged()) {
-			return "Instrument tubing and network cable push-fit: there is no flange to blind";
-		}
+		// push-fit ends: the wrench caps instrument tubing, the terminal screwdriver unplugs network cable (docs/wrench.md)
+		String off = pipe.kind == Kind.AIR ? "Cap off" : pipe.kind == Kind.NETWORK ? "Plugged in" : "Blind off";
+		String on = pipe.kind == Kind.AIR ? "Capped" : pipe.kind == Kind.NETWORK ? "Unplugged" : "Blind on";
 		BlockPos nextPos = pos.relative(side);
 		BlockState next = level.getBlockState(nextPos);
 		boolean pairs = next.getBlock() instanceof PipeBlock other && other.kind == pipe.kind;
@@ -167,16 +169,16 @@ public class PipeBlock extends Block {
 				PipeBlock other = (PipeBlock) next.getBlock();
 				level.setBlock(nextPos, other.armToward(next.setValue(ENDS.get(side.getOpposite()), End.NONE), level, nextPos, side.getOpposite()), Block.UPDATE_ALL);
 			}
-			return "Blind off: " + side.getName() + " is open again";
+			return off + ": " + side.getName() + " is open again";
 		}
 		if (end(state, side) == End.NONE) {
-			return "Nothing joins on the " + side.getName() + " side to blind";
+			return "Nothing joins on the " + side.getName() + " side";
 		}
 		level.setBlock(pos, state.setValue(ENDS.get(side), End.BLIND), Block.UPDATE_ALL);
 		if (pairs) {
 			level.setBlock(nextPos, level.getBlockState(nextPos).setValue(ENDS.get(side.getOpposite()), End.BLIND), Block.UPDATE_ALL);
 		}
-		return "Blind on: " + side.getName() + " is closed";
+		return on + ": " + side.getName() + " is closed";
 	}
 
 	private final Kind kind;
@@ -267,6 +269,10 @@ public class PipeBlock extends Block {
 	/** True if this pipe joins {@code neighbour}, the block at {@code there} on its {@code side}: a pipe of its kind, or a machine's nozzle. */
 	private boolean joins(BlockGetter level, BlockPos there, BlockState neighbour, Direction side) {
 		Block block = neighbour.getBlock();
+		// an air-actuated valve is a pipe of the process it sits in, and takes the instrument tubing on its actuator
+		if (kind == Kind.AIR && block instanceof dev.wildcatter.control.ValveBlock v && v.type() != dev.wildcatter.control.ValveBlock.Type.MOTOR_OPERATED) {
+			return true;
+		}
 		if (block instanceof PipeBlock pipe) {
 			return pipe.kind == kind;
 		}
@@ -286,21 +292,10 @@ public class PipeBlock extends Block {
 			return block instanceof dev.wildcatter.control.PlcCabinetBlock || block instanceof dev.wildcatter.control.HmiPanelBlock || block instanceof dev.wildcatter.control.RemoteIoDropBlock;
 		}
 		if (kind == Kind.AIR) {
-			return block instanceof dev.wildcatter.control.AirDryerBlock || block instanceof dev.wildcatter.control.ValveBlock v && v.type() != dev.wildcatter.control.ValveBlock.Type.MOTOR_OPERATED;
+			return block instanceof dev.wildcatter.control.AirDryerBlock;
 		}
-		return kind == Kind.WATER
-				? block instanceof DayTankBlock || block instanceof BoilerBlock || block instanceof SteamTurbineBlock || block instanceof PumpBlock || block instanceof TowerBasinBlock
-						|| block instanceof RigPartBlock rig && rig.part() == RigPartBlock.Part.MUD_TANKS
-						|| block instanceof SteamPlantPartBlock plant && plant.part() == SteamPlantPartBlock.Part.CONDENSER
-						|| block instanceof PetrochemPartBlock furnace && furnace.part() == PetrochemPartBlock.Part.CRACKING_FURNACE
-				: block instanceof GasWellheadBlock gas && neighbour.getValue(gas.piece()) == 0 || block instanceof OilWellheadBlock || block instanceof FireboxBlock
-						|| block instanceof LeasePartBlock || block instanceof DisposalWellheadBlock
-						|| block instanceof GasPlantPartBlock gasPlant && gasPlant.part() != GasPlantPartBlock.Part.REFRIGERATION_COMPRESSOR
-						|| block instanceof RefineryPartBlock refinery && refinery.part() != RefineryPartBlock.Part.CRUDE_CHARGE_PUMP
-						|| block instanceof TurbinePartBlock turbine && (turbine.part() == TurbinePartBlock.Part.GAS_TURBINE || turbine.part() == TurbinePartBlock.Part.AERO_TURBINE)
-						|| block instanceof PetrochemPartBlock petrochem && petrochem.part() != PetrochemPartBlock.Part.PELLETIZER
-						|| block instanceof GensetPartBlock part && (part.part() == GensetPartBlock.Part.FUEL_TANK || part.part() == GensetPartBlock.Part.GAS_ENGINE)
-						|| block instanceof SteamPlantPartBlock burner && burner.part() == SteamPlantPartBlock.Part.BURNER;
+		return kind != Kind.WATER
+				&& block instanceof GensetPartBlock part && (part.part() == GensetPartBlock.Part.FUEL_TANK || part.part() == GensetPartBlock.Part.GAS_ENGINE);
 	}
 
 	/**

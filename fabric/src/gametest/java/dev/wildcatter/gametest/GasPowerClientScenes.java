@@ -466,7 +466,7 @@ final class GasPowerClientScenes {
 			source(0, -4, Product.BIOGAS, 1.0);
 			pipe(0, 0, -3);
 			on(level -> {
-				level.setBlock(at(0, 0, -2), WildcatterBlocks.FIREBOX.defaultBlockState(), 3);
+				level.setBlock(at(0, 0, -2), WildcatterBlocks.FIREBOX.defaultBlockState().setValue(dev.wildcatter.block.FireboxBlock.FACING, Direction.SOUTH), 3);
 				level.setBlock(at(0, 1, -2), WildcatterBlocks.BOILER.defaultBlockState(), 3);
 				if (level.getBlockEntity(at(0, 1, -2)) instanceof dev.wildcatter.block.BoilerBlockEntity boiler) {
 					boiler.addWater(4000);
@@ -492,8 +492,9 @@ final class GasPowerClientScenes {
 				put("bus_duct_gen", x, 0, 1);
 			}
 			on(level -> dev.wildcatter.block.SteamPlantLayout.layout().build(level, at(40, 0, 0), Direction.NORTH, 0));
-			source(37, -3, Product.BIOGAS, 1.0);
-			pipe(38, 0, -3);
+			source(37, -4, Product.BIOGAS, 1.0);
+			pipe(38, 0, -4);
+			pipe(39, 0, -4);
 			context.waitTicks(30);
 			boolean lit = false;
 			on(level -> ((dev.wildcatter.block.LoadBankBlockEntity) entity(level, 20, 0, 2)).setSteps(1));   // the set closes onto its load

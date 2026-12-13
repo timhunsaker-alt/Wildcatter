@@ -396,7 +396,8 @@ final class UraniumScenes {
 		pipe(helper, new int[] {0, 1, 10}, new int[] {0, 1, 11}, new int[] {0, 1, 12}, new int[] {-1, 1, 12}, new int[] {-2, 1, 12}, new int[] {-3, 1, 12},
 				new int[] {-4, 1, 12}, new int[] {-5, 1, 12}, new int[] {-6, 1, 12}, new int[] {-6, 0, 12});                    // the bleed, one up on its back, to the pump's suction
 		pipe(helper, new int[] {-6, 1, 9});                                                               // the pump's discharge
-		GridSceneKit.put(helper, "disposal_wellhead", -6, U + 2, 9);
+		helper.getLevel().setBlock(GridSceneKit.abs(helper, -6, U + 1, 8), WildcatterBlocks.DISPOSAL_WELLHEAD.defaultBlockState()
+				.setValue(dev.wildcatter.block.DisposalWellheadBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);                     // its front on that line
 		pipe(helper, new int[] {28, 0, 11});
 		source(helper, 29, 11, Product.SULFURIC_ACID, 5.0);                                               // the central columns' acid
 		genset(helper, -12, -4);                                                                         // skid x -17..-12, z -4..-3

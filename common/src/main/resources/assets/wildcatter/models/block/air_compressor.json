@@ -4,7 +4,8 @@
     "particle": "wildcatter:block/mat/mat_galvanized",
     "s": "wildcatter:block/mat/mat_galvanized",
     "r": "minecraft:block/blue_concrete",
-    "c": "wildcatter:block/mat/mat_polymer_grey"
+    "c": "wildcatter:block/mat/mat_polymer_grey",
+    "b": "minecraft:block/black_concrete"
   },
   "elements": [
     {
@@ -100,6 +101,38 @@
         },
         "down": {
           "texture": "#c"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        9,
+        6
+      ],
+      "to": [
+        14,
+        13,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#b"
+        },
+        "south": {
+          "texture": "#b"
+        },
+        "east": {
+          "texture": "#b"
+        },
+        "west": {
+          "texture": "#b"
+        },
+        "up": {
+          "texture": "#b"
+        },
+        "down": {
+          "texture": "#b"
         }
       }
     }

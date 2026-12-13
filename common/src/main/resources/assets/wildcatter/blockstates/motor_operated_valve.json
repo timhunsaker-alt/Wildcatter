@@ -1,11 +1,6 @@
 {
   "multipart": [
     {
-      "apply": {
-        "model": "wildcatter:block/motor_operated_valve_core"
-      }
-    },
-    {
       "when": {
         "north": "true|flange|blind"
       },

@@ -2646,8 +2646,10 @@ save_json(f"{ASSETS}/blockstates/junction_box.json", {"variants": {"": {"model":
 _item("junction_box", "junction_box")
 big_part_loot_simple("junction_box")
 for on, lamp in (("false", "minecraft:block/green_terracotta"), ("true", "minecraft:block/lime_concrete")):
-	_model(f"control_supply_{on}", [_box([3, 0, 4], [13, 12, 12], "body"), _box([10, 9, 3], [12, 11, 4], "lamp")], {"body": _GREY, "lamp": lamp})
-save_json(f"{ASSETS}/blockstates/control_supply.json", {"variants": {"on=false": {"model": f"{ns}:block/control_supply_false"}, "on=true": {"model": f"{ns}:block/control_supply_true"}}})
+	_model(f"control_supply_{on}", [_box([3, 0, 4], [13, 12, 12], "body"), _box([10, 9, 3], [12, 11, 4], "lamp"), _box([6, 6, 12], [10, 10, 14], "box")],   # the mains terminals, at the back
+		{"body": _GREY, "lamp": lamp, "box": "minecraft:block/black_concrete"})
+save_json(f"{ASSETS}/blockstates/control_supply.json", {"variants": {f"facing={facing},on={on}": {"model": f"{ns}:block/control_supply_{on}", "y": rot}
+	for on in ("false", "true") for facing, rot in _YROT.items()}})
 _item("control_supply", "control_supply_true")
 big_part_loot_simple("control_supply")
 _RUBBER = f"{ns}:block/mat/mat_rubber"
@@ -2690,6 +2692,21 @@ def _valve(name, pipe, actuator, atex):
 		{"when": {side: "true"}, "apply": {"model": f"{ns}:block/{pipe}_arm", **rot}} for side, rot in _arm.items()]})
 	_item(name, f"{name}_core")
 	big_part_loot_simple(name)
+def _motor_operated(name, pipe):
+	"""The actuator, and so its terminal box, on the top of a level run and else on a free side (ValveBlock.actuatorFace)."""
+	_model(f"{name}_body", [_box([5, 5, 5], [11, 11, 11], "body")], {"body": _STEEL})
+	_model(f"{name}_actuator", _ACTUATOR, {"body": _STEEL, "a": _BLUE})
+	joined = "true|flange|blind"
+	level = {"up": "false", "down": "false"}
+	riser = {"OR": [{"up": joined}, {"down": joined}]}
+	parts = [{"when": level, "apply": {"model": f"{ns}:block/{name}_core"}}, {"when": riser, "apply": {"model": f"{ns}:block/{name}_body"}}]
+	taken = []
+	for side, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+		parts.append({"when": {"AND": [riser] + taken + [{side: "false"}]}, "apply": {"model": f"{ns}:block/{name}_actuator", "x": 90, **({"y": y} if y else {})}})
+		taken = taken + [{side: joined}]
+	parts.append({"when": {"AND": [riser] + taken}, "apply": {"model": f"{ns}:block/{name}_actuator"}})
+	save_json(f"{ASSETS}/blockstates/{name}.json", {"multipart": parts + [
+		{"when": {side: "true"}, "apply": {"model": f"{ns}:block/{pipe}_arm", **rot}} for side, rot in _arm.items()]})
 _DIAPHRAGM = [_box([7, 11, 7], [9, 12, 9], "body"), _box([4, 12, 4], [12, 15, 12], "a")]   # a spring-and-diaphragm top
 _SOLENOID = [_box([6, 11, 6], [10, 15, 10], "a")]                                           # a small air cylinder
 _ACTUATOR = [_box([7, 11, 7], [9, 12, 9], "body"), _box([4, 12, 5], [12, 16, 11], "a")]     # a motor gearbox
@@ -2697,11 +2714,14 @@ for suffix, pipe in (("", "pipe"), ("_steel", "gas_line")):
 	_valve(f"control_valve{suffix}", pipe, _DIAPHRAGM, _GREY)
 	_valve(f"on_off_valve{suffix}", pipe, _SOLENOID, "minecraft:block/yellow_concrete")
 	_valve(f"motor_operated_valve{suffix}", pipe, _ACTUATOR, _BLUE)
+	_motor_operated(f"motor_operated_valve{suffix}", pipe)
 _TUBE = "minecraft:block/copper_block"
 _model("air_tubing_core", [_box([7, 7, 7], [9, 9, 9], "body")], {"body": _TUBE})
 _model("air_tubing_arm", [_box([7.5, 7.5, 0], [8.5, 8.5, 7], "body")], {"body": _TUBE})
+_model("air_tubing_cap", [_box([7.5, 7.5, 3], [8.5, 8.5, 7], "body"), _box([7, 7, 2], [9, 9, 3], "cap")], {"body": _TUBE, "cap": _STEEL})
 save_json(f"{ASSETS}/blockstates/air_tubing.json", {"multipart": [{"apply": {"model": f"{ns}:block/air_tubing_core"}}] +
-	[{"when": {side: "true"}, "apply": {"model": f"{ns}:block/air_tubing_arm", **rot}} for side, rot in _arm.items()]})
+	[{"when": {side: "true"}, "apply": {"model": f"{ns}:block/air_tubing_arm", **rot}} for side, rot in _arm.items()] +
+	[{"when": {side: "blind"}, "apply": {"model": f"{ns}:block/air_tubing_cap", **rot}} for side, rot in _arm.items()]})
 save_json(f"{ASSETS}/models/item/air_tubing.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/copper_ingot"}})
 save_json(f"{ASSETS}/items/air_tubing.json", {"model": {"type": "minecraft:model", "model": f"{ns}:item/air_tubing"}})
 big_part_loot_simple("air_tubing")
@@ -2711,7 +2731,9 @@ def _plain(name, elements, textures):
 	_item(name, name)
 	big_part_loot_simple(name)
 # a receiver lying on a skid, the compressor on top; a twin-tower dryer; a caged tote tank
-_plain("air_compressor", [_box([0, 0, 1], [16, 2, 15], "s"), _box([1, 2, 3], [15, 9, 13], "r"), _box([4, 9, 4], [12, 15, 12], "c")], {"s": _STEEL, "r": _BLUE, "c": _GREY})
+_plain("air_compressor", [_box([0, 0, 1], [16, 2, 15], "s"), _box([1, 2, 3], [15, 9, 13], "r"), _box([4, 9, 4], [12, 15, 12], "c"), _box([12, 9, 6], [14, 13, 10], "b")],
+	{"s": _STEEL, "r": _BLUE, "c": _GREY, "b": "minecraft:block/black_concrete"})
+save_json(f"{ASSETS}/blockstates/air_compressor.json", {"variants": {f"facing={facing}": {"model": f"{ns}:block/air_compressor", "y": rot} for facing, rot in _YROT.items()}})
 _plain("air_dryer", [_box([1, 0, 1], [15, 2, 15], "s"), _box([2, 2, 4], [7, 15, 12], "t"), _box([9, 2, 4], [14, 15, 12], "t"), _box([7, 11, 7], [9, 13, 9], "s")], {"s": _STEEL, "t": _GREY})
 _plain("day_tank", [_box([0, 0, 0], [16, 2, 16], "s"), _box([1, 2, 1], [15, 15, 15], "t"), _box([6, 15, 6], [10, 16, 10], "s")], {"s": _STEEL, "t": "minecraft:block/white_concrete"})
 # the transmitter: a clamp behind, a round head with its display
@@ -2723,8 +2745,10 @@ big_part_loot_simple("transmitter")
 _BLUECAB = "minecraft:block/blue_wool"
 _model("network_cable_core", [_box([7, 7, 7], [9, 9, 9], "body")], {"body": _BLUECAB})
 _model("network_cable_arm", [_box([7.5, 7.5, 0], [8.5, 8.5, 7], "body")], {"body": _BLUECAB})
+_model("network_cable_unplugged", [_box([7.5, 7.5, 3], [8.5, 8.5, 7], "body"), _box([7, 7, 1], [9, 9, 3], "plug")], {"body": _BLUECAB, "plug": _GREY})
 save_json(f"{ASSETS}/blockstates/network_cable.json", {"multipart": [{"apply": {"model": f"{ns}:block/network_cable_core"}}] +
-	[{"when": {side: "true"}, "apply": {"model": f"{ns}:block/network_cable_arm", **rot}} for side, rot in _arm.items()]})
+	[{"when": {side: "true"}, "apply": {"model": f"{ns}:block/network_cable_arm", **rot}} for side, rot in _arm.items()] +
+	[{"when": {side: "blind"}, "apply": {"model": f"{ns}:block/network_cable_unplugged", **rot}} for side, rot in _arm.items()]})
 save_json(f"{ASSETS}/models/item/network_cable.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/string"}})
 save_json(f"{ASSETS}/items/network_cable.json", {"model": {"type": "minecraft:model", "model": f"{ns}:item/network_cable"}})
 big_part_loot_simple("network_cable")

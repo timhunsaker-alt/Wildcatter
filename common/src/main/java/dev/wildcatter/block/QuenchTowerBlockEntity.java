@@ -25,6 +25,11 @@ public class QuenchTowerBlockEntity extends PlantUnitBlockEntity {
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		return inlet();
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (at[1] != 0) {
 			return null;

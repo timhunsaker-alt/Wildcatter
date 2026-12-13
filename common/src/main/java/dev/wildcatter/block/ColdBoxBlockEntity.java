@@ -26,6 +26,11 @@ public class ColdBoxBlockEntity extends PlantUnitBlockEntity {
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		return inlet();
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (at[2] != 2 || side != Direction.SOUTH) {
 			return null;

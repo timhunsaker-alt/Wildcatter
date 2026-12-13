@@ -36,6 +36,7 @@ final class PortScenes {
 	static Map<String, Consumer<GameTestHelper>> scenes() {
 		Map<String, Consumer<GameTestHelper>> out = new LinkedHashMap<>();
 		out.put("machine_ports", PortScenes::machinePorts);
+		out.put("machine_port_faces", PortScenes::portFaces);
 		return out;
 	}
 
@@ -106,5 +107,71 @@ final class PortScenes {
 				helper.succeed();
 			});
 		});
+	}
+
+	/** Every face of every cell of one machine, set facing north, that a pipe of {@code kind} joins: "x,y,z face", from its main cell. */
+	private static String faces(GameTestHelper helper, String id, PipeBlock.Kind kind) {
+		BlockPos main = GridSceneKit.abs(helper, 4, 12, 4);
+		net.minecraft.world.level.block.Block block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(dev.wildcatter.Wildcatter.id(id));
+		check(helper, block != Blocks.AIR, "no such block: " + id);
+		if (block instanceof dev.wildcatter.multiblock.BigPart) {
+			GridSceneKit.place(helper, block, 4, 12, 4, Direction.NORTH);
+		} else {
+			helper.getLevel().setBlock(main, block.defaultBlockState(), 3);   // a single block faces north as it comes
+		}
+		java.util.List<BlockPos> cells = new java.util.ArrayList<>();
+		for (BlockPos at : BlockPos.betweenClosed(main.offset(-2, -1, -2), main.offset(14, 8, 14))) {
+			BlockState state = helper.getLevel().getBlockState(at);
+			if (state.getBlock() == block) {
+				cells.add(at.immutable());
+			}
+		}
+		java.util.List<String> out = new java.util.ArrayList<>();
+		for (BlockPos cell : cells) {
+			for (Direction face : Direction.values()) {
+				if (!cells.contains(cell.relative(face)) && PipeBlock.port(helper.getLevel(), cell, face, kind)) {
+					out.add((cell.getX() - main.getX()) + "," + (cell.getY() - main.getY()) + "," + (cell.getZ() - main.getZ()) + " " + face.getName());
+				}
+			}
+		}
+		for (BlockPos cell : cells) {
+			helper.getLevel().setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
+		}
+		java.util.Collections.sort(out);
+		return String.join("; ", out);
+	}
+
+	/** Phase 24a (docs/ports.md): every machine that takes a pipe takes it on its real faces and no others. */
+	static void portFaces(GameTestHelper helper) {
+		PipeBlock.Kind gas = PipeBlock.Kind.GAS, water = PipeBlock.Kind.WATER;
+		java.util.List<String> wrong = new java.util.ArrayList<>();
+		java.util.function.BiConsumer<String, String> expect = (key, want) -> {
+			String[] k = key.split(" ");
+			String got = faces(helper, k[0], k[1].equals("water") ? water : gas);
+			log("machine_port_faces", key + " = " + got);
+			if (want != null && !want.equals(got)) {
+				wrong.add(key + ": " + got + " (wanted " + want + ")");
+			}
+		};
+		expect.accept("firebox gas", "0,0,0 south");
+		expect.accept("firebox water", "");
+		expect.accept("day_tank water", "0,0,0 east; 0,0,0 north; 0,0,0 south; 0,0,0 west");
+		expect.accept("oil_wellhead gas", "0,0,0 north");
+		expect.accept("gas_wellhead gas", "0,0,0 north");
+		expect.accept("disposal_wellhead gas", "0,0,0 north");
+		expect.accept("mud_tanks water", "0,0,11 west");
+		expect.accept("mud_tanks gas", null);   // the oil-mud diesel line: not given a nozzle yet
+		expect.accept("boiler_burner gas", "0,0,0 north");
+		expect.accept("boiler_burner water", "");
+		for (String id : new String[] {"tower_basin water", "condenser water", "gas_compressor gas", "teg_dehydrator gas", "ngl_chiller gas",
+				"refrigeration_compressor gas", "stabilizer gas", "lpg_bullet gas", "topping_column gas", "topping_heater gas", "topping_skid gas",
+				"atmospheric_column gas", "crude_heater gas", "desalter gas", "crude_charge_pump gas", "side_strippers gas", "overhead_condenser gas",
+				"cracking_furnace gas", "quench_tower gas", "cracked_gas_compressor gas", "cold_box gas", "polyethylene_reactor gas", "pelletizer gas",
+				"gas_turbine gas", "aero_turbine gas", "filter_separator gas", "regulator_skid gas", "meter_building gas", "ultrasonic_meter_run gas",
+				"pipeline_tap gas"}) {
+			expect.accept(id, null);
+		}
+		check(helper, wrong.isEmpty(), String.join(" | ", wrong));
+		helper.succeed();
 	}
 }

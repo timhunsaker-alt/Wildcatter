@@ -721,7 +721,8 @@ final class Bfs06Scenes {
 		// real ports only (docs/ports.md): the pump faces north (its box east), the turbine faces south (its box west, against the
 		// pump's); the pump's discharge, on top, over and down into the old pipe north of it
 		helper.setBlock(new BlockPos(37, 1, 8), WildcatterBlocks.PUMP.defaultBlockState().setValue(dev.wildcatter.block.PumpBlock.FACING, Direction.NORTH));
-		line(helper, "pipe", new int[][] {{37, 2, 8}, {37, 2, 7}, {37, 1, 7}});
+		line(helper, "pipe", new int[][] {{37, 2, 8}, {37, 2, 7}, {37, 1, 7},
+				{37, 0, 7}, {36, 0, 7}, {35, 0, 7}, {35, 0, 6}, {35, 1, 6}});   // under the drive house's corner to the suction, on the tanks' west side
 		helper.setBlock(new BlockPos(38, 1, 8), WildcatterBlocks.STEAM_TURBINE.defaultBlockState().setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, Direction.SOUTH));
 		helper.setBlock(new BlockPos(39, 0, 8), WildcatterBlocks.FIREBOX);
 		helper.setBlock(new BlockPos(39, 1, 8), WildcatterBlocks.BOILER);
@@ -943,7 +944,7 @@ final class Bfs06Scenes {
 		ReservoirData.TEST_REGIONS.add(region);
 		GridSceneKit.floor(helper, -2, -2, 52, ZC + 14);
 		// ---- the gas plant: the tree, the separator, compressor, dehydrator, chiller and its refrigeration compressor, stabilizer
-		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG, Direction.NORTH);
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG, Direction.EAST);
 		place(helper, WildcatterBlocks.SEPARATOR, 10, 1, ZG, Direction.WEST);                 // x 10-13, z-1..z
 		place(helper, WildcatterBlocks.GAS_COMPRESSOR, 18, 1, ZG, Direction.WEST);            // x 18-26, z-3..z; its 4.16 kV box under (22, z)
 		place(helper, WildcatterBlocks.TEG_DEHYDRATOR, 28, 1, ZG - 1, Direction.WEST);        // x 28-32
@@ -954,7 +955,7 @@ final class Bfs06Scenes {
 		put(helper, "gas_line", 9, 1, ZG);                                                     // the tree to the separator
 		// the second well on the same field (the episode-four rig's strike), on the same inlet: one well's 0.97 m3/s is not enough for
 		// the compressor and the set both
-		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG - 3, Direction.NORTH);
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG - 3, Direction.EAST);
 		line(helper, "gas_line", new int[][] {{9, 1, ZG - 3}, {9, 1, ZG - 2}, {9, 1, ZG - 1}});
 		runX(helper, "gas_line", 13, 16, 3, ZG);                                               // separator gas off the top...
 		line(helper, "gas_line", new int[][] {{16, 2, ZG}, {16, 1, ZG}, {17, 1, ZG}});         // ...to the compressor's suction
@@ -1154,7 +1155,7 @@ final class Bfs06Scenes {
 		ReservoirData.TEST_REGIONS.add(region);
 		GridSceneKit.floor(helper, -2, -4, 56, ZG + 8);
 		// the gas plant, as bfs06_plastic's
-		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG, Direction.NORTH);
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG, Direction.EAST);
 		place(helper, WildcatterBlocks.SEPARATOR, 10, 1, ZG, Direction.WEST);
 		place(helper, WildcatterBlocks.GAS_COMPRESSOR, 18, 1, ZG, Direction.WEST);
 		place(helper, WildcatterBlocks.TEG_DEHYDRATOR, 28, 1, ZG - 1, Direction.WEST);
@@ -1163,7 +1164,7 @@ final class Bfs06Scenes {
 		place(helper, WildcatterBlocks.STABILIZER, 43, 1, ZG - 3, Direction.NORTH);
 		place(helper, WildcatterBlocks.STOCK_TANK, 43, 1, ZG + 2, Direction.NORTH);
 		put(helper, "gas_line", 9, 1, ZG);
-		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG - 3, Direction.NORTH);
+		place(helper, WildcatterBlocks.GAS_WELLHEAD, 8, 1, ZG - 3, Direction.EAST);
 		line(helper, "gas_line", new int[][] {{9, 1, ZG - 3}, {9, 1, ZG - 2}, {9, 1, ZG - 1}});
 		runX(helper, "gas_line", 13, 16, 3, ZG);
 		line(helper, "gas_line", new int[][] {{16, 2, ZG}, {16, 1, ZG}, {17, 1, ZG}});

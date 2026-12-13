@@ -57,7 +57,7 @@ public class AirCompressorBlockEntity extends BlockEntity implements CircuitPart
 		for (BlockPos tube : tubing) {
 			for (Direction side : Direction.values()) {
 				BlockPos dryer = tube.relative(side);
-				if (level.getBlockState(dryer).getBlock() instanceof AirDryerBlock) {
+				if (PipeBlock.open(level, tube, side) && level.getBlockState(dryer).getBlock() instanceof AirDryerBlock) {
 					for (Direction out : Direction.values()) {
 						if (level.getBlockEntity(dryer.relative(out)) instanceof AirCompressorBlockEntity compressor) {
 							best = Math.max(best, compressor.bar);
@@ -71,12 +71,12 @@ public class AirCompressorBlockEntity extends BlockEntity implements CircuitPart
 
 	@Override
 	public boolean hasPort(Direction face, Conductor role, Voltage voltage) {
-		return voltage == motor.voltage() && role != Conductor.N;
+		return face == AirCompressorBlock.terminal(getBlockState()) && voltage == motor.voltage() && role != Conductor.N;
 	}
 
 	@Override
 	public void build(Circuit circuit) {
-		motor.build(circuit, worldPosition);
+		motor.build(circuit, worldPosition, java.util.List.of(AirCompressorBlock.terminal(getBlockState())));
 	}
 
 	@Override
@@ -91,7 +91,8 @@ public class AirCompressorBlockEntity extends BlockEntity implements CircuitPart
 
 	@Override
 	public Component inspect() {
-		return Component.literal(String.format(Locale.ROOT, "Instrument air compressor: %.1f bar in its receiver, %s", bar, motor.describe()));
+		return Component.literal(String.format(Locale.ROOT, "Instrument air compressor: %.1f bar in its receiver, %s; terminal box: %s", bar, motor.describe(),
+				dev.wildcatter.block.PipeBlock.faceName(AirCompressorBlock.terminal(getBlockState()))));
 	}
 
 	@Override

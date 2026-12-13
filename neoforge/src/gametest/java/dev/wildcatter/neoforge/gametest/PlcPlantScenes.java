@@ -117,6 +117,8 @@ final class PlcPlantScenes {
 		line(helper, "cable_industrial", -1, U, -6, -1, U, 0);
 		line(helper, "cable_industrial", 0, U, -6, 4, U, -6);                      // 480 V to the valve's actuator
 		line(helper, "cable_industrial", 4, U, -5, 4, U, -2);
+		put(helper, "cable_industrial", 4, U + 1, -2);                              // up and onto the actuator, on top of the elbow
+		put(helper, "cable_industrial", 4, U + 1, -1);
 		// the AN neutraliser, as the an_emulsion scene builds it, its ammonia through an air on-off valve on steel pipe
 		place(helper, WildcatterBlocks.AN_NEUTRALISER, 20, U, 0, NORTH);           // x 20-22, z 0-2
 		place(helper, WildcatterBlocks.LPG_BULLET, 24, U, -12, NORTH);             // x 24-26, z -12..-1: its ammonia
@@ -128,7 +130,9 @@ final class PlcPlantScenes {
 		// instrument air: compressor, dryer, tubing onto the valve's top; the compressor on 480 V from the set
 		put(helper, "air_tubing", 23, U + 1, -1);
 		put(helper, "air_dryer", 22, U + 1, -1);
-		put(helper, "air_compressor", 21, U + 1, -1);
+		helper.getLevel().setBlock(abs(helper, 21, U + 1, -1), dev.wildcatter.PowerPlantBlocks.AIR_COMPRESSOR.defaultBlockState()
+				.setValue(dev.wildcatter.control.AirCompressorBlock.FACING, net.minecraft.core.Direction.WEST), 3);   // its box to the north
+		put(helper, "cable_industrial", 21, U + 1, -2);
 		line(helper, "cable_industrial", -1, U, -7, -1, U, -14);
 		line(helper, "cable_industrial", 0, U, -14, 21, U, -14);
 		line(helper, "cable_industrial", 21, U, -13, 21, U, -1);

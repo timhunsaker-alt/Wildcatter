@@ -2677,3 +2677,15 @@ true 2e-11), which the 1e-60 guard did not catch.
   `mv_span_flashover` (its known full-suite flake, "no spans"; it passes alone); `big_radial_grid_solves` median 10.57 ms at 9,036
   nodes; Fabric client suite passed (3 h 15 min).
 - Docs: ELECTRICAL_MODEL (Solver: the floating-island rule), grid-performance.md, CHANGELOG.
+
+## Phase 24a: real ports on the remaining machines (2026-12-13, branch `phase24a`)
+- Pipe nozzles and terminal faces as docs/ports.md "The remaining machines"; cap (wrench) on instrument tubing, unplug (screwdriver)
+  on network cable (docs/wrench.md). Field Manual PORTS and wrench pages updated.
+- NeoForge `PortScenes.machine_port_faces`, `WrenchScenes.wrench_cap_and_unplug`; scenes that used a face that is no longer a port
+  moved to the real one.
+- Blueprints re-exported from the client scenes: lease, steam_plant, gas_plant, land_rig, cooling_tower. The other exported
+  blueprints differ from the checked-in ones only by cable gauge state from earlier work and were left alone.
+- Runs (2026-12-13): build; NeoForge 187/187; Fabric client suite passed (3 h 15 min).
+- Not built: genset and decant tower ports (nozzles to be approved first).
+- Known gaps: `tools/make_assets.py` no longer reproduces the checked-in assets (a full run deletes the quest files and rewrites about
+  560 others, on master too), so only the files for this change were kept from its output.

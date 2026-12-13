@@ -106,6 +106,11 @@ public class GasCompressorBlockEntity extends PlantUnitBlockEntity implements Ci
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		return refrigeration() ? java.util.List.of() : suction();
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return !refrigeration() && at[2] == (cracked() ? 7 : 8) && at[1] == 0 && side == Direction.SOUTH ? dischargeProduct() : null;
 	}

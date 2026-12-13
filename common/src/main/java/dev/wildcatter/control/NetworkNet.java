@@ -22,6 +22,9 @@ public final class NetworkNet {
 		Set<T> out = new LinkedHashSet<>();
 		for (BlockPos cable : Plumbing.network(level, cells, PipeBlock.Kind.NETWORK)) {
 			for (Direction side : Direction.values()) {
+				if (!PipeBlock.open(level, cable, side)) {
+					continue;
+				}
 				BlockEntity entity = BigParts.entity(level, cable.relative(side));
 				if (kind.isInstance(entity)) {
 					out.add(kind.cast(entity));

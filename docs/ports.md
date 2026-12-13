@@ -29,15 +29,35 @@ Faces below are written for the machine facing north (its front to the north): l
 
 The lease parts already pulled and gave only on these faces (docs/multiblocks/lease.md); now their drawn arms agree.
 
+## The remaining machines (Phase 24a, approved by Tim 2026-12-13, branch `phase24a`)
+| Machine | Pipe nozzles | Real-world basis |
+|---|---|---|
+| Firebox | Gas: the back, opposite the fire door. | A gas burner fired through the back wall, the fire door kept clear. |
+| Day tank | Water: the four side faces. | Shell nozzles; as the other shop tanks. |
+| Cooling tower basin | Water: any side face of the basin. | Suction nozzles through the basin wall. |
+| Oil wellhead | The front (the face toward the player who set it). | One wing valve with its flowline and check valve. |
+| Gas wellhead | The front of the bottom cell. | The wing valve's flowline, brought down from the choke. |
+| Disposal wellhead | The front. | One injection line. |
+| Rig mud tanks | Water: the west side of the cell at z11. | The suction header to the mud pumps (the model draws it there). |
+| Steam plant burner | Gas: the north face of the bottom cell at x0. | The gas train at the burner front. |
+| Steam plant condenser | Water: both end faces (west of x0, east of x2), all four cells of each. | A shell-and-tube condenser with a water box at each end. |
+| Gas plant, refinery, petrochemical, gas turbine and aeroderivative parts; sales gas station | The inlet and outlet faces the part already flowed on; no others. The sales-gas regulator skid's outlet now draws its arm. The cracking furnace also takes its dilution water on any face. | docs/multiblocks/gas-plant.md and the other specs' face lists. |
+| LPG bullet | Side faces of the bottom ring (it took every face by mistake). | As the stock tanks. |
+
+| Machine | Terminal box | Real-world basis |
+|---|---|---|
+| Instrument air compressor (now has a facing) | Right side. | The motor's conduit box. |
+| 24 V control power supply (now has a facing) | Back. | Mains terminals behind the front with its lamp. |
+| Motor-operated valve | The actuator's face: the top on a level run, else the first side with no pipe (north, east, south, west). | An electric actuator stands at right angles to the pipe; its terminal compartment is on it. |
+
+Instrument air tubing draws its arm to an air-actuated valve again (the arm check had made that case unreachable).
+
 ## Not changed yet (still join on every face)
-These keep their old any-face behaviour, listed for Tim (ROADMAP Ideas):
-- **Pipes:** the firebox's gas inlet, the day tank, the tower basin, wellheads (oil, gas, disposal), the rig's mud tanks, the
-  steam plant's condenser and burner, the gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the
-  decant tower, the sales-gas station's parts (the regulator skid's outlet). Many already flow only on their own face lists; their arms still show on every face.
-- **Cables:** the air compressor, the 24 V control supply and the motor-operated valve's actuator. They have no facing (the air
-  compressor and control supply) or sit in a pipe run that can take any of their faces (the valve), so a terminal face needs a
-  facing and a model change first. Lamps, heaters, the three-phase heater and receptacles are wall, floor or ceiling gear: the run
-  is carried across their cell to their box from any side, as a box with knockouts on every side takes it.
+- **Pipes:** the genset's fuel tank and gas engine, and the decant tower: their nozzles are to be proposed and approved first. The mud
+  tanks' diesel line (steel, oil-based mud) also still joins any face of the tanks: the model draws only the water suction, so a fill
+  nozzle is to be approved first.
+- **Cables:** lamps, heaters, the three-phase heater and receptacles are wall, floor or ceiling gear: the run is carried across their
+  cell to their box from any side, as a box with knockouts on every side takes it.
 
 ## Look
 - `tools/models/starter_plant.py`: the pump's discharge now rises from the volute and ends on the centre of the top face; the
@@ -48,6 +68,7 @@ These keep their old any-face behaviour, listed for Tim (ROADMAP Ideas):
   or lug sits at the face as before.
 
 ## Tests (NeoForge, `PortScenes`)
+- `machine_port_faces`: every face of every cell of each machine above, so no face but its ports takes a pipe.
 - `machine_ports`: a pipe on the pump's discharge (top) flows to a boiler and one on its side does not; a cable on the turbine's
   terminal face lands and one on another face does not; the readouts name the ports.
 - Every existing scene that piped or wired one of these machines on another face is re-routed to the real port (listed in PROGRESS).

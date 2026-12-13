@@ -260,7 +260,8 @@ public class FireboxBlockEntity extends BaseContainerBlockEntity implements Worl
 			stored += stack.getCount();
 		}
 		return Component.literal("Firebox: " + (burnLeft > 0 ? "burning" : "cold") + ", " + stored + " fuel items stored"
-				+ (burnLeft <= 0 && stored == 0 ? " (add coal or wood, by hand or with a hopper)" : ""));
+				+ (burnLeft <= 0 && stored == 0 ? " (add coal or wood, by hand or with a hopper)" : "")
+				+ "; gas inlet: " + PipeBlock.faceName(getBlockState().getValue(FireboxBlock.FACING).getOpposite()));
 	}
 
 	@Override

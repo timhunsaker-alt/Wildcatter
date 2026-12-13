@@ -37,6 +37,13 @@ public class CrackingFurnaceBlockEntity extends PlantUnitBlockEntity implements 
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		java.util.List<Lines.Face> out = new java.util.ArrayList<>(feed());
+		out.addAll(fuel());
+		return out;
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 5 && at[1] == 0 && side == Direction.SOUTH ? Product.HOT_CRACKED_GAS : null;
 	}

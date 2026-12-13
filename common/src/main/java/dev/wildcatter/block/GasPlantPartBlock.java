@@ -23,7 +23,14 @@ import net.minecraft.world.phys.BlockHitResult;
  * its refrigeration compressor, the stabilizer and the LPG bullet. Each stands on its own, joined to the others by steel pipe on its
  * nozzles; the refrigeration compressor cools the chiller its skid touches.
  */
-public class GasPlantPartBlock extends BigPartBlock {
+public class GasPlantPartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): each part's own nozzles, as its block entity names them (the same faces it has always drawn on). */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
 	public enum Part {
 		GAS_COMPRESSOR("gas_compressor", Footprint.box(4, 4, 9, 0, 0)),
 		TEG_DEHYDRATOR("teg_dehydrator", Footprint.box(3, 8, 5, 0, 0)),

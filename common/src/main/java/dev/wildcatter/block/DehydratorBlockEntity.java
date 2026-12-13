@@ -30,6 +30,11 @@ public class DehydratorBlockEntity extends PlantUnitBlockEntity {
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		return inlet();
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 4 && at[1] == 0 && side == Direction.SOUTH ? Product.DRIED_GAS : null;
 	}

@@ -108,6 +108,17 @@ public abstract class PlantUnitBlockEntity extends BlockEntity implements Inspec
 	/** How much of {@code product} it holds at most: a few seconds of its rated flow. */
 	protected abstract double hold(Product product);
 
+	/** Every inlet face this part draws on: with its outlets ({@link #nozzle}), all the places a pipe joins it (docs/ports.md). */
+	protected List<Lines.Face> pipeInlets() {
+		return List.of();
+	}
+
+	/** Whether a pipe joins {@code side} of {@code cell}: asked by the part blocks with real ports ({@link PipePorts#at}). */
+	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
+		return (kind == PipeBlock.Kind.GAS || kind == PipeBlock.Kind.SLURRY)
+				&& (nozzle(LeasePartBlock.local(worldPosition, getBlockState(), cell), local(side)) != null || LeasePartBlock.on(pipeInlets(), cell, side));
+	}
+
 	/** The inlet faces: in the part's own frame, the cells {@code where} and their {@code side}. */
 	protected List<Lines.Face> faces(java.util.function.Predicate<int[]> where, Direction side) {
 		return LeasePartBlock.faces(worldPosition, getBlockState(), where, side);

@@ -69,8 +69,8 @@ How each part connects:
 - **Generator output (4.16 kV):** the terminals are on the generator's west end face, the non-drive end, on both lower
   cells.
 - **Feed pump power (480 V):** the terminals are on the motor's terminal box, on its south side, away from the generator.
-- **Fuel:** coal by hand on any burner cell; a hopper into the burner's main cell; the gas line to any burner cell.
-- **Water:** the water pipe connects to any condenser cell, and a cooling tower's basin goes on that pipe.
+- **Fuel:** coal by hand on any burner cell; a hopper into the burner's main cell; the gas line to the north (front) face of its bottom west cell (docs/ports.md).
+- **Water:** the water pipe connects to either end of the condenser (its water boxes), and a cooling tower's basin goes on that pipe.
 - **Building:** the plant has no base to snap to. Place the parts freely; the generator's readout names the next missing
   or wrongly turned part, with its x y z.
 - **Turning parts:** the turbine-to-generator coupling and the feed pump coupling.

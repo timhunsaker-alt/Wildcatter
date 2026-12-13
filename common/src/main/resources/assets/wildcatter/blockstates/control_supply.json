@@ -1,10 +1,36 @@
 {
   "variants": {
-    "on=false": {
-      "model": "wildcatter:block/control_supply_false"
+    "facing=north,on=false": {
+      "model": "wildcatter:block/control_supply_false",
+      "y": 0
     },
-    "on=true": {
-      "model": "wildcatter:block/control_supply_true"
+    "facing=east,on=false": {
+      "model": "wildcatter:block/control_supply_false",
+      "y": 90
+    },
+    "facing=south,on=false": {
+      "model": "wildcatter:block/control_supply_false",
+      "y": 180
+    },
+    "facing=west,on=false": {
+      "model": "wildcatter:block/control_supply_false",
+      "y": 270
+    },
+    "facing=north,on=true": {
+      "model": "wildcatter:block/control_supply_true",
+      "y": 0
+    },
+    "facing=east,on=true": {
+      "model": "wildcatter:block/control_supply_true",
+      "y": 90
+    },
+    "facing=south,on=true": {
+      "model": "wildcatter:block/control_supply_true",
+      "y": 180
+    },
+    "facing=west,on=true": {
+      "model": "wildcatter:block/control_supply_true",
+      "y": 270
     }
   }
 }

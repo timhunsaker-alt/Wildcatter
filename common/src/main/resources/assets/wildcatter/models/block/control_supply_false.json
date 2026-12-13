@@ -3,7 +3,8 @@
   "textures": {
     "particle": "wildcatter:block/mat/mat_polymer_grey",
     "body": "wildcatter:block/mat/mat_polymer_grey",
-    "lamp": "minecraft:block/green_terracotta"
+    "lamp": "minecraft:block/green_terracotta",
+    "box": "minecraft:block/black_concrete"
   },
   "elements": [
     {
@@ -67,6 +68,38 @@
         },
         "down": {
           "texture": "#lamp"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        6,
+        12
+      ],
+      "to": [
+        10,
+        10,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#box"
+        },
+        "south": {
+          "texture": "#box"
+        },
+        "east": {
+          "texture": "#box"
+        },
+        "west": {
+          "texture": "#box"
+        },
+        "up": {
+          "texture": "#box"
+        },
+        "down": {
+          "texture": "#box"
         }
       }
     }

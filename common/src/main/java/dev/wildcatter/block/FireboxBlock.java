@@ -20,7 +20,25 @@ import net.minecraft.world.phys.BlockHitResult;
  * Where the fuel goes. Right-click to open it and add coal or wood; a hopper can feed it too. It only burns while the
  * boiler above it wants heat. Nine of them in a 3x3 floor join into one big firebox that shares a single fuel store.
  */
-public class FireboxBlock extends BaseEntityBlock {
+public class FireboxBlock extends BaseEntityBlock implements PipeBlock.Nozzles {
+	/** Turned with a blueprint, so its port goes round with the pipes and cables laid to it. */
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
+	/** Real ports (docs/ports.md): the gas burner is on the back, opposite the fire door. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && face == state.getValue(FACING).getOpposite();
+	}
+
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
 	public FireboxBlock(Properties properties) {

@@ -57,6 +57,59 @@
         "model": "wildcatter:block/air_tubing_arm",
         "x": 90
       }
+    },
+    {
+      "when": {
+        "north": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/air_tubing_cap"
+      }
+    },
+    {
+      "when": {
+        "east": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/air_tubing_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/air_tubing_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/air_tubing_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/air_tubing_cap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "blind"
+      },
+      "apply": {
+        "model": "wildcatter:block/air_tubing_cap",
+        "x": 90
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 """The wellheads at true size (docs/multiblocks/well-site.md), drawn facing north over a well at the centre of the cell:
 - oil_wellhead, one cell: a rod-pumping wellhead about 1.1 m tall: the casing head with its two side-outlet valves, the tubing head,
-  the pumping tee with its flowline outlet and check valve, and the stuffing box the pumpjack's polished rod runs through;
+  the pumping tee with its flowline to the front and its check valve, and the stuffing box the pumpjack's polished rod runs through;
 - gas_wellhead, 1 x 2 x 1: a 2 1/16 in 5,000 psi Christmas tree about 2 m tall: the casing and tubing heads, the lower and upper
   master valves, the flow cross with its wing valve and adjustable choke toward the front, the swab valve and the tree cap with
   its pressure gauge."""
@@ -38,8 +38,8 @@ def oil():
 	M.cylinder("y", (0.5, 0.5), 0.1, 0.43, 0.62, BODY, 12)                  # the tubing head
 	flange(M, 0.62, 0.12, 0.04)
 	M.cylinder("y", (0.5, 0.5), 0.06, 0.66, 0.9, "steel", 10)               # the pumping tee
-	M.pipe([(0.5, 0.78, 0.5), (1.0, 0.78, 0.5)], 2, "steel")                # the flowline outlet, east
-	M.box((0.7, 0.72, 0.45), (0.82, 0.84, 0.55), BODY)                     # its check valve
+	M.pipe([(0.5, 0.78, 0.5), (0.5, 0.78, 0.12), (0.5, 0.5, 0.12), (0.5, 0.5, 0.0)], 2, "steel")   # the flowline outlet, to the front and down to its nozzle
+	M.box((0.45, 0.72, 0.18), (0.55, 0.84, 0.3), BODY)                     # its check valve
 	M.cylinder("y", (0.5, 0.5), 0.075, 0.9, 1.08, "brass", 12)             # the stuffing box
 	M.cylinder("y", (0.5, 0.5), 0.085, 1.04, 1.1, "iron", 12)
 	M.cylinder("z", (0.36, 0.8), 0.04, 0.44, 0.47, "brass", 10)             # a pressure gauge on the tee
@@ -71,6 +71,7 @@ def gas():
 	M.cylinder("y", (0.5, 0.3), 0.02, 1.38, 1.42, "steel", 8)
 	M.box((0.44, 1.24, 0.08), (0.56, 1.36, 0.18), "iron")                  # the adjustable choke
 	M.cylinder("y", (0.5, 0.13), 0.03, 1.36, 1.46, "brass", 8)
+	M.pipe([(0.5, 1.24, 0.1), (0.5, 0.5, 0.1), (0.5, 0.5, 0.0)], 2, "steel")   # the flowline down from the choke to its nozzle
 	M.box((0.4, 1.39, 0.4), (0.6, 1.63, 0.6), BODY)                        # the swab valve
 	M.cylinder("x", (1.51, 0.5), 0.025, 0.6, 0.78, "steel", 8)
 	M.ring("x", (1.51, 0.5), 0.08, 0.78, 0.8, 0.012, "rubber", sides=12)

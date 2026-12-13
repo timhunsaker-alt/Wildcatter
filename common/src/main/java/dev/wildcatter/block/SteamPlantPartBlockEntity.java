@@ -291,11 +291,13 @@ public class SteamPlantPartBlockEntity extends BlockEntity implements CircuitPar
 	public Component inspect() {
 		TurbineGeneratorBlockEntity g = controller();
 		String name = switch (part()) {
-			case BURNER -> String.format("Burner: %s, %.1f GJ of heat in hand", fuel.isEmpty() ? "no solid fuel" : fuel.getCount() + " x " + fuel.getHoverName().getString(), heatJoules() / 1e9);
+			case BURNER -> String.format("Burner: %s, %.1f GJ of heat in hand", fuel.isEmpty() ? "no solid fuel" : fuel.getCount() + " x " + fuel.getHoverName().getString(), heatJoules() / 1e9)
+					+ " (gas inlet: " + PipeBlock.faceName(LeasePartBlock.world(getBlockState(), net.minecraft.core.Direction.NORTH)) + ", bottom west)";
 			case DRUM -> "Steam drum";
 			case SUPERHEATER -> "Superheater";
 			case TURBINE -> "Turbine";
-			case CONDENSER -> "Condenser";
+			case CONDENSER -> "Condenser (cooling water: " + PipeBlock.faceName(LeasePartBlock.world(getBlockState(), net.minecraft.core.Direction.WEST))
+					+ " and " + PipeBlock.faceName(LeasePartBlock.world(getBlockState(), net.minecraft.core.Direction.EAST)) + " ends)";
 			case FEED_PUMP -> "Feed pump (" + Math.round(Tuning.FEED_PUMP_WATTS / 1000 * 10) / 10.0 + " kW, " + Voltage.INDUSTRIAL.label() + " three-phase): " + motor.describe();
 		};
 		return Component.literal(name + (g == null ? " (not part of a plant: build it round a turbine generator)" : "; the plant reads: ")).append(g == null ? Component.empty() : g.inspect());

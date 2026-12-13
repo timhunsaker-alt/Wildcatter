@@ -418,7 +418,8 @@ final class Bfs03Scenes {
 		ReservoirData.TestRegion region = new ReservoirData.TestRegion(wellAbs.getX() - 16, wellAbs.getZ() - 10, wellAbs.getX() + 16, wellAbs.getZ() + 10, seed, dx, dz);
 		ReservoirData.TEST_REGIONS.add(region);
 		GridSceneKit.floor(helper, -14, -7, 12, 7);
-		put(helper, "oil_wellhead", 0, 1, 0);
+		helper.getLevel().setBlock(GridSceneKit.abs(helper, 0, 1, 0), WildcatterBlocks.OIL_WELLHEAD.defaultBlockState()
+				.setValue(dev.wildcatter.block.OilWellheadBlock.FACING, Direction.WEST), 3);   // its flowline to the west
 		GridSceneKit.place(helper, WildcatterBlocks.PUMPJACK, 1, 1, 0, Direction.WEST);
 		helper.setBlock(new BlockPos(7, 1, 0), WildcatterBlocks.DRY_TYPE_TRANSFORMER.defaultBlockState().setValue(dev.wildcatter.block.TransformerBlock.FACING, Direction.WEST));
 		// facing south: its terminal box on its west side, against the dry-type (real ports only, docs/ports.md)

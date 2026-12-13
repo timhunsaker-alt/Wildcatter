@@ -49,8 +49,8 @@ Christmas tree: two cells, the bottom one the main cell. Oil wellhead: one cell.
    wired on its back or either side.
    It pumps the field under its wellhead into its 4,000-unit tank (standing in for a flowline and stock tank until Phase 5).
    Buckets work on the pumpjack or its wellhead.
-4. **Lines:** steel pipe joins an oil wellhead on any side (its flowline outlet) and a Christmas tree on any side of its bottom
-   cell. Fireboxes, refineries and gensets find a pumpjack through its wellhead.
+4. **Lines:** steel pipe joins an oil wellhead and a Christmas tree on the front only (the face toward the player who set it;
+   the tree at its bottom cell), where the flowline is drawn (docs/ports.md). Fireboxes, refineries and gensets find a pumpjack through its wellhead.
 5. **Breaking:** any piece breaks the part and drops its item. Breaking the wellhead under a pumpjack leaves the pumpjack
    standing with nothing to pump.
 

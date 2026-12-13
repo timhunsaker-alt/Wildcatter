@@ -27,7 +27,25 @@ import org.jspecify.annotations.Nullable;
  * about 1 m tall. It goes in the hole cell of a dry hole, on the top casing, and takes the produced water an injection pump pushes
  * into it; the rock below takes it all. It has no logic of its own: the pump looks for it on its discharge run.
  */
-public class DisposalWellheadBlock extends Block {
+public class DisposalWellheadBlock extends Block implements PipeBlock.Nozzles {
+	/** Turned with a blueprint, so its port goes round with the pipes and cables laid to it. */
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
+	/** Real ports (docs/ports.md): the one injection line, on the front. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && face == state.getValue(FACING);
+	}
+
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	private static final VoxelShape SHAPE = Block.box(5, 0, 5, 11, 16, 11);
 
@@ -57,8 +75,9 @@ public class DisposalWellheadBlock extends Block {
 		return SHAPE;
 	}
 
-	private static Component describe() {
-		return Component.literal("Saltwater disposal wellhead: on the casing of a dry hole. An injection pump's discharge on steel pipe pushes produced water down it");
+	private static Component describe(BlockState state) {
+		return Component.literal("Saltwater disposal wellhead: on the casing of a dry hole. An injection pump's discharge on steel pipe pushes produced water down it; flowline: "
+				+ PipeBlock.faceName(state.getValue(FACING)));
 	}
 
 	@Override
@@ -66,7 +85,7 @@ public class DisposalWellheadBlock extends Block {
 			InteractionHand hand, BlockHitResult hit) {
 		if (PowerMeterItem.readIfMeter(stack, level, pos, player) != null) {
 			if (!level.isClientSide()) {
-				player.sendOverlayMessage(describe());
+				player.sendOverlayMessage(describe(state));
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -76,7 +95,7 @@ public class DisposalWellheadBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide()) {
-			player.sendOverlayMessage(describe());
+			player.sendOverlayMessage(describe(state));
 		}
 		return InteractionResult.SUCCESS;
 	}

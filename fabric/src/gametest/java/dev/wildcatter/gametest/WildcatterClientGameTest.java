@@ -927,9 +927,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			server.runCommand("tp @p " + gx + " " + up + " " + (gz - 6) + " 0 20");
 			context.waitTicks(40);
 			server.runCommand("fill " + (gx - 4) + " " + (up - 1) + " " + (gz - 1) + " " + (gx + 5) + " " + (up + 3) + " " + (gz + 3) + " minecraft:air");
-			put(server, gx, up, gz, "wildcatter:gas_wellhead");
+			put(server, gx, up, gz, "wildcatter:gas_wellhead[facing=east]");
 			put(server, gx + 1, up, gz, "wildcatter:gas_line");
-			put(server, gx + 2, up, gz, "wildcatter:firebox");
+			put(server, gx + 2, up, gz, "wildcatter:firebox[facing=east]");   // its gas inlet (the back) to the line
 			put(server, gx + 2, up + 1, gz, "wildcatter:boiler");
 			server.computeOnServer(srv -> ((BoilerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(fgx + 2, up + 1, fgz))).addWater(4000));
 			context.waitTicks(200);
@@ -4806,8 +4806,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			pumpjack(server, new BlockPos(px, up, z), net.minecraft.core.Direction.EAST);
 			// 120 V for the control supply, from a small steam set
 			plant(server, z + 5);
-			put(server, 12, up, z + 5, "wildcatter:plastic_wire_hot");
-			put(server, 13, up, z + 5, "wildcatter:control_supply");
+			put(server, 12, up, z + 5, "wildcatter:single_phase_cable");   // hot and neutral together onto the supply's back terminals
+			put(server, 13, up, z + 5, "wildcatter:control_supply[facing=east]");
 			for (int x = 11; x <= 13; x++) {
 				put(server, x, up, z + 6, "wildcatter:plastic_wire_neutral");
 			}
@@ -4992,7 +4992,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			put(server, 13, up, z + 5, "minecraft:air");
 			context.waitTicks(40);
 			check(status.get().contains("NO 24 V") && run.get().contains("STOPPED"), "no 24 V should stop the motor: " + status.get() + " | " + run.get());
-			put(server, 13, up, z + 5, "wildcatter:control_supply");
+			put(server, 13, up, z + 5, "wildcatter:control_supply[facing=east]");
 			context.waitTicks(60);
 			check(status.get().contains("RUN"), "the supply back, the CPU restarts: " + status.get());
 			check(run.get().contains("STOPPED"), "and the latch was not RETAIN, so the motor stays stopped until an operator starts it: " + run.get());
@@ -5181,8 +5181,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 				}
 			}
 			plant(server, bay);
-			put(server, 12, up, bay, "wildcatter:plastic_wire_hot");
-			put(server, 13, up, bay, "wildcatter:control_supply");
+			put(server, 12, up, bay, "wildcatter:single_phase_cable");   // hot and neutral together onto the supply's back terminals
+			put(server, 13, up, bay, "wildcatter:control_supply[facing=east]");
 			for (int x = 11; x <= 13; x++) {
 				put(server, x, up, bay + 1, "wildcatter:plastic_wire_neutral");
 			}
@@ -5629,7 +5629,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			BlockPos fcv = new BlockPos(21, up, z + 3);
 			put(server, 21, up, z + 3, "wildcatter:control_valve");
 			// instrument air: compressor, dryer, tubing down to the valve's top
-			put(server, 19, up + 2, z + 3, "wildcatter:air_compressor");
+			put(server, 19, up + 2, z + 3, "wildcatter:air_compressor[facing=south]");
 			put(server, 20, up + 2, z + 3, "wildcatter:air_dryer");
 			BlockPos tubing = new BlockPos(21, up + 2, z + 3);
 			put(server, 21, up + 2, z + 3, "wildcatter:air_tubing");
@@ -5654,8 +5654,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 				put(server, 14, up, zz, "wildcatter:control_cable");
 			}
 			plant(server, bay);
-			put(server, 12, up, bay, "wildcatter:plastic_wire_hot");
-			put(server, 13, up, bay, "wildcatter:control_supply");
+			put(server, 12, up, bay, "wildcatter:single_phase_cable");   // hot and neutral together onto the supply's back terminals
+			put(server, 13, up, bay, "wildcatter:control_supply[facing=east]");
 			for (int x = 11; x <= 13; x++) {
 				put(server, x, up, bay + 1, "wildcatter:plastic_wire_neutral");
 			}
@@ -5935,8 +5935,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 				put(server, 14, up + 2, line, "wildcatter:control_cable");
 			}
 			plant(server, bay);
-			put(server, 12, up, bay, "wildcatter:plastic_wire_hot");
-			put(server, 13, up, bay, "wildcatter:control_supply");
+			put(server, 12, up, bay, "wildcatter:single_phase_cable");   // hot and neutral together onto the supply's back terminals
+			put(server, 13, up, bay, "wildcatter:control_supply[facing=east]");
 			for (int x = 11; x <= 13; x++) {
 				put(server, x, up, bay + 1, "wildcatter:plastic_wire_neutral");
 			}
@@ -6137,8 +6137,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			BlockPos second = plcBench(context, server, mid, dev.wildcatter.control.PlcModuleItem.Type.COMM, dev.wildcatter.control.PlcModuleItem.Type.DO16);
 			// the drop: its own 24 V and control cables, no CPU, on the far end of the network
 			plant(server, far);
-			put(server, 12, up, far, "wildcatter:plastic_wire_hot");
-			put(server, 13, up, far, "wildcatter:control_supply");
+			put(server, 12, up, far, "wildcatter:single_phase_cable");   // hot and neutral together onto the supply's back terminals
+			put(server, 13, up, far, "wildcatter:control_supply[facing=east]");
 			for (int x = 11; x <= 13; x++) {
 				put(server, x, up, far + 1, "wildcatter:plastic_wire_neutral");
 			}
@@ -6317,8 +6317,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 	/** A cabinet with a CPU and modules, its own 24 V from a small steam set at x 10-11, a box at x 14: the trunk starts on that box's top. */
 	private BlockPos plcBench(ClientGameTestContext context, TestServerContext server, int z, dev.wildcatter.control.PlcModuleItem.Type... modules) {
 		plant(server, z);
-		put(server, 12, up, z, "wildcatter:plastic_wire_hot");
-		put(server, 13, up, z, "wildcatter:control_supply");
+		put(server, 12, up, z, "wildcatter:single_phase_cable");   // hot and neutral together onto the supply's back terminals
+		put(server, 13, up, z, "wildcatter:control_supply[facing=east]");
 		for (int x = 11; x <= 13; x++) {
 			put(server, x, up, z + 1, "wildcatter:plastic_wire_neutral");
 		}
@@ -7198,9 +7198,10 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			for (int[] p : new int[][] {{29, 7}, {29, 8}, {29, 9}, {29, 10}, {28, 10}}) {   // onto its main column (docs/ports.md)
 				put(server, p[0], up, z + p[1], "wildcatter:gas_line");   // the water tank to the H-pump's suction
 			}
-			for (int zz = z + 10; zz <= z + 13; zz++) {
+			for (int zz = z + 10; zz <= z + 12; zz++) {
 				put(server, 25, up + 1, zz, "wildcatter:gas_line");   // its discharge over to the disposal wellhead
 			}
+			put(server, 25, up, z + 12, "wildcatter:gas_line");   // and down onto its front (north)
 			for (int x = 26; x <= 33; x++) {
 				put(server, x, up + 2, z, "wildcatter:gas_line");   // gas off the top
 			}
@@ -7308,7 +7309,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		ReservoirData.testSeed = seed;
 		try {
 			// the lease: the tree, a separator (x 10-13, z-1..z, inlet west)
-			placeBig(server, WildcatterBlocks.GAS_WELLHEAD, new BlockPos(8, up, z), net.minecraft.core.Direction.NORTH);
+			placeBig(server, WildcatterBlocks.GAS_WELLHEAD, new BlockPos(8, up, z), net.minecraft.core.Direction.EAST);
 			placeBig(server, WildcatterBlocks.SEPARATOR, new BlockPos(10, up, z), net.minecraft.core.Direction.WEST);
 			// the plant, flowing east: compressor x 18-26, dehydrator x 28-32, chiller x 34-40 (all z-3..z, facing west, inlets west)
 			placeBig(server, WildcatterBlocks.GAS_COMPRESSOR, new BlockPos(18, up, z), net.minecraft.core.Direction.WEST);
@@ -8080,7 +8081,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			// (near enough that the rig, its pumps and the genset all keep ticking)
 			server.runCommand("fill " + (hx - 12) + " " + (pad + 14) + " " + (hz + 18) + " " + (hx - 8) + " " + (pad + 14) + " " + (hz + 22) + " minecraft:stone");
 			server.runCommand("tp @p " + (hx - 10) + " " + (pad + 15) + " " + (hz + 20) + " -150 -25");
-			// water: a 120 V starter plant runs a pump from a pond, its pipe to the mud tanks' east side
+			// water: a 120 V starter plant runs a pump from a pond, its pipe to the mud tanks' suction, west side
 			put(server, 42, pad, hz + 9, "minecraft:campfire[lit=true]");
 			put(server, 42, pad + 1, hz + 9, "wildcatter:boiler");
 			// real ports only (docs/ports.md): the turbine faces south, its terminal box on its west side; single-phase cable from it to the
@@ -8095,8 +8096,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			put(server, 38, pad + 1, hz + 9, "minecraft:water");
 			put(server, 39, pad + 2, hz + 9, "wildcatter:pipe");
 			put(server, 39, pad + 2, hz + 8, "wildcatter:pipe");
-			for (int z = hz + 8; z >= hz + 6; z--) {
-				put(server, 39, pad + 1, z, "wildcatter:pipe");
+			// round the south end of the mud tanks, under the drive house's corner, to their suction, on the west side of the cell at x hx+6, z hz+6 (docs/ports.md)
+			for (int[] p : new int[][] {{39, 1, 8}, {39, 1, 7}, {38, 1, 7}, {37, 1, 7}, {36, 1, 7}, {36, 0, 7}, {35, 0, 7}, {35, 0, 6}, {35, 1, 6}}) {
+				put(server, p[0], pad + p[1], hz + p[2], "wildcatter:pipe");
 			}
 			server.computeOnServer(srv -> ((BoilerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(42, pad + 1, hz + 9))).addWater(4000));
 			// power: a 500 kW diesel set, a unit substation run backward to 4.16 kV, and MV cable up to the drive house's west end

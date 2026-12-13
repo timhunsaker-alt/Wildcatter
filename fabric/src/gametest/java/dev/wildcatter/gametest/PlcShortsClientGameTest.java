@@ -786,7 +786,7 @@ public class PlcShortsClientGameTest extends PlcTrailerClientGameTest {
 		put(20, 1, 3, "wildcatter:day_tank");
 		BlockPos fcv = A(21, 1, 3);
 		put(21, 1, 3, "wildcatter:control_valve");
-		put(19, 3, 3, "wildcatter:air_compressor");
+		put(19, 3, 3, "wildcatter:air_compressor[facing=south]");
 		put(20, 3, 3, "wildcatter:air_dryer");
 		put(21, 3, 3, "wildcatter:air_tubing");
 		put(21, 2, 3, "wildcatter:air_tubing");

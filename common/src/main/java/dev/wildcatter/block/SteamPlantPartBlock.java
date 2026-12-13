@@ -21,7 +21,20 @@ import net.minecraft.world.phys.BlockHitResult;
  * coal, charcoal or coal blocks (by hand on any of its cells, or a hopper into its main cell) or pipeline gas on any cell; the
  * feed pump is a 480 V three-phase motor, its terminal box on the motor's south side, that needs power before the plant can run.
  */
-public class SteamPlantPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder {
+public class SteamPlantPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder, PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): the burner's gas train at the front of its bottom west cell; the condenser's water boxes at both ends. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		int[] at = LeasePartBlock.local(dev.wildcatter.multiblock.BigParts.main(pos, state), state, pos);
+		return switch (part) {
+			case BURNER -> kind == PipeBlock.Kind.GAS && at[0] == 0 && at[1] == 0 && at[2] == 0 && face == LeasePartBlock.world(state, net.minecraft.core.Direction.NORTH);
+			case CONDENSER -> kind == PipeBlock.Kind.WATER && (at[0] == 0 && face == LeasePartBlock.world(state, net.minecraft.core.Direction.WEST)
+					|| at[0] == 2 && face == LeasePartBlock.world(state, net.minecraft.core.Direction.EAST));
+			default -> false;
+		};
+	}
+
 	public enum Part {
 		// sizes along the plant's x, high, along z; every main cell is the part's north-west bottom corner
 		BURNER("boiler_burner", Footprint.box(1, 3, 3, 0, 0)),

@@ -21,7 +21,14 @@ import net.minecraft.world.phys.BlockHitResult;
  * One part of the cracker and polyethylene train at true size (docs/multiblocks/cracker.md): the cracking furnace, the quench tower,
  * the cracked gas compressor and the cold box on steel pipe; the polyethylene reactor and its pelletizer, a unit by touching.
  */
-public class PetrochemPartBlock extends BigPartBlock {
+public class PetrochemPartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): each part's own nozzles; a cracking furnace takes its dilution water on any face, as before. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return part == Part.CRACKING_FURNACE && kind == PipeBlock.Kind.WATER || PipePorts.at(level, pos, state, face, kind);
+	}
+
 	public enum Part {
 		CRACKING_FURNACE("cracking_furnace", Footprint.box(4, 14, 6, 0, 0)),
 		QUENCH_TOWER("quench_tower", Footprint.box(2, 12, 2, 0, 0)),

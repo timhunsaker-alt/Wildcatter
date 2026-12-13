@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * lights off, and it runs up to full speed; at speed its generator synchronizes. It burns pipeline gas, diesel or kerosene off its
  * fuel nozzle at its heat rate, and hands its exhaust heat to an HRSG.
  */
-public class GasTurbineBlockEntity extends BlockEntity implements CircuitPart, Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable {
+public class GasTurbineBlockEntity extends BlockEntity implements CircuitPart, Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable, PipePorts {
 	private final dev.wildcatter.control.Remote remote = new dev.wildcatter.control.Remote(1);
 
 	@Override
@@ -238,6 +238,12 @@ public class GasTurbineBlockEntity extends BlockEntity implements CircuitPart, I
 	}
 
 	// ---- fuel off its nozzle: the west face of the cell at x 0, z 6 -------------------------------------------------------------
+	/** Its one fuel nozzle (docs/ports.md). */
+	@Override
+	public boolean pipePort(BlockPos cell, net.minecraft.core.Direction side, PipeBlock.Kind kind) {
+		return kind == PipeBlock.Kind.GAS && LeasePartBlock.on(fuelFaces(), cell, side);
+	}
+
 	private List<Lines.Face> fuelFaces() {
 		return LeasePartBlock.faces(worldPosition, getBlockState(), at -> at[0] == 0 && at[1] == 0 && at[2] == 6, Direction.WEST);
 	}

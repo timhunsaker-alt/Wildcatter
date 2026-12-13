@@ -22,7 +22,14 @@ import net.minecraft.world.phys.BlockHitResult;
  * (controller), its inlet house, generator, generator breaker and exhaust stack; the HRSG, the 5 MW steam turbine, its generator, the
  * air-cooled condenser and the feed pump; and the 13.8 kV load bank. They work by touching.
  */
-public class TurbinePartBlock extends BigPartBlock {
+public class TurbinePartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/** Real ports (docs/ports.md): only the turbines take a pipe, at their fuel nozzle. */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
 	public enum Part {
 		GAS_TURBINE("gas_turbine", Footprint.box(4, 4, 10, 0, 0)),
 		GT_INLET_HOUSE("gt_inlet_house", Footprint.box(4, 6, 4, 0, 0)),

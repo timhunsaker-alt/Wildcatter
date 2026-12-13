@@ -87,6 +87,11 @@ public class FiredHeaterBlockEntity extends PlantUnitBlockEntity {
 	}
 
 	@Override
+	protected java.util.List<Lines.Face> pipeInlets() {
+		return fuelFaces();
+	}
+
+	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return null;
 	}
