@@ -30,13 +30,13 @@ public final class Masses {
 
 	/** t/m3 of footprint box, by kind. */
 	public static double density(String id) {
-		if (has(id, "transformer", "gsu_", "padmount_", "unit_substation")) {
+		if (has(id, "transformer", "gsu_", "padmount_", "unit_substation", "grounding_bank")) {
 			return 0.5;
 		}
 		if (has(id, "turbine", "generator", "compressor", "pump", "mill", "fan", "blower", "engine", "alternator")) {
 			return 0.4;
 		}
-		if (has(id, "breaker", "switchgear", "cabinet", "starter", "mcc", "drive_", "control", "panel", "relay", "load_centre", "gutter", "safety_switch", "lis_", "ats_")) {
+		if (has(id, "breaker", "switchgear", "cabinet", "starter", "mcc", "drive_", "control", "panel", "relay", "load_centre", "gutter", "safety_switch", "lis_", "ats_", "hrg_", "ground_detector")) {
 			return 0.3;
 		}
 		if (has(id, "tower", "stack", "derrick", "rig", "house", "filter", "quench")) {

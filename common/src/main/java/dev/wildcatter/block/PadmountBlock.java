@@ -29,7 +29,12 @@ public class PadmountBlock extends BigTransformerBlock {
 	private final boolean highAtMain;
 
 	private PadmountBlock(Properties properties, Footprint footprint, String shapeName, Voltage low, Voltage high, double ratedVa, double percentZ, int across, boolean highAtMain) {
-		super(properties, footprint, shapeName, low, high, ratedVa, percentZ, false);
+		this(properties, footprint, shapeName, low, high, ratedVa, percentZ, across, highAtMain, false);
+	}
+
+	private PadmountBlock(Properties properties, Footprint footprint, String shapeName, Voltage low, Voltage high, double ratedVa, double percentZ, int across, boolean highAtMain,
+			boolean deltaHigh) {
+		super(properties, footprint, shapeName, low, high, ratedVa, percentZ, false, deltaHigh);
 		this.across = across;
 		this.highAtMain = highAtMain;
 	}
@@ -47,6 +52,14 @@ public class PadmountBlock extends BigTransformerBlock {
 
 	public static PadmountBlock unitSubstation(Properties properties, Voltage low, Voltage high, double ratedVa, double percentZ) {
 		return new PadmountBlock(properties, UNIT_SUBSTATION, "unit_substation", low, high, ratedVa, percentZ, 3, true);
+	}
+
+	/**
+	 * Phase 24c (DECIDED 7 (a), Tim, 2026-12-12): the same lineup with a delta 4.16 kV primary and a grounded-wye 480 V secondary, 30
+	 * degrees shift (the dry-type's model). Fed backwards its 4.16 kV side is ungrounded. Never parallel it with a wye-wye unit.
+	 */
+	public static PadmountBlock unitSubstationDelta(Properties properties, Voltage low, Voltage high, double ratedVa, double percentZ) {
+		return new PadmountBlock(properties, UNIT_SUBSTATION, "unit_substation_delta", low, high, ratedVa, percentZ, 3, true, true);
 	}
 
 	@Override

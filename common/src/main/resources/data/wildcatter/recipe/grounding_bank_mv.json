@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "SBS",
+    "TCT",
+    "SIS"
+  ],
+  "key": {
+    "S": "wildcatter:steel_ingot",
+    "B": "minecraft:iron_bars",
+    "T": "wildcatter:pole_transformer_mv",
+    "C": "minecraft:copper_block",
+    "I": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "wildcatter:grounding_bank_mv",
+    "count": 1
+  }
+}

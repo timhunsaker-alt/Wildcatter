@@ -751,5 +751,9 @@
   "subtitles.wildcatter.frasch_lift": "Frasch well gurgles",
   "block.wildcatter.single_phase_cable": "Single-Phase Cable (LV, hot, neutral, ground)",
   "item.wildcatter.pipe_wrench": "Pipe Wrench (18 in)",
-  "item.wildcatter.terminal_screwdriver": "Terminal Screwdriver (insulated)"
+  "item.wildcatter.terminal_screwdriver": "Terminal Screwdriver (insulated)",
+  "block.wildcatter.unit_substation_delta": "Unit Substation, Delta-Wye (MV delta / 480Y/277 V, 1000 kVA)",
+  "block.wildcatter.grounding_bank_mv": "Grounding Bank (MV zig-zag, 400 A 10 s resistor)",
+  "block.wildcatter.hrg_480": "High-Resistance Grounding Cabinet (480 V, 5 A)",
+  "block.wildcatter.ground_detector_480": "Ground Detector Lamps (480 V)"
 }

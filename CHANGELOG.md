@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Ungrounded systems
+- **Delta-wye unit substation** (1,000 kVA, 5.75 %Z): the unit substation with a delta MV side. Fed backwards from a genset it makes
+  an ungrounded MV bus, 30 degrees ahead; never tie it to a wye-wye unit's bus (current circulates and overloads both).
+- **Grounding bank** (MV, 2 x 2 x 1): a zig-zag transformer and a resistor that give an ungrounded bus a neutral and hold a ground to
+  400 A for 10 s. Left on a ground past its rating, its resistor overheats and opens until it cools (10 minutes).
+- **MV switchgear feeders now have a 51N ground element** (pickup 40 A, 0.5 s): it sums the three phases and trips only the faulted
+  feeder. Step it with the other relay settings (off, 20, 40, 60, 80 A). **Existing worlds:** feeders already placed get 51N at 40 A.
+- **High-resistance grounding cabinet** (480 V, 5 A): holds a ground to 5 A and alarms (light and PLC points GROUND FAULT and
+  NEUTRAL A); it trips nothing.
+- **Ground detector lamps** (480 V): three lamps phase to earth; a grounded phase goes dark, the others bright; PLC point GROUND FAULT.
+- Field Manual: UNGROUNDED SYSTEMS. Quest: "Ungrounded systems" in the distribution chapter.
+
 ### Real ports on the remaining machines
 - **Existing worlds:** a pipe or cable on a face that is no longer a port stops connecting. Right-click the machine (empty hand or
   Power Meter) and it names its ports; move the run there.

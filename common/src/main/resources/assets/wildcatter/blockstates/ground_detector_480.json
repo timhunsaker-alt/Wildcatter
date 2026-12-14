@@ -1,0 +1,390 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "facing": "north"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_a": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a0/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_a": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a1/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_a": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a2/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_b": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b0/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_b": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b1/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_b": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b2/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_c": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c0/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_c": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c1/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "lamp_c": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c2/p0"
+   }
+  },
+  {
+   "when": {
+    "facing": "east"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_a": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a0/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_a": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a1/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_a": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a2/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_b": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b0/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_b": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b1/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_b": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b2/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_c": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c0/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_c": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c1/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "lamp_c": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c2/p0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_a": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a0/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_a": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a1/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_a": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a2/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_b": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b0/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_b": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b1/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_b": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b2/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_c": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c0/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_c": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c1/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "lamp_c": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c2/p0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_a": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a0/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_a": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a1/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_a": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_a2/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_b": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b0/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_b": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b1/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_b": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_b2/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_c": "0"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c0/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_c": "1"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c1/p0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "lamp_c": "2"
+   },
+   "apply": {
+    "model": "wildcatter:block/ground_detector_480_lamp_c2/p0",
+    "y": 270
+   }
+  }
+ ]
+}

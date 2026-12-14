@@ -130,6 +130,25 @@
           "count": 1
         }
       ]
+    },
+    {
+      "id": "ungrounded",
+      "title": "Ungrounded systems",
+      "icon": "wildcatter:unit_substation_delta",
+      "text": "A delta-wye unit fed backwards makes an ungrounded MV bus: one ground trips nothing, but the other phases rise to full line volts. A grounding bank gives the bus a neutral and holds a ground to 400 A, for the feeder's 51N to clear.",
+      "requires": [
+        "switchgear"
+      ],
+      "tasks": [
+        {
+          "item": "wildcatter:unit_substation_delta",
+          "count": 1
+        },
+        {
+          "item": "wildcatter:grounding_bank_mv",
+          "count": 1
+        }
+      ]
     }
   ]
 }

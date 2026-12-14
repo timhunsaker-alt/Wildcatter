@@ -247,6 +247,19 @@ public interface GridBlocks {
 			.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), Voltage.MEDIUM, Voltage.DISTRIBUTION, Tuning.GSU_VA, Tuning.GSU_PERCENT_Z));
 	Block UNIT_SUBSTATION = block("unit_substation", props -> dev.wildcatter.block.PadmountBlock.unitSubstation(props.mapColor(MapColor.COLOR_GRAY)
 			.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), Voltage.INDUSTRIAL, Voltage.MEDIUM, Tuning.UNIT_SUBSTATION_VA, Tuning.UNIT_SUBSTATION_PERCENT_Z));
+	// ---- Phase 24c: ungrounded systems (docs/phase24c-build-plan.md, docs/multiblocks/grounding-bank.md; Tim, 2026-12-14) ---------------
+	/** The unit substation with a delta 4.16 kV primary and a grounded-wye 480 V secondary (DECIDED 7 (a)): fed backwards, an ungrounded 4.16 kV bus. */
+	Block UNIT_SUBSTATION_DELTA = block("unit_substation_delta", props -> dev.wildcatter.block.PadmountBlock.unitSubstationDelta(props.mapColor(MapColor.COLOR_GRAY)
+			.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), Voltage.INDUSTRIAL, Voltage.MEDIUM, Tuning.UNIT_SUBSTATION_VA, Tuning.UNIT_SUBSTATION_PERCENT_Z));
+	/** A zig-zag grounding transformer and its low-resistance NGR, 4.16 kV, 400 A for 10 s (DECIDED 8 (a)). */
+	Block GROUNDING_BANK_MV = block("grounding_bank_mv", props -> new dev.wildcatter.block.GroundingBankBlock(props.mapColor(MapColor.COLOR_GRAY)
+			.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), false));
+	/** A 480 V high-resistance grounding cabinet, 5 A, alarm only (DECIDED 11 (a)). */
+	Block HRG_480 = block("hrg_480", props -> new dev.wildcatter.block.GroundingBankBlock(props.mapColor(MapColor.COLOR_GRAY)
+			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), true));
+	/** Ground detector lamps on the 480 V tier, NEC 250.21(B), with a PLC contact (DECIDED 9 (a), 10 (a)). */
+	Block GROUND_DETECTOR_480 = block("ground_detector_480", props -> new dev.wildcatter.block.GroundDetectorBlock(props.mapColor(MapColor.COLOR_GRAY)
+			.strength(2.0F, 4.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 	Block UNIT_AUX_TRANSFORMER = block("unit_auxiliary_transformer", props -> new dev.wildcatter.block.UatTransformerBlock(props.mapColor(MapColor.COLOR_GRAY)
 			.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), Voltage.MEDIUM, Voltage.GENERATOR, Tuning.UAT_VA, Tuning.UAT_PERCENT_Z));
 	Block GSU_60 = block("gsu_60", props -> new dev.wildcatter.block.Gsu60TransformerBlock(props.mapColor(MapColor.COLOR_GRAY)

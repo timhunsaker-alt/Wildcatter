@@ -1469,6 +1469,25 @@ public final class Tuning {
 	public static final int RELAY_DIAL_START = 1;                  // time dial 1, as before
 	public static final double[] RELAY_50_STEPS = {0, 4, 6, 8, 10, 12, 16, 20};       // 50 as a multiple of the pickup; 0 = off
 	public static final int RELAY_50_START = 3;                    // 8 x, as before
+	// ---- Phase 24c: ungrounded systems (docs/phase24c-build-plan.md; approved, Tim, 2026-12-14) -----------------------------------
+	// DECIDED 12 (a): a residual ground element (51N) in the 4.16 kV switchgear's feeder relay: the vector sum of its three phase currents
+	public static final int[] RELAY_51N_STEPS = {0, 20, 40, 60, 80};   // 51N pickup in amps; 0 = off (proposed: 5-20 % of the bank's 400 A, Post Glover)
+	public static final int RELAY_51N_START = 2;                   // 40 A: 10 % of 400 A
+	public static final double RELAY_51N_SECONDS = 0.5;            // definite time (proposed; well inside the bank's 10 s)
+	// the zig-zag grounding bank with its low-resistance NGR, 4.16 kV (3.3 kV IEC): the resistor is V_LN / its let-through current
+	public static final double GROUNDING_BANK_AMPS = 400.0;        // let-through for 10 s (Post Glover: LRG 200-400 A, shut down in 10 s)
+	public static final double GROUNDING_BANK_SECONDS = 10.0;      // its short-time rating, with a relay clearing within it
+	public static final double GROUNDING_BANK_CONTINUOUS_AMPS = 12.0;   // 3 % of the 10 s rating (IEEE C57.32, via Scotech)
+	public static final double GROUNDING_BANK_COOL_SECONDS = 600.0;     // over-duty: open until cooled, 10 minutes (proposed)
+	public static final double ZIGZAG_Z0_SHARE = 0.10;             // the zig-zag's zero-sequence impedance a phase, a share of V_LN / let-through (proposed, Levine 8-100 %)
+	public static final double ZIGZAG_EXCITING_SHARE = 1000.0;     // its magnetizing impedance across each core, times the same base (proposed: a few tenths of an amp)
+	// the 480 V (400 V IEC) high-resistance grounding unit: alarm only (DECIDED 11 (a))
+	public static final double HRG_AMPS = 5.0;                     // let-through, continuous (Post Glover: 480 V, 5 A, 55.4 ohm)
+	public static final double HRG_ALARM_AMPS = 0.5;               // the alarm relay's pickup on its neutral: 10 % of the let-through (proposed; set at 5-20 %)
+	public static final double HRG_METER_AMPS = 10.0;              // its NEUTRAL A analog point spans 0-10 A (grounding-bank.md)
+	// ground detector lamps, NEC 250.21(B): three lamps phase to earth on the 480 V (400 V) tier
+	public static final double GROUND_LAMP_WATTS = 25.0;           // each a 480 V (400 V) 25 W lamp: 9,216 ohm at 480 V (proposed lamp)
+	public static final double GROUND_LAMP_ALARM = 0.5;            // GROUND FAULT: a lamp below half the others' mean volts (proposed)
 	// the 10 MVA 4.16/138 kV power transformer (docs/multiblocks/power-transformer-10.md)
 	public static final double STEP_UP_10_VA = 10_000_000.0;       // 4.16 kV delta / 138 kV grounded wye, ONAN
 	public static final double STEP_UP_10_PERCENT_Z = 7.5;

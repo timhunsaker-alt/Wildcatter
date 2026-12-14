@@ -54,4 +54,33 @@ class RelaySettingsTest {
 		s.step(600);                                  // 1,200 is above a 600 A breaker: wraps to 5 A
 		assertEquals(5, s.pickup(600));
 	}
+
+	/** Phase 24c (DECIDED 12 (a)): the feeder relay's 51N, one more setting after 50; a relay without it keeps its four. */
+	@Test
+	void theGroundElementIsOneMoreSetting() {
+		RelaySettings plain = new RelaySettings();
+		for (int k = 0; k < 4; k++) {
+			plain.nextField();
+		}
+		assertEquals(RelaySettings.Field.PICKUP, plain.cursor(), "a relay without 51N wraps after 50");
+		assertEquals(0, plain.groundPickup());
+		assertTrue(!plain.describe(600, false).contains("51N"));
+		RelaySettings feeder = new RelaySettings().withGround();
+		assertEquals(40, feeder.groundPickup(), "51N starts at 40 A");
+		assertTrue(feeder.describe(600, false).endsWith("51N 40 A 0.5 s"), feeder.describe(600, false));
+		for (int k = 0; k < 4; k++) {
+			feeder.nextField();
+		}
+		assertEquals(RelaySettings.Field.GROUND, feeder.cursor());
+		assertTrue(feeder.describe(600, true).contains("[51N 40 A 0.5 s]"));
+		feeder.step(600);
+		assertEquals(60, feeder.groundPickup());
+		feeder.setGroundPickup(0);
+		assertTrue(feeder.describe(600, false).endsWith("51N off"));
+		feeder.setGroundPickup(80);
+		RelaySettings loaded = new RelaySettings().withGround();
+		loaded.load(feeder.save());
+		assertEquals(80, loaded.groundPickup());
+		assertEquals(RelaySettings.Field.PICKUP, feeder.nextField(), "after 51N the cursor wraps to the pickup");
+	}
 }

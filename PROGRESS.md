@@ -2693,3 +2693,41 @@ true 2e-11), which the 1e-60 guard did not catch.
   (art/hand_assets). `machine_port_faces` covers them.
 - Known gaps: `tools/make_assets.py` no longer reproduces the checked-in assets (a full run deletes the quest files and rewrites about
   560 others, on master too), so only the files for this change were kept from its output.
+
+## Phase 24c: ungrounded systems (2026-12-14, branch `phase24c`; plan `docs/phase24c-build-plan.md`)
+- **DECIDED 11 (a) (Tim, 2026-12-14):** a ground at 480 V with the `hrg_480` alarms and trips nothing; the fault is held to 5 A.
+- **DECIDED 12 (a) (Tim, 2026-12-14):** a residual ground element, 51N, in the MV switchgear's feeder relay clears a 4.16 kV ground
+  held to 400 A by the bank: pickup 40 A, 0.5 s definite time; only the faulted feeder trips.
+- `unit_substation_delta`: the 1,000 kVA, 5.75 %Z unit substation with a delta 4.16 kV (3.3 kV IEC) primary and grounded-wye
+  480Y/277 V secondary, 30 degree shift (`PadmountBlock.unitSubstationDelta`, the dry-type's delta path; no solver change). Same
+  4 x 3 x 2 footprint, terminals and look as `unit_substation`, with a delta-wye nameplate.
+- `grounding_bank_mv` (2 x 2 x 1): zig-zag grounding transformer and low-resistance NGR, 400 A for 10 s, R = V_LN / 400 A (6.0 Ω at
+  4.16 kV, 4.76 Ω at 3.3 kV), 12 A continuous, Z0 10 % of base. Over-duty as I²t: opens at 10 s at 400 A ("OVERHEATED: neutral open"),
+  recloses once cooled (10 min). Terminals A, B, C, G on top of its upper west cell or the back of its main cell.
+- `hrg_480` (1 x 2 x 1): high-resistance grounding cabinet, 5 A continuous, R = V_LN / 5 A (55.4 Ω, 46.2 Ω IEC), alarm at 0.5 A:
+  GROUND FAULT light (blockstate `alarm`), PLC points `GROUND FAULT` and `NEUTRAL A` (4-20 mA, 0-10 A). Terminals under it or the back.
+- `ground_detector_480` (wall, 1 x 1 x 1): three 480 V 25 W lamps (9,216 Ω) phase to earth, cable into the back; brightness
+  (V / 480 V)²: dark, dim, bright (blockstates `lamp_a/b/c`); PLC point `GROUND FAULT`; "GROUND on A" when a lamp is under half the
+  others' mean.
+- Solver: `circuit/ZigZag` builds the bank from `Circuit.transformer` and `Circuit.earth` (the solver package is unchanged).
+  `ZigZagTest`: balanced no neutral current; 3·I0 = 3·V_LN / (3R + Z0 + 3·R_fault) within 0.2 %; about 400 A at 6.0 Ω and 4.76 Ω;
+  open resistor floats. `RelaySettingsTest`: 51N is one more cursor setting, feeders only.
+- Relay: `RelaySettings` gains the GROUND field (steps off/20/40/60/80 A, default 40 A), saved as a seventh value; older saves load
+  with 40 A. `SwitchgearSectionBlockEntity` feeders sum their three phase currents (residual) and trip "51N ground, N A residual".
+- NeoForge `UngroundedScenes`: `ungrounded_delta_wye_backfed`, `ungrounded_mv_ground_no_bank`, `ungrounded_mv_ground_bank`,
+  `ungrounded_bank_overduty`, `ungrounded_detector_lamps`, `ungrounded_hrg_480`, `unit_substation_delta_no_parallel`.
+  `switchgear_settings` steps the cursor through 51N. `WILDCATTER_ONLY` takes a trailing `*` (prefix) on NeoForge.
+  The ground-with-bank scenes run three 500 kW sets in parallel, each through its own delta-wye unit: one set alone trips on
+  frequency carrying the 1 MW of a 400 A ground at 4.16 kV. The bank carries about 371 A there (source impedance), and opens on its
+  I²t at 12.0 s (10 s x (400/371)²).
+- Fabric client `ungrounded`: the four parts placed and formed, the detector's lamps shot healthy and with A grounded (with the HRG
+  alarmed), the unit and bank shot, each big part broken by one cell and gone whole.
+- Field Manual: UNGROUNDED SYSTEMS page. Quest: "Ungrounded systems" after "MV switchgear" (distribution chapter). Models:
+  `tools/models/ungrounded.py`; loot, tags, recipes, names: `tools/ungrounded_assets.py` (run by make_assets.py).
+- Values the build needed, each marked *(proposed)* in the plan doc: zig-zag magnetizing shunt 1,000 x base, leakage X/R 5, HRG Z0
+  10 %, NEUTRAL A scale 0-10 A, 51N steps, lamp brightness bands, detector box size, recipes, the quest. The plan's
+  "3·I0 = V_LN / (R + Z0)" is corrected to the textbook form.
+- Runs (2026-12-14): see below.
+- Known gaps: placeholder textures `block/mat/decal_nameplate_delta_wye_placeholder` (the delta-wye nameplate) and
+  `block/mat/mat_bulb_dim_placeholder` (a dim lamp lens), drawn by `tools/models/ungrounded.py`; the bank, HRG cabinet and detector
+  use the existing materials until their Ludo art is processed. The lamps are not emissive. 51N's 0.5 s is fixed (not stepped).

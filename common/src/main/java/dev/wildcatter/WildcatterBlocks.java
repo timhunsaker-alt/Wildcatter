@@ -303,7 +303,9 @@ public final class WildcatterBlocks implements FuelCycleBlocks, GridBlocks, Nucl
 	public static final BlockEntityType<dev.wildcatter.block.PowerTransformerBlockEntity> POWER_TRANSFORMER_ENTITY = entity(dev.wildcatter.block.PowerTransformerBlockEntity::new, POWER_TRANSFORMER);
 	public static final BlockEntityType<dev.wildcatter.block.DisconnectSwitchBlockEntity> DISCONNECT_ENTITY = entity(dev.wildcatter.block.DisconnectSwitchBlockEntity::new, DISCONNECT_HV, DISCONNECT_DIST);
 	public static final BlockEntityType<TransformerBlockEntity> TRANSFORMER_ENTITY = entity(TransformerBlockEntity::new, POLE_TRANSFORMER, POLE_TRANSFORMER_MV,
-			PADMOUNT_208, PADMOUNT_480, DRY_TYPE_TRANSFORMER, UNIT_SUBSTATION, GSU_TRANSFORMER, GSU_25, GSU_60, SUBSTATION_TRANSFORMER_60, UNIT_AUX_TRANSFORMER, SUBSTATION_TRANSFORMER_10, BESS_MV_SKID);
+			PADMOUNT_208, PADMOUNT_480, DRY_TYPE_TRANSFORMER, UNIT_SUBSTATION, GSU_TRANSFORMER, GSU_25, GSU_60, SUBSTATION_TRANSFORMER_60, UNIT_AUX_TRANSFORMER, SUBSTATION_TRANSFORMER_10, BESS_MV_SKID, UNIT_SUBSTATION_DELTA);
+	public static final BlockEntityType<dev.wildcatter.block.GroundingBankBlockEntity> GROUNDING_BANK_ENTITY = entity(dev.wildcatter.block.GroundingBankBlockEntity::new, GROUNDING_BANK_MV, HRG_480);
+	public static final BlockEntityType<dev.wildcatter.block.GroundDetectorBlockEntity> GROUND_DETECTOR_ENTITY = entity(dev.wildcatter.block.GroundDetectorBlockEntity::new, GROUND_DETECTOR_480);
 
 	public static final BlockEntityType<FireboxBlockEntity> FIREBOX_ENTITY = entity(FireboxBlockEntity::new, FIREBOX);
 	public static final BlockEntityType<dev.wildcatter.control.ValveBlockEntity> VALVE_ENTITY = entity(dev.wildcatter.control.ValveBlockEntity::new, CONTROL_VALVE, ON_OFF_VALVE, MOTOR_OPERATED_VALVE, CONTROL_VALVE_STEEL, ON_OFF_VALVE_STEEL, MOTOR_OPERATED_VALVE_STEEL);
@@ -650,6 +652,10 @@ public final class WildcatterBlocks implements FuelCycleBlocks, GridBlocks, Nucl
 		add("padmount_480", PADMOUNT_480);
 		add("dry_type_transformer", DRY_TYPE_TRANSFORMER);
 		add("unit_substation", UNIT_SUBSTATION);
+		add("unit_substation_delta", UNIT_SUBSTATION_DELTA);
+		add("grounding_bank_mv", GROUNDING_BANK_MV);
+		add("hrg_480", HRG_480);
+		add("ground_detector_480", GROUND_DETECTOR_480);
 		add("gsu_transformer", GSU_TRANSFORMER);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("boiler"), BOILER_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("steam_turbine"), STEAM_TURBINE_ENTITY);
@@ -879,6 +885,8 @@ public final class WildcatterBlocks implements FuelCycleBlocks, GridBlocks, Nucl
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("crane"), CRANE_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("bus_relay_panel"), BUS_RELAY_PANEL_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("mv_switchgear"), SWITCHGEAR_ENTITY);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("grounding_bank"), GROUNDING_BANK_ENTITY);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("ground_detector"), GROUND_DETECTOR_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("breaker_relay_cabinet"), BREAKER_RELAY_CABINET_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("panel"), PANEL_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("panel_gutter"), PANEL_GUTTER_ENTITY);

@@ -361,6 +361,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("chokePanel")) {
 				new ChokePanelClientScenes(context).chokePanel();
 			}
+			if (only("ungrounded")) {
+				ungrounded(context, server);
+			}
 			fieldManual(server);
 		}
 	}
@@ -594,6 +597,82 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		dev.wildcatter.energy.ElectricalStandard.setPending(null);
 		context.setScreen(() -> null);
 		context.waitTicks(10);
+	}
+
+	/**
+	 * Phase 24c, ungrounded systems (docs/phase24c-build-plan.md; Tim, 2026-12-14): the delta-wye unit substation, the grounding bank,
+	 * the HRG cabinet and the ground detector each form (every cell placed); breaking one cell of each big part takes the whole unit
+	 * away. On the backfed dry-type's 480 V delta (the 120 V starter set, the dry-type's back on its terminal box) the detector's three
+	 * lamps are shot healthy (dim and equal) and with phase A grounded (A dark, B and C bright), the HRG cabinet's GROUND FAULT light lit.
+	 */
+	private void ungrounded(ClientGameTestContext context, TestServerContext server) {
+		final int z = -17000;
+		server.runCommand("tp @p 12 " + (up + 3) + " " + (z - 8) + " 0 20");
+		context.waitTicks(20);
+		server.runCommand("fill 2 " + (y - 1) + " " + (z - 8) + " 30 " + (y + 8) + " " + (z + 8) + " minecraft:air");
+		server.runCommand("fill 2 " + (y - 1) + " " + (z - 8) + " 30 " + (y - 1) + " " + (z + 8) + " minecraft:stone");
+		net.minecraft.core.Direction north = net.minecraft.core.Direction.NORTH;
+		// ---- forming and breaking: the delta-wye unit (4 x 3 x 2) and the bank (2 x 2 x 1) east of the plant
+		BlockPos unit = new BlockPos(20, up, z + 4);
+		BlockPos bank = new BlockPos(26, up, z + 4);
+		placeBig(server, WildcatterBlocks.UNIT_SUBSTATION_DELTA, unit, north);
+		placeBig(server, WildcatterBlocks.GROUNDING_BANK_MV, bank, north);
+		// ---- the 480 V delta: the starter set, the dry-type backwards, cable to the detector on a wall; the HRG on a branch
+		plant(server, z, "wildcatter:cable_lv");
+		put(server, 11, up, z, "wildcatter:dry_type_transformer[facing=east]");
+		put(server, 12, up, z, "wildcatter:cable_industrial");
+		put(server, 13, up, z, "wildcatter:cable_industrial");
+		put(server, 14, up, z, "wildcatter:ground_detector_480[facing=east]");   // its back on the cable's end
+		put(server, 13, up, z - 1, "wildcatter:cable_industrial");
+		put(server, 13, up, z - 2, "wildcatter:cable_industrial");
+		BlockPos hrg = new BlockPos(14, up, z - 2);
+		placeBig(server, WildcatterBlocks.HRG_480, hrg, net.minecraft.core.Direction.EAST);   // its back on the branch
+		put(server, 13, up, z + 1, "wildcatter:industrial_wire_hot[conductor=a]");
+		java.util.function.Function<BlockPos, java.util.List<BlockPos>> cells = main -> server.computeOnServer(srv ->
+				dev.wildcatter.multiblock.BigParts.cells(main, srv.overworld().getBlockState(main)));
+		java.util.function.BiFunction<BlockPos, net.minecraft.world.level.block.Block, Boolean> formed = (main, block) -> server.computeOnServer(srv ->
+				dev.wildcatter.multiblock.BigParts.cells(main, srv.overworld().getBlockState(main)).stream().allMatch(c -> srv.overworld().getBlockState(c).is(block)));
+		check(cells.apply(unit).size() == 24 && formed.apply(unit, WildcatterBlocks.UNIT_SUBSTATION_DELTA), "the delta-wye unit should fill its 24 cells");
+		check(cells.apply(bank).size() == 4 && formed.apply(bank, WildcatterBlocks.GROUNDING_BANK_MV), "the grounding bank should fill its 4 cells");
+		check(cells.apply(hrg).size() == 2 && formed.apply(hrg, WildcatterBlocks.HRG_480), "the HRG cabinet should fill its 2 cells");
+		String unitText = read(server, unit.getX(), up, unit.getZ());
+		check(unitText.startsWith("Delta-wye") && unitText.contains(dev.wildcatter.energy.Voltage.MEDIUM.label() + " delta"), "the delta-wye unit should read its delta side: " + unitText);
+		context.waitTicks(300);   // the boiler comes up to steam on its campfire
+		String healthy = read(server, 14, up, z);
+		String cabinet = read(server, hrg.getX(), up, hrg.getZ());
+		System.out.println("[wildcatter-test] ungrounded: healthy | " + healthy + " | " + cabinet + " | " + read(server, 11, up, z) + " | " + read(server, 10, up, z));
+		java.util.function.IntFunction<Integer> lamp = k -> server.computeOnServer(srv ->
+				srv.overworld().getBlockState(new BlockPos(14, up, z)).getValue(dev.wildcatter.block.GroundDetectorBlock.LAMPS[k]));
+		check(lamp.apply(0) == 1 && lamp.apply(1) == 1 && lamp.apply(2) == 1 && healthy.endsWith("no ground"), "healthy, the three lamps dim and equal: " + healthy);
+		check(cabinet.endsWith("NORMAL"), "healthy, the HRG cabinet NORMAL: " + cabinet);
+		server.runCommand("tp @p 16.6 " + up + " " + (z - 0.4) + " 105 6");   // from the east, close onto the detector's lamps, the cabinet to the right
+		context.waitTicks(20);
+		context.takeScreenshot("wildcatter-ground-detector-healthy");
+		put(server, 13, up, z + 2, "wildcatter:industrial_wire_hot[conductor=g]");   // the bare ground against the A wire
+		context.waitTicks(40);
+		String fault = read(server, 14, up, z);
+		String alarmed = read(server, hrg.getX(), up, hrg.getZ());
+		System.out.println("[wildcatter-test] ungrounded: A to earth | " + fault + " | " + alarmed + " | " + read(server, 10, up, z));
+		check(lamp.apply(0) == 0 && lamp.apply(1) == 2 && lamp.apply(2) == 2 && fault.endsWith("GROUND on A"), "A grounded: lamp A dark, B and C bright: " + fault);
+		check(alarmed.contains("GROUND FAULT (alarm)"), "the HRG cabinet should alarm: " + alarmed);
+		check(server.computeOnServer(srv -> srv.overworld().getBlockState(hrg.above()).getValue(dev.wildcatter.block.GroundingBankBlock.ALARM)), "the cabinet's GROUND FAULT light should be lit");
+		check(!read(server, 10, up, z).contains("TRIP"), "nothing trips: " + read(server, 10, up, z));
+		context.takeScreenshot("wildcatter-ground-detector-grounded");
+		server.runCommand("tp @p 23.5 " + up + " " + (z - 4) + " 0 8");   // from the north, onto the fronts of the unit and the bank
+		context.waitTicks(20);
+		context.takeScreenshot("wildcatter-ungrounded-unit-and-bank");
+		// ---- breaking one cell takes the whole unit
+		for (BlockPos main : new BlockPos[] {unit, bank, hrg}) {
+			java.util.List<BlockPos> all = cells.apply(main);
+			BlockPos piece = all.get(all.size() - 1);
+			server.computeOnServer(srv -> srv.overworld().destroyBlock(piece, true));
+			context.waitTicks(2);
+			boolean gone = server.computeOnServer(srv -> all.stream().allMatch(c -> srv.overworld().getBlockState(c).isAir()));
+			check(gone, "breaking " + piece.toShortString() + " should take the whole unit at " + main.toShortString() + " away");
+		}
+		server.computeOnServer(srv -> srv.overworld().destroyBlock(new BlockPos(14, up, z), true));
+		check(isAir(server, 14, up, z), "the detector should break");
+		System.out.println("[wildcatter-test] ungrounded ok");
 	}
 
 	// ---- helpers ---------------------------------------------------------------------------------------------

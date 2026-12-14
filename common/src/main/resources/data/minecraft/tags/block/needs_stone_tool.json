@@ -391,6 +391,10 @@
     "wildcatter:bess_pcs",
     "wildcatter:bess_plant_controller",
     "wildcatter:bess_cabinet",
-    "wildcatter:bess_mv_skid"
+    "wildcatter:bess_mv_skid",
+    "wildcatter:unit_substation_delta",
+    "wildcatter:grounding_bank_mv",
+    "wildcatter:hrg_480",
+    "wildcatter:ground_detector_480"
   ]
 }

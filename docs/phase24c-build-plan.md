@@ -51,6 +51,28 @@ A figure marked *(proposed)* is a setting or an estimate, not a published rating
   does. At the limit the resistor opens (the bus floats again), the readout says "OVERHEATED: neutral open", and it closes again
   once cooled (10 minutes). The `hrg_480` is continuous-rated and does not overheat.
 
+## Values the build needed (2026-12-14) *(proposed)*
+Picked from the nearest documented precedent; each is in `Tuning`.
+- **The fault-current formula**: the plan's "3·I0 = V_LN / (R + Z0)" is the shorthand for a bolted fault with R much larger
+  than Z0. The solver and `ZigZagTest` use the textbook form, 3·I0 = 3·V_LN / (3R + Z0 + 3·R_fault) with Z0 the zig-zag's
+  zero-sequence impedance a phase (per-phase leakage), which gives the same 400 A at 6.0 Ω to within 1 %. *(correction)*
+- **Zig-zag magnetizing impedance**: each core's first coil carries a shunt of 1,000 × its base (V_LN / 400 A), reactive *(proposed;
+  a real core's exciting current is a fraction of a percent)*. Ideal cores leave the three cores' common flux undefined, so the
+  solver needs one; at 1,000 × base it draws under 0.1 % of rated current.
+- **Zig-zag leakage split**: X/R 5, the solver's transformer precedent (`TRANSFORMER_X_OVER_R`) *(proposed)*.
+- **HRG zero-sequence impedance**: 10 % of its base, as the bank *(proposed)*.
+- **HRG NEUTRAL A loop**: 4-20 mA for 0-10 A, twice the let-through, as the plant meters' 0-200 % scales *(proposed)*.
+- **51N steps**: off, 20, 40, 60, 80 A (5-20 % of 400 A by 5 %, Post Glover's range), default 40 A; definite time 0.5 s, not
+  stepped *(proposed)*. 51N is on every feeder section, not on the main.
+- **Lamp brightness bands**: (V / 480 V)² under 0.1 is dark, under 0.6 dim, otherwise bright (277 V gives 0.33, dim; 480 V gives
+  1.0, bright). A phase reads GROUND on the detector when its lamp is under half the others' mean, as grounding-bank.md *(proposed)*.
+- **Detector enclosure**: 0.36 × 0.36 m, 0.15 m deep, on the wall, the cable into its back *(proposed; a small three-lamp box)*.
+- **Over-duty cooling**: the bank's I²t duty cools linearly over the 10 minutes (600 s) back to 0 % and the resistor recloses at 0 %.
+- **Recipes**: the delta-wye unit from the unit substation and a copper ingot; the bank from a pole transformer, a copper block,
+  iron bars and an iron block in steel; the HRG from a dry-type, iron bars and redstone in steel; the detector from steel, three
+  glass panes, glowstone dust and a copper ingot *(proposed)*.
+- **Quest**: "Ungrounded systems" after "MV switchgear" in the distribution chapter: the delta-wye unit and the bank.
+
 ## Multiblocks
 - docs/multiblocks/grounding-bank.md: `grounding_bank_mv` (2 parts), `hrg_480` (one cabinet), `ground_detector_480` (wall).
 - docs/multiblocks/padmount.md: a row for `unit_substation_delta`.

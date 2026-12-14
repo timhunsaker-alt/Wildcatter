@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "SBS",
+    "SDS",
+    "SRS"
+  ],
+  "key": {
+    "S": "wildcatter:steel_ingot",
+    "B": "minecraft:iron_bars",
+    "D": "wildcatter:dry_type_transformer",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "wildcatter:hrg_480",
+    "count": 1
+  }
+}

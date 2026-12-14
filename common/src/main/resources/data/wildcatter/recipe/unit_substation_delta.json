@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "wildcatter:unit_substation",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "wildcatter:unit_substation_delta",
+    "count": 1
+  }
+}

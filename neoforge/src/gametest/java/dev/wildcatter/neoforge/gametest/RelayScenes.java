@@ -28,7 +28,8 @@ import net.minecraft.world.level.block.Block;
  * 50, the switchgear's racking time and remote racking, breaker failure (50BF), the 4.16 kV lineup's bus differential (87B), and the
  * breaker relay cabinet's reclosing (79).
  * <ul>
- * <li>{@code switchgear_settings}: a feeder set to EI, TD 0.5, 5 A trips on its load by 51; the cursor steps the settings; a rack takes
+ * <li>{@code switchgear_settings}: a feeder set to EI, TD 0.5, 5 A trips on its load by 51; the cursor steps the settings (51N last, on a
+ * feeder); a rack takes
  * its 15 s, refusing a close meanwhile; remote racking from a PLC point brings it back to CONNECTED.</li>
  * <li>{@code switchgear_bf_87b}: a feeder with a stuck mechanism fails to clear a fault on its cable, and 50BF trips the main and the
  * other feeder (86BF); then grounds on the lineup's bus trip all three by 87B (86B), and a feeder refuses to close until the main is
@@ -133,6 +134,8 @@ final class RelayScenes {
 			feeder1.settings().setDial(0.5);
 			feeder1.nextSetting();
 			check(helper, read(helper, 23, U, -3).contains("[50 at"), "the cursor should be on 50: " + read(helper, 23, U, -3));
+			feeder1.nextSetting();                                  // a feeder's relay has 51N after 50 (Phase 24c, DECIDED 12 (a))
+			check(helper, read(helper, 23, U, -3).contains("[51N 40 A 0.5 s]"), "the cursor should be on 51N: " + read(helper, 23, U, -3));
 			feeder1.nextSetting();                                  // back to the pickup
 			double amps = feeder1.pickup() * 7;
 			double ei = feeder1.clearingSeconds(amps);

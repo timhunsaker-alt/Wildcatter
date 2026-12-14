@@ -1,0 +1,124 @@
+{
+ "variants": {
+  "alarm=false,facing=north,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0"
+  },
+  "alarm=true,facing=north,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0"
+  },
+  "alarm=false,facing=north,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1"
+  },
+  "alarm=true,facing=north,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1"
+  },
+  "alarm=false,facing=north,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2"
+  },
+  "alarm=true,facing=north,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2"
+  },
+  "alarm=false,facing=north,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3"
+  },
+  "alarm=true,facing=north,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3"
+  },
+  "alarm=false,facing=east,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0",
+   "y": 90
+  },
+  "alarm=true,facing=east,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0",
+   "y": 90
+  },
+  "alarm=false,facing=east,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1",
+   "y": 90
+  },
+  "alarm=true,facing=east,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1",
+   "y": 90
+  },
+  "alarm=false,facing=east,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2",
+   "y": 90
+  },
+  "alarm=true,facing=east,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2",
+   "y": 90
+  },
+  "alarm=false,facing=east,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3",
+   "y": 90
+  },
+  "alarm=true,facing=east,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3",
+   "y": 90
+  },
+  "alarm=false,facing=south,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0",
+   "y": 180
+  },
+  "alarm=true,facing=south,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0",
+   "y": 180
+  },
+  "alarm=false,facing=south,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1",
+   "y": 180
+  },
+  "alarm=true,facing=south,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1",
+   "y": 180
+  },
+  "alarm=false,facing=south,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2",
+   "y": 180
+  },
+  "alarm=true,facing=south,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2",
+   "y": 180
+  },
+  "alarm=false,facing=south,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3",
+   "y": 180
+  },
+  "alarm=true,facing=south,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3",
+   "y": 180
+  },
+  "alarm=false,facing=west,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0",
+   "y": 270
+  },
+  "alarm=true,facing=west,piece=0": {
+   "model": "wildcatter:block/grounding_bank_mv/p0",
+   "y": 270
+  },
+  "alarm=false,facing=west,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1",
+   "y": 270
+  },
+  "alarm=true,facing=west,piece=1": {
+   "model": "wildcatter:block/grounding_bank_mv/p1",
+   "y": 270
+  },
+  "alarm=false,facing=west,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2",
+   "y": 270
+  },
+  "alarm=true,facing=west,piece=2": {
+   "model": "wildcatter:block/grounding_bank_mv/p2",
+   "y": 270
+  },
+  "alarm=false,facing=west,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3",
+   "y": 270
+  },
+  "alarm=true,facing=west,piece=3": {
+   "model": "wildcatter:block/grounding_bank_mv/p3",
+   "y": 270
+  }
+ }
+}

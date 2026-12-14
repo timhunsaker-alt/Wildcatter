@@ -149,9 +149,27 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	private boolean lockedOut;
 	private String lockout = "";
 	private double busVolts;
+	/** 51N (Phase 24c, DECIDED 12 (a)): the residual current, the phasor sum of the three phases, and how long it has been over pickup. */
+	private double residual;
+	private double groundTimer;
 
 	public SwitchgearSectionBlockEntity(BlockPos pos, BlockState state) {
 		super(WildcatterBlocks.SWITCHGEAR_ENTITY, pos, state);
+		if (state.getBlock() instanceof SwitchgearSectionBlock block && !block.isMain()) {
+			settings.withGround();   // the feeder relay's 51N; the main has none
+		}
+	}
+
+	/** The residual current through the breaker at the last solve: |I_A + I_B + I_C|, what 51N measures. */
+	public double residualAmps() {
+		return residual;
+	}
+
+	/** Sets the feeder's 51N pickup to the step at or under {@code amps}; 0 turns it off (the game test). */
+	public void setGroundPickup(int amps) {
+		settings.setGroundPickup(amps);
+		groundTimer = 0;
+		setChanged();
 	}
 
 	public boolean isMain() {
@@ -469,6 +487,18 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 		}
 	}
 
+	/** The phasor sum of the three phases through the breaker: a ground fault's zero-sequence current, 3 x I0. */
+	private double residualAmps(Circuit circuit) {
+		if (links.length != 3) {
+			return 0;
+		}
+		dev.wildcatter.solver.Complex sum = dev.wildcatter.solver.Complex.ZERO;
+		for (int link : links) {
+			sum = sum.plus(circuit.currentPhasor(link));
+		}
+		return sum.abs();
+	}
+
 	private double mostAmps(Circuit circuit) {
 		double most = 0;
 		for (int link : links) {
@@ -569,6 +599,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 		}
 		busVolts = busA >= 0 ? circuit.voltage(busA) : 0;
 		amps = mostAmps(circuit);
+		residual = residualAmps(circuit);
 		if (failed) {
 			failedFor += dt;
 			if (amps <= Tuning.BF_DETECTOR_AMPS) {
@@ -578,7 +609,23 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 		}
 		if (links.length == 0) {
 			element.reset();
+			groundTimer = 0;
 			return;
+		}
+		// 51N: definite time on the residual current; it sees a ground beyond this feeder and nothing of balanced load
+		int groundPickup = settings.groundPickup();
+		if (groundPickup > 0 && residual > groundPickup) {
+			groundTimer += dt;
+			if (groundTimer >= Tuning.RELAY_51N_SECONDS) {
+				trip(String.format("51N ground, %,.0f A residual on a %,d A pickup", residual, groundPickup), amps);
+				groundTimer = 0;
+				if (level != null) {
+					CircuitManager.markDirty(level);
+				}
+				return;
+			}
+		} else {
+			groundTimer = 0;
 		}
 		if (element.step(amps, pickup(), settings.curve(), settings.dial(), dt)) {
 			trip(String.format("51 time overcurrent, %,.0f A on a %,d A pickup", amps, pickup()), amps);
@@ -647,7 +694,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 			state = "TRIPPED (" + lastTrip + ")" + (rack == Rack.CONNECTED ? (held && !isMain() ? "; LOCKED OUT: reset the main first" : "; right-click to reset and close")
 					: rack == Rack.DISCONNECTED ? ", DISCONNECTED (racked out: it cannot close)" : ", TEST (the primaries are parted: it carries nothing)");
 		} else if (closed && rack == Rack.CONNECTED && rackTarget == null) {
-			state = String.format("CLOSED, CONNECTED, %,.0f A", amps);
+			state = String.format("CLOSED, CONNECTED, %,.0f A", amps) + (settings.hasGround() && residual >= 1 ? String.format(" (%,.0f A residual)", residual) : "");
 		} else if (rack == Rack.DISCONNECTED) {
 			state = "OPEN, DISCONNECTED (racked out: it cannot close)";
 		} else {
@@ -720,7 +767,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 		}
 		rackLeft = input.getDoubleOr("rackLeft", 0);
 		frameIndex = Math.max(0, input.getIntOr("frame", 0));
-		int[] relay = new int[6];
+		int[] relay = new int[7];
 		int[] defaults = new RelaySettings().save();
 		for (int k = 0; k < relay.length; k++) {
 			relay[k] = input.getIntOr("relay" + k, defaults[k]);

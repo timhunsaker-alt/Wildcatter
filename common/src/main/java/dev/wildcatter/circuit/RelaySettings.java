@@ -34,7 +34,7 @@ public final class RelaySettings {
 	}
 
 	/** Which setting the front-panel cursor is on. */
-	public enum Field { PICKUP, CURVE, DIAL, INSTANTANEOUS, RECLOSE }
+	public enum Field { PICKUP, CURVE, DIAL, INSTANTANEOUS, RECLOSE, GROUND }
 
 	private int pickupIndex;
 	private Curve curve;
@@ -44,6 +44,9 @@ public final class RelaySettings {
 	/** True on a relay with a 79 reclosing element (the breaker relay cabinet): its shots are one more setting. */
 	private boolean reclosing;
 	private int shots;
+	/** True on a relay with a 51N residual ground element (the 4.16 kV switchgear's feeder relay, Phase 24c): its pickup is one more setting. */
+	private boolean ground;
+	private int groundIndex = Tuning.RELAY_51N_START;
 
 	public RelaySettings() {
 		this(Tuning.RELAY_PICKUP_START, Curve.MI, Tuning.RELAY_DIAL_START);
@@ -54,6 +57,30 @@ public final class RelaySettings {
 		this.reclosing = true;
 		this.shots = Math.clamp(shots, 0, Tuning.RECLOSE_INTERVALS.length);
 		return this;
+	}
+
+	/** Gives the relay a 51N residual ground element (DECIDED 12 (a), Tim, 2026-12-14): definite time, its pickup settable. */
+	public RelaySettings withGround() {
+		this.ground = true;
+		return this;
+	}
+
+	public boolean hasGround() {
+		return ground;
+	}
+
+	/** 51N's pickup in amps of residual current; 0 when it is off or the relay has none. */
+	public int groundPickup() {
+		return ground ? Tuning.RELAY_51N_STEPS[Math.clamp(groundIndex, 0, Tuning.RELAY_51N_STEPS.length - 1)] : 0;
+	}
+
+	/** Sets 51N's pickup to the highest step at or under {@code amps}; 0 turns it off. */
+	public void setGroundPickup(int amps) {
+		for (int k = 0; k < Tuning.RELAY_51N_STEPS.length; k++) {
+			if (Tuning.RELAY_51N_STEPS[k] <= amps) {
+				groundIndex = k;
+			}
+		}
 	}
 
 	/** 79's shots: how many times it recloses after a trip before it locks out; 0 without a 79. */
@@ -97,10 +124,9 @@ public final class RelaySettings {
 
 	/** Moves the front-panel cursor to the next setting. */
 	public Field nextField() {
-		cursor = Field.values()[(cursor.ordinal() + 1) % Field.values().length];
-		if (cursor == Field.RECLOSE && !reclosing) {
-			cursor = Field.PICKUP;
-		}
+		do {
+			cursor = Field.values()[(cursor.ordinal() + 1) % Field.values().length];
+		} while ((cursor == Field.RECLOSE && !reclosing) || (cursor == Field.GROUND && !ground));
 		return cursor;
 	}
 
@@ -117,6 +143,7 @@ public final class RelaySettings {
 			case DIAL -> dialIndex = (dialIndex + 1) % Tuning.RELAY_DIAL_STEPS.length;
 			case INSTANTANEOUS -> instIndex = (instIndex + 1) % Tuning.RELAY_50_STEPS.length;
 			case RECLOSE -> shots = (shots + 1) % (Tuning.RECLOSE_INTERVALS.length + 1);
+			case GROUND -> groundIndex = (groundIndex + 1) % Tuning.RELAY_51N_STEPS.length;
 		}
 	}
 
@@ -174,6 +201,10 @@ public final class RelaySettings {
 			String r = shots == 0 ? "79 off" : String.format("79 %d shot%s", shots, shots == 1 ? "" : "s");
 			text += ", " + (showCursor && cursor == Field.RECLOSE ? "[" + r + "]" : r);
 		}
+		if (ground) {
+			String g = groundPickup() == 0 ? "51N off" : String.format("51N %,d A %s s", groundPickup(), trim(Tuning.RELAY_51N_SECONDS));
+			text += ", " + (showCursor && cursor == Field.GROUND ? "[" + g + "]" : g);
+		}
 		return text;
 	}
 
@@ -183,7 +214,7 @@ public final class RelaySettings {
 
 	// ---- saving, as plain integers ---------------------------------------------------------------------------------------------------
 	public int[] save() {
-		return new int[] {pickupIndex, curve.ordinal(), dialIndex, instIndex, cursor.ordinal(), shots};
+		return new int[] {pickupIndex, curve.ordinal(), dialIndex, instIndex, cursor.ordinal(), shots, groundIndex};
 	}
 
 	/** Loads what {@link #save} gave; a missing entry keeps its default. */
@@ -194,7 +225,10 @@ public final class RelaySettings {
 		if (saved.length >= 6) {
 			setShots(saved[5]);
 		}
-		if (cursor == Field.RECLOSE && !reclosing) {
+		if (saved.length >= 7) {
+			groundIndex = Math.clamp(saved[6], 0, Tuning.RELAY_51N_STEPS.length - 1);
+		}
+		if ((cursor == Field.RECLOSE && !reclosing) || (cursor == Field.GROUND && !ground)) {
 			cursor = Field.PICKUP;
 		}
 	}

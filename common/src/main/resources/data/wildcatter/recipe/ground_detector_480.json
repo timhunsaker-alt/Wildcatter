@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "wildcatter:steel_ingot",
+    "minecraft:glass_pane",
+    "minecraft:glass_pane",
+    "minecraft:glass_pane",
+    "minecraft:glowstone_dust",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "wildcatter:ground_detector_480",
+    "count": 1
+  }
+}

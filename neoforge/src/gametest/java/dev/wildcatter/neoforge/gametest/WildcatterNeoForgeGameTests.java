@@ -84,6 +84,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(CrossarmScenes.scenes());   // pins on one crossarm do not short each other (2026-12-05)
 		GRID_SCENES.putAll(FeederRelayScenes.scenes());   // the yard's feeder relay is primary, the transformer relay backup (Tim, 2026-12-05)
 		GRID_SCENES.putAll(CableHeatScenes.scenes());   // overloads keep the 120 s rule; faults burn on their I²t withstand (Tim, 2026-12-06)
+		GRID_SCENES.putAll(UngroundedScenes.scenes());   // Phase 24c (Tim, 2026-12-14)
 	}
 
 	/** A stand-in for Tailings' zircon concentrate: in #wildcatter:zircon_feed at 50 kg by this mod's data (GridAnswerScenes.zirconFeed). */
@@ -96,10 +97,11 @@ public class WildcatterNeoForgeGameTests {
 	/** Phase 19c's scenes (FuelExtensionScenes): each switches its rule on, so each in a batch of its own. */
 	private static final java.util.Map<String, Consumer<GameTestHelper>> FUEL_X_SCENES = FuelExtensionScenes.scenes();
 
-	/** WILDCATTER_ONLY=a,b registers just those scenes while working on them; unset, every scene runs (as the Fabric client test). */
+	/** WILDCATTER_ONLY=a,b registers just those scenes while working on them (a trailing * matches a prefix: ungrounded_*); unset, every scene runs. */
 	private static boolean only(String scene) {
 		String only = System.getenv("WILDCATTER_ONLY");
-		return only == null || only.isBlank() || java.util.Arrays.asList(only.split(",")).contains(scene);
+		return only == null || only.isBlank() || java.util.Arrays.stream(only.split(","))
+				.anyMatch(want -> want.endsWith("*") ? scene.startsWith(want.substring(0, want.length() - 1)) : want.equals(scene));
 	}
 
 	/** The world rules' scenes (RuleScenes): each in a batch of its own, as it switches rules on and off. */
