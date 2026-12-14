@@ -1,6 +1,6 @@
-# Grounding bank, HRG cabinet and ground detector (Phase 24c, proposed 2026-12-14)
+# Grounding bank, HRG cabinet and ground detector (Phase 24c, approved 2026-12-14)
 
-**PROPOSED, not approved.** Values and decisions: docs/phase24c-build-plan.md. Sizes marked *(proposed)* are estimates.
+**Approved (Tim, 2026-12-14).** Values and decisions: docs/phase24c-build-plan.md. Sizes marked *(proposed)* are estimates.
 
 ## `grounding_bank_mv`: zig-zag transformer and neutral resistor, 4.16 kV (3.3 kV IEC)
 Two distinct real parts side by side, the zig-zag's neutral bushing cabled to the resistor's top.

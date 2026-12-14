@@ -1,8 +1,8 @@
 # Phase 24c build plan: ungrounded systems
 
-**PROPOSED (2026-12-14), not approved.** Spec: phase24-ports-terminations-substations.md, "24c". DECIDED 7 to 10 (Tim, 2026-12-12)
-stand. This plan fills in the values the spec left *to confirm*, and raises two new DECISIONs (11, 12) where the spec's test and
-real practice part.
+**Approved (Tim, 2026-12-14)**, with DECISIONs 11 (a) and 12 (a). Spec: phase24-ports-terminations-substations.md, "24c". DECIDED 7 to 10 (Tim, 2026-12-12)
+stand. This plan fills in the values the spec left *to confirm*, and decides two more (11, 12) where the spec's test and real
+practice part.
 
 A figure marked *(proposed)* is a setting or an estimate, not a published rating.
 
@@ -21,14 +21,14 @@ A figure marked *(proposed)* is a setting or an estimate, not a published rating
 - Where an ungrounded 480 V system exists today: the dry-type fed backwards (`dry_type_step_up_delta`) makes a 480 V delta. The
   backfed delta-wye unit makes an ungrounded 4.16 kV bus.
 
-## DECISIONs (open)
-**DECISION 11:** what a ground fault does at 480 V with the `hrg_480`.
+## DECIDED (Tim, 2026-12-14)
+**DECIDED 11 (a):** what a ground fault does at 480 V with the `hrg_480`.
 - (a, recommended) It alarms and trips nothing, as real high-resistance grounding does: the fault current is held to 5 A, the
   cabinet's light and its PLC point say GROUND FAULT, and production keeps running until the ground is found. The spec's test
   "with it, the fault is cleared" then applies only at 4.16 kV.
 - (b) It trips the 480 V main, as the spec's test reads.
 
-**DECISION 12:** what clears a 4.16 kV ground fault limited to 400 A. Today nothing would: no relay measures ground current, and
+**DECIDED 12 (a):** what clears a 4.16 kV ground fault limited to 400 A. Today nothing would: no relay measures ground current, and
 400 A is below the phase overcurrent settings.
 - (a, recommended) A residual ground element (51N) in the MV switchgear's feeder relay: it sums the three phase currents and
   trips only the faulted feeder. Pickup **40 A** (10 % of 400 A, within the 5-20 % Post Glover gives), **0.5 s** definite time
