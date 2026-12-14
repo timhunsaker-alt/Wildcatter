@@ -60,7 +60,9 @@ Today an insulated cable coming up a pole meets the bare jumpers directly, and n
 - **DECIDED 4 (a):** (a, recommended) 138 kV and 12.47 kV; (b) 138 kV only, the voltage the film showed.
 - **DECIDED 5 (a):** a bare cable end meeting jumpers in an existing world: (a, recommended) keeps working, the termination is the
   proper way but not forced; (b) no longer joins.
-- **DECIDED 6 (a):** the riser guard: (a, recommended) stops shock on the guarded length; (b) appearance only.
+- **DECIDED 6 (b)** (changed by Tim, 2026-12-14; first 6 (a)): the riser guard: (a) stops shock on the guarded length; (b) appearance
+  only. Insulated cable never shocks in Wildcatter, so a guard over a cable riser would stop nothing (docs/phase24b-build-plan.md).
+- **DECIDED 13 (a)** (Tim, 2026-12-14): the bare line reaches a termination's top by a lead from a spool.
 
 **Tests:** a scene carrying power cable to termination to span; a shock check at a guarded and an unguarded foot.
 
