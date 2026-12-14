@@ -1,6 +1,6 @@
-# Cable terminations and the riser guard (Phase 24b, proposed 2026-12-14)
+# Cable terminations and the riser guard (Phase 24b, approved 2026-12-14)
 
-**PROPOSED, not approved.** Values and decisions: docs/phase24b-build-plan.md.
+**Approved (Tim, 2026-12-14).** Values and decisions: docs/phase24b-build-plan.md.
 
 ## `termination_hv`: 138 kV (132 kV IEC) outdoor termination, one phase
 A single column of two distinct parts, bottom to top:

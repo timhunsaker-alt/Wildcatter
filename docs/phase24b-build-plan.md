@@ -1,6 +1,6 @@
 # Phase 24b build plan: cable terminations and the riser guard
 
-**PROPOSED (2026-12-14), not approved.** Spec: phase24-ports-terminations-substations.md, "24b". DECIDED 4 (a) and 5 (a) stand.
+**Approved (Tim, 2026-12-14).** Spec: phase24-ports-terminations-substations.md, "24b". DECIDED 4 (a) and 5 (a) stand.
 **DECIDED 6 is changed to (b)** (Tim, 2026-12-14): the riser guard is appearance only. Insulated cable never shocks in
 Wildcatter, even at its end (`MultiCableBlockEntity` has no shock), so a guard over a cable riser would stop nothing; a real U-guard
 protects the cable from mechanical damage. **DECIDED 13 (a)** (Tim, 2026-12-14): the bare line reaches a termination's top by a
