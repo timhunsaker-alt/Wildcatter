@@ -2727,7 +2727,7 @@ true 2e-11), which the 1e-60 guard did not catch.
 - Values the build needed, each marked *(proposed)* in the plan doc: zig-zag magnetizing shunt 1,000 x base, leakage X/R 5, HRG Z0
   10 %, NEUTRAL A scale 0-10 A, 51N steps, lamp brightness bands, detector box size, recipes, the quest. The plan's
   "3·I0 = V_LN / (R + Z0)" is corrected to the textbook form.
-- Runs (2026-12-14): see below.
+- Runs (2026-12-14): build (494 unit tests, 0 failures); NeoForge 192/194 (16 min 40 s), the two failures `big_radial_grid_solves` (solve timing, 20 ms over 15 ms) and `blowout` both passed on a rerun; Fabric client suite passed (3 h 16 min), `ungrounded` included.
 - Known gaps: placeholder textures `block/mat/decal_nameplate_delta_wye_placeholder` (the delta-wye nameplate) and
   `block/mat/mat_bulb_dim_placeholder` (a dim lamp lens), drawn by `tools/models/ungrounded.py`; the bank, HRG cabinet and detector
   use the existing materials until their Ludo art is processed. The lamps are not emissive. 51N's 0.5 s is fixed (not stepped).
