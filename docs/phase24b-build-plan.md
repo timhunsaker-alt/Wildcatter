@@ -77,3 +77,32 @@ Art: textures `*_placeholder` until Ludo art is processed.
 - NESC 239D wording (1993 edition, quoted by IAEI): https://iaeimagazine.org/standards/who-really-knows-what-it-means/
 - Riser guard practice (OJUA best practices guide): https://www.ojua.org/wp-content/uploads/2024/04/FINAL-OJUA-Best-Practices-Guide_Updated-031824.pdf
 - Riser cover height (CPUC GO 95): https://ia.cpuc.ca.gov/gos/resmajor/SU40/GO95/su40-go_95_rule_87_7D.html
+
+## Values the build needed (2026-12-14) *(proposed)*
+Picked from the nearest precedent in the code; nothing here changes a decided rule.
+- **Termination resistance**: one terminal contact, `Tuning.CONTACT_OHMS` (0.002 Ω), between the cable end and the lug, so its
+  current can be read; a terminal's half-contact on each face, as every part's *(proposed; "no impedance worth solving")*.
+- **Lead heights**: the 138 kV lug at 0.95 of the upper cell (1.95 above the base, the multiblock spec); the cold-shrink lug at 0.85
+  of its block, the fused cutout's top contact *(proposed)*. A lead's length is measured to the lug's cell.
+- **One lead per termination**, as a cutout takes one *(precedent)*. A lead is refused when the insulator's conductor is not the
+  termination's phase ("Set both the same first"), the span rule's precedent *(proposed)*. The phase cannot be stepped while a lead is
+  on (the insulator's "take its spans down first") *(precedent)*.
+- **Insulated cable against a termination's top** does not join (plan test 4): only a bare wire of its phase does there *(as planned)*.
+- **The 138 kV column's facing**: the player's, as other big parts; the lug faces the front. The cold-shrink termination faces away
+  from the pole beside it when placed (its bracket on the pole), else the player's facing *(proposed)*.
+- **Riser guard fitting**: the clicked cell must be the riser's foot (the cell below is not the same cable) and must have a pole on a
+  side; the guard is drawn on the side away from that pole. Blockstate `guarded` = `none`, `north`, `east`, `south` or `west` (the side
+  its pole is on) on `cable_mv`, `cable_dist` and `cable_hv` *(proposed)*.
+- **"The wrench"** that takes the guard off is the pipe wrench (its straps are bolted, as a blind flange is) *(proposed)*.
+- **Drawn sizes**: the 138 kV sheds 0.40 m and 0.31 m across alternating every 65 mm on a 0.13 m core, the stress-cone housing 0.22 m
+  across, a 0.5 m mounting plate; the cold-shrink skirts 0.20 m across over 0.26 m; the guard a 0.56 m wide channel, one strap a cell
+  *(proposed, from the cited product drawings' proportions)*.
+- **Readout amps**: two decimals under 10 A (a 15 kW load on a 138 kV line is 0.06 A) *(proposed)*.
+- **Mass** (crane): the column takes the default 0.15 t/m³ of its 1 × 2 × 1 box, 0.3 t (a real 145 kV composite termination is about
+  0.2-0.3 t); `Masses` is unchanged *(proposed)*.
+- **Recipes**: `termination_hv` shapeless from a 138 kV cable, two HV insulators, a copper ingot and a steel ingot;
+  `termination_dist` shapeless from a 12.47 kV cable, a DIST insulator and a copper ingot; `riser_guard` shaped from six steel ingots
+  and an iron nugget (the channel and its straps) *(proposed)*.
+- **Quests**: "Cable up the pole" (distribution chapter, after "A pole transformer", requires "Poles and lines": three cold-shrink
+  terminations and a riser guard); "HV cable terminations" (the high-voltage quest "DIST and HV" in the refining chapter, after it:
+  three 138 kV terminations) *(proposed)*.

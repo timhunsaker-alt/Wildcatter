@@ -364,6 +364,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("ungrounded")) {
 				ungrounded(context, server);
 			}
+			if (only("terminations")) {
+				terminations(context, server);   // Phase 24b (Tim, 2026-12-14)
+			}
 			fieldManual(server);
 		}
 	}
@@ -673,6 +676,129 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		server.computeOnServer(srv -> srv.overworld().destroyBlock(new BlockPos(14, up, z), true));
 		check(isAir(server, 14, up, z), "the detector should break");
 		System.out.println("[wildcatter-test] ungrounded ok");
+	}
+
+	/**
+	 * Phase 24b, cable terminations and the riser guard (docs/phase24b-build-plan.md; Tim, 2026-12-14). A 138 kV H-frame riser as episode
+	 * 7's film built it, but with three outdoor terminations (each a 2-cell column, the first placed from its item) on their cable risers
+	 * and leads from the strings to their lugs (DECIDED 13 (a)), spans off to a second frame; and a 12.47 kV pole riser: three cold-shrink
+	 * terminations hung on the pole (the first placed from its item, facing away from the pole) with leads from the pins, and a riser
+	 * guard fitted at the foot of the riser on the pole's south side. Screenshots of both; then the guard comes back when a guarded cell
+	 * breaks, and breaking a column's top cell takes both cells.
+	 */
+	private void terminations(ClientGameTestContext context, TestServerContext server) {
+		final int z = -17400;
+		final int dz2 = 30;
+		server.runCommand("tp @p 12 " + (up + 3) + " " + (z - 8) + " 0 20");
+		context.waitTicks(20);
+		server.runCommand("fill 0 " + (y - 1) + " " + (z - 8) + " 40 " + (y + 24) + " " + (z + 8) + " minecraft:air");
+		server.runCommand("fill 0 " + (y - 1) + " " + (z - 8) + " 40 " + (y - 1) + " " + (z + 8) + " minecraft:stone");
+		server.runCommand("fill 0 " + (y - 1) + " " + (z + dz2 - 8) + " 20 " + (y + 14) + " " + (z + dz2 + 14) + " minecraft:air");
+		server.runCommand("fill 0 " + (y - 1) + " " + (z + dz2 - 8) + " 20 " + (y - 1) + " " + (z + dz2 + 14) + " minecraft:stone");
+		net.minecraft.core.Direction north = net.minecraft.core.Direction.NORTH;
+		dev.wildcatter.circuit.Conductor[] phases = {dev.wildcatter.circuit.Conductor.A, dev.wildcatter.circuit.Conductor.B, dev.wildcatter.circuit.Conductor.C};
+		// ---- the 138 kV H-frame riser: cable along the ground under the strings at x 11, up three columns to three terminations
+		hFrame(server, 10, z);
+		hFrame(server, 30, z);
+		int[] rows = {0, -4, 4};   // the strings: A at z, B at z-4, C at z+4
+		int base = up + 13;
+		for (int d = -4; d <= 4; d++) {
+			put(server, 11, up, z + d, "wildcatter:cable_hv");
+		}
+		for (int k = 0; k < 3; k++) {
+			for (int h = up + 1; h < base; h++) {
+				put(server, 11, h, z + rows[k], "wildcatter:cable_hv");
+			}
+		}
+		check(placeAt(server, WildcatterBlocks.TERMINATION_HV, new BlockPos(11, base - 1, z), net.minecraft.core.Direction.UP, 14.5, z + 0.5, 90.0F),
+				"the 138 kV termination should place from its item on top of its cable");
+		for (int k = 1; k < 3; k++) {
+			placeBig(server, WildcatterBlocks.TERMINATION_HV, new BlockPos(11, base, z + rows[k]), north);
+		}
+		for (int k = 0; k < 3; k++) {
+			BlockPos main = new BlockPos(11, base, z + rows[k]);
+			dev.wildcatter.circuit.Conductor phase = phases[k];
+			boolean formed = server.computeOnServer(srv -> {
+				boolean both = srv.overworld().getBlockState(main).is(WildcatterBlocks.TERMINATION_HV) && srv.overworld().getBlockState(main.above()).is(WildcatterBlocks.TERMINATION_HV);
+				for (BlockPos cell : new BlockPos[] {main, main.above()}) {
+					srv.overworld().setBlock(cell, srv.overworld().getBlockState(cell).setValue(dev.wildcatter.block.TerminationBlock.CONDUCTOR, phase), 3);
+				}
+				return both;
+			});
+			check(formed, "the 138 kV termination at " + main.toShortString() + " should fill both its cells");
+			dev.wildcatter.item.SpoolItem.Result lead = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connectLead(srv.overworld(), new BlockPos(10, up + 18, main.getZ()),
+					main.above(), dev.wildcatter.energy.Voltage.HIGH, false, 1024, dev.wildcatter.energy.ConductorSize.standard(dev.wildcatter.energy.Voltage.HIGH, dev.wildcatter.energy.ConductorSize.Kind.WIRE)));
+			check(lead.ok(), "a lead from the string to the termination's lug should string: " + lead);
+			dev.wildcatter.item.SpoolItem.Result span = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connect(srv.overworld(),
+					new BlockPos(10, up + 18, main.getZ()), new BlockPos(30, up + 18, main.getZ()), dev.wildcatter.energy.Voltage.HIGH, false, 1024));
+			check(span.ok(), "a 138 kV span between the H-frames should string: " + span);
+		}
+		// ---- the 12.47 kV pole riser: a 40 ft pole, its arm and pins, three risers and cold-shrink terminations, leads from the pins
+		int px = 5, pz = z + dz2;
+		placeBig(server, WildcatterBlocks.WOOD_POLE_40, new BlockPos(px, up, pz), north);
+		placeBig(server, WildcatterBlocks.CROSSARM_DIST, new BlockPos(px - 1, up + 9, pz), north);
+		for (int k = 0; k < 3; k++) {
+			insulator(server, WildcatterBlocks.INSULATOR_DIST, new BlockPos(px - 1 + k, up + 10, pz), phases[k].name().toLowerCase());
+		}
+		int top = up + 7;
+		int[][] col = {{px - 1, pz}, {px, pz + 1}, {px + 1, pz}};
+		for (int d = -1; d <= 1; d++) {
+			put(server, px + d, up, pz + 1, "wildcatter:cable_dist");
+		}
+		for (int k = 0; k < 3; k++) {
+			for (int h = up; h < top; h++) {
+				put(server, col[k][0], h, col[k][1], "wildcatter:cable_dist");
+			}
+		}
+		check(placeAt(server, WildcatterBlocks.TERMINATION_DIST, new BlockPos(px - 1, top - 1, pz), net.minecraft.core.Direction.UP, px - 3.5, pz + 0.5, -90.0F),
+				"the cold-shrink termination should place from its item on its riser");
+		check(stateAt(server, new BlockPos(px - 1, top, pz)).getValue(dev.wildcatter.block.TerminationBlock.FACING) == net.minecraft.core.Direction.WEST,
+				"the cold-shrink termination should hang facing away from the pole: " + stateAt(server, new BlockPos(px - 1, top, pz)));
+		put(server, px, top, pz + 1, "wildcatter:termination_dist[facing=south,conductor=b]");
+		put(server, px + 1, top, pz, "wildcatter:termination_dist[facing=east,conductor=c]");
+		for (int k = 0; k < 3; k++) {
+			BlockPos pin = new BlockPos(px - 1 + k, up + 10, pz), end = new BlockPos(col[k][0], top, col[k][1]);
+			dev.wildcatter.item.SpoolItem.Result lead = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connectLead(srv.overworld(), pin, end,
+					dev.wildcatter.energy.Voltage.DISTRIBUTION, false, 1024, dev.wildcatter.energy.ConductorSize.standard(dev.wildcatter.energy.Voltage.DISTRIBUTION, dev.wildcatter.energy.ConductorSize.Kind.WIRE)));
+			check(lead.ok(), "a lead from the pin to the cold-shrink termination should string: " + lead);
+		}
+		// ---- the 138 kV riser's screenshot, from the south-east under the line
+		put(server, 19, up + 7, z + 10, "minecraft:stone");
+		server.runCommand("tp @p 19.5 " + (up + 8) + " " + (z + 10.5) + " 141 -8");
+		context.waitTicks(20);
+		context.takeScreenshot("wildcatter-terminations-hv-riser");
+		// the riser guard at the foot of B's riser, on the pole's south side, fitted as a player does
+		BlockPos foot = new BlockPos(px, up, pz + 1);
+		String fitted = server.computeOnServer(srv -> {
+			net.minecraft.server.level.ServerPlayer player = srv.getPlayerList().getPlayers().get(0);
+			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.wildcatter.WildcatterItems.RISER_GUARD));
+			dev.wildcatter.WildcatterItems.RISER_GUARD.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+					new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(foot), net.minecraft.core.Direction.SOUTH, foot, false)));
+			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			return srv.overworld().getBlockState(foot).toString() + " | " + srv.overworld().getBlockState(foot.above(2)) + " | " + srv.overworld().getBlockState(foot.above(3));
+		});
+		java.util.function.IntPredicate guarded = h -> dev.wildcatter.block.RiserCableBlock.guarded(stateAt(server, foot.above(h)));
+		check(guarded.test(0) && guarded.test(1) && guarded.test(2) && !guarded.test(3), "the riser guard should fit the riser's three foot cells: " + fitted);
+		context.waitTicks(20);
+		System.out.println("[wildcatter-test] terminations: hv " + read(server, 11, base, z) + " | dist " + read(server, px, top, pz + 1) + " | guarded " + read(server, px, up + 1, pz + 1));
+		// ---- the 12.47 kV riser's screenshot, from the south-east: the guard at its foot
+		put(server, px + 9, up + 5, pz + 12, "minecraft:stone");
+		server.runCommand("tp @p " + (px + 9.5) + " " + (up + 6) + " " + (pz + 12.5) + " 143 8");
+		context.waitTicks(20);
+		context.takeScreenshot("wildcatter-terminations-dist-riser");
+		// ---- the guard comes back when a guarded cell breaks; the column goes whole when its top cell breaks
+		server.runCommand("kill @e[type=item]");
+		server.computeOnServer(srv -> srv.overworld().destroyBlock(foot.above(), true));
+		context.waitTicks(5);
+		int guards = itemsNear(server, foot, dev.wildcatter.WildcatterItems.RISER_GUARD);
+		check(guards == 1 && !guarded.test(0) && !guarded.test(2), "breaking a guarded cell should give the guard back and clear the rest: " + guards);
+		BlockPos column = new BlockPos(11, base, z + 4);
+		server.computeOnServer(srv -> srv.overworld().destroyBlock(column.above(), true));
+		context.waitTicks(5);
+		int columns = itemsNear(server, column, WildcatterBlocks.TERMINATION_HV);
+		check(stateAt(server, column).isAir() && stateAt(server, column.above()).isAir() && columns == 1,
+				"breaking the 138 kV column's top cell should take both cells and drop one termination: " + stateAt(server, column) + ", " + columns);
+		System.out.println("[wildcatter-test] terminations ok: three 138 kV columns formed with leads, three cold-shrink terminations hung, guard fitted and returned, column broken whole");
 	}
 
 	// ---- helpers ---------------------------------------------------------------------------------------------

@@ -372,6 +372,9 @@ public final class WildcatterItems {
 	// 10d1: the grounding clamp set (docs/multiblocks/gen-bus-protection.md)
 	public static final ResourceKey<Item> GROUNDING_SET_KEY = ResourceKey.create(Registries.ITEM, Wildcatter.id("grounding_set"));
 	public static final Item GROUNDING_SET = new dev.wildcatter.item.GroundingSetItem(new Item.Properties().stacksTo(1).setId(GROUNDING_SET_KEY));
+	/** Phase 24b: the U-guard over a cable riser at a pole's foot (NESC 239D, 8 ft); appearance only (DECIDED 6 (b), Tim, 2026-12-14). */
+	public static final ResourceKey<Item> RISER_GUARD_KEY = ResourceKey.create(Registries.ITEM, Wildcatter.id("riser_guard"));
+	public static final Item RISER_GUARD = new dev.wildcatter.item.RiserGuardItem(new Item.Properties().setId(RISER_GUARD_KEY));
 	/** The pipe wrench and the terminal screwdriver (docs/wrench.md): a blind on a pipe's side, a lead lifted off its terminal. */
 	public static final ResourceKey<Item> PIPE_WRENCH_KEY = ResourceKey.create(Registries.ITEM, Wildcatter.id("pipe_wrench"));
 	public static final Item PIPE_WRENCH = new dev.wildcatter.item.PipeWrenchItem(new Item.Properties().stacksTo(1).setId(PIPE_WRENCH_KEY));
@@ -638,6 +641,7 @@ public final class WildcatterItems {
 		Registry.register(BuiltInRegistries.ITEM, BLUEPRINT_KEY, BLUEPRINT);
 		Registry.register(BuiltInRegistries.ITEM, SURVEY_TOOL_KEY, SURVEY_TOOL);
 		Registry.register(BuiltInRegistries.ITEM, GROUNDING_SET_KEY, GROUNDING_SET);
+		Registry.register(BuiltInRegistries.ITEM, RISER_GUARD_KEY, RISER_GUARD);
 		Registry.register(BuiltInRegistries.ITEM, PIPE_WRENCH_KEY, PIPE_WRENCH);
 		Registry.register(BuiltInRegistries.ITEM, TERMINAL_SCREWDRIVER_KEY, TERMINAL_SCREWDRIVER);
 		Registry.register(BuiltInRegistries.ITEM, CRUDE_OIL_BUCKET_KEY, CRUDE_OIL_BUCKET);

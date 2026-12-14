@@ -59,16 +59,16 @@ public class SpoolItem extends Item {
 		}
 		BlockPos pos = context.getClickedPos();
 		boolean insulator = level.getBlockEntity(pos) instanceof InsulatorBlockEntity;
-		boolean lead = level.getBlockEntity(pos) instanceof dev.wildcatter.block.LeadEnd end && end.leadVoltage() != null;
+		boolean lead = dev.wildcatter.multiblock.BigParts.entity(level, pos) instanceof dev.wildcatter.block.LeadEnd end && end.leadVoltage() != null;
 		if (!insulator && !lead) {
 			return InteractionResult.PASS;
 		}
 		Pending first = PENDING.get(player.getUUID());
 		boolean firstOk = first != null && first.dimension == level.dimension() && first.pos != null
-				&& (level.getBlockEntity(first.pos) instanceof InsulatorBlockEntity || level.getBlockEntity(first.pos) instanceof dev.wildcatter.block.LeadEnd);
+				&& (level.getBlockEntity(first.pos) instanceof InsulatorBlockEntity || dev.wildcatter.multiblock.BigParts.entity(level, first.pos) instanceof dev.wildcatter.block.LeadEnd);
 		if (!firstOk) {
 			PENDING.put(player.getUUID(), new Pending(level.dimension(), pos.immutable()));
-			player.sendOverlayMessage(Component.literal(insulator ? "First insulator chosen (" + ((InsulatorBlockEntity) level.getBlockEntity(pos)).conductor().label() + "). Right-click the second one, or a cutout or pole transformer for a lead."
+			player.sendOverlayMessage(Component.literal(insulator ? "First insulator chosen (" + ((InsulatorBlockEntity) level.getBlockEntity(pos)).conductor().label() + "). Right-click the second one, or a cutout, pole transformer or cable termination for a lead."
 					: "Lead end chosen. Right-click the line insulator it comes down from."));
 			return InteractionResult.SUCCESS;
 		}
@@ -126,16 +126,18 @@ public class SpoolItem extends Item {
 	}
 
 	/**
-	 * Strings a lead (a jumper) from a line insulator down to a fused cutout's line contact or a pole transformer's H1 bushing
-	 * (docs/multiblocks/poles.md, "Leads"). It carries the insulator's conductor to the part.
+	 * Strings a lead (a jumper) from a line insulator down to a fused cutout's line contact, a pole transformer's H1 bushing or a cable
+	 * termination's top lug (docs/multiblocks/poles.md, "Leads"; Phase 24b, DECIDED 13 (a)). It carries the insulator's conductor to the
+	 * part. {@code partPos} may be any cell of a big part (the 138 kV termination's column); the lead is kept against its main cell.
 	 */
 	public static Result connectLead(ServerLevel level, BlockPos insulatorPos, BlockPos partPos, Voltage tier, boolean covered, int spoolLeft, ConductorSize size) {
 		if (!(level.getBlockEntity(insulatorPos) instanceof InsulatorBlockEntity insulator)) {
 			return new Result(false, "A lead comes down from a line insulator.", 0);
 		}
-		if (!(level.getBlockEntity(partPos) instanceof dev.wildcatter.block.LeadEnd end) || end.leadVoltage() == null) {
-			return new Result(false, "A lead goes to a fused cutout or a pole transformer.", 0);
+		if (!(dev.wildcatter.multiblock.BigParts.entity(level, partPos) instanceof dev.wildcatter.block.LeadEnd end) || end.leadVoltage() == null) {
+			return new Result(false, "A lead goes to a fused cutout, a pole transformer or a cable termination.", 0);
 		}
+		partPos = ((net.minecraft.world.level.block.entity.BlockEntity) end).getBlockPos();
 		if (end.leadVoltage() != tier) {
 			return new Result(false, "That part is for a " + end.leadVoltage().label() + " line; this spool is " + tier.label() + ".", 0);
 		}
@@ -145,10 +147,13 @@ public class SpoolItem extends Item {
 		if (insulator.hasLeadTo(partPos) || !end.takesLead()) {
 			return new Result(false, "That part already has its lead.", 0);
 		}
+		if (end.leadConductor() != null && end.leadConductor() != insulator.conductor()) {
+			return new Result(false, "That termination carries " + end.leadConductor().label() + " and this insulator " + insulator.conductor().label() + ". Set both the same first.", 0);
+		}
 		if (insulator.leads().size() >= 2) {
 			return new Result(false, "An insulator holds at most two leads.", 0);
 		}
-		int length = length(insulatorPos, partPos);
+		int length = length(insulatorPos, end.leadCell());
 		if (length > Tuning.LEAD_MAX_BLOCKS) {
 			return new Result(false, "Too far for a lead: " + SeismographItem.blocks(length) + ". A lead reaches at most " + Tuning.LEAD_MAX_BLOCKS + " (" + Math.round(Tuning.LEAD_MAX_BLOCKS * Tuning.SPAN_METERS_PER_BLOCK) + " m).", length);
 		}

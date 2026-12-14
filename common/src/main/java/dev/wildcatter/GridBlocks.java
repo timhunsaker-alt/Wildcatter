@@ -79,10 +79,10 @@ public interface GridBlocks {
 			.sound(SoundType.WOOL).noOcclusion(), Voltage.LOW, false, dev.wildcatter.block.MultiCableBlock.SINGLE_PHASE));
 	Block CABLE_INDUSTRIAL = multiCable("cable_industrial", Voltage.INDUSTRIAL);
 	/** 4.16 kV (IEC 3.3 kV) cable: 5 kV class shielded MV cable, for a land rig's drive house or a plant's 4.16 kV feeders. */
-	Block CABLE_MV = multiCable("cable_mv", Voltage.MEDIUM);
-	Block CABLE_DIST = multiCable("cable_dist", Voltage.DISTRIBUTION);
+	Block CABLE_MV = riserCable("cable_mv", Voltage.MEDIUM);
+	Block CABLE_DIST = riserCable("cable_dist", Voltage.DISTRIBUTION);
 	/** 138 kV (IEC 132 kV) cable: the getaway from a substation transformer's bushings to the line's three insulators. */
-	Block CABLE_HV = multiCable("cable_hv", Voltage.HIGH);
+	Block CABLE_HV = riserCable("cable_hv", Voltage.HIGH);
 	/** 800 A feeder busway (208Y/120 V and 480Y/277 V): A, B, C, N and G bars in one steel housing, for genset and switchgear runs. */
 	Block BUSWAY_LV = busway("busway_lv", Voltage.LOW);
 	Block BUSWAY_INDUSTRIAL = busway("busway_industrial", Voltage.INDUSTRIAL);
@@ -104,6 +104,13 @@ public interface GridBlocks {
 	/** Opens its feeder when the island's frequency falls too far: load shedding. */
 	Block UFLS_RELAY = block("ufls_relay", props -> new BreakerBlock(props.mapColor(MapColor.COLOR_PURPLE)
 			.strength(1.5F).sound(SoundType.METAL), Voltage.LOW, false, true));
+	// ---- Phase 24b: cable terminations (docs/phase24b-build-plan.md, docs/multiblocks/terminations.md; Tim, 2026-12-14) -------------------
+	/** 138 kV (132 kV IEC) outdoor composite cable termination, 123-145 kV class (IEC 60840; NKT TD 123-145), one phase: a 1 x 2 x 1 column. */
+	Block TERMINATION_HV = block("termination_hv", props -> new dev.wildcatter.block.TerminationColumnBlock(props.mapColor(MapColor.COLOR_LIGHT_GRAY)
+			.strength(2.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+	/** 12.47 kV (11 kV IEC) cold-shrink outdoor termination, IEEE 48 Class 1, 15 kV (3M QT-II), one phase, hung on a pole. */
+	Block TERMINATION_DIST = block("termination_dist", props -> new dev.wildcatter.block.TerminationBlock(props.mapColor(MapColor.COLOR_LIGHT_GRAY)
+			.strength(1.0F, 3.0F).sound(SoundType.METAL)));
 	/** A fused cutout: the 12.47 kV fuse on a pole. Its link drops open when it blows and a new link (a copper ingot) renews it. */
 	Block FUSED_CUTOUT = block("fused_cutout", props -> new FuseBlock(props.mapColor(MapColor.TERRACOTTA_ORANGE)
 			.strength(1.5F).sound(SoundType.GLASS), Voltage.DISTRIBUTION));

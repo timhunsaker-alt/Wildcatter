@@ -411,6 +411,41 @@
         "model": "wildcatter:block/cable_dist_arm_very_large",
         "x": 90
       }
+    },
+    {
+      "when": {
+        "guarded": "north"
+      },
+      "apply": {
+        "model": "wildcatter:block/riser_guard/p0"
+      }
+    },
+    {
+      "when": {
+        "guarded": "east"
+      },
+      "apply": {
+        "model": "wildcatter:block/riser_guard/p0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "guarded": "south"
+      },
+      "apply": {
+        "model": "wildcatter:block/riser_guard/p0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "guarded": "west"
+      },
+      "apply": {
+        "model": "wildcatter:block/riser_guard/p0",
+        "y": 270
+      }
     }
   ]
 }

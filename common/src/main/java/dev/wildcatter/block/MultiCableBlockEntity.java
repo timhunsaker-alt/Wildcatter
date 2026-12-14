@@ -274,7 +274,20 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 	@Override
 	public Component inspect() {
 		Component reading = reading();
+		if (RiserCableBlock.guarded(getBlockState())) {
+			reading = Component.literal(reading.getString() + "; riser guard fitted");
+		}
 		return lifted == 0 ? reading : Component.literal(reading.getString() + "; " + notLanded());
+	}
+
+	/** Phase 24b: a guarded cell going (broken, burnt or replaced) gives the riser guard back and takes it off the rest of the riser. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (RiserCableBlock.guarded(state) && level instanceof ServerLevel server) {
+			RiserCableBlock.clearOthers(server, pos);
+			net.minecraft.world.level.block.Block.popResource(server, pos, new net.minecraft.world.item.ItemStack(dev.wildcatter.WildcatterItems.RISER_GUARD));
+		}
 	}
 
 	private Component reading() {

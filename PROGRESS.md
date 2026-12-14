@@ -2731,3 +2731,41 @@ true 2e-11), which the 1e-60 guard did not catch.
 - Known gaps: placeholder textures `block/mat/decal_nameplate_delta_wye_placeholder` (the delta-wye nameplate) and
   `block/mat/mat_bulb_dim_placeholder` (a dim lamp lens), drawn by `tools/models/ungrounded.py`; the bank, HRG cabinet and detector
   use the existing materials until their Ludo art is processed. The lamps are not emissive. 51N's 0.5 s is fixed (not stepped).
+
+## Phase 24b: cable terminations and the riser guard (2026-12-14, branch `phase24b`; plan `docs/phase24b-build-plan.md`)
+- **DECIDED 6 (b) (Tim, 2026-12-14):** the riser guard is appearance only: insulated cable never shocks in Wildcatter, so it changes
+  nothing electrically (a real U-guard protects the cable from knocks).
+- **DECIDED 13 (a) (Tim, 2026-12-14):** the bare line reaches a termination's top by a lead from a spool, as a jumper to a cutout does.
+- DECIDED 4 (a) (both voltages) and 5 (a) (old cable-to-jumper and cable-to-pin joins keep working) stand; `Network` is unchanged.
+- `termination_hv`: 138 kV (132 kV IEC) outdoor composite cable termination, 123-145 kV class (IEC 60840; NKT TD 123-145, 1.955 m),
+  one phase, a 1 x 2 x 1 column (`TerminationColumnBlock`, a BigPart: base cell = main, upper cell = sheds and lug). Cable into the
+  base's bottom face only; the line off the upper cell's top face only (a lead, lug at 1.95, or a bare wire of its phase; not cable).
+- `termination_dist`: 12.47 kV (11 kV IEC) cold-shrink outdoor termination, IEEE 48 Class 1, 15 kV, four skirts (3M QT-II), one
+  phase, one block (`TerminationBlock`) hung on a wood pole (faces away from it, latches `hung`, drops when its pole goes, as the
+  fused cutout). Cable in on its bottom only, lead (lug at 0.85) or bare wire on its top.
+- Both: `TerminationBlockEntity` (a `LeadEnd`), its phase a `conductor` blockstate (A, B, C) stepped by an empty-hand click (refused
+  while a lead is on; sneak reads it); voltage from the world standard's tier (`Voltage.HIGH`, `Voltage.DISTRIBUTION`); between its
+  two terminals one contact (`Tuning.CONTACT_OHMS`); readout "Cable termination 138 kV, phase A: 79.6 kV to earth, 0.06 A; lead to the
+  string above". No shock code (its top terminal is not shock-checked, as an insulator's cap is not).
+- Leads: `SpoolItem.connectLead` takes any cell of a big part (the lead is kept against the main cell), measures to the lug's cell
+  (`LeadEnd.leadCell`), refuses a termination whose phase is not the insulator's (`LeadEnd.leadConductor`), and its refusal now reads
+  "A lead goes to a fused cutout, a pole transformer or a cable termination."
+- `riser_guard` (item, `RiserGuardItem`): U-guard over a cable riser, NESC Rule 239D (8 ft, 2.44 m, three cells). `cable_mv`,
+  `cable_dist` and `cable_hv` are now `RiserCableBlock` (a `MultiCableBlock` with a `guarded` blockstate: none or the side its pole is
+  on). Fits at a riser's foot beside a pole over three cells of one cable in a vertical run, else says why; breaking a guarded cell
+  (`MultiCableBlockEntity.preRemoveSideEffects`) or the pipe wrench returns it and clears the rest; the cable reads "riser guard
+  fitted". No electrical change.
+- NeoForge `TerminationScenes`: `termination_hv_line`, `termination_dist_line`, `termination_legacy_joins`, `termination_wrong_face`,
+  `riser_guard_fits`. Fabric client `terminations`: the 138 kV H-frame riser (three columns, one placed from its item, leads, spans) and
+  the 12.47 kV pole riser (three cold-shrink terminations, one placed from its item, leads, the guard fitted), each formed and shot;
+  the guard returned from a broken cell; a column broken by its top cell, gone whole.
+- Field Manual: CABLE TERMINATIONS page. Quests: "Cable up the pole" (distribution) and "HV cable terminations" (refining, after "DIST
+  and HV"). Models: `tools/models/terminations.py`; loot, tags, recipes, names and the guard's parts in the cables' blockstates:
+  `tools/terminations_assets.py` (run by make_assets.py).
+- Values the build needed, each marked *(proposed)* in the plan doc: the contact resistance, the lug heights, one lead and the phase
+  match, the guard's fitting rule and blockstate, the pipe wrench as "the wrench", drawn sizes, readout decimals, recipes, quests.
+- Runs (2026-12-14): see below.
+- Known gaps: no new textures; the terminations and the guard are drawn in the existing materials (`mat_polymer_grey`, `mat_galvanized`,
+  `mat_copper`, `mat_paint_ansi61`, ...) until their Ludo art is processed, so there are no `*_placeholder` files for this phase. The
+  termination's phase is not drawn (no colour band). `Masses` gives the column the default density (0.3 t). The lead's length is not
+  returned when a termination is broken (as with a cutout).

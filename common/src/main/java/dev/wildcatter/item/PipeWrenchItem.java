@@ -47,6 +47,22 @@ public class PipeWrenchItem extends Item {
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
+		if (dev.wildcatter.block.RiserCableBlock.guarded(level.getBlockState(pos))) {
+			// Phase 24b: the guard's straps unbolted, it comes off the whole riser and back to the player
+			if (!level.isClientSide()) {
+				dev.wildcatter.block.RiserCableBlock.clearOthers(level, pos);
+				level.setBlock(pos, level.getBlockState(pos).setValue(dev.wildcatter.block.RiserCableBlock.GUARDED, dev.wildcatter.block.RiserCableBlock.Guard.NONE),
+						net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+				net.minecraft.world.item.ItemStack guard = new net.minecraft.world.item.ItemStack(dev.wildcatter.WildcatterItems.RISER_GUARD);
+				if (context.getPlayer() == null || !context.getPlayer().getInventory().add(guard)) {
+					net.minecraft.world.level.block.Block.popResource(level, pos, guard);
+				}
+				if (context.getPlayer() != null) {
+					context.getPlayer().sendOverlayMessage(Component.literal("Riser guard taken off."));
+				}
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (!(level.getBlockState(pos).getBlock() instanceof PipeBlock)) {
 			return InteractionResult.PASS;
 		}

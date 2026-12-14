@@ -3375,6 +3375,8 @@ import subprocess, sys
 subprocess.run([sys.executable, "tools/oilfield_assets.py"], check=True)
 # ---- Phase 24c: ungrounded systems' loot, tags, recipes and names (tools/ungrounded_assets.py; models from tools/models/ungrounded.py) ---
 subprocess.run([sys.executable, "tools/ungrounded_assets.py"], check=True)
+# ---- Phase 24b: cable terminations' and the riser guard's loot, tags, recipes, names and the guard on the cables' blockstates ---------
+subprocess.run([sys.executable, "tools/terminations_assets.py"], check=True)
 # ---- Phase 4.5: the true-size part models (tools/models/), drawn in the materials in art/final/mat ----------------------
 subprocess.run([sys.executable, "tools/models/build.py"], check=True)
 

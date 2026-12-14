@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Cable terminations and the riser guard
+- **Cable termination, HV** (138 kV, 132 kV IEC; a 2 m composite column, one phase): cable into its base from below, a lead from the
+  string above (spool) or a bare wire of its phase onto its top. Breaking either half takes it whole.
+- **Cold-shrink cable termination** (12.47 kV, 11 kV IEC; 15 kV class, one phase): hangs on a pole's side over its riser like a fused
+  cutout, a lead from the pin to its lug; it comes down with its pole. Right-click either with an empty hand to step its phase.
+- **Riser guard** (8 ft): fits over the three cables at the foot of a 4.16 kV, 12.47 kV or 138 kV riser beside a pole (NESC 239D).
+  It changes nothing electrically (insulated cable never shocks). Break a guarded cable, or use the pipe wrench on it, to get it back.
+- Spools now string a lead to a termination's top (at most 6 blocks), as to a cutout or pole transformer.
+- **Existing worlds:** nothing changes: cable ends against bare jumpers or insulator pins keep joining as before.
+- Field Manual: CABLE TERMINATIONS. Quests: "Cable up the pole" (distribution) and "HV cable terminations" (refining, after DIST and HV).
+
 ### Ungrounded systems
 - **Delta-wye unit substation** (1,000 kVA, 5.75 %Z): the unit substation with a delta MV side. Fed backwards from a genset it makes
   an ungrounded MV bus, 30 degrees ahead; never tie it to a wye-wye unit's bus (current circulates and overloads both).

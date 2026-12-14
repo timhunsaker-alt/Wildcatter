@@ -169,6 +169,21 @@
       ]
     },
     {
+      "id": "hv_termination",
+      "title": "HV cable terminations",
+      "icon": "wildcatter:termination_hv",
+      "text": "HV cable meets an H-frame's strings at three outdoor terminations, one a phase, each a 2 m column of sheds with a lead from its string to the lug on top.",
+      "requires": [
+        "high_voltage"
+      ],
+      "tasks": [
+        {
+          "item": "wildcatter:termination_hv",
+          "count": 3
+        }
+      ]
+    },
+    {
       "id": "combined_cycle",
       "title": "Combined cycle",
       "icon": "wildcatter:hrsg",

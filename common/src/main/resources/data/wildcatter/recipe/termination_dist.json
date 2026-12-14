@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "wildcatter:cable_dist",
+    "wildcatter:insulator_dist",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "wildcatter:termination_dist",
+    "count": 1
+  }
+}

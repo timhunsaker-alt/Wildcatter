@@ -34,6 +34,11 @@ final class BlockFactory {
 		return block(name, props -> new MultiCableBlock(props.mapColor(MapColor.COLOR_BLACK).strength(0.8F).sound(SoundType.WOOL).noOcclusion(), voltage, false));
 	}
 
+	/** A cable that can run up a pole and take a riser guard at its foot (Phase 24b): the 4.16 kV, 12.47 kV and 138 kV cables. */
+	static Block riserCable(String name, Voltage voltage) {
+		return block(name, props -> new dev.wildcatter.block.RiserCableBlock(props.mapColor(MapColor.COLOR_BLACK).strength(0.8F).sound(SoundType.WOOL).noOcclusion(), voltage));
+	}
+
 	static Block gensetPart(String name, dev.wildcatter.block.GensetPartBlock.Part part) {
 		if (part == dev.wildcatter.block.GensetPartBlock.Part.ALTERNATOR) {   // drawn at its set's frame
 			return block(name, props -> new dev.wildcatter.block.GensetPartBlock.Alternator(props.mapColor(MapColor.COLOR_GRAY)

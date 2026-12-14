@@ -494,6 +494,8 @@
     "wildcatter:unit_substation_delta",
     "wildcatter:grounding_bank_mv",
     "wildcatter:hrg_480",
-    "wildcatter:ground_detector_480"
+    "wildcatter:ground_detector_480",
+    "wildcatter:termination_hv",
+    "wildcatter:termination_dist"
   ]
 }
