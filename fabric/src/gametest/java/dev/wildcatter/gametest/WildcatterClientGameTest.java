@@ -944,10 +944,14 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			}
 			String head = read(server, gx, up, gz);
 			check(head.contains("flowing"), "the wellhead should be flowing to the firebox while its boiler's steam is drawn: " + head);
-			// a gas genset whose engine stands against the same well will not take its wet gas (docs/multiblocks/lease.md): the
-			// wellhead touches the engine's third cell along, not its main cell, so the line finds the engine through any of its cells
+			// a gas genset piped straight off the same well will not take its wet gas (docs/multiblocks/lease.md): the line runs on round
+			// the wellhead's north side to the engine's gas inlet, north of its west end (docs/ports.md)
 			BlockPos gasSet = new BlockPos(gx + 3, up, gz + 1);
 			genset(server, gasSet, net.minecraft.core.Direction.NORTH, true);   // the skid runs west: engine x gx-2 to gx+1, behind the wellhead
+			for (int x = gx + 1; x >= gx - 2; x--) {
+				put(server, x, up, gz - 1, "wildcatter:gas_line");
+			}
+			put(server, gx - 2, up, gz, "wildcatter:gas_line");
 			context.waitTicks(30);
 			server.computeOnServer(srv -> {
 				panel(srv, gasSet).setWantRun(true);
@@ -7209,8 +7213,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			for (int x = 33; x <= 40; x++) {
 				put(server, x, up, z, "wildcatter:gas_line");
 			}
-			put(server, 40, up, z - 1, "wildcatter:gas_line");
-			put(server, 40, up, z - 2, "wildcatter:gas_line");   // against the gas engine's back
+			for (int[] p : new int[][] {{37, -1}, {37, -2}, {37, -3}, {37, -4}, {37, -5}, {38, -5}, {39, -5}}) {
+				put(server, p[0], up, z + p[1], "wildcatter:gas_line");   // round the radiator to the gas engine's inlet, north of its west end
+			}
 			put(server, 36, up, z + 1, "wildcatter:gas_line");   // the flare's branch
 
 			exportBlueprint(server, "lease", new BlockPos(4, y, z - 10), new BlockPos(46, y + 12, z + 16));   // the library (docs/blueprints.md)
@@ -7349,8 +7354,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			put(server, 16, up + 1, z, "wildcatter:gas_line");
 			put(server, 16, up, z, "wildcatter:gas_line");
 			put(server, 17, up, z, "wildcatter:gas_line");   // ...to the compressor's suction
-			for (int[] p : new int[][] {{14, 2, 1}, {14, 2, 2}, {14, 1, 2}, {14, 0, 2}}) {
-				put(server, p[0], up + p[1], z + p[2], "wildcatter:gas_line");   // and to the power set's engine
+			for (int[] p : new int[][] {{14, 2, 1}, {14, 2, 2}, {13, 2, 2}, {12, 2, 2}, {11, 2, 2}, {11, 1, 2}, {11, 0, 2}}) {
+				put(server, p[0], up + p[1], z + p[2], "wildcatter:gas_line");   // and to the power set's engine, its gas inlet north of x 11
 			}
 			put(server, 27, up, z - 1, "wildcatter:gas_line");   // compressor to dehydrator
 			put(server, 33, up, z - 1, "wildcatter:gas_line");   // dehydrator to chiller
@@ -7370,6 +7375,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			put(server, 41, up + 1, z - 8, "wildcatter:gas_line");
 			for (int x = 37; x <= 41; x++) {
 				put(server, x, up, z - 8, "wildcatter:gas_line");
+			}
+			for (int[] p : new int[][] {{36, -8}, {35, -8}, {34, -8}, {33, -8}, {33, -9}, {33, -10}, {33, -11}, {34, -11}, {35, -11}}) {
+				put(server, p[0], up, z + p[1], "wildcatter:gas_line");   // round the radiator to the sales set's gas inlet, north of x 35
 			}
 			placeBig(server, WildcatterBlocks.FLARE_STACK, new BlockPos(41, up, z - 9), net.minecraft.core.Direction.NORTH);   // the residue gas no one takes
 			// 7g: a helium recovery unit on the pipeline gas, its front against the run at z-8; its own 480 V set west of it
@@ -9804,12 +9812,12 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 					}
 				}
 			}
-			put(server, 3, up, z + 17, "wildcatter:decant_tower");
+			put(server, 3, up, z + 18, "wildcatter:decant_tower");                          // facing north, its spigot on the line in front
 			// steel pipe
 			pipes(server, z, new int[][] {{-5, 0, -2}, {-4, 0, -2}, {-3, 0, -2}, {-2, 0, -2}, {-1, 0, -2}, {0, 0, -2}, {1, 0, -2}, {2, 0, -2}, {2, 0, -1}});   // rock slurry
 			pipes(server, z, new int[][] {{4, 0, 8}});                                                                     // sulfuric acid
 			pipes(server, z, new int[][] {{7, 0, 9}, {7, 0, 10}, {7, 0, 11}, {7, 0, 12}, {7, 0, 13}, {7, 0, 14}, {7, 0, 15}, {6, 0, 15}, {5, 0, 15}, {4, 0, 15},
-					{3, 0, 15}, {3, 1, 15}, {3, 2, 15}, {3, 3, 15}, {3, 3, 16}, {3, 3, 17}, {3, 2, 17}, {3, 1, 17}});         // gypsum over the wall to the tower
+					{3, 0, 15}, {3, 1, 15}, {3, 2, 15}, {3, 3, 15}, {3, 3, 16}, {3, 3, 17}, {3, 2, 17}, {3, 1, 17}, {3, 0, 17}});   // gypsum over the wall to the tower's spigot
 			pipes(server, z, new int[][] {{10, 0, 10}});                                                                    // filter acid
 			pipes(server, z, new int[][] {{12, 0, 12}, {13, 0, 12}, {14, 0, 12}, {15, 0, 12}, {16, 0, 12}, {16, 0, 11}, {16, 0, 10}});   // process steam
 			pipes(server, z, new int[][] {{19, 0, 5}});                                                                     // LPG to the boiler
@@ -9918,12 +9926,12 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			String chain = " | mill " + read(server, -6, up, z - 8) + " | reactor " + read(server, 0, up, z) + " | filter " + read(server, 8, up, z) + " | evaporator "
 					+ read(server, 9, up, z + 11) + " | boiler " + read(server, 15, up, z + 1) + " | granulator " + read(server, 9, up, z + 16) + " | tower "
-					+ server.computeOnServer(srv -> ((Inspectable) srv.overworld().getBlockEntity(new BlockPos(3, up, z + 17))).inspect().getString());
+					+ server.computeOnServer(srv -> ((Inspectable) srv.overworld().getBlockEntity(new BlockPos(3, up, z + 18))).inspect().getString());
 			double[] rates = server.computeOnServer(srv -> new double[] {
 					((dev.wildcatter.block.PhosphoricReactorBlockEntity) srv.overworld().getBlockEntity(reactor)).making(),
 					((dev.wildcatter.block.AcidEvaporatorBlockEntity) srv.overworld().getBlockEntity(evaporator)).making(),
 					((dev.wildcatter.block.GranulationPlantBlockEntity) srv.overworld().getBlockEntity(granulator)).making(),
-					((dev.wildcatter.block.DecantTowerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(3, up, z + 17))).gypsumKg()});
+					((dev.wildcatter.block.DecantTowerBlockEntity) srv.overworld().getBlockEntity(new BlockPos(3, up, z + 18))).gypsumKg()});
 			check(Math.abs(rates[0] - dev.wildcatter.fluid.Phosphate.p2o5Kgs() * 3600) < 0.15 * dev.wildcatter.fluid.Phosphate.p2o5Kgs() * 3600,
 					"the reactor should make about 833 kg/h of P2O5: " + rates[0] + chain);
 			check(rates[1] > 0, "the evaporator should make merchant acid: " + chain);
@@ -9950,7 +9958,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			server.runCommand("tp @p -4 " + (up + 9) + " " + (z + 26) + " -150 40");
 			context.waitTicks(10);
 			server.computeOnServer(srv -> {
-				Inspectable tower = (Inspectable) srv.overworld().getBlockEntity(new BlockPos(3, up, z + 17));
+				Inspectable tower = (Inspectable) srv.overworld().getBlockEntity(new BlockPos(3, up, z + 18));
 				for (ServerPlayer player : srv.getPlayerList().getPlayers()) {
 					player.sendOverlayMessage(tower.inspect());
 				}

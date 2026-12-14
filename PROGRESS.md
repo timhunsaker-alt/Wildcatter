@@ -2685,7 +2685,11 @@ true 2e-11), which the 1e-60 guard did not catch.
   moved to the real one.
 - Blueprints re-exported from the client scenes: lease, steam_plant, gas_plant, land_rig, cooling_tower. The other exported
   blueprints differ from the checked-in ones only by cable gauge state from earlier work and were left alone.
-- Runs (2026-12-13): build; NeoForge 187/187; Fabric client suite passed (3 h 15 min).
-- Not built: genset and decant tower ports (nozzles to be approved first).
+- Runs (2026-12-13): build; NeoForge 187/187; Fabric client suite passed (3 h 15 min). With the four nozzles: build; NeoForge 187/187; Fabric client suite passed (3 h 16 min); lease and gas_plant blueprints re-exported.
+- The four open nozzles, DECIDED (Tim, 2026-12-13): the genset gas engine's gas inlet (north face of its front-west cell), the
+  genset fuel tank's diesel fill (north face of the cell under the cap), the decant tower (new model with a facing: slurry spigot on
+  its front, decant water out of its bottom through the liner; older towers face north), and the mud tanks' oil-mud diesel fill
+  (west side of cell z10, beside the water suction). Models: genset_gas_engine, fuel_tank, mud_tanks (tools/models), decant_tower
+  (art/hand_assets). `machine_port_faces` covers them.
 - Known gaps: `tools/make_assets.py` no longer reproduces the checked-in assets (a full run deletes the quest files and rewrites about
   560 others, on master too), so only the files for this change were kept from its output.

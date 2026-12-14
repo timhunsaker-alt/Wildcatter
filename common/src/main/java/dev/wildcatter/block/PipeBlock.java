@@ -294,8 +294,7 @@ public class PipeBlock extends Block {
 		if (kind == Kind.AIR) {
 			return block instanceof dev.wildcatter.control.AirDryerBlock;
 		}
-		return kind != Kind.WATER
-				&& block instanceof GensetPartBlock part && (part.part() == GensetPartBlock.Part.FUEL_TANK || part.part() == GensetPartBlock.Part.GAS_ENGINE);
+		return false;
 	}
 
 	/**

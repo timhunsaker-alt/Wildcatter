@@ -603,12 +603,12 @@ final class ChemicalScenes {
 			}
 		}
 		int tx = x0 + 3;
-		put(helper, "decant_tower", tx, U, z0 + 1);
+		put(helper, "decant_tower", tx, U, z0 + 2);   // facing north: its spigot takes the line coming down in front of it
 		for (int y = U; y <= U + 3; y++) {
 			put(helper, "gas_line", tx, y, z0 - 1);
 		}
 		put(helper, "gas_line", tx, U + 3, z0);
-		for (int y = U + 1; y <= U + 3; y++) {
+		for (int y = U; y <= U + 3; y++) {
 			put(helper, "gas_line", tx, y, z0 + 1);
 		}
 	}

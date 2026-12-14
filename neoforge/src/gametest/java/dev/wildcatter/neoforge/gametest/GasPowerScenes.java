@@ -238,8 +238,7 @@ final class GasPowerScenes {
 		place(helper, WildcatterBlocks.PIPELINE_TAP, FAR + 4, 7, NORTH);
 		pipe(helper, FAR + 5, U, 5);
 		pipe(helper, FAR + 5, U, 6);
-		pipe(helper, FAR + 6, U, 6);
-		pipe(helper, FAR + 6, U, 7);                                                    // to the engine's north side
+		pipe(helper, FAR + 5, U, 7);                                                    // to the engine's gas inlet, north of its west end
 		genset(helper, FAR + 10, 8, true);                                              // radiator x FAR+4, engine FAR+5..8, panel FAR+10, z 8-9
 		put(helper, "cable_industrial", FAR + 11, U, 8);
 		put(helper, "three_phase_heater", FAR + 12, U, 8);

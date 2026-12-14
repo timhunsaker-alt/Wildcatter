@@ -164,15 +164,15 @@ final class PhosphateScenes {
 			}
 		}
 		int tx = x0 + 3;
-		put(helper, "decant_tower", tx, U, z0 + 1);
+		put(helper, "decant_tower", tx, U, z0 + 2);   // facing north: its spigot takes the line coming down in front of it
 		for (int y = U; y <= U + 3; y++) {
 			put(helper, "gas_line", tx, y, z0 - 1);
 		}
 		put(helper, "gas_line", tx, U + 3, z0);
-		for (int y = U + 1; y <= U + 3; y++) {
+		for (int y = U; y <= U + 3; y++) {
 			put(helper, "gas_line", tx, y, z0 + 1);
 		}
-		return abs(helper, tx, U, z0 + 1);
+		return abs(helper, tx, U, z0 + 2);
 	}
 
 	/** A 500 kW diesel set, its panel at (x, z) facing north: the skid west of it, its 480 V terminal at (x+1, z). */

@@ -6,14 +6,18 @@
 - **Existing worlds:** a pipe or cable on a face that is no longer a port stops connecting. Right-click the machine (empty hand or
   Power Meter) and it names its ports; move the run there.
 - **Pipes** now join only at: the firebox's back; the burner's front (bottom west cell); the condenser's two ends; each wellhead's
-  front; the mud tanks' water suction (west side, near the south end; the oil-mud
-  diesel line still joins any face); the sides of the day tank and tower basin; the inlet and outlet faces
+  front; the mud tanks' water suction (west side, near the south end) and, one cell over, their
+  oil-mud diesel fill nozzle; the gas genset engine's gas train (the front of its block at the radiator end); the genset fuel tank's
+  fill nozzle (the front, under the cap); the sides of the day tank and tower basin; the inlet and outlet faces
   of the gas plant, refinery, petrochemical, turbine and sales gas parts; the LPG bullet's bottom-ring sides.
 - **Cables:** the air compressor (box on its right) and the 24 V supply (terminals on its back) now have a facing; ones already placed
   face north. A motor-operated valve takes its cable on its actuator: top of a level run, a free side of a riser.
+- **Decant tower:** a new model with a facing (spigot on its front; towers already placed face north). Tails come in only at the spigot,
+  on steel or slurry pipe; the decant water leaves only out of its bottom, on a water pipe down through the liner (the liner may be
+  cut for it under the tower), and no longer goes straight into a machine touching the tower.
 - **Fixed:** the sales-gas regulator skid draws its arm; instrument air tubing draws to air-actuated valves.
 - **Cap and unplug:** the pipe wrench caps a side of instrument air tubing; the terminal screwdriver unplugs a network cable's port.
-- The oil and gas wellhead, mud tank, burner, compressor, 24 V supply and valve models show where their ports are.
+- The oil and gas wellhead, mud tank (water suction and diesel fill), genset gas engine, genset fuel tank, burner, compressor, 24 V supply and valve models show where their ports are.
 
 ## v0.11.0 (2026-12-12): real ports, the pipe wrench, cable short-circuit ratings
 

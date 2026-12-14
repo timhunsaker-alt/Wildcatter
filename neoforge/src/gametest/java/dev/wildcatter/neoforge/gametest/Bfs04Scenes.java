@@ -170,10 +170,11 @@ final class Bfs04Scenes {
 		// the gas set, its base frame in the ground (y 0), the parts on it at y 1-2
 		dev.wildcatter.block.GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, PANEL[0], PANEL[1], PANEL[2]), Direction.NORTH, true);
 		GensetControlPanelBlockEntity panel = GridSceneKit.gensetPanel(helper, PANEL[0], PANEL[1], PANEL[2]);
-		// first, the mistake: steel pipe straight from the tree to the engine's north face
+		// first, the mistake: steel pipe straight from the tree to the engine's gas inlet (the north face of its front-west cell, x -1)
 		for (int z = 1; z <= 3; z++) {
 			put(helper, "gas_line", 0, 1, z);
 		}
+		put(helper, "gas_line", -1, 1, 3);
 		ServerPlayer player = QuestScenes.player(helper, -4, 1, 8);
 		earlier(server, player, "wood", "stone", "campfire", "iron", "copper", "steel", "field_manual", "steam", "lamp", "protection", "firebox", "plugs",
 				"seismograph", "step_up", "rig", "gas_well", "oil_well", "lease", "crude");
@@ -369,8 +370,8 @@ final class Bfs04Scenes {
 		});
 	}
 
-	/** The separator's gas off the top of its back end (x 4) to the engine's north face at (2, 2, 4): along the top, then down. */
-	static final int[][] SEP_GAS = {{4, 3, 1}, {4, 3, 2}, {4, 3, 3}, {3, 3, 3}, {2, 3, 3}, {2, 2, 3}};
+	/** The separator's gas off the top of its back end (x 4) to the engine's gas inlet, north of (-1, 1, 4): along the top, then down. */
+	static final int[][] SEP_GAS = {{4, 3, 1}, {4, 3, 2}, {4, 3, 3}, {3, 3, 3}, {2, 3, 3}, {1, 3, 3}, {0, 3, 3}, {-1, 3, 3}, {-1, 2, 3}};
 	/** Lamps beside the cable at the far pole's foot: one beside its run, one at its end. */
 	static final int[][] LAMPS = {{FAR_X + 2, 1, 6}, {FAR_X + 5, 1, 7}};
 

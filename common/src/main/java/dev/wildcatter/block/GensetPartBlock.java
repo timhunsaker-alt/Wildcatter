@@ -43,7 +43,20 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * runs them. Placed on top of a base, a part goes to its own slot on the skid. The fuel tank holds diesel (pour in a bucket on
  * any of its cells, or run a line from a diesel tank).
  */
-public class GensetPartBlock extends BaseEntityBlock implements BigPart {
+public class GensetPartBlock extends BaseEntityBlock implements BigPart, PipeBlock.Nozzles {
+	/**
+	 * Real ports (docs/ports.md, DECIDED Tim 2026-12-13): the gas engine's gas inlet on the north face of its front-west cell, where its
+	 * gas train starts; the fuel tank's diesel fill on the north face of the cell under its fill cap. No other part takes a pipe.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state, Direction face, PipeBlock.Kind kind) {
+		if (kind != PipeBlock.Kind.GAS || part != Part.GAS_ENGINE && part != Part.FUEL_TANK) {
+			return false;
+		}
+		int[] at = LeasePartBlock.local(dev.wildcatter.multiblock.BigParts.main(pos, state), state, pos);
+		return at[0] == (part == Part.GAS_ENGINE ? 0 : 4) && at[1] == 0 && at[2] == 0 && face == LeasePartBlock.world(state, Direction.NORTH);
+	}
+
 	public enum Part {
 		// sizes along the shaft x across x high; every main cell is at the radiator end of the front row's bottom
 		DIESEL_ENGINE("genset_diesel_engine", Footprint.box(2, 2, 2, 0, 0)),

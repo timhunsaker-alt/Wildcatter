@@ -262,8 +262,8 @@ final class Bfs06Scenes {
 		GridSceneKit.floor(helper, -30, -10, 8, 8);
 		// the 4.16 kV source: a gas set (on a test gas source) and its backward unit substation, cable_mv to the main's back
 		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, -25, 1, -3), Direction.NORTH, true);   // engine x -30..-27
-		TestGasSource.SourceEntity fuel = OilfieldFollowOnScenes.source(helper, -28, 1, -5, dev.wildcatter.fluid.Product.PIPELINE_GAS, 1.0);
-		put(helper, "gas_line", -28, 1, -4);
+		TestGasSource.SourceEntity fuel = OilfieldFollowOnScenes.source(helper, -30, 1, -5, dev.wildcatter.fluid.Product.PIPELINE_GAS, 1.0);
+		put(helper, "gas_line", -30, 1, -4);   // the engine's gas inlet, north of its west end
 		place(helper, WildcatterBlocks.UNIT_SUBSTATION, -21, 1, -2, Direction.SOUTH);        // x -24..-21, z -3..-2: 480 V west against the panel
 		runX(helper, "cable_mv", -20, -12, 1, -2);
 		put(helper, "cable_mv", -12, 1, -3);
@@ -588,8 +588,8 @@ final class Bfs06Scenes {
 					}
 					case 2 -> {   // the fix: a 1 MW gas set beside the plant, its unit substation backward, its cable onto the feeder's
 						GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, 18, 1, 15), Direction.NORTH, true);   // x 12..18, z 15..16
-						OilfieldFollowOnScenes.source(helper, 14, 1, 18, dev.wildcatter.fluid.Product.GAS, 1.0);        // the separator's gas, in the film
-						put(helper, "gas_line", 14, 1, 17);
+						OilfieldFollowOnScenes.source(helper, 12, 1, 14, dev.wildcatter.fluid.Product.GAS, 1.0);        // the separator's gas, in the film (south of the condenser)
+						put(helper, "gas_line", 13, 1, 14);                                                              // the engine's gas inlet (x 13)
 						place(helper, WildcatterBlocks.UNIT_SUBSTATION, 22, 1, 16, Direction.SOUTH);                     // x 19..22, z 15..16: 480 V west on the panel
 						runY(helper, "cable_mv", 23, 1, 4, 16);
 						runZ(helper, "cable_mv", 23, 4, 12, 15);                                                       // onto the feeder's cable at (23, 4, 11)
@@ -980,7 +980,7 @@ final class Bfs06Scenes {
 		// the gas plant's power: the diesel set; busway from its terminals east along z+5; a unit substation run backward, its
 		// 4.16 kV end up against the compressor's box, its 480 V end on the busway; the busway on to the refrigeration compressor's box
 		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, GAS2[0], GAS2[1], GAS2[2]), Direction.NORTH, true);   // engine x 11-14
-		line(helper, "gas_line", new int[][] {{14, 3, ZG + 1}, {14, 3, ZG + 2}, {14, 2, ZG + 2}, {14, 1, ZG + 2}});   // separator gas to its engine
+		line(helper, "gas_line", new int[][] {{14, 3, ZG + 1}, {14, 3, ZG + 2}, {13, 3, ZG + 2}, {12, 3, ZG + 2}, {11, 3, ZG + 2}, {11, 2, ZG + 2}, {11, 1, ZG + 2}});   // separator gas to its engine
 		place(helper, WildcatterBlocks.UNIT_SUBSTATION, 22, 1, ZG + 1, Direction.EAST);      // x 21-22, z+1..z+4
 		runZ(helper, "busway_industrial", 17, 1, ZG + 3, ZG + 5);
 		runX(helper, "busway_industrial", 18, 34, 1, ZG + 5);
@@ -1026,8 +1026,8 @@ final class Bfs06Scenes {
 		// substation and, overhead, the cold box's refrigeration compressor
 		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, GAS3[0], GAS3[1], GAS3[2]), Direction.NORTH, true);   // x 26-32, z+8..z+9; engine x 27-30
 		runZ(helper, "gas_line", 28, 4, ZC + 1, ZC + 3);
-		runZ(helper, "gas_line", 28, 5, ZC + 3, ZC + 8);
-		line(helper, "gas_line", new int[][] {{28, 4, ZC + 8}, {28, 3, ZC + 8}});
+		runZ(helper, "gas_line", 28, 5, ZC + 3, ZC + 7);
+		line(helper, "gas_line", new int[][] {{27, 5, ZC + 7}, {27, 4, ZC + 7}, {27, 3, ZC + 7}, {27, 2, ZC + 7}, {27, 1, ZC + 7}});   // down to the engine's gas inlet (x 27)
 		line(helper, "busway_industrial", new int[][] {{33, 1, ZC + 8}, {33, 1, ZC + 7}, {33, 1, ZC + 6}, {34, 1, ZC + 6}, {34, 1, ZC + 5}});
 		runY(helper, "busway_industrial", 33, 2, 4, ZC + 6);
 		runX(helper, "busway_industrial", 25, 32, 4, ZC + 6);
@@ -1174,7 +1174,7 @@ final class Bfs06Scenes {
 		runZ(helper, "gas_line", 43, 1, ZG - 1, ZG + 1);
 		put(helper, "gas_line", 14, 2, ZG - 1);
 		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, GAS2[0], GAS2[1], GAS2[2]), Direction.NORTH, true);
-		line(helper, "gas_line", new int[][] {{14, 3, ZG + 1}, {14, 3, ZG + 2}, {14, 2, ZG + 2}, {14, 1, ZG + 2}});
+		line(helper, "gas_line", new int[][] {{14, 3, ZG + 1}, {14, 3, ZG + 2}, {13, 3, ZG + 2}, {12, 3, ZG + 2}, {11, 3, ZG + 2}, {11, 2, ZG + 2}, {11, 1, ZG + 2}});
 		place(helper, WildcatterBlocks.UNIT_SUBSTATION, 22, 1, ZG + 1, Direction.EAST);
 		runZ(helper, "busway_industrial", 17, 1, ZG + 3, ZG + 5);
 		runX(helper, "busway_industrial", 18, 34, 1, ZG + 5);
@@ -1191,9 +1191,9 @@ final class Bfs06Scenes {
 		place(helper, WildcatterBlocks.FILTER_SEPARATOR, 33, 1, -1, Direction.NORTH);
 		// its pipeline tap is set later (step 1): until then the station is NOT BUILT and books nothing (the line's account is the world's,
 		// and the sales_gas scene drains it while it runs)
-		// the 1 MW gas set on the header (panel x 50, engine x 45-48, z 4-5; its fuel on the engine's north side at x 46), heaters on it
-		runX(helper, "gas_line", 42, 46, 3, 3);
-		line(helper, "gas_line", new int[][] {{46, 2, 3}, {46, 1, 3}});
+		// the 1 MW gas set on the header (panel x 50, engine x 45-48, z 4-5; its fuel at the engine's gas inlet, north of x 45), heaters on it
+		runX(helper, "gas_line", 42, 45, 3, 3);
+		line(helper, "gas_line", new int[][] {{45, 2, 3}, {45, 1, 3}});
 		GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, 50, 1, 4), Direction.NORTH, true);
 		// its load: 22 heaters of 15 kW on 500 kcmil cable, about a third of the set
 		for (int x = 51; x <= 62; x++) {

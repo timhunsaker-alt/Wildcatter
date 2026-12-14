@@ -38,7 +38,10 @@ The lease parts already pulled and gave only on these faces (docs/multiblocks/le
 | Oil wellhead | The front (the face toward the player who set it). | One wing valve with its flowline and check valve. |
 | Gas wellhead | The front of the bottom cell. | The wing valve's flowline, brought down from the choke. |
 | Disposal wellhead | The front. | One injection line. |
-| Rig mud tanks | Water: the west side of the cell at z11. | The suction header to the mud pumps (the model draws it there). |
+| Rig mud tanks | Water: the west side of the cell at z11. Diesel (steel, oil-based mud): the west side of the cell at z10, one cell over (**DECIDED, Tim 2026-12-13**). | The suction header to the mud pumps (the model draws it there); a flanged fill nozzle beside it. |
+| Genset gas engine | Gas: the north (front) face of its front-west cell, where the drawn gas train starts (**DECIDED, Tim 2026-12-13**). | The engine's gas train inlet flange. |
+| Genset sub-base fuel tank | Diesel (steel): the north (front) face of the cell under the fill cap, x4 (**DECIDED, Tim 2026-12-13**). | A sub-base tank's fill connection under its lockable cap. |
+| Decant tower (now has a facing; older worlds' towers face north) | Slurry (steel or 600 mm slurry pipe): its front, the spigot. Decant water: its bottom, a water pipe down through the liner to the pump. It joins nothing else (**DECIDED, Tim 2026-12-13**). | A tailings decant riser: tails come in by spigot, the clear water leaves down its outlet pipe under the cell. |
 | Steam plant burner | Gas: the north face of the bottom cell at x0. | The gas train at the burner front. |
 | Steam plant condenser | Water: both end faces (west of x0, east of x2), all four cells of each. | A shell-and-tube condenser with a water box at each end. |
 | Gas plant, refinery, petrochemical, gas turbine and aeroderivative parts; sales gas station | The inlet and outlet faces the part already flowed on; no others. The sales-gas regulator skid's outlet now draws its arm. The cracking furnace also takes its dilution water on any face. | docs/multiblocks/gas-plant.md and the other specs' face lists. |
@@ -53,9 +56,6 @@ The lease parts already pulled and gave only on these faces (docs/multiblocks/le
 Instrument air tubing draws its arm to an air-actuated valve again (the arm check had made that case unreachable).
 
 ## Not changed yet (still join on every face)
-- **Pipes:** the genset's fuel tank and gas engine, and the decant tower: their nozzles are to be proposed and approved first. The mud
-  tanks' diesel line (steel, oil-based mud) also still joins any face of the tanks: the model draws only the water suction, so a fill
-  nozzle is to be approved first.
 - **Cables:** lamps, heaters, the three-phase heater and receptacles are wall, floor or ceiling gear: the run is carried across their
   cell to their box from any side, as a box with knockouts on every side takes it.
 

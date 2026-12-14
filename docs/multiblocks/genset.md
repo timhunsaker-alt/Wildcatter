@@ -64,8 +64,10 @@ How the set is built and used:
   - **Remote start (10d3, ats.md):** a redstone signal at the control panel runs the set, and the signal dropping stops it: the
     two-wire start contact a transfer switch closes. Without redstone the start button works as before.
 - **Fuel and gas:**
-  - Diesel fills the tank from any of its cells, by bucket or pipe.
-  - The gas line connects to any cell of the gas engine.
+  - Diesel fills the tank by bucket from any of its cells; a diesel pipe (steel) joins only at the fill nozzle, the front (north,
+    as the set faces) face of the cell under the fill cap, x4 (**DECIDED, Tim 2026-12-13**; docs/ports.md).
+  - The gas line joins the gas engine only at its gas inlet, the front face of its front-west cell (x0, at the radiator end),
+    where the drawn gas train starts (**DECIDED, Tim 2026-12-13**).
 - **Turning parts,** drawn at real size:
   - the radiator fan
   - the crank pulley and fan belt

@@ -225,8 +225,7 @@ final class GasPowerClientScenes {
 			place(WildcatterBlocks.PIPELINE_TAP, far + 4, 7, Direction.NORTH);
 			pipe(far + 5, 0, 5);
 			pipe(far + 5, 0, 6);
-			pipe(far + 6, 0, 6);
-			pipe(far + 6, 0, 7);
+			pipe(far + 5, 0, 7);   // to the engine's gas inlet, north of its west end
 			genset(far + 10, 8, true);
 			put("cable_industrial", far + 11, 0, 8);
 			put("three_phase_heater", far + 12, 0, 8);

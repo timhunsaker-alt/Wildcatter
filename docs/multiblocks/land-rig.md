@@ -51,6 +51,8 @@ z  7   D  .     .  .  .    .  .    .  .  .     .
   drills to the first field under the hole, or to bedrock.
 - Mud: each block drilled takes 80 L of water from the 60,000 L tanks (the 8.5 in hole is about 37 L a metre, plus surface
   losses). A pump on water pipe fills the tanks. With no water it stops: NO MUD.
+- Ports (docs/ports.md): the water pipe joins the mud tanks only at the suction, the west side of the cell at z11; the diesel line
+  for oil-based mud (steel) only at its fill nozzle, the west side of the cell at z10, one cell over (**DECIDED, Tim 2026-12-13**).
 - Strike: WELL COMPLETE. The right wellhead goes into the hole cell under the floor. Break the rig down to move it.
 
 ## Added while building (4.5h)

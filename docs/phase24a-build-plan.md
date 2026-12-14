@@ -5,6 +5,14 @@
 Decided: the burner, condenser and mud tanks follow their models. The genset and decant tower get real ports too: their
 nozzles are proposed and approved before they are built.
 
+## The four open nozzles: DECIDED (Tim, 2026-12-13)
+1. **Genset gas engine:** gas joins only on the north face of the engine's front-west cell, where the drawn gas train starts.
+2. **Genset diesel fuel tank:** diesel joins only on the north (front) face of the cell under the fill cap (x4).
+3. **Decant tower:** a new model with a facing. The slurry spigot on its front; the decant water out of its bottom, toward the
+   pump; it joins nothing else. Existing worlds' towers face north.
+4. **Mud tanks:** a diesel fill nozzle modelled on the same side as the water suction, one cell over (z10, west); oil-mud diesel
+   joins only there.
+
 ## Where the spec and the code disagree
 | Item | Spec | Found | Proposed |
 |---|---|---|---|

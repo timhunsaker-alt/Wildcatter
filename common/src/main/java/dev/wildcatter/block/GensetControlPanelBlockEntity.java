@@ -441,7 +441,7 @@ public class GensetControlPanelBlockEntity extends BlockEntity implements Circui
 						dev.wildcatter.fluid.Biogas.fuelM3h(outWatts / Tuning.GENSET_BIOGAS_WATTS), Math.round(Tuning.GENSET_BIOGAS_WATTS / 1000))
 				: wrong != null && wrong.carries(Product.WET_GAS) ? "WET GAS: put a separator between the well and the engine"
 				: wrong != null ? "NO GAS: its gas line is " + wrong.describe()
-				: "NO GAS: run a gas line from a separator's gas side to the engine";
+				: "NO GAS: run a gas line from a separator's gas side to the engine's gas inlet (the start of its gas train, the front face of its block at the radiator end)";
 	}
 
 	/** Diesel: the tank is topped up from a stock tank of diesel or a crude unit's diesel nozzle on its steel pipe. */
@@ -495,7 +495,7 @@ public class GensetControlPanelBlockEntity extends BlockEntity implements Circui
 			GensetPartBlockEntity tank = tank(level);
 			if (tank != null) {
 				refillDiesel(level, tank);
-				supply = tank.liters() < 0.5 ? "OUT OF FUEL: the tank is dry, pour in diesel or pipe it from a diesel tanky"
+				supply = tank.liters() < 0.5 ? "OUT OF FUEL: the tank is dry, pour in diesel or pipe it from a diesel tank to the fill nozzle under its cap"
 						: String.format("%.0f of %.0f L of diesel", tank.liters(), Tuning.GENSET_TANK_LITERS);
 			}
 		}

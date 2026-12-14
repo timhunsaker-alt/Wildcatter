@@ -139,9 +139,7 @@ final class Bfs05Scenes {
 		// episode 4's end state: the set on gas by hook (a test source on its engine), the starter, the stand-in and the line
 		dev.wildcatter.block.GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, PANEL[0], PANEL[1], PANEL[2]), Direction.NORTH, true);
 		var src = OilfieldFollowOnScenes.source(helper, 0, 1, 3, dev.wildcatter.fluid.Product.GAS, 5.0);
-		put(helper, "gas_line", 0, 2, 3);
-		put(helper, "gas_line", 1, 2, 3);
-		put(helper, "gas_line", 2, 2, 3);
+		put(helper, "gas_line", -1, 1, 3);   // to the engine's gas inlet, north of its front-west cell (-1, 1, 4)
 		var panel = GridSceneKit.gensetPanel(helper, PANEL[0], PANEL[1], PANEL[2]);
 		helper.setBlock(new BlockPos(STARTER[0], STARTER[1], STARTER[2]), WildcatterBlocks.MOTOR_STARTER.defaultBlockState()
 				.setValue(dev.wildcatter.block.MotorStarterBlock.FACING, Direction.EAST));

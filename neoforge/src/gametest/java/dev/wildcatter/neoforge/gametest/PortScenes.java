@@ -147,7 +147,7 @@ final class PortScenes {
 		java.util.List<String> wrong = new java.util.ArrayList<>();
 		java.util.function.BiConsumer<String, String> expect = (key, want) -> {
 			String[] k = key.split(" ");
-			String got = faces(helper, k[0], k[1].equals("water") ? water : gas);
+			String got = faces(helper, k[0], k[1].equals("water") ? water : k[1].equals("slurry") ? PipeBlock.Kind.SLURRY : gas);
 			log("machine_port_faces", key + " = " + got);
 			if (want != null && !want.equals(got)) {
 				wrong.add(key + ": " + got + " (wanted " + want + ")");
@@ -160,7 +160,15 @@ final class PortScenes {
 		expect.accept("gas_wellhead gas", "0,0,0 north");
 		expect.accept("disposal_wellhead gas", "0,0,0 north");
 		expect.accept("mud_tanks water", "0,0,11 west");
-		expect.accept("mud_tanks gas", null);   // the oil-mud diesel line: not given a nozzle yet
+		expect.accept("mud_tanks gas", "0,0,10 west");   // the oil-mud diesel fill (Tim 2026-12-13)
+		expect.accept("genset_gas_engine gas", "0,0,0 north");
+		expect.accept("genset_gas_engine water", "");
+		expect.accept("fuel_tank gas", "4,0,0 north");
+		expect.accept("genset_diesel_engine gas", "");
+		expect.accept("radiator gas", "");
+		expect.accept("decant_tower gas", "0,0,0 north");
+		expect.accept("decant_tower slurry", "0,0,0 north");
+		expect.accept("decant_tower water", "0,0,0 down");
 		expect.accept("boiler_burner gas", "0,0,0 north");
 		expect.accept("boiler_burner water", "");
 		for (String id : new String[] {"tower_basin water", "condenser water", "gas_compressor gas", "teg_dehydrator gas", "ngl_chiller gas",

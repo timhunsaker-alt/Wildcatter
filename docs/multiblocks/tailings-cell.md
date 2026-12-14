@@ -10,7 +10,7 @@ a scaled value, or a proposal.
 | Block | What it is |
 |---|---|
 | `cell_liner` | One block of 2 mm HDPE geomembrane on its bedding. Lay a floor and walls, any shape |
-| `decant_tower` | A concrete decant tower, placed on the floor. It takes tails slurry off any steel pipe touching it, and returns the water on a water pipe |
+| `decant_tower` | A concrete decant tower, placed on the floor, facing the player who sets it. It takes tails slurry at its spigot, its front, off a steel or 600 mm slurry pipe, and returns the water out of its bottom, on a water pipe down through the liner to the pump; it joins nothing else (**DECIDED, Tim 2026-12-13**). Towers from older worlds face north |
 | `settled_tails` | What fills the cell as it settles. Not an item |
 
 A cell is any shape the player lays. This one, 3 high, seen from the side and from above (`L` `cell_liner`, `D` `decant_tower`, `.` open):

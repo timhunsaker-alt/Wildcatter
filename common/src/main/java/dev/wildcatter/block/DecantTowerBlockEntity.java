@@ -106,7 +106,8 @@ public class DecantTowerBlockEntity extends BlockEntity implements Inspectable, 
 		int low = 16;
 		while (!queue.isEmpty()) {
 			BlockPos at = queue.poll();
-			if (!liner(level, at.below())) {
+			// the decant outlet: a water pipe straight down through the liner under the tower, booted into it (docs/ports.md)
+			if (!liner(level, at.below()) && !(at.equals(worldPosition) && level.getBlockState(at.below()).getBlock() instanceof PipeBlock pipe && pipe.kind() == PipeBlock.Kind.WATER)) {
 				breach = at.below();
 				break;
 			}
@@ -158,7 +159,7 @@ public class DecantTowerBlockEntity extends BlockEntity implements Inspectable, 
 		Set<BlockPos> pipes = Plumbing.network(level, cell);
 		int moved = 0;
 		int budget = (int) reclaimed;
-		for (BlockEntity user : Plumbing.machines(level, cell, pipes, true, BlockEntity.class)) {
+		for (BlockEntity user : Plumbing.machines(level, cell, pipes, false, BlockEntity.class)) {
 			if (user instanceof WaterUser water && moved < budget) {
 				moved += water.addWater(budget - moved);
 			}
@@ -304,7 +305,8 @@ public class DecantTowerBlockEntity extends BlockEntity implements Inspectable, 
 
 	@Override
 	public Component inspect() {
-		return Component.literal("Decant tower: " + status);
+		return Component.literal("Decant tower: " + status + "; slurry spigot: " + PipeBlock.faceName(getBlockState().getValue(DecantTowerBlock.FACING))
+				+ ", decant water: bottom");
 	}
 
 	@Override

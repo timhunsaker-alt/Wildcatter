@@ -237,7 +237,7 @@ final class GridAnswerScenes {
 	// ---- decant_rate and slurry_pipe (answer 12) --------------------------------------------------------------------------------------
 	/**
 	 * A lined cell with {@code inside} x {@code inside} cells of open floor at x0..: liner floor at y U, walls U+1..U+3, the tower in the
-	 * middle at U+1 fed from above by {@code pipe} from a tails source at U+6. Returns the tower's position (relative).
+	 * middle at U+1, its spigot (north) fed by {@code pipe} coming down from a tails source at U+5. Returns the tower's position (relative).
 	 */
 	private static BlockPos cell(GameTestHelper helper, int x0, int inside, String pipe, double rate) {
 		Block liner = WildcatterBlocks.CELL_LINER;
@@ -252,10 +252,10 @@ final class GridAnswerScenes {
 		}
 		int cx = x0 + 1 + inside / 2, cz = 1 + inside / 2;
 		put(helper, "decant_tower", cx, U + 1, cz);
-		for (int y = U + 2; y <= U + 5; y++) {
-			put(helper, pipe, cx, y, cz);
+		for (int y = U + 1; y <= U + 4; y++) {   // down in front of the tower (facing north) to its spigot
+			put(helper, pipe, cx, y, cz - 1);
 		}
-		source(helper, cx, U + 6, cz, Product.TAILS_SLURRY, rate);
+		source(helper, cx, U + 5, cz - 1, Product.TAILS_SLURRY, rate);
 		return new BlockPos(cx, U + 1, cz);
 	}
 
@@ -302,7 +302,7 @@ final class GridAnswerScenes {
 		floor(helper, -1, -1, 40, 36);
 		BlockPos big = cell(helper, 0, 32, "slurry_pipe", 100_000);
 		measure(helper, new BlockPos[] {big}, rate -> {
-			BlockPos pipe = abs(helper, big.getX(), big.getY() + 1, big.getZ());
+			BlockPos pipe = abs(helper, big.getX(), big.getY(), big.getZ() - 1);
 			Lines.Line line = Lines.line(helper.getLevel(), pipe);
 			double cap = Lines.capacityPerTick(line, Product.TAILS_SLURRY);
 			log("slurry_pipe", String.format("%.1f kg a tick through the slurry pipe (rated %.1f) | %d lengths, %s", rate[0], cap, line.pipes().size(), line.run().describe()));
@@ -310,7 +310,7 @@ final class GridAnswerScenes {
 			check(helper, Math.abs(cap - 75) < 1e-6, "1 m3/s at 1.5 t/m3 is 75 kg a tick: " + cap);
 			check(helper, Math.abs(rate[0] - 75) < 1, "the pipe should pass its rated 75 kg a tick to a cell that would take 80: " + rate[0]);
 			check(helper, Lines.capacityPerTick(line, Product.BIOGAS) == 0, "a slurry pipe carries no gas");
-			check(helper, PipeBlock.joined(helper.getLevel().getBlockState(pipe), Direction.DOWN), "the slurry pipe draws its arm into the tower");
+			check(helper, PipeBlock.joined(helper.getLevel().getBlockState(pipe), Direction.SOUTH), "the slurry pipe draws its arm into the tower's spigot");
 			log("slurry_pipe", "ok");
 			helper.succeed();
 		});

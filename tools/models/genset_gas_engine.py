@@ -4,7 +4,7 @@ About 3.4 m long to its flywheel housing (a 1 MW V20 is about 3.3 m), the last 0
 adapter and fan end under the turbochargers (docs/questions/misc-gaps.md, 2): a deep crankcase and oil pan, two banks of ten cylinders in a V with their head covers, the ignition
 harness rail and coil leads along each bank, the intake manifold in the V, insulated exhaust manifolds outboard of both
 banks, twin turbochargers and the charge-air cooler at the rear, the exhaust riser to the silencer, and the gas train on
-the north side (the pipeline connects to any cell of the engine). The crank pulley turns (pivot x 0.06, y 0.55, z 1.0).
+the north side (the pipeline connects at its inlet, the north face of the front-west cell). The crank pulley turns (pivot x 0.06, y 0.55, z 1.0).
 """
 import gensetlib as g
 
@@ -64,6 +64,8 @@ for dz in (-0.1, 0.1):
 	M.box((0.04, Y, Z + dz - 0.015), (0.08, 1.0, Z + dz + 0.015), "rubber")
 # gas train on the north side: shut-off valve, regulator, the gas mixer feed to the intake
 M.pipe([(0.6, 0.2, 0.12), (0.6, 0.7, 0.12), (1.6, 0.7, 0.12)], 3, "galv")
+M.pipe([(0.5, 0.5, 0.0), (0.5, 0.5, 0.06), (0.6, 0.5, 0.06), (0.6, 0.5, 0.12)], 3, "galv")   # the gas inlet: the north face of this cell (Tim 2026-12-13)
+M.cylinder("z", (0.5, 0.5), 0.07, 0.0, 0.025, "steel", 10)                    # its flange
 M.cylinder("x", (0.7, 0.12), 0.07, 0.9, 1.05, "brass", 10)       # shut-off valve
 M.box((0.95, 0.77, 0.07), (1.0, 0.9, 0.17), "rubber")            # its handle
 M.cylinder("y", (1.3, 0.12), 0.12, 0.62, 0.9, "grey", 12)        # regulator

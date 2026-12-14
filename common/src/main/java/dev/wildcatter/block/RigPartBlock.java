@@ -27,16 +27,16 @@ import net.minecraft.world.phys.BlockHitResult;
  * The top drive is an item clicked into the mast.
  */
 public class RigPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder, PipeBlock.Nozzles {
-	/** Real ports (docs/ports.md): only the mud tanks take a pipe: water at the suction on their west side near the south end, and diesel. */
+	/** Real ports (docs/ports.md): only the mud tanks take a pipe: water at the suction on their west side near the south end, diesel one cell north of it. */
 	@Override
 	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
 			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
-		if (part != Part.MUD_TANKS || kind != PipeBlock.Kind.WATER) {
-			// the oil-mud diesel line (steel) keeps any face of the tanks until a fill nozzle is approved (docs/ports.md)
-			return part == Part.MUD_TANKS && kind == PipeBlock.Kind.GAS;
+		if (part != Part.MUD_TANKS || kind != PipeBlock.Kind.WATER && kind != PipeBlock.Kind.GAS) {
+			return false;
 		}
+		// water at the suction (cell z11); oil-mud diesel at its fill nozzle one cell over (z10, DECIDED Tim 2026-12-13); both on the west side
 		int[] at = LeasePartBlock.local(dev.wildcatter.multiblock.BigParts.main(pos, state), state, pos);
-		return at[0] == 0 && at[1] == 0 && at[2] == 11 && face == LeasePartBlock.world(state, net.minecraft.core.Direction.WEST);
+		return at[0] == 0 && at[1] == 0 && at[2] == (kind == PipeBlock.Kind.WATER ? 11 : 10) && face == LeasePartBlock.world(state, net.minecraft.core.Direction.WEST);
 	}
 
 	public enum Part {

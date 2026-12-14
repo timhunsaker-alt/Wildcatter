@@ -376,7 +376,7 @@ final class OilfieldFollowOnScenes {
 		helper.getLevel().setBlock(abs(helper, 2, y + 4, -9), Blocks.HOPPER.defaultBlockState(), 3);
 		((net.minecraft.world.Container) helper.getLevel().getBlockEntity(abs(helper, 2, y + 4, -9))).setItem(0, new ItemStack(WildcatterItems.EMPTY_BULK_BAG, 2));
 		dev.wildcatter.block.CalciumChlorideUnitBlockEntity unit = GridSceneKit.entity(helper, 2, y, -12, dev.wildcatter.block.CalciumChlorideUnitBlockEntity.class);
-		// the rig, a BOP, rock salt three to five blocks down, diesel off a pipe at the tanks' north side
+		// the rig, a BOP, rock salt three to five blocks down, diesel off a pipe at the tanks' fill nozzle
 		RigSubstructureBlockEntity rig = OilfieldScenes.landRig(helper, y);
 		place(helper, WildcatterBlocks.BOP_ACCUMULATOR, 18, y, -12, Direction.NORTH);
 		place(helper, WildcatterBlocks.BOP_STACK, 30, y + 1, 0, Direction.NORTH);
@@ -384,8 +384,8 @@ final class OilfieldFollowOnScenes {
 		for (int k = 3; k <= 5; k++) {
 			helper.getLevel().setBlock(hole.below(k), OreBlocks.block(Ore.HALITE).defaultBlockState(), 3);
 		}
-		TestGasSource.SourceEntity diesel = source(helper, 37, y, -7, Product.DIESEL, 50.0);
-		put(helper, "gas_line", 37, y, -6);
+		TestGasSource.SourceEntity diesel = source(helper, 35, y + 1, 5, Product.DIESEL, 50.0);
+		put(helper, "gas_line", 35, y, 5);   // the tanks' diesel fill nozzle: the west side of their cell z10 (36, y, 5)
 		int[] step = {0};
 		int[] mark = {0};
 		int[] kickAt = {-1};

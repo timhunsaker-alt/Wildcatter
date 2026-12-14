@@ -744,8 +744,7 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 		for (int x = 33; x <= 40; x++) {
 			put(x, 1, 0, "wildcatter:gas_line");
 		}
-		put(40, 1, -1, "wildcatter:gas_line");
-		put(40, 1, -2, "wildcatter:gas_line");
+		pipes(new int[][] {{37, 1, -1}, {37, 1, -2}, {37, 1, -3}, {37, 1, -4}, {37, 1, -5}, {38, 1, -5}, {39, 1, -5}});   // to the engine's gas inlet
 		put(36, 1, 1, "wildcatter:gas_line");
 		// two more pumpjacks to the south, each on a set of its own like the lease's
 		int[][] more = {{15, 24}, {27, 32}};
@@ -847,7 +846,7 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 		put(16, 2, 0, "wildcatter:gas_line");
 		put(16, 1, 0, "wildcatter:gas_line");
 		put(17, 1, 0, "wildcatter:gas_line");
-		pipes(new int[][] {{14, 3, 1}, {14, 3, 2}, {14, 2, 2}, {14, 1, 2}});
+		pipes(new int[][] {{14, 3, 1}, {14, 3, 2}, {13, 3, 2}, {12, 3, 2}, {11, 3, 2}, {11, 2, 2}, {11, 1, 2}});   // to the engine's gas inlet, north of x 11
 		put(27, 1, -1, "wildcatter:gas_line");
 		put(33, 1, -1, "wildcatter:gas_line");
 		pipes(new int[][] {{41, 1, -2}, {41, 1, -3}, {41, 1, -4}, {42, 1, -4}, {43, 1, -4}});
@@ -865,6 +864,7 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 		for (int x = 37; x <= 41; x++) {
 			put(x, 1, -8, "wildcatter:gas_line");
 		}
+		pipes(new int[][] {{36, 1, -8}, {35, 1, -8}, {34, 1, -8}, {33, 1, -8}, {33, 1, -9}, {33, 1, -10}, {33, 1, -11}, {34, 1, -11}, {35, 1, -11}});   // to the sales set's gas inlet
 		placeBig(WildcatterBlocks.FLARE_STACK, A(41, 1, -9), NORTH);
 		put(14, 2, -1, "wildcatter:gas_line");
 		startGenset(power, NORTH, 0);

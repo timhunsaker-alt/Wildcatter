@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "wildcatter:block/decant_tower"
+  "facing=north": {
+   "model": "wildcatter:block/decant_tower",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "wildcatter:block/decant_tower",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "wildcatter:block/decant_tower",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "wildcatter:block/decant_tower",
+   "y": 270
   }
  }
 }
