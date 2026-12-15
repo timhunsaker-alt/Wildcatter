@@ -2770,3 +2770,37 @@ true 2e-11), which the 1e-60 guard did not catch.
   `mat_copper`, `mat_paint_ansi61`, ...) until their Ludo art is processed, so there are no `*_placeholder` files for this phase. The
   termination's phase is not drawn (no colour band). `Masses` gives the column the default density (0.3 t). The lead's length is not
   returned when a termination is broken (as with a cutout).
+
+## Phase 25a: real nozzles on the later plants (2026-12-15, branch `phase25`; spec `docs/phase25-real-nozzles.md`)
+- The 25 later-plant part block classes implement `PipeBlock.Nozzles` through `PipePorts.at`: AcidPlant, Ammonia, Alumina, Boron,
+  Carbon, Chem, Conversion, Enrichment, Ferroalloy, Fuel, FuelHandling, Mill, Mud, Nickel, Oilfield, Phosphate, Potline, Reactor,
+  TurbineIsland and Wellfield, Zirconium, Bess, Containment and FuelStorage part blocks, and `NaturalDraftTowerBlock` (the two
+  extra PlantUnit hosts found: Containment and FuelStorage). Steel and slurry pipe join only at a part's outlets and the inlet faces
+  its entity draws on, and draw an arm there.
+- **Inlets moved into `pipeInlets()`** (DECIDED B (a): the code's faces kept, none narrowed) in 89 entities; four inline faces became
+  methods (`HfColumn.north`, `NaturalDraftTower.hotWater`, `SpentFuelPool.coolingWater`, `MudGasSeparator.vent`). Faces of one
+  part used by another's controller (the lithium, titanium and potash lines) are listed by the part that owns them.
+- **Turbine valve chest** (a passive part): main steam on the top of its top cells, where the HP turbine already drew it.
+- **Pump water unchanged (until 25b):** `PipeBlock.Nozzles#anyFace` (asked by `PipeBlock.port`, the flow, not by the arm) keeps water on
+  any face of a `WaterUser` part with no arm, as before; `Plumbing.boilers`/`machines` deliver exactly as before. The cracking furnace
+  keeps its 24a behaviour (water any face, arms drawn).
+- **Any face until 25c** (`PipePorts.AnyFace`): centrifuge, product and tails take-offs, cascade cooling skid, choke manifold, BOP stack,
+  sulfur vat: every kind on every face, no arm, as before.
+- **Slurry pipe fix** (`PlantUnitBlockEntity.pipePort`): steel pipe joins every outlet and inlet; the 600 mm slurry pipe (no gas) only
+  an outlet whose product is not a gas and an inlet not listed in the new `gasInlets()` (inlets taking only gases: 41 entities,
+  including the 24a gas plant, petrochemical and sales-gas inlets). It joined any of them before.
+- **Readout:** these parts' readouts end with `PipePorts.named`: "ports: north inlet; south compressed gas", then "pump water: any
+  face" or "pipes: any face" where that still holds. Field Manual PORTS page, docs/ports.md (25a section), CHANGELOG.
+- **Scenes moved:** none: no NeoForge or Fabric scene piped a face that stopped being a port (both full suites pass unchanged).
+- **Tests:** NeoForge `PortScenes.machine_port_faces` gains 43 checks, one or more parts of each class (gas, slurry, and water: "*" =
+  every outer face for a water user, "" for a non-user; the centrifuge every face); its scan now reaches 20 cells up (tall parts
+  left cells behind and blocked the next part). New `slurry_nozzles`: a slurry pipe joins none of the gas compressor's or converter's
+  nozzles, draws no arm and makes no port at the suction where steel pipe does; the digester's slurry inlets take slurry pipe; the
+  readout names the ports. Fabric client `wireLook` gains `plantNozzles`: the converter's burner gas inlet and the digester's slurry and
+  steam inlets with arms, a pipe on the converter's shell with none (shots `ports-plant-nozzles`, `ports-converter-inlet`,
+  `ports-digester-inlets`).
+- **Not done (needs Tim):** the brief's "steel pipe on a slurry nozzle joins nothing": steel pipe carries slurries in existing scenes
+  and the decant tower spigot takes steel or slurry (DECIDED), so 25a leaves steel joining slurry nozzles.
+- **Runs:** `./gradlew build` passes. NeoForge full suite 200/200 on the second run (the first failed only
+  `ungrounded_mv_ground_bank`, "51N is definite time, 0.5 s: 0.4", an electrical timing flake that passed alone). Fabric full client
+  suite passes (3 h 16 min).

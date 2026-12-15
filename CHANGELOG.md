@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Real nozzles on the later plants (Phase 25a)
+- **Pipes** now join the parts of the acid, ammonia, alumina, boron, carbon, chemical, conversion, enrichment, ferroalloy, fuel, fuel
+  handling, uranium mill, mud, nickel, oilfield, phosphate, potline, reactor, turbine island, wellfield, zirconium, BESS, containment
+  and fuel storage plants, and the natural-draft tower, only at their outlets and the inlet faces they draw on, and draw an arm there
+  (they drew none before). The turbine valve chest takes main steam on its top.
+- **Slurry pipe** no longer joins a gas nozzle or a gas inlet on any process part (it carries no gas, so it carried nothing there).
+- Right-click a part (empty hand or Power Meter): its readout ends with its ports, "ports: north inlet; south sulfuric acid".
+- **Existing worlds:** a steel or slurry pipe on a face of these parts that is not an outlet or inlet stops connecting; it carried
+  nothing there. Pump water is unchanged: it still reaches a part that uses it on any face (one water nozzle per part comes later).
+  The centrifuges, take-offs, cascade cooling skid, choke manifold, BOP stack and sulfur vat are unchanged for now.
+
 ### Cable terminations and the riser guard
 - **Cable termination, HV** (138 kV, 132 kV IEC; a 2 m composite column, one phase): cable into its base from below, a lead from the
   string above (spool) or a bare wire of its phase onto its top. Breaking either half takes it whole.
