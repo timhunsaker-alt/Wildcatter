@@ -653,12 +653,16 @@ Spec: docs/phase24-ports-terminations-substations.md; 24a's build plan: docs/pha
 machines (genset and decant tower nozzles to be approved first), then 24c ungrounded systems, then 24b terminations and riser guard.
 24c's build plan: docs/phase24c-build-plan.md (approved 2026-12-14). 24b's build plan: docs/phase24b-build-plan.md (approved 2026-12-14).
 
+## Phase 25 — Real nozzles on the later plants — CURRENT: 25a (approved by Tim 2026-12-15, branch `phase25`)
+Spec: docs/phase25-real-nozzles.md. 25a arms and ports for the 30 plant part classes and the gas/slurry pipe mix-up; 25b one water
+nozzle per part (face table to be approved); 25c the any-face and adjacency machines (each proposed for approval).
+
 ## Ideas (not scheduled)
 - Raised by the floating-island solver fix (Tim, 2026-12-03): a floating island's earth reference from stray capacitance to earth per
   metre of conductor (cable, bus duct, overhead line), so an ungrounded system's voltages to earth follow its real charging
   capacitance rather than an equal leak at every node (today a phase with more nodes, such as one with a longer bare wire, pulls the
   floating neutral toward itself). Values to be sourced (cable and bus duct charging data) before any code.
-- Raised by real ports only (Tim, 2026-12-02; docs/ports.md, "Not changed yet"): real nozzles for the machines that still join a pipe
+- **Scheduled as Phase 25.** Raised by real ports only (Tim, 2026-12-02; docs/ports.md, "Not changed yet"): real nozzles for the machines that still join a pipe
   on every face (firebox gas inlet, day tank, tower basin, wellheads, the rig's mud tanks, the steam plant's condenser and burner, the
   gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower, and the sales-gas station's
   regulator skid, whose outlet flows on its own face but draws no arm, found by episode 8's dry run 10), and a terminal face for the air

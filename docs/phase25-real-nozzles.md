@@ -1,4 +1,6 @@
-# Phase 25: real nozzles on the later plants (proposed)
+# Phase 25: real nozzles on the later plants
+
+**Approved (Tim, 2026-12-15):** the split below; 25a is built first. 25b's face table and 25c's nozzles come back for approval.
 
 Phase 24a gave real nozzles to the lease, the steam plant, the gensets and the gas plant, refinery and petrochemical
 parts (docs/ports.md). A survey on 2026-12-15 found **148 pipe-using block ids in 30 block classes** that still take a pipe on every
@@ -27,15 +29,15 @@ on its nozzle schedule (the vessel or skid datasheet); a pipe against a shell wa
   the existing `PipePorts.at`; inlet faces that entities list outside `pipeInlets()` move into it, so arms are drawn, the readout
   names the ports, and other faces stop being ports. `pipePort` checks the pipe kind against the nozzle's product. No flow changes
   except where a pipe sat on a face that carried nothing anyway.
-- **25b: water** (item 3) and the cracking furnace, after **DECISION A**.
+- **25b: water** (item 3) and the cracking furnace, as DECIDED A (a).
 - **25c: the any-face and adjacency machines** (items 4 and 5): nozzles proposed one by one, with their real basis, for approval.
 
-## DECISION A: pump water on the 28 parts
+## DECIDED A (a) (Tim, 2026-12-15): pump water on the 28 parts
 - **(a)** One water nozzle per part, on its feed side (the face its main inlet enters), bottom cell, with a stub drawn; the
   specs that say "any face" are changed. A table of all 28 faces comes for approval before 25b is built.
 - **(b)** Keep water on any face as the specs say; draw an arm wherever a water pipe touches. Breaks the "real ports only" rule.
 
-## DECISION B: where the code's faces are wider than the drawn stub
+## DECIDED B (a) (Tim, 2026-12-15): where the code's faces are wider than the drawn stub
 The code often takes an inlet on a whole face of cells (for example "the east face of every bottom cell") while the model draws one
 stub on one cell.
 - **(a)** Keep the code's faces and draw an arm on any of them (no existing world or scene breaks; the stub is one of several).
