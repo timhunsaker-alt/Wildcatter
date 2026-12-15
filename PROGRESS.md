@@ -2770,3 +2770,46 @@ true 2e-11), which the 1e-60 guard did not catch.
   `mat_copper`, `mat_paint_ansi61`, ...) until their Ludo art is processed, so there are no `*_placeholder` files for this phase. The
   termination's phase is not drawn (no colour band). `Masses` gives the column the default density (0.3 t). The lead's length is not
   returned when a termination is broken (as with a cutout).
+
+## Film clock and street light (2026-12-15, branch `film-clock-streetlight`; plan `docs/film-clock-and-street-light-plan.md`)
+- **Approved (Tim, 2026-12-15):** both parts; **DECIDED S1 (a)** (the photocontrol reads dark in the game's night, 13,000 to 23,000
+  ticks), **S2** as proposed (the recipe).
+- **Rotors on the film clock:** `dev.wildcatter.client.RenderClock.nanos()` is the wall clock unless a film installs its own; the six
+  drawn-motion call sites read it (`KineticRenderer`, `ValveRenderer`, `ReactorConsoleRenderer`, `DayTankRenderer`,
+  `RigSubstructureBlockEntity`, `DrillingRigBlockEntity`); `CircuitManager`'s solve timing is untouched. `Filming.start` installs a
+  film60 clock (frames drawn x 1/60 s) and `stop` removes it. The clock stays continuous across a take's ends (the parts use only the
+  time between readings). Gameplay unchanged. Plain Java, no loader import.
+- Unit test `RenderClockTest` (Spin on a fake clock: rpm/60 turns a second; one 9 SPM stroke = 400 film frames however slow the take;
+  continuity). Fabric client `filmClock`: a pumpjack on 480 V filmed in a film60 take slowed on purpose (each frame held 50 ms more),
+  its crank read every frame on the render clock: one stroke in 401 film frames (400 +/- 1), the take at 0.27x the clock, where the
+  wall clock would have given about 109 frames.
+- **Street light** (`docs/street-light.md`): `street_light`, Cooper Streetworks Archeon Large (ARCH-L) PA3-90: 93 W, PF 0.99,
+  120-277 V. One block (`StreetLightBlock`) hung on a wood pole as the fused cutout: faces away from the pole, latches `hung` and drops
+  when its pole goes. `StreetLightBlockEntity`: a constant-power load (93 W at PF 0.99, `Tuning.STREET_LIGHT_WATTS` and
+  `STREET_LIGHT_POWER_FACTOR`) between the LOW tier's hot and neutral, sized from the voltage it measures (the world standard's LOW
+  voltage), open (1 GOhm) while off; energised above `Tuning.BRIGHT_ABOVE` of that voltage; photocontrol checked every second on the
+  dimension's own clock (`Tuning.NIGHT_FROM_TICK`, `NIGHT_UNTIL_TICK`); lit (light 15) only while energised and dark. Wired as
+  `electric_lamp`: hot and neutral by wire or cable on any face (no low-voltage lead exists; see the plan's values). Readout
+  "Street light 93 W, 120 V, photocontrol: dark, ON".
+- Recipe (S2): electric lamp, three iron ingots, a copper ingot, a glass pane. Loot, pickaxe tag, name; Field Manual POLES AND ARMS;
+  quest "Light the street" (distribution, after "A pole transformer"). Model `tools/models/street_light.py` (unlit and lit looks),
+  assets `tools/street_light_assets.py` (run by make_assets.py).
+- NeoForge `StreetLightScenes.street_light_photocontrol`: genset, 480 V pad-mount backward, the feeder's 12.47 kV three-pole breaker, a
+  25 kVA pole transformer on a 30 ft pole, the light on the same pole on the 120/240 V secondary: noon "0 W, 120 V, daylight, OFF";
+  night "93 W, 120 V, dark, ON", light 15; breaker opened "0 W, 0 V, dark, OFF"; pole broken, one item dropped; the clock put back.
+  Fabric client `streetLights`: four 30 ft poles 16 m apart on a feeder's secondary (spans on spool insulators), each light 93 W at
+  117-118 V at midnight, off by day; screenshot `wildcatter-street-lights-night`.
+- Values the build needed, in the plan doc: clock continuity, the check's slowing, drawn sizes (housing from the ARCH-L drawing; arm
+  about 1 m and the photocontrol's size *(proposed)*), the photocontrol's once-a-second look, the dimension's clock, the energised rule,
+  the wiring.
+- Runs (2026-12-15): build passes (497 unit tests, 0 failures); NeoForge 200/200 (14 min 43 s, first run, no reruns needed); Fabric
+  client suite passes (3 h 17 min 44 s): `filmClock` 401 frames a stroke, `streetLights` four lights 93 W at 117-118 V, shot
+  `wildcatter-street-lights-night`.
+- Known gaps: no new textures. The street light is drawn in the existing materials (`mat_paint_ansi61`, `mat_galvanized`,
+  `mat_polymer_grey`, `mat_bulb_lit`) until its Ludo art is processed, so this change adds no `*_placeholder` files. Other gaps:
+  - The housing is drawn as a plain box, without the cobrahead's tapered outline.
+  - The arm is drawn about 1 m, shorter than a real 4 to 8 ft arm.
+  - A dimension with no clock of its own reads daylight, so a light there stays off.
+  - The street light has no shock, ground or over-voltage burnout of its own; the lamp has burnout and grounding, the street light
+    does not.
+  - There is no low-voltage lead, so its hot and neutral reach it by wire or cable.
