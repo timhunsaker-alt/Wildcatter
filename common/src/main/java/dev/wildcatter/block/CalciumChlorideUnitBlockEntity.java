@@ -166,4 +166,16 @@ public class CalciumChlorideUnitBlockEntity extends UnitMotorBlockEntity impleme
 		made = input.getDoubleOr("made", 0);
 		co2 = input.getDoubleOr("co2", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), acidIn(), steamIn());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), steamIn());
+	}
 }

@@ -93,4 +93,10 @@ public class ResidueFilterPressBlockEntity extends FillerBlockEntity {
 		cake = input.getDoubleOr("cake", 0);
 		stacked = input.getDoubleOr("stacked", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet());
+	}
 }

@@ -65,6 +65,12 @@ public class KohScrubberBlockEntity extends UnitMotorBlockEntity implements Hopp
 		return faces(at -> at[2] == 0 && at[1] == 0, Direction.NORTH);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), potash());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return null;

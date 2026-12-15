@@ -113,10 +113,72 @@ public abstract class PlantUnitBlockEntity extends BlockEntity implements Inspec
 		return List.of();
 	}
 
-	/** Whether a pipe joins {@code side} of {@code cell}: asked by the part blocks with real ports ({@link PipePorts#at}). */
+	/**
+	 * The inlet faces of {@link #pipeInlets} that take only gases: a 600 mm slurry pipe carries no gas (docs/questions/answers-grid.md 4),
+	 * so it does not join them (Phase 25a).
+	 */
+	protected List<Lines.Face> gasInlets() {
+		return List.of();
+	}
+
+	/** These lists of faces as one. */
+	@SafeVarargs
+	protected static List<Lines.Face> join(List<Lines.Face>... lists) {
+		java.util.ArrayList<Lines.Face> out = new java.util.ArrayList<>();
+		for (List<Lines.Face> list : lists) {
+			out.addAll(list);
+		}
+		return out;
+	}
+
+	/**
+	 * Whether a pipe joins {@code side} of {@code cell}: asked by the part blocks with real ports ({@link PipePorts#at}). Steel pipe
+	 * joins every outlet and inlet; the 600 mm slurry pipe, which carries no gas, only an outlet of a liquid or slurry and an inlet
+	 * that takes one (Phase 25a: it joined a gas nozzle before).
+	 */
 	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
-		return (kind == PipeBlock.Kind.GAS || kind == PipeBlock.Kind.SLURRY)
-				&& (nozzle(LeasePartBlock.local(worldPosition, getBlockState(), cell), local(side)) != null || LeasePartBlock.on(pipeInlets(), cell, side));
+		if (kind != PipeBlock.Kind.GAS && kind != PipeBlock.Kind.SLURRY) {
+			return false;
+		}
+		Product out = nozzle(LeasePartBlock.local(worldPosition, getBlockState(), cell), local(side));
+		if (out != null && (kind == PipeBlock.Kind.GAS || !out.gas())) {
+			return true;
+		}
+		return LeasePartBlock.on(pipeInlets(), cell, side) && (kind == PipeBlock.Kind.GAS || !LeasePartBlock.on(gasInlets(), cell, side));
+	}
+
+	/**
+	 * Its pipe ports for the readout (docs/ports.md), as the machines of Phase 24a name theirs: each face of the part with an outlet
+	 * (named by its product) or an inlet, "ports: north inlet; south sulfuric acid"; then pump water on any face, for a part that takes
+	 * it (until Phase 25b).
+	 */
+	public String portNames() {
+		Map<Direction, java.util.Set<String>> by = new EnumMap<>(Direction.class);
+		List<BlockPos> cells = dev.wildcatter.multiblock.BigParts.cells(worldPosition, getBlockState());
+		List<Lines.Face> inlets = pipeInlets();
+		for (BlockPos cell : cells) {
+			for (Direction side : Direction.values()) {
+				if (cells.contains(cell.relative(side))) {
+					continue;
+				}
+				Product out = offers(cell, side);
+				if (out != null) {
+					by.computeIfAbsent(side, d -> new java.util.LinkedHashSet<>()).add(out.label());
+				} else if (LeasePartBlock.on(inlets, cell, side)) {
+					by.computeIfAbsent(side, d -> new java.util.LinkedHashSet<>()).add("inlet");
+				}
+			}
+		}
+		StringBuilder text = new StringBuilder();
+		for (Map.Entry<Direction, java.util.Set<String>> e : by.entrySet()) {
+			text.append(text.isEmpty() ? "ports: " : "; ").append(PipeBlock.faceName(e.getKey())).append(' ').append(String.join(", ", e.getValue()));
+		}
+		if (this instanceof PipePorts.AnyFace) {
+			text.append(text.isEmpty() ? "" : "; ").append("pipes: any face");
+		} else if (this instanceof WaterUser) {
+			text.append(text.isEmpty() ? "" : "; ").append("pump water: any face");
+		}
+		return text.toString();
 	}
 
 	/** The inlet faces: in the part's own frame, the cells {@code where} and their {@code side}. */

@@ -49,6 +49,18 @@ public class FeedStationBlockEntity extends UnitMotorBlockEntity implements Hopp
 		return faces(at -> at[2] == 4 && at[1] == 0, Direction.SOUTH);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), header());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), header());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 4 && at[1] == 0 && side == Direction.SOUTH ? Product.UF6 : null;

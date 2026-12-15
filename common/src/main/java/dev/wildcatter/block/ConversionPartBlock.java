@@ -23,7 +23,27 @@ import net.minecraft.world.phys.BlockHitResult;
  * column, and the rectifier against the fluorine cell house, on steel pipe. 16b1 (docs/multiblocks/conversion-extensions.md) adds the
  * cathode gas scrubber against the cell house and the KOH scrubber against the hydrofluorinator.
  */
-public class ConversionPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder {
+public class ConversionPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder, PipeBlock.Nozzles {
+	/**
+	 * Real ports (docs/ports.md, Phase 25a): each part's own outlets and the inlet faces its block entity draws on, as it names them
+	 * ({@link PipePorts#at}); no other face takes a pipe or draws an arm.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
+	/**
+	 * Pump water as before real ports, until Phase 25b: a part that uses it takes it on any face of any cell, with no arm drawn
+	 * (DECIDED A (a) gives it one water nozzle in 25b); a part found by adjacency keeps any face until 25c ({@link PipePorts#anyFace}).
+	 */
+	@Override
+	public boolean anyFace(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			PipeBlock.Kind kind) {
+		return PipePorts.anyFace(level, pos, state, kind);
+	}
+
 	public enum Part {
 		REDUCTION_REACTOR("reduction_reactor", Footprint.box(3, 10, 3, 0, 0)),
 		HYDROFLUORINATOR("hydrofluorinator", Footprint.box(3, 10, 6, 0, 0)),
@@ -148,7 +168,7 @@ public class ConversionPartBlock extends BigPartBlock implements net.minecraft.w
 			boolean shocked = entity instanceof UnitMotorBlockEntity motor && Shock.touch((ServerLevel) level, pos, player, motor.motor().voltage(), motor.isLive())
 					|| entity instanceof GasCompressorBlockEntity c && Shock.touch((ServerLevel) level, pos, player, c.motor().voltage(), c.isLive());
 			if (!shocked) {
-				player.sendOverlayMessage(machine.inspect());
+				player.sendOverlayMessage(PipePorts.named((BlockEntity) machine, machine.inspect()));
 			}
 		}
 		return InteractionResult.SUCCESS;

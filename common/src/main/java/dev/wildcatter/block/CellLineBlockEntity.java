@@ -102,6 +102,18 @@ public class CellLineBlockEntity extends UnitMotorBlockEntity implements HopperF
 		return faces(at -> at[0] == 3 && at[1] == 0 && at[2] == 2, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), hfIn(), ethyleneIn());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), ethyleneIn());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return null;

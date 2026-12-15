@@ -134,4 +134,10 @@ public class Alf3ReactorBlockEntity extends UnitMotorBlockEntity implements Hopp
 		hydrate = input.getDoubleOr("hydrate", 0);
 		alf3 = input.getDoubleOr("alf3", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), east());
+	}
 }

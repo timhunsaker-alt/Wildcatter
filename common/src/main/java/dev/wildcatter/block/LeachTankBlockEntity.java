@@ -79,6 +79,12 @@ public class LeachTankBlockEntity extends UnitMotorBlockEntity implements Hopper
 		return faces(at -> at[1] == 0, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet(), acid());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 7 && at[1] == 0 && side == Direction.SOUTH ? Product.LEACH_SLURRY : null;

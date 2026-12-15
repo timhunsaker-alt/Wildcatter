@@ -28,6 +28,12 @@ public class PolyethyleneReactorBlockEntity extends UnitMotorBlockEntity {
 		return inlet();
 	}
 
+	/** Its gas inlets: a slurry pipe, which carries no gas, does not join them (Phase 25a). */
+	@Override
+	protected java.util.List<Lines.Face> gasInlets() {
+		return pipeInlets();
+	}
+
 	private List<Lines.Face> inlet() {
 		List<Lines.Face> out = new ArrayList<>();
 		for (Direction side : Direction.Plane.HORIZONTAL) {

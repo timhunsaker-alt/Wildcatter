@@ -28,6 +28,12 @@ public class SteamGeneratorBlockEntity extends PlantUnitBlockEntity {
 		super(WildcatterBlocks.STEAM_GENERATOR_ENTITY, pos, state);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), feed());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[1] == 11 && side == Direction.UP ? Product.STEAM : null;

@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
  * a CW pump), back warm on the south face of its back cells; what nothing takes back is discharged, as the RHR exchanger does. Its pumps:
  * 55 kW on the industrial supply, box on the west.
  */
-public class CascadeCoolingSkidBlockEntity extends UnitMotorBlockEntity {
+// Phase 25a: still takes a pipe on any face (found by adjacency or on every side) until 25c proposes its nozzles.
+public class CascadeCoolingSkidBlockEntity extends UnitMotorBlockEntity implements PipePorts.AnyFace {
 	private int machines;        // the machines the feed station last asked it to cool
 	private long cooledAt = -1000;
 	private double discharged;

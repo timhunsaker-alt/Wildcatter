@@ -15,7 +15,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * wellhead in the substructure's BOP space under the rotary table: the annular preventer over the pipe rams and the blind-shear rams,
  * the choke and kill lines off its spool. It has no power of its own: its accumulator closes it. The rig works it.
  */
-public class BopStackBlockEntity extends BlockEntity implements Inspectable, BigPartEntity {
+// Phase 25a: still takes a pipe on any face (found by adjacency or on every side) until 25c proposes its nozzles.
+public class BopStackBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, PipePorts.AnyFace {
 	private boolean grown;
 	private boolean closed;
 

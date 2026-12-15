@@ -46,6 +46,12 @@ public class SalesGasUnitBlockEntity extends PlantUnitBlockEntity {
 		return kind().equals("filter_separator") ? inlet() : java.util.List.of();
 	}
 
+	/** Its gas inlets: a slurry pipe, which carries no gas, does not join them (Phase 25a). */
+	@Override
+	protected java.util.List<Lines.Face> gasInlets() {
+		return pipeInlets();
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return kind().equals("regulator_skid") && at[2] == 4 && at[1] == 0 && side == Direction.SOUTH ? Product.PIPELINE_GAS : null;

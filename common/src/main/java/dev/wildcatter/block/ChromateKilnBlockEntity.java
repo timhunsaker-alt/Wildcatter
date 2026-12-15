@@ -205,4 +205,10 @@ public class ChromateKilnBlockEntity extends UnitMotorBlockEntity implements Hop
 		chromate = input.getDoubleOr("chromate", 0);
 		sulfate = input.getDoubleOr("sulfate", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), caustic(), gas());
+	}
 }

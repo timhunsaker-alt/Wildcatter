@@ -38,6 +38,17 @@ public class AcidEvaporatorBlockEntity extends UnitMotorBlockEntity {
 		return faces(at -> at[0] == 2 && at[1] == 0, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), acidIn(), steamIn());
+	}
+
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), steamIn());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 2 && at[1] == 0 && side == Direction.SOUTH ? Product.MERCHANT_ACID : null;

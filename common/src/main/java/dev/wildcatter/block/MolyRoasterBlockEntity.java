@@ -59,6 +59,12 @@ public class MolyRoasterBlockEntity extends UnitMotorBlockEntity implements Bagg
 		return faces(at -> at[1] == 0, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[0] == 1 && at[1] == 0 && at[2] == 2 && side == Direction.SOUTH ? Product.BURNER_GAS : null;

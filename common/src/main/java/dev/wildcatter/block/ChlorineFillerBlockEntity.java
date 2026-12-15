@@ -96,4 +96,16 @@ public class ChlorineFillerBlockEntity extends FillerBlockEntity {
 		chlorine = input.getDoubleOr("chlorine", 0);
 		filled = input.getIntOr("filled", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), inlet());
+	}
 }

@@ -21,7 +21,27 @@ import org.jspecify.annotations.Nullable;
  * 19a's parts at true size (docs/multiblocks/reactor-extensions.md): the containment's equipment hatch and personnel airlock, the
  * passive hydrogen recombiners, the containment monitor (the building's controller) and the pressurizer relief tank.
  */
-public class ContainmentPartBlock extends BigPartBlock {
+public class ContainmentPartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/**
+	 * Real ports (docs/ports.md, Phase 25a): each part's own outlets and the inlet faces its block entity draws on, as it names them
+	 * ({@link PipePorts#at}); no other face takes a pipe or draws an arm.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
+	/**
+	 * Pump water as before real ports, until Phase 25b: a part that uses it takes it on any face of any cell, with no arm drawn
+	 * (DECIDED A (a) gives it one water nozzle in 25b); a part found by adjacency keeps any face until 25c ({@link PipePorts#anyFace}).
+	 */
+	@Override
+	public boolean anyFace(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			PipeBlock.Kind kind) {
+		return PipePorts.anyFace(level, pos, state, kind);
+	}
+
 	public enum Part {
 		EQUIPMENT_HATCH("equipment_hatch", Footprint.box(4, 4, 1, 0, 0)),
 		PERSONNEL_AIRLOCK("personnel_airlock", Footprint.box(2, 3, 3, 0, 0)),
@@ -87,7 +107,7 @@ public class ContainmentPartBlock extends BigPartBlock {
 			case ContainmentDoorBlockEntity door when part == Part.EQUIPMENT_HATCH && player.isShiftKeyDown() -> door.toggle();
 			case ContainmentMonitorBlockEntity monitor when player.isShiftKeyDown() -> monitor.refill(level);
 			case ReliefTankBlockEntity tank when player.isShiftKeyDown() -> tank.sneakClick();
-			case dev.wildcatter.energy.Inspectable machine -> machine.inspect().getString();
+			case dev.wildcatter.energy.Inspectable machine -> PipePorts.named((BlockEntity) machine, machine.inspect()).getString();
 			case null, default -> null;
 		};
 		if (said != null) {

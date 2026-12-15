@@ -64,6 +64,18 @@ public class FumedSilicaBurnerBlockEntity extends UnitMotorBlockEntity implement
 		return faces(at -> at[1] == 1, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), hydrogen(), oxygen());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), hydrogen(), oxygen());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 2 && at[1] == 0 && side == Direction.SOUTH ? Product.HYDROCHLORIC_ACID : null;

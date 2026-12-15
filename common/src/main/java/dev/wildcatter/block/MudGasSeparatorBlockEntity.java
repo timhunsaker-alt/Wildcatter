@@ -1,5 +1,6 @@
 package dev.wildcatter.block;
 
+import java.util.List;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.fluid.Product;
 import net.minecraft.core.BlockPos;
@@ -52,7 +53,7 @@ public class MudGasSeparatorBlockEntity extends ProcessPartBlockEntity implement
 
 	/** True if its vent line (steel pipe off its top) reaches a flare stack. */
 	public boolean ventsToFlare(Level level) {
-		for (Lines.Line line : Lines.lines(level, java.util.List.of(new Lines.Face(worldPosition.above(5), Direction.UP)))) {
+		for (Lines.Line line : Lines.lines(level, vent())) {
 			for (BlockPos pipe : line.pipes()) {
 				for (Direction side : Direction.values()) {
 					if (dev.wildcatter.multiblock.BigParts.entity(level, pipe.relative(side)) instanceof FlareStackBlockEntity) {
@@ -62,6 +63,23 @@ public class MudGasSeparatorBlockEntity extends ProcessPartBlockEntity implement
 			}
 		}
 		return false;
+	}
+
+	/** Its vent line: steel pipe off the top of the vessel, six cells up. */
+	private List<Lines.Face> vent() {
+		return List.of(new Lines.Face(worldPosition.above(5), Direction.UP));
+	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), vent());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), vent());
 	}
 
 	@Override

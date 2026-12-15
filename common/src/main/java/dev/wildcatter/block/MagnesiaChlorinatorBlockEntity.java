@@ -36,6 +36,18 @@ public class MagnesiaChlorinatorBlockEntity extends PlantUnitBlockEntity impleme
 		return faces(at -> at[2] == 0 && at[1] == 0, Direction.NORTH);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), chlorine());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), chlorine());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return null;

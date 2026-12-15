@@ -27,6 +27,12 @@ public class CondenserBlockEntity extends PlantUnitBlockEntity {
 	private double inC = dev.wildcatter.Tuning.LAKE_C;
 
 	/** The warmed circulating water goes back out on the south face of its bottom cells, to a cooling tower's riser (8c). */
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 7 && at[1] == 0 && side == Direction.SOUTH ? Product.COOLING_WATER : null;

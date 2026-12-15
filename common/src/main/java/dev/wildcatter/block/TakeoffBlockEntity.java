@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
  * take-off, 15 kW) or its tails into a 48Y (the tails take-off, 30 kW), under vacuum, on 480 V. Empty cylinders come in by the hopper
  * on top; full ones go out to a hopper under it, or to an empty hand. The feed station hands it its UF6.
  */
-public class TakeoffBlockEntity extends UnitMotorBlockEntity implements HopperFed {
+// Phase 25a: still takes a pipe on any face (found by adjacency or on every side) until 25c proposes its nozzles.
+public class TakeoffBlockEntity extends UnitMotorBlockEntity implements HopperFed, PipePorts.AnyFace {
 	private static final int OUT = 2;
 	private final NonNullList<ItemStack> slots = NonNullList.withSize(1 + OUT, ItemStack.EMPTY);
 	private boolean loaded;   // a cylinder is on its scale

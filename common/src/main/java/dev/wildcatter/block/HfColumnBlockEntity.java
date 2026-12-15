@@ -1,5 +1,6 @@
 package dev.wildcatter.block;
 
+import java.util.List;
 import dev.wildcatter.Tuning;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.fluid.Product;
@@ -17,6 +18,12 @@ import org.jspecify.annotations.Nullable;
 public class HfColumnBlockEntity extends PlantUnitBlockEntity {
 	public HfColumnBlockEntity(BlockPos pos, BlockState state) {
 		super(WildcatterBlocks.HF_COLUMN_ENTITY, pos, state);
+	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), north());
 	}
 
 	@Override
@@ -60,10 +67,15 @@ public class HfColumnBlockEntity extends PlantUnitBlockEntity {
 		return recovered;
 	}
 
+	/** The north face of its bottom front cells: the aqueous HF inlet. */
+	private java.util.List<Lines.Face> north() {
+		return faces(at -> at[1] == 0 && at[2] == 0, Direction.NORTH);
+	}
+
 	/** Its north face: 70 % aqueous HF from a fuel plant's recovery condenser, distilled over the kiln's sulfuric acid (0.5 kg a kg of HF). */
 	private void recover(Level level, HfKilnBlockEntity kiln) {
 		recovering = "";
-		java.util.List<Lines.Face> north = faces(at -> at[1] == 0 && at[2] == 0, Direction.NORTH);
+		java.util.List<Lines.Face> north = north();
 		double waiting = Lines.available(level, north, Product.AQUEOUS_HF, Pull.MACHINE, this);
 		if (waiting <= 1e-9) {
 			return;

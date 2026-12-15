@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
  * 30 %, or (the feed station's count) a hot casing past 15 minutes. A crash bangs, lets out 0.1 kg of UF6 that harms whoever is within
  * 3 m, leaves a crashed centrifuge in its place, and shakes each machine within a block of it: 20 % each crashes too.
  */
-public class CentrifugeBlockEntity extends PlantUnitBlockEntity {
+// Phase 25a: still takes a pipe on any face (found by adjacency or on every side) until 25c proposes its nozzles.
+public class CentrifugeBlockEntity extends PlantUnitBlockEntity implements PipePorts.AnyFace {
 	/** Ticks a machine keeps its speed after its converter last drove it. */
 	private static final int HOLD_TICKS = 40;
 	private @Nullable BlockPos driver;

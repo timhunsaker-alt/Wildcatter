@@ -229,4 +229,16 @@ public class ChlorinatorBlockEntity extends UnitMotorBlockEntity implements ZrSt
 		co = input.getDoubleOr("co", 0);
 		zircon = input.getDoubleOr("zircon", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), chlorine());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), chlorine());
+	}
 }

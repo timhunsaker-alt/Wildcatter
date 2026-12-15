@@ -65,6 +65,17 @@ public class NaturalDraftTowerBlockEntity extends PlantUnitBlockEntity implement
 		super(WildcatterBlocks.NATURAL_DRAFT_TOWER_ENTITY, pos, state);
 	}
 
+	/** The hot-water riser's inlet: the top of its cells at the third layer, where the circulating water comes back hot. */
+	private List<Lines.Face> hotWater() {
+		return faces(at -> at[1] == 2, Direction.UP);
+	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), hotWater());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return null;
@@ -449,7 +460,7 @@ public class NaturalDraftTowerBlockEntity extends PlantUnitBlockEntity implement
 			cold = Math.max(Tuning.TOWER_MIN_COLD_C, wb);
 		}
 		double[] mix = new double[5];
-		double kg = pullMixed(level, faces(at -> at[1] == 2, Direction.UP), Product.COOLING_WATER, 2.5 * Tuning.CW_PUMP_KGS * dt, mix);
+		double kg = pullMixed(level, hotWater(), Product.COOLING_WATER, 2.5 * Tuning.CW_PUMP_KGS * dt, mix);
 		double watts = kg > 0 ? kg * 4186 * Math.max(0, mix[0] - cold) / dt : 0;
 		heat += (watts - heat) * Math.min(1, dt / 20.0);
 		cold += (Math.max(Tuning.TOWER_MIN_COLD_C, wb + CoolingTower.approach(heat)) - cold) * Math.min(1, dt / Tuning.TOWER_LAG_S);
