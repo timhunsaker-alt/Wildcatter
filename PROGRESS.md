@@ -2764,7 +2764,8 @@ true 2e-11), which the 1e-60 guard did not catch.
   `tools/terminations_assets.py` (run by make_assets.py).
 - Values the build needed, each marked *(proposed)* in the plan doc: the contact resistance, the lug heights, one lead and the phase
   match, the guard's fitting rule and blockstate, the pipe wrench as "the wrench", drawn sizes, readout decimals, recipes, quests.
-- Runs (2026-12-14): see below.
+- Runs (2026-12-14): build passes (494 unit tests, 0 failures); NeoForge 199/199 (14 min 23 s, first run, no reruns needed); Fabric
+  client suite passes (3 h 16 min), `terminations` shot `wildcatter-terminations-hv-riser` and `wildcatter-terminations-dist-riser`.
 - Known gaps: no new textures; the terminations and the guard are drawn in the existing materials (`mat_polymer_grey`, `mat_galvanized`,
   `mat_copper`, `mat_paint_ansi61`, ...) until their Ludo art is processed, so there are no `*_placeholder` files for this phase. The
   termination's phase is not drawn (no colour band). `Masses` gives the column the default density (0.3 t). The lead's length is not
