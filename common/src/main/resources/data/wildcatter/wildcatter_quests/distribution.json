@@ -78,6 +78,21 @@
       ]
     },
     {
+      "id": "street_light",
+      "title": "Light the street",
+      "icon": "wildcatter:street_light",
+      "text": "Hang a street light on a pole and feed it from the pole transformer's secondary, a hot and the neutral. Its photocontrol turns it on at dusk and off at dawn: 93 W each, all night.",
+      "requires": [
+        "pole_transformer"
+      ],
+      "tasks": [
+        {
+          "item": "wildcatter:street_light",
+          "count": 1
+        }
+      ]
+    },
+    {
       "id": "padmount",
       "title": "Pad-mounts",
       "icon": "wildcatter:padmount_480",

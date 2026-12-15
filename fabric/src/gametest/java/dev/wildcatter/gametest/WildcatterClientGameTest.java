@@ -370,6 +370,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("filmClock")) {
 				filmClock(context, server);   // docs/film-clock-and-street-light-plan.md, part 1 (Tim, 2026-12-15)
 			}
+			if (only("streetLights")) {
+				streetLights(context, server);   // docs/street-light.md (Tim, 2026-12-15)
+			}
 			fieldManual(server);
 		}
 	}
@@ -512,6 +515,86 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			ReservoirData.testSeed = null;
 			Filming.perFrame = null;
 		}
+	}
+
+	/**
+	 * A row of street lights at night on a feeder (docs/street-light.md): the 120 V starter plant stepped up to 12.47 kV, through a fused
+	 * cutout to a pole transformer on a 40 ft pole (as {@code serviceDrop}); its 120/240 V secondary, hot (leg A) and neutral, up to a row of
+	 * four 30 ft poles 16 m apart, strung pole to pole on spool insulators, and on each pole a street light, facing north, its hot and
+	 * neutral brought down from the insulators. At midnight every one reads dark and ON at about 93 W; screenshotted from the road.
+	 */
+	private void streetLights(ClientGameTestContext context, TestServerContext server) {
+		int z = -18200;
+		int[] poles = {22, 38, 54, 70};
+		server.runCommand("tp @p 40 " + (up + 3) + " " + (z + 16) + " 180 0");
+		context.waitTicks(20);
+		for (int x = 6; x <= 76; x += 14) {
+			server.runCommand("fill " + x + " " + y + " " + (z - 4) + " " + Math.min(x + 13, 76) + " " + (y + 12) + " " + (z + 4) + " minecraft:air");
+			server.runCommand("fill " + x + " " + (y - 1) + " " + (z - 4) + " " + Math.min(x + 13, 76) + " " + (y - 1) + " " + (z + 4) + " minecraft:stone");
+		}
+		plant(server, z);
+		stepUp(server, z);
+		for (int x = 15; x <= 18; x++) {
+			put(server, x, up, z, "wildcatter:dist_wire_hot");
+		}
+		put(server, 19, up, z, "wildcatter:fused_cutout[facing=east]");
+		placeBig(server, WildcatterBlocks.WOOD_POLE_40, new BlockPos(20, up, z - 1), net.minecraft.core.Direction.NORTH);
+		put(server, 20, up, z, "wildcatter:pole_transformer[facing=west]");
+		String hot = "wildcatter:wool_wire_hot";
+		String neutral = "wildcatter:wool_wire_neutral";
+		// the secondary: hot out of the unit's back and up to the first pole's hot insulator (z-1), the neutral out of its bottom and up (z+1)
+		put(server, 21, up, z, hot);
+		for (int k = 0; k <= 8; k++) {
+			put(server, 21, up + k, z - 1, hot);
+			put(server, 21, up + k, z + 1, neutral);
+		}
+		put(server, 20, y, z, neutral);
+		put(server, 21, y, z, neutral);
+		put(server, 21, y, z + 1, neutral);
+		for (int px : poles) {
+			placeBig(server, WildcatterBlocks.WOOD_POLE_30, new BlockPos(px, up, z), net.minecraft.core.Direction.NORTH);
+			crossarm(server, new BlockPos(px, up + 7, z));
+			insulator(server, WildcatterBlocks.INSULATOR_LV, new BlockPos(px, up + 8, z - 1), "a");
+			insulator(server, WildcatterBlocks.INSULATOR_LV, new BlockPos(px, up + 8, z + 1), "n");
+			// the light on the pole's north side, facing away from it; its hot down from the hot insulator to its east face, its neutral
+			// down from the neutral insulator, round under the pole to its bottom
+			put(server, px, up + 5, z - 1, "wildcatter:street_light[facing=north]");
+			for (int h = up + 5; h <= up + 8; h++) {
+				put(server, px + 1, h, z - 1, hot);
+			}
+			for (int h = up + 4; h <= up + 8; h++) {
+				put(server, px + 1, h, z + 1, neutral);
+			}
+			put(server, px + 1, up + 4, z, neutral);
+			put(server, px + 1, up + 4, z - 1, neutral);
+			put(server, px, up + 4, z - 1, neutral);
+		}
+		context.waitTicks(20);
+		for (int k = 0; k + 1 < poles.length; k++) {
+			int a = poles[k], b = poles[k + 1];
+			for (int side : new int[] {-1, 1}) {
+				dev.wildcatter.item.SpoolItem.Result span = server.computeOnServer(srv -> dev.wildcatter.item.SpoolItem.connect(srv.overworld(),
+						new BlockPos(a, up + 8, z + side), new BlockPos(b, up + 8, z + side), Voltage.LOW, true, 1024));
+				check(span.ok(), "the secondary's span from pole " + a + " to " + b + " should string: " + span);
+			}
+		}
+		server.runCommand("time set 18000");   // midnight: DECIDED S1 (a), the photocontrols read dark
+		server.runCommand("weather clear");
+		server.runCommand("tp @p 12 " + (up + 4) + " " + (z - 11) + " -62 -4");   // north-west of the row, looking along it at the lights' faces
+		context.waitTicks(200);
+		StringBuilder all = new StringBuilder();
+		for (int px : poles) {
+			String light = read(server, px, up + 5, z - 1);
+			all.append(" | ").append(light);
+			check(light.matches("Street light (9[2-4]) W, \\d+ V, photocontrol: dark, ON.*"), "each street light on the feeder should be on at night at 93 W: " + light + " | unit " + read(server, 20, up, z));
+		}
+		context.takeScreenshot("wildcatter-street-lights-night");
+		server.runCommand("time set day");
+		context.waitTicks(60);
+		String day = read(server, poles[0], up + 5, z - 1);
+		check(day.contains("photocontrol: daylight, OFF"), "by day the street light should be off: " + day);
+		server.runCommand("tp @p 10 " + up + " 10");
+		System.out.println("[wildcatter-test] streetLights ok:" + all + " | day " + day);
 	}
 
 	/** WILDCATTER_ONLY=sceneA,sceneB runs just those scenes while working on them; unset, every scene runs. */

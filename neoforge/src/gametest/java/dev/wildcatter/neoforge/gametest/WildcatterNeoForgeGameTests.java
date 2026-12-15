@@ -86,6 +86,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(CableHeatScenes.scenes());   // overloads keep the 120 s rule; faults burn on their I²t withstand (Tim, 2026-12-06)
 		GRID_SCENES.putAll(UngroundedScenes.scenes());   // Phase 24c (Tim, 2026-12-14)
 		GRID_SCENES.putAll(TerminationScenes.scenes()); // Phase 24b (Tim, 2026-12-14)
+		GRID_SCENES.putAll(StreetLightScenes.scenes()); // docs/street-light.md (Tim, 2026-12-15)
 	}
 
 	/** A stand-in for Tailings' zircon concentrate: in #wildcatter:zircon_feed at 50 kg by this mod's data (GridAnswerScenes.zirconFeed). */

@@ -67,3 +67,18 @@ glass pane. Tim may change it.
 - Fabric client: a screenshot of a row of street lights at night on a feeder.
 - **Done** when the build and both full suites pass, PROGRESS and the Field Manual (POLES AND ARMS page) are updated, and the
   quest line gains it.
+
+## Values the build needed
+Recorded while building (2026-12-15). None changes a mechanic; the drawn sizes and the clock's continuity are marked *(proposed)*.
+
+| Value | Used | Basis |
+|---|---|---|
+| Film clock across a take's ends | continuous: the film's clock starts where the wall clock stood, and the wall clock carries on from where the film's ended *(proposed)* | the drawn parts use only the time between two readings (`Spin.angle`, the eased valves and rig heads); a jump would turn a rotor by up to 0.25 s at once |
+| Film-clock check's slowing | each frame held 50 ms more (a take at about a third of real time) *(proposed)* | any hold that makes the take clearly slower than real time; the check also requires that |
+| Housing drawn | 904 x 368 x 124 mm | ARCH-L spec sheet, dimension drawing (2025 revision) |
+| Pipe arm drawn | 2 in pipe (2-3/8 in, 60 mm OD), about 1 m from the pole's face to the slipfitter *(proposed)* | the slipfitter takes 1-1/4 to 2-3/8 in pipe; real pole-mount arms run 4 to 8 ft (1.2 to 2.4 m), drawn shorter to stay within the block and its neighbour |
+| Photocontrol drawn | about 85 mm across and 65 mm tall, on its receptacle *(proposed)* | a typical ANSI C136.10 twist-lock control |
+| Photocontrol's look at the sky | once a second (20 ticks) *(proposed)* | a real control has a few seconds' turn-on delay; the night is 10,000 ticks long |
+| Clock read | the dimension's own clock (`getDefaultClockTime`), the day's 24,000 ticks | S1 (a): 13,000 to 23,000 is night. A dimension with no clock of its own reads tick 0, daylight: a light there stays off |
+| Energised | more than half the standard's LOW voltage (`Tuning.BRIGHT_ABOVE`, the lamp's rule) | unchanged rule; the driver draws nothing below it |
+| Wiring | as `electric_lamp`: the LOW tier's hot and neutral on any face by wire or cable | there is no low-voltage lead (a lead is one primary conductor from a line insulator to a cutout, a pole unit or a termination); a street light needs a hot and the neutral |

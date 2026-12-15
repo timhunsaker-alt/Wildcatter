@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Street light
+- **Street light** (LED cobrahead, 93 W): hangs on a pole's side facing away from it, like a fused cutout, and comes down with its
+  pole. Feed it like a lamp: a hot and the neutral of the 120/240 V secondary (230 V IEC) touching it. Its photocontrol lights it
+  only at night (from 13,000 to 23,000 ticks of the day) and only while it has power: light level 15. Click it to read it
+  ("Street light 93 W, 120 V, photocontrol: dark, ON").
+- Recipe: an electric lamp, three iron ingots, a copper ingot and a glass pane. Field Manual: POLES AND ARMS. Quest: "Light the street"
+  (distribution).
+
+### Filming
+- While a 60 fps film records, turning and easing parts (rotors, valve stems, tank levels, rod banks, a rig's top drive) follow the
+  film's frames instead of the wall clock, so they keep step with the rest of a take that runs slower than real time. Play is unchanged.
+
 ### Cable terminations and the riser guard
 - **Cable termination, HV** (138 kV, 132 kV IEC; a 2 m composite column, one phase): cable into its base from below, a lead from the
   string above (spool) or a bare wire of its phase onto its top. Breaking either half takes it whole.

@@ -1386,6 +1386,12 @@ public final class Tuning {
 	// ---- Loads ---------------------------------------------------------------------------------------------------
 	public static final double LAMP_WATTS = 60.0;
 	public static final double HEATER_WATTS = 1500.0;
+	// The street light (docs/street-light.md; Tim, 2026-12-15): Cooper Streetworks Archeon Large (ARCH-L), PA3-90 light engine
+	public static final double STREET_LIGHT_WATTS = 93.0;          // input power (label 90 W), ARCH-L spec sheet "Power and Lumens"
+	public static final double STREET_LIGHT_POWER_FACTOR = 0.99;   // 93 W / (120 V x 0.78 A), the same table
+	public static final long NIGHT_FROM_TICK = 13_000;             // DECIDED S1 (a): the photocontrol reads dark from 13,000 (the moon up)
+	public static final long NIGHT_UNTIL_TICK = 23_000;            // until 23,000 ticks of the day
+	public static final int PHOTOCONTROL_CHECK_TICKS = 20;         // how often it looks at the sky
 	// Induction motors (docs/phase3-three-phase.md)
 	public static final double MOTOR_POWER_FACTOR = 0.80;
 	public static final double MOTOR_LOCKED_ROTOR_MULTIPLE = 6.0;      // starting current, NEMA design B

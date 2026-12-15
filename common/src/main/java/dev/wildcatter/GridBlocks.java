@@ -111,6 +111,9 @@ public interface GridBlocks {
 	/** 12.47 kV (11 kV IEC) cold-shrink outdoor termination, IEEE 48 Class 1, 15 kV (3M QT-II), one phase, hung on a pole. */
 	Block TERMINATION_DIST = block("termination_dist", props -> new dev.wildcatter.block.TerminationBlock(props.mapColor(MapColor.COLOR_LIGHT_GRAY)
 			.strength(1.0F, 3.0F).sound(SoundType.METAL)));
+	/** The street light (docs/street-light.md; Tim, 2026-12-15): an LED cobrahead (Cooper Streetworks Archeon Large, PA3-90), 93 W, on a pole. */
+	Block STREET_LIGHT = block("street_light", props -> new dev.wildcatter.block.StreetLightBlock(props.mapColor(MapColor.COLOR_GRAY)
+			.strength(1.0F, 3.0F).sound(SoundType.METAL).lightLevel(state -> state.getValue(dev.wildcatter.block.StreetLightBlock.LIT) ? 15 : 0)));
 	/** A fused cutout: the 12.47 kV fuse on a pole. Its link drops open when it blows and a new link (a copper ingot) renews it. */
 	Block FUSED_CUTOUT = block("fused_cutout", props -> new FuseBlock(props.mapColor(MapColor.TERRACOTTA_ORANGE)
 			.strength(1.5F).sound(SoundType.GLASS), Voltage.DISTRIBUTION));

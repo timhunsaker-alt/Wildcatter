@@ -294,6 +294,7 @@ public final class WildcatterBlocks implements FuelCycleBlocks, GridBlocks, Nucl
 	public static final BlockEntityType<BreakerBlockEntity> BREAKER_ENTITY = entity(BreakerBlockEntity::new, BREAKER, SWITCH, UFLS_RELAY,
 			BREAKER_3P_LV, BREAKER_3P_INDUSTRIAL, HV_BREAKER_3P, DIST_BREAKER_3P, GEN_FEEDER_BREAKER);
 	public static final BlockEntityType<FuseBlockEntity> FUSE_ENTITY = entity(FuseBlockEntity::new, FUSE, FUSED_CUTOUT);
+	public static final BlockEntityType<dev.wildcatter.block.StreetLightBlockEntity> STREET_LIGHT_ENTITY = entity(dev.wildcatter.block.StreetLightBlockEntity::new, STREET_LIGHT);
 	public static final BlockEntityType<dev.wildcatter.block.TerminationBlockEntity> TERMINATION_ENTITY = entity(dev.wildcatter.block.TerminationBlockEntity::new, TERMINATION_HV, TERMINATION_DIST);
 	public static final BlockEntityType<ReceptacleBlockEntity> RECEPTACLE_ENTITY = entity(ReceptacleBlockEntity::new, RECEPTACLE_NEMA_5_15, RECEPTACLE_NEMA_5_20, RECEPTACLE_NEMA_14_50, RECEPTACLE_CEE_7, RECEPTACLE_IEC_60309_BLUE,
 			RECEPTACLE_NEMA_L21_30, RECEPTACLE_NEMA_L22_30, RECEPTACLE_IEC_60309_RED_32, RECEPTACLE_IEC_60309_RED_63);
@@ -432,6 +433,7 @@ public final class WildcatterBlocks implements FuelCycleBlocks, GridBlocks, Nucl
 		add("fused_cutout", FUSED_CUTOUT);
 		add("termination_hv", TERMINATION_HV);
 		add("termination_dist", TERMINATION_DIST);
+		add("street_light", STREET_LIGHT);
 		add("insulator_lv", INSULATOR_LV);
 		add("insulator_dist", INSULATOR_DIST);
 		add("insulator_hv", INSULATOR_HV);
@@ -676,6 +678,7 @@ public final class WildcatterBlocks implements FuelCycleBlocks, GridBlocks, Nucl
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("breaker"), BREAKER_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("fuse"), FUSE_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("termination"), TERMINATION_ENTITY);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("street_light"), STREET_LIGHT_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("receptacle"), RECEPTACLE_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("plug_adapter"), PLUG_ADAPTER_ENTITY);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Wildcatter.id("insulator"), INSULATOR_ENTITY);

@@ -758,5 +758,6 @@
   "block.wildcatter.ground_detector_480": "Ground Detector Lamps (480 V)",
   "block.wildcatter.termination_hv": "Cable Termination (HV outdoor, composite, one phase)",
   "block.wildcatter.termination_dist": "Cold-Shrink Cable Termination (distribution, one phase)",
-  "item.wildcatter.riser_guard": "Riser Guard (U-guard, 8 ft)"
+  "item.wildcatter.riser_guard": "Riser Guard (U-guard, 8 ft)",
+  "block.wildcatter.street_light": "Street Light (LED cobrahead, 93 W, photocontrol)"
 }
