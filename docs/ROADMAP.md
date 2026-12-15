@@ -648,7 +648,7 @@ Spec: `docs/multiblocks/oilfield-follow-ons.md`. Questions, answers and decision
 - **23d, Frasch sulfur:** the Frasch water heater, lift air compressor, Frasch wellhead and sulfur vat, with bleed water to a disposal well.
 - NeoForge scenes `casing_lot`, `oil_mud`, `choke_kill`, `gas_storage`, `frasch`; unit tests `WellControlTest`, `CavernTest`.
 
-## Phase 24 — What the films showed — CURRENT: 24b (approved by Tim 2026-12-14, branch `phase24b`; 24a done 2026-12-13, 24c done 2026-12-14)
+## Phase 24 — What the films showed — DONE (24a 2026-12-13, 24c 2026-12-14, 24b 2026-12-15)
 Spec: docs/phase24-ports-terminations-substations.md; 24a's build plan: docs/phase24a-build-plan.md. 24a real ports on the remaining
 machines (genset and decant tower nozzles to be approved first), then 24c ungrounded systems, then 24b terminations and riser guard.
 24c's build plan: docs/phase24c-build-plan.md (approved 2026-12-14). 24b's build plan: docs/phase24b-build-plan.md (approved 2026-12-14).
@@ -663,7 +663,7 @@ machines (genset and decant tower nozzles to be approved first), then 24c ungrou
   gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower, and the sales-gas station's
   regulator skid, whose outlet flows on its own face but draws no arm, found by episode 8's dry run 10), and a terminal face for the air
   compressor, the 24 V control supply and the motor-operated valve's actuator (each needs a facing and a model change first).
-- Raised by episode 7's filming (Tim, 2026-12-02): a high-voltage cable termination (pothead or outdoor termination) where an
+- **Built in Phase 24b.** Raised by episode 7's filming (Tim, 2026-12-02): a high-voltage cable termination (pothead or outdoor termination) where an
   insulated HV cable rising up a pole meets the bare overhead line at the insulator strings, and a riser guard at the pole's foot. Today
   the cable's end meets the bare jumpers directly and nothing guards the foot (the film keeps the bare part only at the top, about
   19-20 m up). Real basis and values to be proposed before any code.
@@ -673,7 +673,7 @@ machines (genset and decant tower nozzles to be approved first), then 24c ungrou
   scene `big_radial_grid_solves`), about 6x the benchmark's three-phase feeders (`GridSolveBenchmark`, 1.6 ms at 12,000 nodes).
   Investigate the node ordering the circuit build gives the banded solver and the band width it makes (for example a
   bandwidth-reducing ordering such as reverse Cuthill-McKee). docs/grid-performance.md.
-- Raised by the delta-wye dry-type (Tim, 2026-12-02): a delta-wye unit substation (it stays wye-wye for now: it is backfed 480 V to
+- **Built in Phase 24c.** Raised by the delta-wye dry-type (Tim, 2026-12-02): a delta-wye unit substation (it stays wye-wye for now: it is backfed 480 V to
   4.16 kV in many scenes and blueprints, and a delta would unground every backfed 4.16 kV bus); a zig-zag grounding transformer for an
   ungrounded bus; a ground detector (three lamps) for ungrounded buses (NEC 250.21(B)).
 - **Time scale (Tim, 2026-11-10):** a world setting with presets 1:1, 5:1, 10:1, 20:1 and 50:1 that shortens the long waits (reactor heat-up
