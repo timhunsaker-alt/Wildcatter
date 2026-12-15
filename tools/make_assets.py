@@ -3379,6 +3379,8 @@ subprocess.run([sys.executable, "tools/ungrounded_assets.py"], check=True)
 subprocess.run([sys.executable, "tools/terminations_assets.py"], check=True)
 # ---- the street light's loot, tag, recipe and name (docs/street-light.md; models from tools/models/street_light.py) ----------------
 subprocess.run([sys.executable, "tools/street_light_assets.py"], check=True)
+# ---- the floodlight's loot, tag, recipe and name (docs/yard-light.md; models from tools/models/floodlight.py) --------------------
+subprocess.run([sys.executable, "tools/floodlight_assets.py"], check=True)
 # ---- Phase 4.5: the true-size part models (tools/models/), drawn in the materials in art/final/mat ----------------------
 subprocess.run([sys.executable, "tools/models/build.py"], check=True)
 

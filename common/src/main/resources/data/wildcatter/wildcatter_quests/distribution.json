@@ -147,6 +147,21 @@
       ]
     },
     {
+      "id": "floodlight",
+      "title": "Light the yard",
+      "icon": "wildcatter:floodlight",
+      "text": "Bolt a floodlight onto the yard's steel, a wall or a pole and feed it a hot and the neutral: the 120/240 V secondary, or one phase and the neutral of the plant's 480 V system. Its photocontrol lights it at dusk: 187 W each, all night.",
+      "requires": [
+        "substation"
+      ],
+      "tasks": [
+        {
+          "item": "wildcatter:floodlight",
+          "count": 1
+        }
+      ]
+    },
+    {
       "id": "switchgear",
       "title": "MV switchgear",
       "icon": "wildcatter:mv_switchgear_main",

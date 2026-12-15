@@ -1392,6 +1392,10 @@ public final class Tuning {
 	public static final long NIGHT_FROM_TICK = 13_000;             // DECIDED S1 (a): the photocontrol reads dark from 13,000 (the moon up)
 	public static final long NIGHT_UNTIL_TICK = 23_000;            // until 23,000 ticks of the day
 	public static final int PHOTOCONTROL_CHECK_TICKS = 20;         // how often it looks at the sky
+	// The floodlight (docs/yard-light.md; Tim, 2026-12-15): Lithonia RSXF2 LED flood, P4 package, MVOLT driver (120-277 V)
+	public static final double FLOODLIGHT_WATTS = 187.0;           // DECIDED Y1 (a): P4 system watts, RSXF2 spec sheet "Electrical Load"
+	public static final double FLOODLIGHT_POWER_FACTOR = 0.99;     // 187 W / (277 V x 0.68 A), the same table (sheet: "> 90%")
+	public static final int FLARE_LIGHT = 15;                      // DECIDED F1 (a): the flare's tip cell while it burns
 	// Induction motors (docs/phase3-three-phase.md)
 	public static final double MOTOR_POWER_FACTOR = 0.80;
 	public static final double MOTOR_LOCKED_ROTOR_MULTIPLE = 6.0;      // starting current, NEMA design B

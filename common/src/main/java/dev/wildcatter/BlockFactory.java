@@ -209,6 +209,13 @@ final class BlockFactory {
 				.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), part));
 	}
 
+	/** The flare stack: a lease part whose tip cell gives light while it burns (docs/yard-light-and-flare-light-plan.md, DECIDED F1 (a), F2 (a)). */
+	static Block flareStack() {
+		return block(dev.wildcatter.block.LeasePartBlock.Part.FLARE_STACK.id(), props -> new dev.wildcatter.block.FlareStackBlock(props.mapColor(MapColor.COLOR_GRAY)
+				.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
+				.lightLevel(state -> state.getValue(dev.wildcatter.block.FlareStackBlock.LIT) ? Tuning.FLARE_LIGHT : 0)));
+	}
+
 	static Block rigPart(dev.wildcatter.block.RigPartBlock.Part part) {
 		return block(part.id(), props -> new dev.wildcatter.block.RigPartBlock(props.mapColor(MapColor.COLOR_YELLOW)
 				.strength(4.0F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), part));

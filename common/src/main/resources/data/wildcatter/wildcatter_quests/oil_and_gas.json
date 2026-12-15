@@ -124,7 +124,7 @@
       "id": "lease",
       "title": "The lease",
       "icon": "wildcatter:separator",
-      "text": "Pipe the wells into a separator: gas off the top, oil and water out of the back. A flare burns gas nobody takes; an injection pump sends water to a disposal well.",
+      "text": "Pipe the wells into a separator: gas off the top, oil and water out of the back. A flare burns gas nobody takes, and lights the lease at night; an injection pump sends water to a disposal well.",
       "requires": [
         "oil_well",
         "gas_well"

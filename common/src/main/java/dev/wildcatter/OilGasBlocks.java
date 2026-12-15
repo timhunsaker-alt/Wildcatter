@@ -36,7 +36,7 @@ public interface OilGasBlocks {
 	Block SEPARATOR = leasePart(dev.wildcatter.block.LeasePartBlock.Part.SEPARATOR);
 	Block STOCK_TANK = leasePart(dev.wildcatter.block.LeasePartBlock.Part.STOCK_TANK);
 	Block WATER_TANK = leasePart(dev.wildcatter.block.LeasePartBlock.Part.WATER_TANK);
-	Block FLARE_STACK = leasePart(dev.wildcatter.block.LeasePartBlock.Part.FLARE_STACK);
+	Block FLARE_STACK = flareStack();
 	Block INJECTION_PUMP = leasePart(dev.wildcatter.block.LeasePartBlock.Part.INJECTION_PUMP);
 	Block DISPOSAL_WELLHEAD = block("disposal_wellhead", props -> new dev.wildcatter.block.DisposalWellheadBlock(props.mapColor(MapColor.COLOR_GREEN)
 			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));

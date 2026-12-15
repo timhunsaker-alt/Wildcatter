@@ -259,3 +259,19 @@ Code (common):
   Not a settled decision, but the model's Loads line could say so (above).
 - **The sheet's currents round:** at 120, 208 and 240 V, 187 W / (V x A) comes to 1.00; at 347 and 480 V above 1.0. PF 0.99 is
   taken at 277 V and sits inside the sheet's ">90%". The street light took its 0.99 the same way.
+
+## Values the build needed
+Recorded while building (2026-12-15). None changes a decided mechanic; the drawn sizes are marked *(proposed)*.
+
+| Value | Used | Basis |
+|---|---|---|
+| Which pair it draws from with both tiers touching | the INDUSTRIAL pair while it is energised, else the LOW pair *(proposed, as planned)* | Y2 (c); the two pairs are separate nodes and a port meets only its own tier |
+| Head drawn | 719 x 340 mm, 76 mm thick, heat-sink fins on its back | RSXF2 spec sheet, "Specifications" |
+| Aim drawn | 45° below horizontal on a wall or a ceiling, 45° above on a floor *(proposed)* | the sheet allows any aim in 5° steps up to 90° above horizontal |
+| Tilt arm (wall) | from a wall plate to the head's back, about 0.4 m *(proposed)* | the sheet gives 193 mm of arm height, not the arm's reach |
+| Yoke (floor, ceiling) | base plate, post, cross bar and two arms to trunnions 0.45 m from the mount *(proposed)* | the sheet's text gives no yoke drawing |
+| Photocell drawn | about 85 mm across, 65 mm tall *(proposed)*, as the street light's | a typical ANSI C136 twist-lock control |
+| What holds it | a wood pole beside it (wall mount), or a sturdy face of the block it is fixed to (vanilla `isFaceSturdy`) | Y4 (a) |
+| Flare light set | on the flame's own on/off edge (checked every 4 ticks, the flame held 2 s after the gas stops), without neighbour updates | F1 (a), F2 (a); the plan's performance note |
+| Test gas | `SeparatorBlockEntity.testGas`, a game test hook filling its gas side | the flare takes only what a separator holds above three quarters |
+| 277 V test feed | a 480 V set's three-phase cable (one phase and the neutral) instead of a panelboard's 1-pole branch | same voltage and wiring rule; keeps the scene small |

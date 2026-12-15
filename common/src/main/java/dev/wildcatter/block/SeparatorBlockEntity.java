@@ -108,6 +108,12 @@ public class SeparatorBlockEntity extends BlockEntity implements Inspectable, Bi
 		return oil;
 	}
 
+	/** Game test hook: its gas side filled to {@code m3} (at most its hold), as if its wells had sent it. */
+	public void testGas(double m3) {
+		gas = Math.min(Tuning.SEPARATOR_GAS_HOLD, m3);
+		setChanged();
+	}
+
 	// ---- separating -----------------------------------------------------------------------------------------------------------
 	public static void tick(Level level, BlockPos pos, BlockState state, SeparatorBlockEntity sep) {
 		if ((level.getGameTime() + pos.hashCode()) % Tuning.WELL_INTERVAL != 0 || !(level instanceof ServerLevel)) {

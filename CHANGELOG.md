@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Floodlight and the flare's light
+- **Floodlight** (LED flood, 187 W): for plant yards, substations and pipe racks. Click it onto a wall, a ceiling, a floor or a steel
+  member (it bolts on by its yoke), or onto a pole's side (it aims away from the pole); it comes down when whatever holds it goes.
+  Its driver runs on either system: a hot and the neutral of the 120/240 V secondary (230 V IEC), or one phase and the neutral of the
+  480 V system (277 V; 230 V IEC). With both touching it, it runs on the 480 V side and never joins the two. Its photocontrol lights
+  it only at night and only while it has power: light level 15. Click it to read it ("Floodlight 187 W, 277 V (480 V tier),
+  photocontrol: dark, ON").
+- Recipe: an electric lamp, three iron ingots, a copper ingot, a glass pane and a steel ingot. Field Manual: YARD AND PLANT LIGHTING.
+  Quest: "Light the yard" (distribution, after the unit substation).
+- **The flare stack lights its surroundings** while it burns: its tip gives light level 15, whatever the flow, and goes dark with
+  the flame.
+- Fix: a medium-voltage switchgear main no longer crashes the server when a section of its lineup was not built into the same
+  circuit (for example one placed in the same tick); its bus differential skips that section's currents for that solve.
+
 ### Street light
 - **Street light** (LED cobrahead, 93 W): hangs on a pole's side facing away from it, like a fused cutout, and comes down with its
   pole. Feed it like a lamp: a hot and the neutral of the 120/240 V secondary (230 V IEC) touching it. Its photocontrol lights it

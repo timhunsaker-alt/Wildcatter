@@ -59,6 +59,28 @@ public class FlareStackBlockEntity extends BlockEntity implements Inspectable, B
 		}
 		flare.quiet = flare.burned > 1e-6 ? 0 : flare.quiet + 1;
 		flare.running.update(flare, flare.quiet < 10);   // the flame dies back two seconds after the gas stops
+		flare.light(level);
+	}
+
+	/**
+	 * The tip's light (DECIDED F1 (a), F2 (a)): the top cell is LIT while the flame burns. It follows the flame's on/off edge (already
+	 * held two seconds after the gas stops), so a steady flare never relights; set without neighbour updates.
+	 */
+	private void light(Level level) {
+		BlockPos tip = worldPosition.above(TIP);
+		BlockState there = level.getBlockState(tip);
+		boolean on = burning();
+		if (there.getBlock() instanceof FlareStackBlock && there.getValue(FlareStackBlock.LIT) != on) {
+			level.setBlock(tip, there.setValue(FlareStackBlock.LIT, on), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+		}
+	}
+
+	/** The tip cell: the top of the 10 m column. */
+	public static final int TIP = 9;
+
+	/** The tip cell's position. */
+	public BlockPos tip() {
+		return worldPosition.above(TIP);
 	}
 
 	/** Client side: the flame at the tip while it burns, and its roar. */
@@ -80,7 +102,7 @@ public class FlareStackBlockEntity extends BlockEntity implements Inspectable, B
 	@Override
 	public Component inspect() {
 		return Component.literal("Flare stack (10 m): " + (burning()
-				? String.format("BURNING %.2f m3/s of gas the lease cannot use", burned * 20.0 / Tuning.WELL_INTERVAL)
+				? String.format("BURNING %.2f m3/s of gas the lease cannot use, lighting the lease", burned * 20.0 / Tuning.WELL_INTERVAL)
 				: "pilot lit, nothing to burn (it takes only the excess gas of a separator or a gas plant, through the bottom cell)"));
 	}
 

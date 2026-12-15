@@ -114,6 +114,9 @@ public interface GridBlocks {
 	/** The street light (docs/street-light.md; Tim, 2026-12-15): an LED cobrahead (Cooper Streetworks Archeon Large, PA3-90), 93 W, on a pole. */
 	Block STREET_LIGHT = block("street_light", props -> new dev.wildcatter.block.StreetLightBlock(props.mapColor(MapColor.COLOR_GRAY)
 			.strength(1.0F, 3.0F).sound(SoundType.METAL).lightLevel(state -> state.getValue(dev.wildcatter.block.StreetLightBlock.LIT) ? 15 : 0)));
+	/** The floodlight (docs/yard-light.md; Tim, 2026-12-15): a Lithonia RSXF2 LED flood, P4, 187 W, on a pole, a wall or steel. */
+	Block FLOODLIGHT = block("floodlight", props -> new dev.wildcatter.block.FloodlightBlock(props.mapColor(MapColor.COLOR_GRAY)
+			.strength(1.0F, 3.0F).sound(SoundType.METAL).lightLevel(state -> state.getValue(dev.wildcatter.block.FloodlightBlock.LIT) ? 15 : 0)));
 	/** A fused cutout: the 12.47 kV fuse on a pole. Its link drops open when it blows and a new link (a copper ingot) renews it. */
 	Block FUSED_CUTOUT = block("fused_cutout", props -> new FuseBlock(props.mapColor(MapColor.TERRACOTTA_ORANGE)
 			.strength(1.5F).sound(SoundType.GLASS), Voltage.DISTRIBUTION));

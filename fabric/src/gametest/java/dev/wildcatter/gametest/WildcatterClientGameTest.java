@@ -373,6 +373,12 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("streetLights")) {
 				streetLights(context, server);   // docs/street-light.md (Tim, 2026-12-15)
 			}
+			if (only("floodlights")) {
+				floodlights(context, server);   // docs/yard-light.md (Tim, 2026-12-15)
+			}
+			if (only("flareAtNight")) {
+				flareAtNight(context, server);   // docs/yard-light-and-flare-light-plan.md, part 2 (Tim, 2026-12-15)
+			}
 			fieldManual(server);
 		}
 	}
@@ -595,6 +601,123 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		check(day.contains("photocontrol: daylight, OFF"), "by day the street light should be off: " + day);
 		server.runCommand("tp @p 10 " + up + " 10");
 		System.out.println("[wildcatter-test] streetLights ok:" + all + " | day " + day);
+	}
+
+	/**
+	 * A small yard lit by floodlights at night (docs/yard-light.md): the 120 V starter plant, its single-phase cable east along the
+	 * ground under a steel pipe rack (iron columns 2 m either side of the cable, beams across 5 m up, three steel lines along the top),
+	 * a floodlight under each of the rack's three beams fed by the cable rising beneath it, and one on a 30 ft pole beyond the rack's
+	 * end, aiming back along it. At midnight every one reads dark and ON at about 187 W on the 120 V tier; screenshotted from beside
+	 * the rack; by day they are off.
+	 */
+	private void floodlights(ClientGameTestContext context, TestServerContext server) {
+		int z = -18600;
+		int[] bents = {18, 26, 34};
+		int pole = 42;
+		server.runCommand("tp @p 30 " + (up + 3) + " " + (z + 16) + " 180 0");
+		context.waitTicks(20);
+		for (int x = 6; x <= 48; x += 14) {
+			server.runCommand("fill " + x + " " + y + " " + (z - 6) + " " + Math.min(x + 13, 48) + " " + (y + 12) + " " + (z + 6) + " minecraft:air");
+			server.runCommand("fill " + x + " " + (y - 1) + " " + (z - 6) + " " + Math.min(x + 13, 48) + " " + (y - 1) + " " + (z + 6) + " minecraft:gravel");
+		}
+		plant(server, z);
+		String cable = "wildcatter:single_phase_cable";
+		for (int x = 12; x <= pole - 1; x++) {
+			put(server, x, up, z, cable);
+		}
+		for (int bx : bents) {
+			// the bent: two columns and a beam across, 5 m up
+			for (int h = up; h <= up + 4; h++) {
+				put(server, bx, h, z - 2, "minecraft:iron_block");
+				put(server, bx, h, z + 2, "minecraft:iron_block");
+			}
+			for (int k = -2; k <= 2; k++) {
+				put(server, bx, up + 5, z + k, "minecraft:iron_block");
+			}
+			for (int h = up + 1; h <= up + 3; h++) {
+				put(server, bx, h, z, cable);   // the drop up to the light
+			}
+			put(server, bx, up + 4, z, "wildcatter:floodlight[face=ceiling,facing=east]");
+		}
+		for (int x = bents[0]; x <= bents[bents.length - 1]; x++) {
+			for (int k : new int[] {-1, 1}) {
+				put(server, x, up + 6, z + k, "minecraft:iron_block");   // the steel lines along the rack's top (drawn as iron)
+			}
+		}
+		placeBig(server, WildcatterBlocks.WOOD_POLE_30, new BlockPos(pole, up, z), net.minecraft.core.Direction.NORTH);
+		for (int h = up; h <= up + 5; h++) {
+			put(server, pole - 1, h, z, cable);   // up the pole's west side to the light
+		}
+		put(server, pole - 1, up + 6, z, "wildcatter:floodlight[face=wall,facing=west]");
+		context.waitTicks(20);
+		server.runCommand("time set 18000");   // midnight: the photocontrols read dark (DECIDED Y3 (a), as S1 (a))
+		server.runCommand("weather clear");
+		server.runCommand("tp @p 22 " + (up + 3) + " " + (z + 9) + " 150 8");   // south-west of the rack, looking along it
+		context.waitTicks(200);
+		StringBuilder all = new StringBuilder();
+		int[][] lights = {{bents[0], up + 4}, {bents[1], up + 4}, {bents[2], up + 4}, {pole - 1, up + 6}};
+		for (int[] l : lights) {
+			String r = read(server, l[0], l[1], z);
+			all.append(" | ").append(r);
+			check(r.matches("Floodlight (18[5-9]) W, \\d+ V \\(" + Voltage.LOW.label() + " tier\\), photocontrol: dark, ON.*"),
+					"each floodlight should be on at night at 187 W on the " + Voltage.LOW.label() + " tier: " + r);
+		}
+		context.takeScreenshot("wildcatter-floodlights-night");
+		server.runCommand("time set day");
+		context.waitTicks(60);
+		String day = read(server, bents[0], up + 4, z);
+		check(day.contains("photocontrol: daylight, OFF"), "by day the floodlight should be off: " + day);
+		server.runCommand("tp @p 10 " + up + " 10");
+		System.out.println("[wildcatter-test] floodlights ok:" + all + " | day " + day);
+	}
+
+	/**
+	 * A flare burning at night (docs/yard-light-and-flare-light-plan.md, DECIDED F1 (a), F2 (a)): a separator whose gas side is kept
+	 * full, its gas nozzle piped to a flare stack. Once it burns, its tip cell reads LIT (light 15); screenshotted at midnight from the
+	 * pad; with the gas stopped the light goes with the flame.
+	 */
+	private void flareAtNight(ClientGameTestContext context, TestServerContext server) {
+		int z = -19000;
+		server.runCommand("tp @p 10 " + (up + 3) + " " + (z + 16) + " 180 0");
+		context.waitTicks(20);
+		for (int x = 0; x <= 28; x += 14) {
+			server.runCommand("fill " + x + " " + y + " " + (z - 8) + " " + (x + 13) + " " + (y + 14) + " " + (z + 14) + " minecraft:air");
+			server.runCommand("fill " + x + " " + (y - 1) + " " + (z - 8) + " " + (x + 13) + " " + (y - 1) + " " + (z + 14) + " minecraft:gravel");
+		}
+		placeBig(server, WildcatterBlocks.SEPARATOR, new BlockPos(10, up, z), net.minecraft.core.Direction.NORTH);   // x 10-11, z..z+3
+		for (int[] c : new int[][] {{10, up + 2, z + 3}, {10, up + 2, z + 4}, {10, up + 2, z + 5}, {10, up + 1, z + 5}, {10, up, z + 5}}) {
+			put(server, c[0], c[1], c[2], "wildcatter:gas_line");
+		}
+		placeBig(server, WildcatterBlocks.FLARE_STACK, new BlockPos(10, up, z + 6), net.minecraft.core.Direction.NORTH);
+		BlockPos sep = new BlockPos(10, up, z), tip = new BlockPos(10, up + dev.wildcatter.block.FlareStackBlockEntity.TIP, z + 6);
+		Runnable feed = () -> server.computeOnServer(srv -> {
+			if (srv.overworld().getBlockEntity(sep) instanceof dev.wildcatter.block.SeparatorBlockEntity s) {
+				s.testGas(Tuning.SEPARATOR_GAS_HOLD);
+			}
+			return null;
+		});
+		server.runCommand("time set 18000");
+		server.runCommand("weather clear");
+		server.runCommand("tp @p 22 " + (up + 2) + " " + (z + 20) + " 150 -12");   // south-east of the pad, looking up at the stack
+		for (int i = 0; i < 50; i++) {
+			feed.run();
+			context.waitTicks(4);
+		}
+		boolean lit = server.computeOnServer(srv -> srv.overworld().getBlockState(tip).getValue(dev.wildcatter.block.FlareStackBlock.LIT));
+		String burning = read(server, 10, up, z + 6);
+		check(lit && burning.contains("BURNING"), "the flare should burn with its tip lit: " + burning + ", lit " + lit);
+		feed.run();
+		context.takeScreenshot("wildcatter-flare-night");
+		for (int i = 0; i < 5; i++) {
+			feed.run();
+			context.waitTicks(4);
+		}
+		context.waitTicks(100);   // the gas stopped: the flame dies back, and its light with it
+		boolean after = server.computeOnServer(srv -> srv.overworld().getBlockState(tip).getValue(dev.wildcatter.block.FlareStackBlock.LIT));
+		check(!after, "with the gas stopped the flare's tip should go dark: " + read(server, 10, up, z + 6));
+		server.runCommand("time set day");
+		server.runCommand("tp @p 10 " + up + " 10");
+		System.out.println("[wildcatter-test] flareAtNight ok: " + burning);
 	}
 
 	/** WILDCATTER_ONLY=sceneA,sceneB runs just those scenes while working on them; unset, every scene runs. */
