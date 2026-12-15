@@ -1,7 +1,7 @@
 # Plan: a real top drive on the land rig
 
-**Status: PLAN ONLY, for approval.** Tim approved planning it on 2026-12-15. Nothing is built; every line marked **DECISION** is
-open. Branch `top-drive-plan` (from master).
+**Approved (Tim, 2026-12-15), every recommendation:** DECIDED D1 (a), D2 (b), D3 (b), D4 (c), D5 (b), D6 (b), D7 (a).
+Built on branch `top-drive-plan` (from master).
 
 **Why.** The release trailer opens on the top drive and drill pipe turning at 120 rpm
 (videos/cinematic/01_wildcatter-release-trailer/CONCEPT.md, shot 1). The v2 take reads as a flicker on a dark collar, not a
@@ -62,11 +62,11 @@ https://nov.com/media/nov/files/products/rig/rig-equipment/top-drive-systems/tds
 The game's 120 rpm (`Tuning.TOP_DRIVE_RPM`) is inside 0-182 rpm. 400 hp at 120 rpm is about 17,500 ft-lb, under the 22,288
 ft-lb continuous rating. The doc's 300 kW is 400 hp.
 
-For comparison (DECISION D1), the larger **NOV TDS-11SA / TDS-11-800**: 500 tons, 2 x 400 hp, 37,100 ft-lb continuous at
+For comparison (D1), the larger **NOV TDS-11SA / TDS-11-800**: 500 tons, 2 x 400 hp, 37,100 ft-lb continuous at
 110 rpm, max 228 rpm, working height 19 ft (5,791 mm), 28,000 lb (12,700 kg). Source: NOV TDS-11SA flyer,
 https://assets.nov.com/NCP4N68N/at/c2h2kf9hppx95c5rh4jk/240776-EE-RE-TDS-11SA-FLYR-WEB.pdf
 
-**DECISION D1: which top drive.**
+**DECIDED D1 (a) (Tim, 2026-12-15): which top drive.**
 - **(a)** NOV TDS-10SH, 250 t, 400 hp: matches the doc's rating and power and the drive house's 300 kW load. Nothing in the game
   changes but the drawing.
 - **(b)** NOV TDS-11SA, 500 t, 800 hp: a bigger-looking unit (two motors), but it changes the doc's rating and the drilling load
@@ -105,7 +105,7 @@ S = h - 1.5 as today, so the pipe, the stand's travel and every number in the ga
   `traveling_block`; `top_drive_links` and `top_drive_elevator` (the links' upper and lower halves and the elevator, turned about
   the link adapter's pins by one angle, D4). Optional parts from D2: `drill_line`; from D5: `land_rig_pipe`.
 
-**DECISION D2: what is redrawn round it.**
+**DECIDED D2 (b) (Tim, 2026-12-15): what is redrawn round it.**
 - **(a)** The top drive only (with its hook and traveling block, resized as above); the mast, its torque track and the drawworks
   as they are.
 - **(b)** (a), plus the drill line: the lines from the crown's sheaves down to the traveling block, drawn as one part stretched to
@@ -115,14 +115,14 @@ S = h - 1.5 as today, so the pipe, the stand's travel and every number in the ga
 - **(c)** (b), plus the drawworks redrawn.
 - **Recommendation: (b).** The drill line shows the hoisting; the drawworks is not in the shot and already turns.
 
-**DECISION D3: smooth descent.**
+**DECIDED D3 (b) (Tim, 2026-12-15): smooth descent.**
 - **(a)** As today: the head steps down 1 m for each metre drilled, eased at 8 m/s.
 - **(b)** The server also sends the drilling rate (metres a second, sent when it changes by more than 10 % or stops *(proposed)*).
   The client moves the head down continuously at that rate from the last metre's height, held within that metre
   (`36 - stand - min(0.999, rate x time since the last metre)`). No change to drilling.
 - **Recommendation: (b).** A power-limited rig, like the trailer's or the test's, otherwise visibly steps.
 
-**DECISION D4: the elevator links while drilling.** At the end of a stand the link adapter is about 2 m above the floor, so the
+**DECIDED D4 (c) (Tim, 2026-12-15): the elevator links while drilling.** At the end of a stand the link adapter is about 2 m above the floor, so the
 3.05 m links hanging straight put the elevator 1 m through the rotary table.
 - **(a)** Hang straight, and accept the elevator clipping the floor in the last metres of each stand.
 - **(b)** A fixed tilt toward the V-door, about 45° *(proposed)*, all the time while drilling.
@@ -130,13 +130,13 @@ S = h - 1.5 as today, so the pipe, the stand's travel and every number in the ga
   as a driller does with the link tilt when drilling down *(proposed)*. Back to straight in a connection.
 - **Recommendation: (c).** It never clips, and it is how the link tilt is used.
 
-**DECISION D5: the land rig's drill pipe.** The land rig draws the small rig's NPS 2 pipe (60 mm) for its 8.5 in hole.
+**DECIDED D5 (b) (Tim, 2026-12-15): the land rig's drill pipe.** The land rig draws the small rig's NPS 2 pipe (60 mm) for its 8.5 in hole.
 - **(a)** Keep it.
 - **(b)** A new `land_rig_pipe` part: 5 in drill pipe (127 mm), with 6⅝ in (168 mm) tool joints every 9 m (the stand's three
   joints), in the TDS-10SH's pipe range; a hardbanding mark on each tool joint so the turning reads *(mark proposed)*.
 - **Recommendation: (b).** The trailer's subject is the pipe turning, and the hole is already 8.5 in.
 
-**DECISION D6: colours.**
+**DECIDED D6 (b) (Tim, 2026-12-15): colours.**
 - **(a)** As today: the `engine` paint, the same as the mast.
 - **(b)** Gearbox, pipe handler, dolly and swivel in `grey` (ANSI 61); the motor in `blue` (ANSI 70, as the drawworks and pump
   motors); bail, hook, links and elevator `iron`; saver sub and IBOPs `steel` with a `brass` mark; gooseneck hose `rubber`;
@@ -144,7 +144,7 @@ S = h - 1.5 as today, so the pipe, the stand's travel and every number in the ga
 - **Recommendation: (b).** In the engine paint the top drive disappears against the mast. (The real unit's paint is not stated in
   the brochure, so it is not copied.)
 
-**DECISION D7: a sound loop.** CONCEPT.md says "no rig sound loop".
+**DECIDED D7 (a) (Tim, 2026-12-15): a sound loop.** CONCEPT.md says "no rig sound loop".
 - **(a)** Out of scope.
 - **(b)** A top-drive motor and gear loop while it drills (a Ludo sound, a new task).
 - **Recommendation: (a).**
