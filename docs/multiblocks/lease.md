@@ -19,7 +19,7 @@ Game wells flow about a hundred times a real stripper well; that rate was alread
 | `separator` | 2 x 2 x 4 | Horizontal three-phase production separator, 36 in x 10 ft, 125 psi working pressure, on a skid with its pneumatic level controllers, dump valves, sight glasses, relief valve and gauges. No power: the vessel's pressure and the level controllers' gas do the work. It handles up to 20 L/s of liquid (four pumpjacks) and 1.5 m3/s of gas (about 4.5 million scf a day). It holds 800 L of oil, 800 L of water and 10 m3 of gas. |
 | `stock_tank` | 4 x 6 x 4 (drawn round) | 400 bbl API 12F welded steel stock tank, 12 ft across and 20 ft tall: 64,000 L. Thief hatch, gauge board, ladder and walkway on top. Holds one product, set by its first fill (crude, condensate sold as crude, or diesel). |
 | `water_tank` | 4 x 6 x 4 (drawn round) | The same 400 bbl tank in fiberglass for produced water: 64,000 L. |
-| `flare_stack` | 1 x 10 x 1 | Elevated flare 10 m tall: the knockout pot at its foot, the riser, the flare tip with its pilot. |
+| `flare_stack` | 1 x 10 x 1 | Elevated flare 10 m tall: the knockout pot at its foot, the riser, the flare tip with its pilot. While it burns its tip cell gives light level 15 (2026-12-15, docs/yard-light-and-flare-light-plan.md, DECIDED F1 (a), F2 (a)): a burning flare lights its surroundings at night. |
 | `injection_pump` | 2 x 1 x 6 | Horizontal multistage centrifugal pump (H-pump) for saltwater disposal: a 100 hp (75 kW) 480 V three-phase motor at 3,560 rpm (2,960 on IEC worlds, read from the standard), thrust chamber and the pump barrel. About 10 L/s at 6 MPa (870 psi): 60 kW of water power at 80 % efficiency. |
 | `disposal_wellhead` | 1 | Saltwater disposal (SWD) wellhead: casing head, tubing head, the injection wing with its check valve and gauge, about 1 m tall. It stands in the hole cell of a dry hole (on the top casing), and takes water from an injection pump. |
 
@@ -62,7 +62,8 @@ layer 0      T: the motor's terminal box, the north and west faces of the main c
   under half full. It splits the stream: oil out of the oil nozzle (a gas well's condensate goes this way, as crude), water out of
   the water nozzle, gas out of the top.
 - **Gas.** Fireboxes, gas gensets and the steam plant's burner take gas from the gas run. A flare on the run takes only what the
-  separator holds above three quarters full: its back-pressure valve to the flare opens on high pressure. With nowhere for the gas
+  separator holds above three quarters full: its back-pressure valve to the flare opens on high pressure. While it burns, its tip
+  gives light level 15, whatever the flow; the pilot alone gives none. With nowhere for the gas
   to go the separator fills and shuts in: SHUT IN, gas has nowhere to go. A shut-in separator takes nothing from its wells, and the
   pumpjacks stop when their flowline backs up.
 - **Oil.** It goes to stock tanks, or straight to a refinery. Full tanks shut the separator in the same way. Crude buckets come
