@@ -40,7 +40,7 @@ public class ValveRenderer implements BlockEntityRenderer<ValveBlockEntity, Valv
 	@Override
 	public void extractRenderState(ValveBlockEntity valve, State state, float partialTick, Vec3 cameraPos, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderState.extractBase(valve, state, crumbling);
-		long now = System.nanoTime();
+		long now = RenderClock.nanos();
 		valve.shownPosition = Boxes.ease(valve.shownPosition, valve.position(), valve.shownAt, now);
 		valve.shownAt = now;
 		state.position = valve.shownPosition;

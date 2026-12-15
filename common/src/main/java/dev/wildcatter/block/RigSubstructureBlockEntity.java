@@ -1732,7 +1732,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 	/** Client side: the top drive's height, easing toward where the stand puts it (back to the top in a connection). */
 	private float head() {
 		float target = connection > 0 || phase != Phase.DRILLING ? TOP_DRIVE_TOP : TOP_DRIVE_TOP - stand;
-		long now = System.nanoTime();
+		long now = dev.wildcatter.client.RenderClock.nanos();
 		if (Float.isNaN(shownHead)) {
 			shownHead = target;
 		} else {

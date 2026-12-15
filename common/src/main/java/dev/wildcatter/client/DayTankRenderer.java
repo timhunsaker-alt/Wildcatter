@@ -34,7 +34,7 @@ public class DayTankRenderer implements BlockEntityRenderer<DayTankBlockEntity, 
 	@Override
 	public void extractRenderState(DayTankBlockEntity tank, State state, float partialTick, Vec3 cameraPos, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderState.extractBase(tank, state, crumbling);
-		long now = System.nanoTime();
+		long now = RenderClock.nanos();
 		tank.shownLevel = Boxes.ease(tank.shownLevel, Math.max(0, Math.min(1, tank.waterLevel())), tank.shownAt, now);
 		tank.shownAt = now;
 		state.level = tank.shownLevel;

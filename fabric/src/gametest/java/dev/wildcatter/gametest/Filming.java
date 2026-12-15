@@ -100,6 +100,8 @@ public final class Filming {
 	private long grabbed, written, dropped, resizing, startNanos;
 	/** Frames grabbed so far, for the test thread (the film's time is this over 60 at 60 fps). */
 	private volatile long frameCount;
+	/** 60 fps: frames drawn since the take started, the film's clock for the drawn moving parts ({@code RenderClock}): each is 1/60 s. */
+	private volatile long framesDrawn;
 	/**
 	 * 60 fps takes: run on the client thread at the start of every frame, once the frame before is filmed, with the frames grabbed so
 	 * far (Bfs01Episode glides its drawn cursor a frame at a time with it, so a cursor move is as smooth as the camera's).
@@ -192,6 +194,10 @@ public final class Filming {
 				((Clock) client.getDeltaTracker()).wildcatterFilmStart();
 			}
 			active = film;
+			if (steady) {
+				// the rotors and eased parts follow the film's frames, not the wall clock (docs/film-clock-and-street-light-plan.md, part 1)
+				dev.wildcatter.client.RenderClock.install(() -> film.framesDrawn * 1_000_000_000L / OUT_FPS);
+			}
 			System.out.println(TAG + "filming the game's frames: " + scene + " drawn at " + w + "x" + h + (doubled ? ", doubled" : "") + ", "
 					+ (steady ? OUT_FPS + " frames a second of game time (" + FRAMES_PER_TICK + " a tick)" : TICK_FPS + " frames a second of game time (one a tick)")
 					+ ", to " + out);
@@ -267,6 +273,7 @@ public final class Filming {
 		if (film == null || !film.steady || film.closed) {
 			return 0;
 		}
+		film.framesDrawn++;
 		if (!film.stopping) {
 			film.grab(film.client);
 			java.util.function.LongConsumer each = perFrame;
@@ -530,6 +537,7 @@ public final class Filming {
 		waitNanos = waitedBefore;   // the end's wait is not the take's
 		closed = true;
 		active = null;
+		dev.wildcatter.client.RenderClock.remove();   // the wall clock again, carried on from the film's
 		try {
 			queue.put(END);
 			writer.join(120_000);

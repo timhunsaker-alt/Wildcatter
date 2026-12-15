@@ -52,7 +52,7 @@ public class KineticRenderer<T extends BlockEntity & Kinetic> implements BlockEn
 	public void extractRenderState(T machine, State state, float partialTick, Vec3 cameraPos, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderState.extractBase(machine, state, crumbling);
 		state.facing = machine.facing();
-		state.angle = machine.spin().angle(System.nanoTime(), machine.displayDivisor());
+		state.angle = machine.spin().angle(RenderClock.nanos(), machine.displayDivisor());
 		state.rotors.clear();
 		state.rotors.addAll(machine.rotors());
 		state.runs.clear();

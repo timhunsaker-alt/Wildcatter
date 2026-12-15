@@ -367,6 +367,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("terminations")) {
 				terminations(context, server);   // Phase 24b (Tim, 2026-12-14)
 			}
+			if (only("filmClock")) {
+				filmClock(context, server);   // docs/film-clock-and-street-light-plan.md, part 1 (Tim, 2026-12-15)
+			}
 			fieldManual(server);
 		}
 	}
@@ -417,6 +420,98 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		check(arrived.startsWith("yes") && !there.contains("NO SITE") && !there.contains("TRAVEL"), "the ring crane should travel 101 m along its rails and find its site in reach: " + there);
 		context.takeScreenshot("wildcatter-ring-crane-arrived");
 		System.out.println("[wildcatter-test] ringTravel ok: " + there);
+	}
+
+	/**
+	 * Rotors on the film's clock (docs/film-clock-and-street-light-plan.md, part 1): a pumpjack on 480 V (as {@code motors}) turns at 9
+	 * strokes a minute; a film60 take of it is slowed on purpose (each frame held 50 ms more), so the take runs slower than real time.
+	 * Its crank, read every frame on {@code RenderClock}, turns one stroke in 400 film frames (60 s / 9 x 60 fps), within one frame,
+	 * where on the wall clock it would turn one in far fewer. Off the Mac, or with no ffmpeg (no 60 fps take), it says so and checks
+	 * only that the wall clock is back.
+	 */
+	private void filmClock(ClientGameTestContext context, TestServerContext server) {
+		int z = -17800;
+		int px = 15;
+		server.runCommand("tp @p 14 " + (up + 3) + " " + (z + 9) + " 200 20");
+		context.waitTicks(20);
+		server.runCommand("fill 6 " + (y - 1) + " " + (z - 4) + " 26 " + (y + 6) + " " + (z + 4) + " minecraft:air");
+		server.runCommand("fill 6 " + (y - 1) + " " + (z - 4) + " 26 " + (y - 1) + " " + (z + 4) + " minecraft:stone");
+		long seed = -1;
+		for (long s = 1; s < 2_000_000 && seed < 0; s++) {
+			Reservoir oil = fieldAnyRule(s, px + 6, z);   // under its wellhead
+			if (oil != null && oil.kind() == Reservoir.Kind.OIL && oil.units() > 10_000) {
+				seed = s;
+			}
+		}
+		check(seed >= 0, "no seed puts an oil field under the film clock's pumpjack");
+		ReservoirData.testSeed = seed;
+		try {
+			BlockPos set = new BlockPos(11, up, z);
+			genset(server, set, net.minecraft.core.Direction.NORTH, false);
+			put(server, 12, up, z, "wildcatter:cable_industrial");
+			put(server, 13, up, z, "wildcatter:industrial_plastic_wire_hot[conductor=a]");
+			put(server, 14, up, z, "wildcatter:industrial_plastic_wire_hot[conductor=a]");
+			for (int x = 12; x <= px; x++) {
+				put(server, x, up, z - 1, "wildcatter:industrial_plastic_wire_hot[conductor=b]");
+				put(server, x, up, z + 1, "wildcatter:industrial_plastic_wire_hot[conductor=c]");
+			}
+			pumpjack(server, new BlockPos(px, up, z), net.minecraft.core.Direction.EAST);
+			startGenset(context, server, set, net.minecraft.core.Direction.NORTH, 1000);
+			context.waitTicks(100);
+			BlockPos main = new BlockPos(px, up, z).relative(net.minecraft.core.Direction.EAST, 5);
+			float rpm = context.computeOnClient(c -> c.level.getBlockEntity(main) instanceof dev.wildcatter.block.PumpjackBlockEntity j ? j.spin().rpm() : -1F);
+			check(Math.abs(rpm - Tuning.PUMPJACK_SPM) < 1e-3, "the client should see the crank at 9 strokes a minute before the take: " + rpm + " | " + read(server, px, up, z));
+			// every frame of the take: the crank's angle on the render clock, unwrapped; and the frame (and wall clock) a stroke ends on
+			double[] turned = {0, Double.NaN};
+			long[] mark = {-1, -1, 0, 0};   // first frame, the frame the stroke ended on, wall nanos at the first and at the stroke's end
+			boolean[] onFilm = {false};
+			long[] drawn = {0};   // frames drawn in the take, counted here (the film's first may be skipped while its window is set)
+			Filming.perFrame = grabbed -> {
+				long frame = drawn[0]++;
+				var client = net.minecraft.client.Minecraft.getInstance();
+				if (!(client.level != null && client.level.getBlockEntity(main) instanceof dev.wildcatter.block.PumpjackBlockEntity j)) {
+					return;
+				}
+				onFilm[0] |= dev.wildcatter.client.RenderClock.filming();
+				float a = j.spin().angle(dev.wildcatter.client.RenderClock.nanos(), j.displayDivisor());
+				if (mark[0] < 0) {
+					mark[0] = frame;
+					mark[2] = System.nanoTime();
+				} else if (mark[1] < 0) {
+					turned[0] += ((a - turned[1]) % 360 + 360) % 360;
+					if (turned[0] >= 360.0) {
+						mark[1] = frame;
+						mark[3] = System.nanoTime();
+					}
+				}
+				turned[1] = a;
+				java.util.concurrent.locks.LockSupport.parkNanos(50_000_000L);   // slowed on purpose: the take runs slower than real time
+			};
+			Filming film = context.computeOnClient(client -> Filming.start(client, "filmClock"));
+			try {
+				context.waitTicks(170);   // 510 film frames: past one stroke's 400
+			} finally {
+				Filming.perFrame = null;
+				film.stop();
+			}
+			context.waitTicks(5);
+			boolean wallAgain = !context.computeOnClient(c -> dev.wildcatter.client.RenderClock.filming());
+			check(wallAgain, "after the take the render clock should be the wall clock again");
+			if (!onFilm[0]) {
+				System.out.println("[wildcatter-test] filmClock: no 60 fps take here (no ffmpeg, or not the Mac): the film clock was not checked");
+				return;
+			}
+			long frames = mark[1] - mark[0];
+			double wallSeconds = (mark[3] - mark[2]) / 1e9;
+			System.out.println(String.format(java.util.Locale.ROOT, "[wildcatter-test] filmClock: one stroke in %d film frames (%.2f s of film) over %.1f s of the clock; on the wall clock it would have been %.0f frames",
+					frames, frames / 60.0, wallSeconds, frames * (60.0 / Tuning.PUMPJACK_SPM) / Math.max(1e-9, wallSeconds)));
+			check(mark[1] >= 0 && Math.abs(frames - 400) <= 1, "one stroke at 9 SPM should take 400 film frames, within one: " + frames + " (" + wallSeconds + " s of the clock)");
+			check(wallSeconds > 60.0 / Tuning.PUMPJACK_SPM * 1.5, "the take should have run slower than real time for this check: " + wallSeconds + " s for 400 frames");
+			System.out.println("[wildcatter-test] filmClock ok: " + frames + " frames a stroke");
+		} finally {
+			ReservoirData.testSeed = null;
+			Filming.perFrame = null;
+		}
 	}
 
 	/** WILDCATTER_ONLY=sceneA,sceneB runs just those scenes while working on them; unset, every scene runs. */

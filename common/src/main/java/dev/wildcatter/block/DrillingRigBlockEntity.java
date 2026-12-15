@@ -286,7 +286,7 @@ public class DrillingRigBlockEntity extends BlockEntity implements CircuitPart, 
 	/** Client side: the carriage's height, easing toward where the depth drilled puts it in the current joint. */
 	private float head() {
 		float target = HEAD_TOP - (phase == Phase.DRILLING ? depth % Tuning.RIG_JOINT_BLOCKS : 0);
-		long now = System.nanoTime();
+		long now = dev.wildcatter.client.RenderClock.nanos();
 		if (Float.isNaN(shownHead)) {
 			shownHead = target;
 		} else {

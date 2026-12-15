@@ -41,7 +41,7 @@ public class ReactorConsoleRenderer implements BlockEntityRenderer<ReactorConsol
 	@Override
 	public void extractRenderState(ReactorConsoleBlockEntity console, State state, float partialTick, Vec3 cameraPos, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderState.extractBase(console, state, crumbling);
-		long now = System.nanoTime();
+		long now = RenderClock.nanos();
 		console.easedShutdown = Boxes.ease(console.easedShutdown, console.shownShutdown(), console.easedAt, now);
 		console.easedBankD = Boxes.ease(console.easedBankD, console.shownBankD(), console.easedAt, now);
 		console.easedAt = now;
