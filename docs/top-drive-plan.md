@@ -28,7 +28,7 @@ a small change of its own, built only after approval, like docs/film-clock-and-s
   h - 1.5 down 32 m. The stand's top (the saver sub's pin) is h - 1.5: 28.5 m above the floor at stand 0 and 1.5 m above it at
   stand 27 (a real stick-up). The pipe and quill turn at 120 rpm (`Spin`, divisor 1); the body only moves.
 - **The steps.** The head moves 1 m each time a metre is drilled. At full power (4 ticks a metre, 5 m/s) that is smooth. Power-limited
-  (the client test's 500 kW set drills at about 10 %), it slides 1 m in 0.125 s, then stands still for about 2 s (DECISION D3).
+  (the client test's 500 kW set drills at about 10 %), it slides 1 m in 0.125 s, then stands still for about 2 s (D3).
 
 ## 2. Real-world counterpart
 The land rig's doc already names the top drive: "250-ton AC top drive, 400 hp (300 kW)", in a 142 ft (43 m) mast with a hook load of
