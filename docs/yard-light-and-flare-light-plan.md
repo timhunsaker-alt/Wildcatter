@@ -1,12 +1,16 @@
 # Plan: an LED floodlight for plant yards and substations, and light from the flare stack
 
-**PLAN ONLY, for Tim's approval.** Nothing here is built. Tim approved *planning* both on 2026-12-15, for the night shots of the
+**Approved (Tim, 2026-12-15):** both parts, every recommendation: DECIDED Y1 (a), Y2 (c), Y3 (a), Y4 (a), Y5 (a), Y6 (a), F1 (a),
+F2 (a). Built on branch `yard-light-plan`. Conflicts 1 and 3 handled as the street light's were (a separate small change, not a
+phase; the constant-power line goes under Components / Loads, not into the settled-decisions table).
+
+Tim approved *planning* both on 2026-12-15, for the night shots of the
 release trailer (videos/cinematic/01_wildcatter-release-trailer/CONCEPT.md). The 2026-12-15 filming found that "there are no plant or
 yard lights (and the flare gives no light), so in 22 only the town lights", and that the 138 kV yard is dark at night in shot 21.
 
 Both are outside the CURRENT phase (Phase 25, on branch `phase25`). Like the street light (docs/film-clock-and-street-light-plan.md)
 they are small changes of their own, built only after approval. This plan follows the street light's pattern: one real product,
-values from its spec sheet, any number not from a source marked *(proposed)*, and every open choice marked **DECISION**.
+values from its spec sheet, any number not from a source marked *(proposed)*, and every open choice marked **DECISION** (all now DECIDED).
 
 ## 1. Floodlight (LED area floodlight for yards, substations and pipe racks)
 
@@ -18,7 +22,7 @@ https://www.acuitybrands.com/products/detail/854453/lithonia-lighting/rsxf2-led-
 distributed by Gescan: https://cdn.gescan.com/PIM_Docs/Docs/STEP_ASSETS_PDF/439311023.pdf (Acuity's own PDF link,
 img.acuitybrands.com/public-assets/catalog/854453/lithonia-rsxf2-flood-led.pdf, refuses automated fetches).
 
-The proposed package is **P4** (see DECISION Y1), 4000 K, wide flood (WFL), MVOLT driver.
+The proposed package is **P4** (DECIDED Y1 (a)), 4000 K, wide flood (WFL), MVOLT driver.
 
 | Value | Figure | Source (RSXF2 spec sheet) |
 |---|---|---|
@@ -41,7 +45,7 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
 
 ### In the game: `floodlight` *(id proposed)*
 - **One block**, not a multiblock (as the street light and the cutout). Doc first: `docs/yard-light.md`.
-- **Mounting (DECISION Y4):** where it can go and what holds it up.
+- **Mounting (DECIDED Y4 (a)):** where it can go and what holds it up.
 - **Drawn:** the body 719 x 340 x 76 mm (28.3 x 13.4 x 3.0 in) and 193 mm (7.6 in) high with the arm, from the sheet, so it fits
   inside one cell. The yoke or the tilt arm, the photocell on top and the lens are drawn at sizes marked *(proposed)* (the sheet's
   text gives no yoke drawing). The head is drawn aimed 45° below horizontal *(proposed: the sheet allows any aim in 5° steps; the
@@ -49,19 +53,19 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
 - **Model tooling:** `tools/models/floodlight.py` and `tools/floodlight_assets.py`, run by `tools/make_assets.py`, as the street light.
   Existing materials only; any script-drawn texture is a `*_placeholder` listed in PROGRESS.md Known gaps.
 - **Light:** light level 15 while lit, as `electric_lamp` and `street_light` (`lightLevel(state -> LIT ? 15 : 0)`). The game's block
-  light cannot throw a 24,730 lm beam; see DECISION Y6.
+  light cannot throw a 24,730 lm beam; DECIDED Y6 (a).
 
 ### Electrical
-- **Load:** constant power, 187 W at PF 0.99 (DECISION Y1 picks the package), between one hot and the neutral, its impedance sized
+- **Load:** constant power, 187 W at PF 0.99 (DECIDED Y1 (a)), between one hot and the neutral, its impedance sized
   from the voltage it measured last, exactly as `StreetLightBlockEntity.build` does. Unlit, a 1 GΩ across it reads the voltage.
-- **Which tier (DECISION Y2).** The MVOLT driver takes any line voltage 120-277 V, so it can sit on the LOW tier (120 V NA, 230 V IEC)
+- **Which tier (DECIDED Y2 (c)).** The MVOLT driver takes any line voltage 120-277 V, so it can sit on the LOW tier (120 V NA, 230 V IEC)
   like the street light, or on one phase and the neutral of the INDUSTRIAL tier (277 V NA from 480Y/277 V, 230 V IEC from 400Y/230 V),
   which is what the 480Y/277 V panelboard's 1-pole 277 V branch breakers are for (docs/multiblocks/panelboards.md). Every one of
   those voltages is inside 120-277 V. **No voltage is written in the code:** the tier's `Voltage.nominal()` gives it.
 - **Wiring:** as `electric_lamp` / `street_light`: a hot and the neutral on any face, by wire or cable touching it (for the INDUSTRIAL
   tier, `hotPort(..., Voltage.INDUSTRIAL, ...)` takes any of A, B or C, and the N port the neutral). No lead.
 - **Energised:** more than half the tier's line-to-neutral voltage (`Tuning.BRIGHT_ABOVE`, the lamp's rule).
-- **Control (DECISION Y3).**
+- **Control (DECIDED Y3 (a): the photocontrol).**
 - **Lit:** energised AND (per Y3) dark. Unlit, its contact is open and it draws nothing.
 - **Readout** (Power Meter or a click): `Floodlight 187 W, 277 V, photocontrol: dark, ON`; by day
   `Floodlight 0 W, 277 V, photocontrol: daylight, OFF`; unfed, the readout adds what to bring to it (the tier's label from
@@ -69,8 +73,8 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
 - **Tuning** (new lines, each with its source comment): `FLOODLIGHT_WATTS = 187.0`, `FLOODLIGHT_POWER_FACTOR = 0.99`. The photocontrol
   reuses `NIGHT_FROM_TICK`, `NIGHT_UNTIL_TICK`, `PHOTOCONTROL_CHECK_TICKS`.
 
-### DECISIONS for the floodlight
-**DECISION Y1: the performance package (its watts).**
+### Decisions for the floodlight (all DECIDED)
+**DECIDED Y1 (a) (Tim, 2026-12-15): the performance package (its watts).**
 - (a) **P4, 187 W**, 24,730 lm (40K WFL), 1.55 A at 120 V, 0.68 A at 277 V.
 - (b) P2, 111 W, 16,248 lm: closer to the street light's 93 W.
 - (c) P6, 244 W, 29,749 lm.
@@ -78,7 +82,7 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
 - **Recommendation: (a).** Mid-range of the family, inside the 100-300 W asked for, and twice the street light, so a yard light
   reads as bigger than a street light on the Power Meter.
 
-**DECISION Y2: which tier feeds it.**
+**DECIDED Y2 (c) (Tim, 2026-12-15): which tier feeds it.**
 - (a) LOW only (120 V NA / 230 V IEC), as the street light: a substation's station-service transformer or a pole transformer feeds it.
 - (b) INDUSTRIAL only, one phase to neutral (277 V NA / 230 V IEC), from the 480Y/277 V panelboard's 1-pole branch: plant lighting.
 - (c) Either: it connects to whichever of the two tiers touches it, as the real MVOLT driver runs on both. The LOW and INDUSTRIAL ports
@@ -87,7 +91,7 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
 - **Recommendation: (c)** It matches the driver and both real uses (120 V at substations, 277 V on plants). It is the most code: the
   separate node pairs need a NeoForge check that a light touching both tiers does not tie them. If Tim prefers the smaller change, (a).
 
-**DECISION Y3: what switches it.**
+**DECIDED Y3 (a) (Tim, 2026-12-15): what switches it.**
 - (a) Photocontrol only, the street light's rule (DECIDED S1 (a): dark from 13,000 to 23,000 ticks). Sheet options PE / PER7.
 - (b) A redstone input only (a lighting contactor worked by a switch or a PLC output), on whenever powered and the signal is high.
 - (c) Photocontrol AND a redstone override: lit when energised and (dark OR redstone high), so a switch can light it by day for work.
@@ -95,7 +99,7 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
 - **Recommendation: (a).** Same rule as the street light, nothing new to explain, and the trailer's cue (a breaker closes at night,
   the lights come on) already works. (c) is a natural follow-on and could go under ROADMAP Ideas.
 
-**DECISION Y4: where it mounts.**
+**DECIDED Y4 (a) (Tim, 2026-12-15): where it mounts.**
 - (a) Both real mounts: **on a wood pole's side** (the AARP round-pole tilt arm), placed, latched and dropped as the street light; and
   **on any sturdy face of a solid block** by its steel yoke (YKC63): a wall, a ceiling, the top or side of a steel beam or a pipe-rack
   member, the side of the 138 kV crossbeam. On a block face it drops when that block goes, as a vanilla wall torch does. The block
@@ -105,7 +109,7 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
 - **Recommendation: (a).** The trailer needs it on the yard's steel and on the plant's racks, which are blocks, and on poles at the
   yard's edge.
 
-**DECISION Y5: recipe.**
+**DECIDED Y5 (a) (Tim, 2026-12-15): recipe.**
 - (a) As the street light's, with a steel ingot for the yoke: shaped, an `electric_lamp`, three iron ingots (the body), a copper ingot
   (the leads), a glass pane (the lens) and a `steel_ingot` (the yoke).
   ```
@@ -118,7 +122,7 @@ street light already uses (ANSI twist-lock), and its sheet lists every mount the
   later than the substations and plants that want it.
 - **Recommendation: (a)**, so it is available when the first plant and substation are. Tim may change it.
 
-**DECISION Y6: how far its light reaches.**
+**DECIDED Y6 (a) (Tim, 2026-12-15): how far its light reaches.**
 - (a) Light level 15 at its own cell only, as every Wildcatter light. A yard needs several, about one per 15 blocks.
 - (b) Also put invisible light sources (vanilla `minecraft:light` blocks, or a hidden block of our own) along its aim, to stand for the
   beam. Placing and removing blocks in other cells, keeping them clear of players' builds, and the relighting of many cells make
@@ -153,7 +157,7 @@ that maps onto the game's 0-15 light levels has no source and is *(proposed)* wh
   parts, so a small subclass `FlareStackBlock extends LeasePartBlock` adds the property, leaving the separator's and the tanks' state
   counts as they are (the flare goes from 40 states to 80 for a boolean). `BlockFactory` makes `FLARE_STACK` with it and its
   `lightLevel(...)`.
-- Which cells carry the light: DECISION F2.
+- Which cells carry the light: DECIDED F2 (a), the tip cell.
 - The server sets it **when `running` turns on or off** (the existing debounced edge, so at most one relight per start or stop and
   never more than once per 2 s), with `setBlock(..., Block.UPDATE_CLIENTS)` (no neighbour updates, so `BigPartBlock`'s break checks
   are not woken). The big-part code that sets `piece` on placement keeps the default `LIT=false`.
@@ -167,8 +171,8 @@ One flare starting or stopping is cheap; a light level that follows the flow eve
 - with a flow-scaled level (F1 (b)) the level is quantised into a few steps and must hold a new step for a set time before it changes
   (5 s *(proposed)*), so a steady flare never relights.
 
-### DECISIONS for the flare
-**DECISION F1: the light level while it burns, and whether it follows the flow.**
+### Decisions for the flare (all DECIDED)
+**DECIDED F1 (a) (Tim, 2026-12-15): the light level while it burns, and whether it follows the flow.**
 - (a) **Fixed 15 while burning**, 0 otherwise (pilot alone gives none).
 - (b) Scales with flow in steps, e.g. 11 below 0.5 m3/s, 13 below 2 m3/s, 15 above *(all proposed)*, held 5 s per step. Follows the
   NOAA flow-to-radiance relation in spirit, but the steps themselves have no source.
@@ -177,7 +181,7 @@ One flare starting or stopping is cheap; a light level that follows the flow eve
 - **Recommendation: (a).** Any burning flare is far brighter than a lamp, the game's maximum is 15, and a fixed level relights only
   when the flare starts or stops. (b) adds proposed numbers and relighting for a difference the 0-15 scale barely shows.
 
-**DECISION F2: which cells give the light.**
+**DECIDED F2 (a) (Tim, 2026-12-15): which cells give the light.**
 - (a) The **top cell** only (the tip, 9 m up; the flame is drawn just above it). The ground at the stack's foot then gets about level 6
   (15 less 9 blocks), a ring a few blocks out a little less.
 - (b) **Every cell** of the stack while it burns, so the pad at its foot gets 15 as under a lamp. It lights the riser itself, which a
