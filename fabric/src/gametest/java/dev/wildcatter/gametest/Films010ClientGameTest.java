@@ -124,6 +124,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 					client.gui.hud.toggle();
 				}
 			});
+			Filming.sendViewDistance(context, server);
 			WildcatterClientGameTest.rules(server, true, "saltDomeGrid192", "mudGel", "wellControl", "chokeKill", "cavernStability");
 			for (String name : picked) {
 				scene = name;

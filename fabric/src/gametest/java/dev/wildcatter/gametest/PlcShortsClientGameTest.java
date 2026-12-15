@@ -83,6 +83,7 @@ public class PlcShortsClientGameTest extends PlcTrailerClientGameTest {
 					client.gui.hud.toggle();
 				}
 			});
+			Filming.sendViewDistance(context, server);
 			String[] names = {"code", "gensets", "pid"};
 			Runnable[] benches = {this::codeBench, this::gensetBench, this::levelBench};
 			int[][][] boxes = {

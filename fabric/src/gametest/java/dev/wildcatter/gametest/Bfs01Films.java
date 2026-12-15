@@ -159,6 +159,7 @@ public class Bfs01Films extends TrailerClientGameTest {
 				client.gui.hud.toggle();
 			}
 		});
+		Filming.sendViewDistance(context, server);
 		for (int i = 1; i < lines.size() && i <= 3; i++) {
 			String[] p = lines.get(i).split(" ");
 			int x = Integer.parseInt(p[0]), y = Integer.parseInt(p[1]), z = Integer.parseInt(p[2]);

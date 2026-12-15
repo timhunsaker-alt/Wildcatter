@@ -129,6 +129,7 @@ final class Bfs02Episode {
 			o.fov().set(70);
 			o.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
 		});
+		Filming.sendViewDistance(context, server);
 		cursorHook();
 		labels();
 		bx = -568;

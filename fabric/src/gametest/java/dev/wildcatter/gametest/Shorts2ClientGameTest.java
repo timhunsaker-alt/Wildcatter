@@ -83,6 +83,7 @@ public class Shorts2ClientGameTest extends PlcTrailerClientGameTest {
 					client.gui.hud.toggle();
 				}
 			});
+			Filming.sendViewDistance(context, server);
 			if (picked.contains("faults")) {
 				shortName = "faults";
 				try {

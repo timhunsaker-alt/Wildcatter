@@ -58,6 +58,24 @@ import net.minecraft.world.entity.LivingEntity;
  * with no ffmpeg, the scene still runs, unfilmed.
  */
 public final class Filming {
+
+	/**
+	 * Sends the client's options to the server and sets the server's view distance to the client's render distance. A render
+	 * distance set in code reaches the server only when the client sends its options (as the options screen does); until then the
+	 * server sends the test player the chunks within its default 5 (80 m), and far terrain pops in at the frame's edges.
+	 */
+	public static void sendViewDistance(net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext context,
+			net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server) {
+		int render = context.computeOnClient(c -> {
+			c.options.broadcastOptions();
+			return c.options.renderDistance().get();
+		});
+		server.runOnServer(srv -> srv.getPlayerList().setViewDistance(render));
+		context.waitTicks(40);
+		System.out.println("[wildcatter-test] view distance: asked " + render + ", server " + server.computeOnServer(srv -> srv.getPlayerList().getViewDistance()
+				+ ", the player's " + srv.getPlayerList().getPlayers().get(0).requestedViewDistance()));
+	}
+
 	/** The game's frame timer, which {@code mixin.FilmClockMixin} makes run on game time while a 60 fps take films. */
 	public interface Clock {
 		/** The frame being drawn now is drawn at partial tick 0 and is the first of its tick's three. */

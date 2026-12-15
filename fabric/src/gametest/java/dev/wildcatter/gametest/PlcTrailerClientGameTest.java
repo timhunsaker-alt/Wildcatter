@@ -69,6 +69,7 @@ public class PlcTrailerClientGameTest extends TrailerClientGameTest {
 					client.gui.hud.toggle();
 				}
 			});
+			Filming.sendViewDistance(context, server);
 			String pick = System.getenv("TRAILER_SHOTS");
 			shots = pick == null || pick.isBlank() ? null : java.util.Set.of(pick.split(","));
 			Runnable[] benches = {this::panelBench, this::chartBench, this::pidBench, this::powerBench};

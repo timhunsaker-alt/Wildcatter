@@ -98,6 +98,7 @@ final class Bfs01Episode {
 			o.fov().set(70);
 			o.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
 		});
+		Filming.sendViewDistance(context, server);
 		cursorHook();
 		// the base: on the flat by the forest's edge, north of the stony gully
 		bx = -568;
