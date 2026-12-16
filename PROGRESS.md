@@ -2813,3 +2813,52 @@ true 2e-11), which the 1e-60 guard did not catch.
   - The street light has no shock, ground or over-voltage burnout of its own; the lamp has burnout and grounding, the street light
     does not.
   - There is no low-voltage lead, so its hot and neutral reach it by wire or cable.
+
+## Floodlight and the flare's light (2026-12-15, branch `yard-light-plan`; plan `docs/yard-light-and-flare-light-plan.md`)
+- **Approved (Tim, 2026-12-15):** every recommendation. **DECIDED Y1 (a)** (package P4, 187 W), **Y2 (c)** (either tier; separate
+  node pairs, so the two systems never join through the light), **Y3 (a)** (photocontrol only), **Y4 (a)** (a pole's side or any
+  sturdy face; drops when its support goes), **Y5 (a)** (lamp-based recipe), **Y6 (a)** (light 15 at its own cell), **F1 (a)** (fixed
+  light 15 while the flare burns), **F2 (a)** (tip cell only). The constant-power lamp line and the "small change, not a phase" note
+  were handled as the street light's were; the settled-decisions table is unchanged.
+- **Floodlight** (`docs/yard-light.md`): `floodlight`, Lithonia RSXF2 LED floodlight, P4 package: 187 W, PF 0.99 (derived at 277 V from
+  the sheet's 0.68 A), MVOLT 120-277 V driver, photocontrol (PE / DLL127F). `FloodlightBlock` (states `face` floor/wall/ceiling,
+  `facing`, `lit`): held by a wood pole beside it or any sturdy face; a scheduled tick and `neighborChanged` bring it down with a drop
+  when its support goes. `FloodlightBlockEntity`: two node pairs, the LOW tier's hot and neutral and the INDUSTRIAL tier's phase and
+  neutral, each with its own ports on every face, so a port meets only its own tier; it draws from the INDUSTRIAL pair while that is
+  energised, else the LOW pair *(proposed rule)*. A constant-power load (`Tuning.FLOODLIGHT_WATTS` 187, `FLOODLIGHT_POWER_FACTOR`
+  0.99) sized from the voltage it measures; 1 GOhm while off; the street light's photocontrol and energised rule. Light 15 while lit.
+  Readout "Floodlight 187 W, 277 V (480 V tier), photocontrol: dark, ON".
+- **Flare light:** `FlareStackBlock` (a `LeasePartBlock` with `LIT`; `BlockFactory.flareStack`); `FlareStackBlockEntity` sets `LIT` on
+  the tip cell (piece 9) on the flame's on/off edge only; light `Tuning.FLARE_LIGHT` 15 whatever the flow; readout "..., lighting the
+  lease". `docs/multiblocks/lease.md` updated.
+- Recipe (Y5): electric lamp, three iron ingots, a copper ingot, a glass pane, a steel ingot. Loot, pickaxe tag, name; Field Manual
+  page YARD AND PLANT LIGHTING (and the lease page's flare line); quest "Light the yard" (distribution, after the unit substation);
+  the lease quest's text. Model `tools/models/floodlight.py` (wall, floor and ceiling looks, each unlit and lit), assets
+  `tools/floodlight_assets.py` (run by make_assets.py).
+- Fix found by the full suite: `SwitchgearSectionBlockEntity`'s bus differential read a lineup section's branch ids from another
+  circuit (IndexOutOfBounds in `PhasorSolver.current`, a server crash); each section now remembers the circuit it was built into and
+  is read only in that one.
+- NeoForge `FloodlightScenes`: `floodlight_photocontrol` (own batch; the street-light supply plus a second set's 480 V cable: noon all
+  off, midnight 187 W at 120 V on the pole and 187 W at 277 V on the floor lights, light 15; one light touching both tiers runs at
+  277 V and keeps running with the 12.47 kV breaker open, so the tiers stayed apart), `floodlight_iec` (own batch; 187 W at 231 V,
+  "400 V tier"), `floodlight_mounts` (needs a pole or sturdy face; pole and wall lights drop one item each with their support; the
+  floor light stays when a block beside it goes), `flare_light` (tip lit, emission 15, block light 14 above it, only the tip; dark
+  when the gas stops). Fabric client `floodlights` (four ceiling lights under steel bents and one on a 30 ft pole on the starter
+  plant's 120 V cable: 187 W at 115-116 V at midnight, off by day; shot `wildcatter-floodlights-night`) and `flareAtNight` (BURNING,
+  tip lit, dark after; shot `wildcatter-flare-night`).
+- Values the build needed: the plan's table (pair rule, head 719 x 340 x 76 mm, aim 45°, arm, yoke and photocell sizes *(proposed)*,
+  support rule, edge-only toggle, the separator's `testGas` hook, the 277 V test feed).
+- Runs (2026-12-15): build passes (497 unit tests, 0 failures); NeoForge 204/204 (14 min 51 s) on the third run: the first crashed on
+  the switchgear bug above, the second failed `floodlight_mounts` (its item search box was too small for a light falling 3 blocks;
+  widened to 4 as the street light's) and `ungrounded_mv_ground_bank` once (below); Fabric client suite passes (3 h 18 min 44 s):
+  `floodlights` four ceiling lights 187 W at 115-116 V, shot `wildcatter-floodlights-night`; `flareAtNight` BURNING, lit, then dark,
+  shot `wildcatter-flare-night`.
+- Known gaps: no new textures. The floodlight is drawn in the existing materials (grey paint, galvanized, polymer, lit bulb, iron)
+  until its Ludo art is processed, so this change adds no `*_placeholder` files. Other gaps:
+  - Block light cannot throw a beam: the light is level 15 at the fixture, all round; lumens and the beam pattern are recorded, unused.
+  - The head is drawn as a plain finned box; the weight and EPA are unused.
+  - The flare's light does not scale with flow, and other flames (the burner, the turbine) give no light of their own.
+  - The floodlight has no shock, ground or over-voltage burnout of its own.
+  - The 277 V tests feed it from a 480 V set's cable, not a panelboard branch.
+  - `ungrounded_mv_ground_bank` can trip early (0.40 s against 0.45 s) when its group's solve is deferred across the fault: the 51N
+    timer counts the ticks since the last solve, some of them before the fault. Seen once in these runs; not changed here.
