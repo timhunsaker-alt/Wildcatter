@@ -2843,6 +2843,11 @@ true 2e-11), which the 1e-60 guard did not catch.
   and takes at least 6 heights in 1 s while drilling (no 1 m steps); in a connection it is back at 36 m. Screenshots
   `wildcatter-land-rig-top-drive` (at work) and, with the bit held off bottom and the render clock fixed, `-a`/`-b` 1/16 s apart:
   the IBOPs' region changes, the gearbox's does not.
+- **Runs (2026-12-15/16):** build passes (503 unit tests, `TopDriveTest` 6/6). NeoForge full suite 199/200 (14 min 24 s): only
+  `ungrounded_mv_ground_bank` failed (51N tripped at 0.40 s instead of 0.5 s under the full suite's load; not touched here); alone it
+  passes (0.50 s). Fabric client suite passes (3 h 17 min 31 s): the head moves within each metre while drilling; the fixed-clock pair
+  changed 36 % of the IBOPs' pixels and 0 % of the gearbox's. A first full run failed the earlier form of the smooth-descent check
+  (it counted distinct heights, which depends on the frame rate); it now checks that the head moves while the stand is unchanged.
 - **Known gaps:** no new textures and no Ludo art (the TDS-10SH's own paint is not stated in the brochure). The mud (kelly) hose from
   the standpipe to the gooseneck and the electric service loop are not drawn. The link adapter does not turn and the back-up clamp
   and IBOP actuators do not move: no make-up or break-out is drawn in a connection. No sound (D7). The tilted links reach out through
