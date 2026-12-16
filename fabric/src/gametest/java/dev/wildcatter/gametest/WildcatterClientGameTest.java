@@ -8610,6 +8610,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		double hole = hx + 0.5, northOf = hz + 0.5;
 		try {
 			server.runCommand("gamemode spectator @p");   // a still camera in the mast
+			context.waitTicks(2);
+			context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));   // no "game mode updated" line in the pictures
 			// at work: from the V-door side, level with the motor
 			server.runCommand(String.format(java.util.Locale.ROOT, "tp @p %.3f %.3f %.3f 0 8", hole, origin.getY() + last + 1.2 - 1.62, northOf - 3.2));
 			context.waitTicks(10);
