@@ -1,7 +1,7 @@
 # Plan: thin wires for single-phase and split-phase circuits
 
-**Status: PLAN, for Tim's approval. Nothing is built.** Branch `thin-wires-plan` (from master `60015caf`). Every open choice is a
-numbered **DECISION** below; none is chosen here.
+**Approved (Tim, 2026-12-16):** DECIDED T1 (b), T2 (b), T3 (a), T4 (b), T5 (c), T6 (a), T7 (b), T8 (b), T9 (a); T10: the triplex
+now, as drawing only (§6b). Built on branch `thin-wires-plan` (from master `60015caf`).
 
 **Why.** Tim, 2026-12-16: "A few things about the art for cables: it would be nice if they were small thin wires, not chunky cables,
 for the 110 V circuits, and 220 V circuits should have 2 hot and 1 neutral when on USA style grid. 3 phase can just be one chunky
@@ -220,9 +220,11 @@ guard where it applies. That is within what the game handles for wire-like block
   §3 is the bug to catch).
 - Full `./gradlew runClientGameTest` (with `caffeinate -u -t 30` on the Mac) before merge, as CLAUDE.md's definition of done.
 
-## 6. DECISIONS
+## 6. Decisions (all DECIDED by Tim, 2026-12-16; the questions kept as they were put)
 
-**DECISION T1: which runs get the thin look.**
+**DECIDED T1 (b) (Tim, 2026-12-16): one/two-hot runs, `cable_lv` and `branch_cable` included when they carry one or two hots; chunky for three phases; 480 V unchanged.**
+
+*The question as put:* **T1: which runs get the thin look.**
 - **(a)** Only `single_phase_cable` (one hot) and a new split-phase cable (two hots). `cable_lv` and `branch_cable` stay chunky.
 - **(b)** (a), plus `cable_lv` and `branch_cable` whenever they carry one hot or two hots (a load-centre branch, a 120/240 V service),
   staying chunky when they carry three phases.
@@ -231,7 +233,9 @@ guard where it applies. That is within what the game handles for wire-like block
 - **Recommendation: (b).** It covers the runs Tim sees in the episodes (single-phase cable to lamps, branch cable out of the load
   centre, the 120/240 V service), and leaves 480 V work, which he did not ask about, as it is.
 
-**DECISION T2: how a run knows its system.**
+**DECIDED T2 (b) (Tim, 2026-12-16): the look is latched from which conductors are live after a solve; `single_phase_cable` is fixed at `one_hot`.**
+
+*The question as put:* **T2: how a run knows its system.**
 - **(a)** By item: the player lays a one-hot cable or a two-hot cable, as an electrician buys 12/2 or 12/3. Steady and simple; old
   `cable_lv` services stay chunky until relaid; a new block and recipe.
 - **(b)** From the solve, latched: after a solve the cable sets `look` from which of its conductors are live (§4), and keeps it when the
@@ -243,7 +247,9 @@ guard where it applies. That is within what the game handles for wire-like block
   really on the conductors (a 2-pole breaker on a 208Y/120 panel also gives two hots), and `syncGauge()` already does the same kind
   of after-solve update.
 
-**DECISION T3: is the ground drawn?**
+**DECIDED T3 (a) (Tim, 2026-12-16): the ground is drawn (bare copper NA, green-yellow IEC).**
+
+*The question as put:* **T3: is the ground drawn?**
 - **(a)** Yes, as a fourth (third) strand: bare copper (NA, as NM-B's ground) or green-yellow (IEC). True to the cable, which carries G.
 - **(b)** No: draw only what Tim named (one hot + N; two hots + N). The ground still exists in the solve; the readout names it.
 - **(c)** Only where the run lands at a terminal or box (the bare ground lug), not along the run.
@@ -251,7 +257,9 @@ guard where it applies. That is within what the game handles for wire-like block
   sheathed block"), real NM-B 12/2 and 12/3 have it, and leaving it out would show a run that is not what it is. Tim's "2 hot and 1
   neutral" is read as the current-carrying conductors; this asks him rather than adding it silently.
 
-**DECISION T4: separate strands or a flat cable.**
+**DECIDED T4 (b) (Tim, 2026-12-16): a touching flat row, no sheath.**
+
+*The question as put:* **T4: separate strands or a flat cable.**
 - **(a)** Separate strands with a 1 px gap between them (open wiring on insulators / knob-and-tube spacing). Reads most clearly as
   "wires"; widest (5 px for two hots + N; 7 px with ground).
 - **(b)** Strands touching in one flat row, no sheath (the conductors of an NM-B or twin-and-earth cable, laid side by side). 3-4 px
@@ -261,7 +269,9 @@ guard where it applies. That is within what the game handles for wire-like block
 - **Recommendation: (b).** Tim asked for "small thin wires": (b) shows each wire and its colour, stays narrow, and needs no sub-pixel
   gap that would shimmer at a distance.
 
-**DECISION T5: the strands' colours.**
+**DECIDED T5 (c) (Tim, 2026-12-16): real colours everywhere, per standard (thin look, wire bands, lugs, item names, the Field Manual's CONDUCTORS page): NA A black, B red, C blue, N white, G green/bare; IEC L1 brown, L2 black, L3 grey, N blue, PE green-yellow. No electrical change.**
+
+*The question as put:* **T5: the strands' colours.**
 - **(a)** The mod's colours, as on the wire bands today: A red, B orange, N black, G green.
 - **(b)** Real colours on the thin look only, per the world's standard: NA black, red, white, bare/green; IEC brown, blue,
   green-yellow. The wire bands and item names keep the mod's colours.
@@ -271,21 +281,27 @@ guard where it applies. That is within what the game handles for wire-like block
   leaves a red-and-black pair meaning hot-and-neutral on a wire next to a black-and-white pair meaning the same on a cable. (c) is
   the most work and changes text in several places; it changes no electrical behaviour.
 
-**DECISION T6: does strand thickness follow the conductor size?**
+**DECIDED T6 (a) (Tim, 2026-12-16): thickness follows the gauge, 1/1.5/2/2.5 px; the small single wire becomes 1 px to match.**
+
+*The question as put:* **T6: does strand thickness follow the conductor size?**
 - **(a)** Yes, in the four gauge steps: 1, 1.5, 2, 2.5 px *(proposed)* (real ODs 3.1 mm at 12 AWG, 9.8 mm at 2 AWG, 16 mm at 4/0).
 - **(b)** No: always 1 px. Simplest; a 500 kcmil split-phase service looks like a 12 AWG branch.
 - **(c)** Yes up to 2 AWG; at 4/0 and 500 kcmil (service and feeder sizes) the run is drawn as the chunky cable again.
 - **Recommendation: (a)**, as wire and cable already follow the size since 2026-11-27; and set the single wires' small gauge to the
   same 1 px so a lone wire and a strand of a cable match.
 
-**DECISION T7: the hitbox (outline) of a thin run.**
+**DECIDED T7 (b) (Tim, 2026-12-16): the outline is the strands' bounding box, at least 2 px; collision the same.**
+
+*The question as put:* **T7: the hitbox (outline) of a thin run.**
 - **(a)** Exactly the strands (a 3-4 x 1 px outline): true to the look, but hard to aim at and to click with the Power Meter or the
   terminal screwdriver.
 - **(b)** The strands' bounding box, at least 2 px thick *(proposed)*: thin, still easy to hit.
 - **(c)** Today's square (3/4/5/6 px), whatever is drawn.
 - **Recommendation: (b).** The outline then looks like the wires, and clicks still land. Collision follows the same shape.
 
-**DECISION T8: the IEC look (Tim specified only the NA side).**
+**DECIDED T8 (b) (Tim, 2026-12-16): IEC 230 V single-phase thin in IEC colours; a two-phase IEC branch drawn chunky.**
+
+*The question as put:* **T8: the IEC look (Tim specified only the NA side).**
 - **(a)** IEC single-phase 230 V (L + N + PE) gets the same thin look in IEC colours; IEC has no split-phase, so `two_hots` never
   appears on an IEC world except a two-phase branch of 400Y/230 V, which is drawn as (b) says.
 - **(b)** As (a), and a two-phase (L1 + L2 + N) IEC branch is drawn as three-phase (chunky), since IEC has no "240 V two-hot" service.
@@ -293,17 +309,66 @@ guard where it applies. That is within what the game handles for wire-like block
 - **Recommendation: (b).** The same rule on both standards (one hot + neutral is thin), and IEC's real 230 V house cable
   (twin and earth) is as thin as NM-B.
 
-**DECISION T9: tees and crosses in a thin run.**
+**DECIDED T9 (a) (Tim, 2026-12-16): a 4 x 4 x 2 px junction box at tees and crosses.**
+
+*The question as put:* **T9: tees and crosses in a thin run.**
 - **(a)** A small junction box where three or more arms meet (NEC 300.15: splices in a box), 4 x 4 x 2 px *(proposed)*.
 - **(b)** The strands simply meet, with no box.
 - **Recommendation: (a).** It is how a real branch circuit splits, and it hides the knot of 3-4 strands from up to six sides.
 
-**DECISION T10: the overhead service drop.**
+**DECIDED T10 (Tim, 2026-12-16): the triplex now, as drawing only (§6b): spans stay one conductor each electrically.**
+
+*The question as put:* **T10: the overhead service drop.**
 - **(a)** Out of scope: spans stay as they are (one conductor per span, ELECTRICAL_MODEL).
 - **(b)** A later plan: draw a low-voltage service drop between a pole transformer and a house as triplex (two insulated hots twisted
   round a bare neutral messenger, about 26 mm over the bundle for 1/0 Al).
 - **Recommendation: (a) now, (b) as a ROADMAP idea.** Tim's message is about cables; spans are their own renderer and their own
   settled decision ("one conductor per phase, strung between insulators").
+
+## 6b. The triplex service drop (DECIDED by Tim, 2026-12-16: drawing only)
+
+**What Tim chose.** "Do the triplex now, as drawing only." The settled rule "Overhead lines: one conductor per phase, strung between
+insulators" (ELECTRICAL_MODEL, Phases and conductors; and the settled "Overhead MV/HV lines: spans strung between insulators") is
+**not** touched: every span stays one conductor, solved, heated and parted on its own exactly as today. Only `client/SpanRenderer`
+draws the spans of one service drop together.
+
+**Real counterpart.** A 600 V aluminium triplex service drop: two XLP-insulated phase conductors twisted round a bare neutral
+messenger that carries the weight. Southwire SPEC 83223, 1/0 Al triplex (code word "Echinus"): 9-strand 1/0 Al phases, 60 mil
+(1.52 mm) XLP insulation, about 1.019 in (25.9 mm) over the bundle, about 385 lb per 1,000 ft
+(https://cabletechsupport.southwire.com/tile/16/spec/83223/?country=CA). With one hot it is **duplex** (one insulated conductor round
+the messenger), the same construction for a 120 V drop; Southwire makes it alongside triplex. Real triplex phases are both black XLP
+(one marked by ridges); here they take the T5 colours so the legs read: NA A black, B red; IEC L brown. The messenger is drawn
+bare aluminium.
+
+**Values used.**
+| Value | Used | Basis |
+|---|---|---|
+| Bundle | the hots on a helix round the neutral's catenary, radius 0.03 m | *(proposed)*: the real 25.9 mm bundle puts the hots about 8 mm off the axis, sub-pixel; 0.03 m (about 4 x) reads at close range, as every conductor here is drawn larger than life |
+| Lay | one turn per 0.6 m | *(proposed)*: no lay length sourced (ICEA S-76-474 sets it; not read) |
+| Breakout | each hot leaves the bundle over the last 0.5 m at each end and runs straight to its own insulator's conductor | *(proposed)*: the real phases break out of the messenger's dead-end to their drip loops |
+| Line width | each conductor the width its span has today (2.5 px x the gauge factor; 4 px covered) | unchanged |
+
+**How a drop is recognized (client-side, from data the client already has; `block/ServiceDrop`).**
+- A **neutral span**: a span of the low tier whose end insulator carries N.
+- A **hot partner**: a low-tier span whose insulator carries A or B, with one end within 2 blocks (each axis) of one end of the
+  neutral span and its other end within 2 blocks of the neutral's other end (the insulators of one drop stand on one crossarm or
+  rack at each end, at most 2 m apart, as in the client `serviceDrop` scene).
+- A drop is the neutral span and **one or two** hot partners, at most one on A and one on B. A span on C anywhere in the group
+  makes it a three-phase drop: drawn as today (one line per span; quadruplex is not part of this).
+- The neutral span's lower end draws the bundle (as the lower end draws any span today); each bundled hot span is skipped by its
+  own insulators, so nothing is drawn twice.
+- No new data is stored or sent: insulators already send their spans to the client (`getUpdateTag`).
+
+**When a span parts.** A span that burns down is removed from both its insulators, as today (the lava, the flashover sound). The
+drop is recognized again from what is left, on the next frame:
+- a hot parts: that conductor drops out of the bundle; a triplex becomes a duplex (one hot round the messenger);
+- the last hot parts: the neutral is drawn alone, as a plain span;
+- the neutral (the messenger) parts: there is no messenger to twist round, so the hots are drawn as separate spans, as today.
+
+**Tests.** NeoForge `service_drop_bundle`: two hots and a neutral strung between two pairs of crossarm insulators make one triplex
+(`ServiceDrop.of` names A, B and N); a third span on C makes it no bundle; a hot span burnt down by its ampacity leaves a duplex,
+and the neutral's leaves none. Fabric client `thinWires`: a pole transformer's 120/240 V secondary strung as a triplex to a house
+rack, screenshots at noon (whole drop, and close on the twist and a breakout).
 
 ## 7. Risks
 - **Existing worlds.** A new property with a default (`look=cable`, `colours=na`) loads every saved cable as it looks today; T2 (b)
