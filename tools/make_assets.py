@@ -1447,18 +1447,16 @@ shaped("mud_pump", ["SPS", "CXC", "SSS"], {"S": S_, "P": "minecraft:piston", "C"
 shaped("mud_tanks", ["S S", "S S", "SSS"], {"S": S_}, "mud_tanks")
 shaped("rig_drive_house", ["SSS", "CRC", "SSS"], {"S": S_, "C": C_, "R": "minecraft:redstone_block"}, "rig_drive_house")
 shaped("top_drive", ["SNS", "CXC", "SPS"], {"S": S_, "N": "minecraft:iron_chain", "C": C_, "X": f"{ns}:crankshaft", "P": f"{ns}:gas_line"}, "top_drive")
-save_json(f"{ASSETS}/models/item/top_drive.json", {"parent": f"{ns}:block/rotor_top_drive", "display": {
-	"gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.45, 0.45, 0.45]}, "ground": {"scale": [0.3, 0.3, 0.3]},
-	"fixed": {"scale": [0.5, 0.5, 0.5]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [0.3, 0.3, 0.3]},
-	"firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.35, 0.35, 0.35]}, "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [0.35, 0.35, 0.35]}}})
-save_json(f"{ASSETS}/items/top_drive.json", {"model": {"type": "minecraft:model", "model": f"{ns}:item/top_drive"}})
+# the top drive's item model (the whole TDS-10SH) and items/top_drive.json come from tools/models/land_rig.py (after())
 lang = json.load(open(f"{ASSETS}/lang/en_us.json"))
 lang.update({"block.wildcatter.rig_substructure": "Land Rig Substructure (the controller, 9 x 9 m)", "block.wildcatter.rig_mast": "Land Rig Mast (43 m)",
 	"block.wildcatter.rig_drawworks": "Drawworks (1,000 hp)", "block.wildcatter.mud_pump": "Mud Pump (1,000 hp triplex)",
 	"block.wildcatter.mud_tanks": "Mud Tanks (60 m3)", "block.wildcatter.rig_drive_house": "Rig Drive House (4.16 kV, 2,500 kVA)",
 	"item.wildcatter.top_drive": "Top Drive (250-ton, 400 hp)"})
 save_json(f"{ASSETS}/lang/en_us.json", lang)
-ROTOR_PARTS += ("top_drive", "top_drive_quill", "mud_pump_sheave", "mud_pump_bull_wheel", "drawworks_drum")
+ROTOR_PARTS += ("top_drive", "top_drive_quill", "mud_pump_sheave", "mud_pump_bull_wheel", "drawworks_drum",
+	"top_drive_motor", "top_drive_bail", "traveling_block", "top_drive_links", "top_drive_elevator", "drill_line", "land_rig_pipe",
+	"land_rig_tool_joint")   # the TDS-10SH (docs/top-drive-plan.md)
 save_json(f"{ASSETS}/blockstates/rotor.json", {"variants": {f"part={p}": {"model": f"{ns}:block/rotor_{p}"} for p in ROTOR_PARTS}})
 
 # ---- Phase 5a: the lease (docs/multiblocks/lease.md) ------------------------------------------------------------------------------

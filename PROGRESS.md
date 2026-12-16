@@ -2813,3 +2813,38 @@ true 2e-11), which the 1e-60 guard did not catch.
   - The street light has no shock, ground or over-voltage burnout of its own; the lamp has burnout and grounding, the street light
     does not.
   - There is no low-voltage lead, so its hot and neutral reach it by wire or cable.
+
+## The land rig's top drive, drawn as an NOV TDS-10SH (2026-12-15, branch `top-drive-plan`; plan `docs/top-drive-plan.md`)
+- **Why:** the release trailer opens on the top drive turning the pipe at 120 rpm; the rig drew a 0.7 m box and a 0.16 m quill on
+  60 mm pipe. Found while planning: the head already rode down each stand (`head()` eased to `36 - stand`); the trailer's v2 shot 1
+  was framed at the fixed top height (36 m), so it showed the empty mast and a torque-track bracket, not the quill.
+- **Approved (Tim, 2026-12-15), every recommendation:** D1 (a) NOV TDS-10SH, 250 t, 400 hp (brochure 5931_ENG_v01, 2019); D2 (b) the
+  drill line and the guide beam; D3 (b) smooth descent; D4 (c) link tilt keeps the elevator 0.3 m over the floor; D5 (b) the land
+  rig's own 5 in pipe; D6 (b) grey body, blue motor; D7 (a) no sound loop. Docs: `docs/multiblocks/land-rig.md` (parts table,
+  Moving parts), Field Manual LAND RIG.
+- **Drawn (tools/models/land_rig.py), all in existing materials:** seven rotor parts that ride the head, each placed at its base over
+  S, the stand's top (1.5 m under the head, unchanged): `top_drive_quill` (turning: main shaft, upper and lower IBOPs 203 mm with
+  actuator lugs and marks, saver sub 168 mm), `top_drive` (PH-55 link adapter, link tilt cylinders, back-up clamp, gearbox 1.34 m
+  across, lower dolly), `top_drive_motor` (400 hp AC motor, blower, J-box, swivel, gooseneck, bail posts), `top_drive_bail` (72 in
+  bail to the 5,561 mm unit height, hook), `traveling_block` (four sheaves, top at the 8,482 mm stack-up height), `top_drive_links`
+  and `top_drive_elevator` (120 in links and a side-door elevator, tilted about the link pins). `drill_line`: eight 1-1/8 in lines,
+  a 1 m model stretched each frame from the block's sheaves to the crown deck. `land_rig_pipe` (5 in, 3 m pieces, 11 of them) and
+  `land_rig_tool_joint` (168 mm, 0.45 m, hardbanding and a mark) every 9 m from the stand's top. The item `top_drive` is now the
+  whole unit (`models/block/top_drive/item.json`, written by `land_rig.py`'s `after()`; `models/item/top_drive.json` removed).
+- **Mast:** the torque track is now the guide beam (an I-section, 523 mm flanges) 599 mm behind the well, tied back to the girts;
+  the V-door's bottom bay is open (no front brace below the first girt), so pipe and the tilted links pass through it.
+- **Code:** `kinetic/TopDrive` (plain Java: the brochure's sizes, `linkTilt`, `within`, `drillingHead`); `RigSubstructureBlockEntity`
+  sends the drilling rate (m/s, on a change of more than 10 % or to and from 0) and the client moves the head down continuously
+  within each metre (never back up, never past the next metre); `drawnHead()`, `descent()`, `stand()` for tests and films;
+  `rotors()` builds the parts above. `RotorBlock` gains eight parts; `make_assets.py` lists them and no longer writes the top
+  drive's item model.
+- **Tests:** `TopDriveTest` (link tilt keeps the elevator at 0.3 m and never past level; the head moves down every frame, holds when
+  the rate stops, never past the next metre). Fabric `landRig`: the client's `drawnHead()` is where the stand puts it, has the rate,
+  and takes at least 6 heights in 1 s while drilling (no 1 m steps); in a connection it is back at 36 m. Screenshots
+  `wildcatter-land-rig-top-drive` (at work) and, with the bit held off bottom and the render clock fixed, `-a`/`-b` 1/16 s apart:
+  the IBOPs' region changes, the gearbox's does not.
+- **Known gaps:** no new textures and no Ludo art (the TDS-10SH's own paint is not stated in the brochure). The mud (kelly) hose from
+  the standpipe to the gooseneck and the electric service loop are not drawn. The link adapter does not turn and the back-up clamp
+  and IBOP actuators do not move: no make-up or break-out is drawn in a connection. No sound (D7). The tilted links reach out through
+  the V-door at the bottom of a stand; nothing else in the mast is moved for them. Proposed sizes (not in the brochure) are listed in
+  the plan's table: the gearbox's depth, motor size and place, IBOP and saver sub lengths, the 0.45 m tool joint, the block's sheaves.
