@@ -8598,15 +8598,22 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		check(at[2] > 0, "the client should have the drilling rate: " + at[2] + " m/s");
 		check(at[0] <= TOP_DRIVE_TOP - at[1] + 0.3F && at[0] >= TOP_DRIVE_TOP - at[1] - 1.3F,
 				"the head should be where the stand puts it: " + at[0] + " m over the main cell at stand " + (int) at[1]);
-		java.util.Set<Long> heights = new java.util.HashSet<>();
+		// in 1 m steps the head would only move when the stand changes; drawn smoothly it moves between metres too
 		float first = at[0], last = at[0];
-		for (int k = 0; k < 10; k++) {
+		int movedWithinMetre = 0;
+		float[] before = at;
+		for (int k = 0; k < 20; k++) {
 			context.waitTicks(2);
-			last = context.computeOnClient(client -> ((dev.wildcatter.block.RigSubstructureBlockEntity) client.level.getBlockEntity(origin)).drawnHead());
-			heights.add(Math.round(last * 1000.0));
+			float[] now = context.computeOnClient(client -> {
+				dev.wildcatter.block.RigSubstructureBlockEntity r = (dev.wildcatter.block.RigSubstructureBlockEntity) client.level.getBlockEntity(origin);
+				return new float[] {r.drawnHead(), r.stand()};
+			});
+			movedWithinMetre += now[1] == before[1] && now[0] < before[0] - 0.001F ? 1 : 0;
+			before = now;
+			last = now[0];
 		}
-		check(heights.size() >= 6 && last < first, "the head should come down smoothly while it drills, not in 1 m steps: " + heights.size()
-				+ " heights in 1 s, from " + first + " to " + last);
+		check(movedWithinMetre >= 2 && last < first, "the head should come down smoothly while it drills, not in 1 m steps: it moved within a metre "
+				+ movedWithinMetre + " times in 2 s, from " + first + " to " + last + " at " + at[2] + " m/s");
 		double hole = hx + 0.5, northOf = hz + 0.5;
 		try {
 			server.runCommand("gamemode spectator @p");   // a still camera in the mast
