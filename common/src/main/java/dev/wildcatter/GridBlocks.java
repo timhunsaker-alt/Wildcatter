@@ -73,10 +73,11 @@ public interface GridBlocks {
 	Block INDUSTRIAL_PLASTIC_WIRE_NEUTRAL = plasticCable("industrial_plastic_wire_neutral", Voltage.INDUSTRIAL, Conductor.N);
 
 	/** Three-phase cable: A, B, C, N and G in one insulated block. */
-	Block CABLE_LV = multiCable("cable_lv", Voltage.LOW);
+	Block CABLE_LV = block("cable_lv", props -> new dev.wildcatter.block.MultiCableBlock.Thin(props.mapColor(MapColor.COLOR_BLACK).strength(0.8F)
+			.sound(SoundType.WOOL).noOcclusion(), Voltage.LOW, dev.wildcatter.block.MultiCableBlock.THREE_PHASE));
 	/** Single-phase cable: hot, neutral and ground in one sheath, as house wiring is run (low tier only). */
-	Block SINGLE_PHASE_CABLE = block("single_phase_cable", props -> new dev.wildcatter.block.MultiCableBlock(props.mapColor(MapColor.TERRACOTTA_WHITE).strength(0.6F)
-			.sound(SoundType.WOOL).noOcclusion(), Voltage.LOW, false, dev.wildcatter.block.MultiCableBlock.SINGLE_PHASE));
+	Block SINGLE_PHASE_CABLE = block("single_phase_cable", props -> new dev.wildcatter.block.MultiCableBlock.Thin(props.mapColor(MapColor.TERRACOTTA_WHITE).strength(0.6F)
+			.sound(SoundType.WOOL).noOcclusion(), Voltage.LOW, dev.wildcatter.block.MultiCableBlock.SINGLE_PHASE));
 	Block CABLE_INDUSTRIAL = multiCable("cable_industrial", Voltage.INDUSTRIAL);
 	/** 4.16 kV (IEC 3.3 kV) cable: 5 kV class shielded MV cable, for a land rig's drive house or a plant's 4.16 kV feeders. */
 	Block CABLE_MV = riserCable("cable_mv", Voltage.MEDIUM);
@@ -324,7 +325,7 @@ public interface GridBlocks {
 	Block ATS_480 = block("ats_480", props -> new dev.wildcatter.block.TransferSwitchBlock(props.mapColor(MapColor.COLOR_GRAY)
 			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 	/** Branch-circuit cable out of a panel gutter: armored, five conductors, joined only at its two ends (docs/multiblocks/panelboards.md). */
-	Block BRANCH_CABLE = block("branch_cable", props -> new dev.wildcatter.block.BranchCableBlock(props.mapColor(MapColor.METAL)
+	Block BRANCH_CABLE = block("branch_cable", props -> new dev.wildcatter.block.BranchCableBlock.Thin(props.mapColor(MapColor.METAL)
 			.strength(0.8F).sound(SoundType.METAL).noOcclusion(), Voltage.LOW));
 	Block BRANCH_CABLE_INDUSTRIAL = block("branch_cable_industrial", props -> new dev.wildcatter.block.BranchCableBlock(props.mapColor(MapColor.METAL)
 			.strength(0.8F).sound(SoundType.METAL).noOcclusion(), Voltage.INDUSTRIAL));

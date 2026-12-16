@@ -48,7 +48,14 @@ public class ConductorItem extends BlockItem {
 
 	@Override
 	public Component getName(ItemStack stack) {
-		return named(super.getName(stack), size(stack, tier, kind));
+		Component base = super.getName(stack);
+		if (getBlock() instanceof dev.wildcatter.block.CableBlock
+				&& base.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents contents) {
+			// a wire's name gives its colour in the world's standard: "Plastic Wire, black (LV)" or "Plastic Wire, brown (LV)" (DECIDED T5 (c))
+			dev.wildcatter.circuit.Conductor conductor = dev.wildcatter.block.CableBlock.conductorOf(getBlock().defaultBlockState());
+			base = Component.translatable(contents.getKey(), dev.wildcatter.block.ConductorColours.name(conductor));
+		}
+		return named(base, size(stack, tier, kind));
 	}
 
 	@Override

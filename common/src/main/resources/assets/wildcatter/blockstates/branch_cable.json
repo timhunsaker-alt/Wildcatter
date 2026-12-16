@@ -1,15 +1,1617 @@
 {
-  "variants": {
-    "axis=z": {
-      "model": "wildcatter:block/branch_cable"
+  "multipart": [
+    {
+      "when": {
+        "axis": "z",
+        "look": "cable"
+      },
+      "apply": {
+        "model": "wildcatter:block/branch_cable"
+      }
     },
-    "axis=x": {
-      "model": "wildcatter:block/branch_cable",
-      "y": 90
+    {
+      "when": {
+        "axis": "x",
+        "look": "cable"
+      },
+      "apply": {
+        "model": "wildcatter:block/branch_cable",
+        "y": 90
+      }
     },
-    "axis=y": {
-      "model": "wildcatter:block/branch_cable",
-      "x": 90
+    {
+      "when": {
+        "axis": "y",
+        "look": "cable"
+      },
+      "apply": {
+        "model": "wildcatter:block/branch_cable",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_small_straight_z_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_medium_straight_z_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_large_straight_z_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "one_hot",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/one_hot_very_large_straight_z_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "small",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_small_straight_z_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "medium",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_medium_straight_z_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_large_straight_z_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_west_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_east_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_straight_x_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_down_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_up_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_straight_y_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_north_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_south_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "na",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_straight_z_na"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_west_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_east_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "x"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_straight_x_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_down_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_up_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "y"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_straight_y_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_north_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_arm_south_iec"
+      }
+    },
+    {
+      "when": {
+        "look": "two_hots",
+        "gauge": "very_large",
+        "colours": "iec",
+        "axis": "z"
+      },
+      "apply": {
+        "model": "wildcatter:block/thin/two_hots_very_large_straight_z_iec"
+      }
     }
-  }
+  ]
 }

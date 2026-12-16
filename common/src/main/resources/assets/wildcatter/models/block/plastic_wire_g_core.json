@@ -1,7 +1,0 @@
-{
-  "parent": "wildcatter:block/conductor/wire_core_small",
-  "textures": {
-    "cable": "wildcatter:block/plastic_wire_g",
-    "particle": "wildcatter:block/plastic_wire_g"
-  }
-}

@@ -116,6 +116,34 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 		}
 	}
 
+	/**
+	 * A thin-capable cable takes its look from which of its hots are live after this solve (docs/thin-wires-plan.md, DECIDED T2 (b)),
+	 * and its colours from the world's standard (T5 (c)). A hot is live past half its tier's volts to ground; with none live it keeps
+	 * the look it had, so a run switched off still looks as it did. Single-phase cable is always one hot. Drawing only: no electrical
+	 * change.
+	 */
+	private void syncLook() {
+		if (level == null || level.isClientSide() || !block().thin()) {
+			return;
+		}
+		BlockState state = level.getBlockState(worldPosition);
+		if (state.getBlock() != getBlockState().getBlock() || !state.hasProperty(WireShape.LOOK)) {
+			return;
+		}
+		BlockState next = WireShape.colours(state);
+		if (!block().singlePhase()) {
+			double live = Tuning.THIN_LIVE_SHARE * voltage().nominal();
+			ThinWires.Look look = ThinWires.fromLive(volts[Conductor.A.ordinal()] > live, volts[Conductor.B.ordinal()] > live,
+					volts[Conductor.C.ordinal()] > live, dev.wildcatter.energy.ElectricalStandard.active());
+			if (look != null) {
+				next = next.setValue(WireShape.LOOK, look);
+			}
+		}
+		if (next != state) {
+			level.setBlock(worldPosition, next, 2);
+		}
+	}
+
 	/** The undersized warning for its most loaded conductor's present current, or empty (ConductorSize#undersized). */
 	public String undersized() {
 		double worst = 0;
@@ -231,6 +259,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 			amps[k] = circuit.through(node[k], clamps);   // the grounding set's three clamps as one branch: their currents cancel on G
 			worst = Math.max(worst, amps[k]);
 		}
+		syncLook();
 		lineVolts = block().singlePhase() ? circuit.across(node[Conductor.A.ordinal()], node[Conductor.N.ordinal()])
 				: circuit.across(node[Conductor.A.ordinal()], node[Conductor.B.ordinal()]);
 		double ratio = worst / size().amps();
@@ -264,6 +293,11 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 			CircuitManager.markDirty(server);
 		}
 		setChanged();
+	}
+
+	/** Volts to earth on one conductor after the last solve, for the game test. */
+	public double volts(Conductor conductor) {
+		return volts[conductor.ordinal()];
 	}
 
 	/** Current on one conductor, for the game test and the meter. */

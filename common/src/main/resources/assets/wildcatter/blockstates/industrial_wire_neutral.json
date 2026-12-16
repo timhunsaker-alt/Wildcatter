@@ -3,10 +3,11 @@
     {
       "when": {
         "conductor": "a",
+        "colours": "na",
         "gauge": "small"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_core"
+        "model": "wildcatter:block/industrial_wire_a_na_core"
       }
     },
     {
@@ -19,12 +20,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm"
+        "model": "wildcatter:block/industrial_wire_a_na_arm"
       }
     },
     {
@@ -37,12 +41,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm",
+        "model": "wildcatter:block/industrial_wire_a_na_arm",
         "y": 90
       }
     },
@@ -56,12 +63,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm",
+        "model": "wildcatter:block/industrial_wire_a_na_arm",
         "y": 180
       }
     },
@@ -75,12 +85,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm",
+        "model": "wildcatter:block/industrial_wire_a_na_arm",
         "y": 270
       }
     },
@@ -94,12 +107,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm",
+        "model": "wildcatter:block/industrial_wire_a_na_arm",
         "x": 270
       }
     },
@@ -113,22 +129,26 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm",
+        "model": "wildcatter:block/industrial_wire_a_na_arm",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "a",
+        "colours": "na",
         "gauge": "medium"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_core_medium"
+        "model": "wildcatter:block/industrial_wire_a_na_core_medium"
       }
     },
     {
@@ -141,12 +161,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_medium"
+        "model": "wildcatter:block/industrial_wire_a_na_arm_medium"
       }
     },
     {
@@ -159,12 +182,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_medium",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_medium",
         "y": 90
       }
     },
@@ -178,12 +204,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_medium",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_medium",
         "y": 180
       }
     },
@@ -197,12 +226,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_medium",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_medium",
         "y": 270
       }
     },
@@ -216,12 +248,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_medium",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_medium",
         "x": 270
       }
     },
@@ -235,22 +270,26 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_medium",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_medium",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "a",
+        "colours": "na",
         "gauge": "large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_core_large"
+        "model": "wildcatter:block/industrial_wire_a_na_core_large"
       }
     },
     {
@@ -263,12 +302,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_large"
+        "model": "wildcatter:block/industrial_wire_a_na_arm_large"
       }
     },
     {
@@ -281,12 +323,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_large",
         "y": 90
       }
     },
@@ -300,12 +345,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_large",
         "y": 180
       }
     },
@@ -319,12 +367,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_large",
         "y": 270
       }
     },
@@ -338,12 +389,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_large",
         "x": 270
       }
     },
@@ -357,22 +411,26 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "a",
+        "colours": "na",
         "gauge": "very_large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_core_very_large"
+        "model": "wildcatter:block/industrial_wire_a_na_core_very_large"
       }
     },
     {
@@ -385,12 +443,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_very_large"
+        "model": "wildcatter:block/industrial_wire_a_na_arm_very_large"
       }
     },
     {
@@ -403,12 +464,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_very_large",
         "y": 90
       }
     },
@@ -422,12 +486,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_very_large",
         "y": 180
       }
     },
@@ -441,12 +508,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_very_large",
         "y": 270
       }
     },
@@ -460,12 +530,15 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_very_large",
         "x": 270
       }
     },
@@ -479,22 +552,26 @@
             "conductor": "a"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_a_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_a_na_arm_very_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "b",
+        "colours": "na",
         "gauge": "small"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_core"
+        "model": "wildcatter:block/industrial_wire_b_na_core"
       }
     },
     {
@@ -507,12 +584,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm"
+        "model": "wildcatter:block/industrial_wire_b_na_arm"
       }
     },
     {
@@ -525,12 +605,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm",
+        "model": "wildcatter:block/industrial_wire_b_na_arm",
         "y": 90
       }
     },
@@ -544,12 +627,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm",
+        "model": "wildcatter:block/industrial_wire_b_na_arm",
         "y": 180
       }
     },
@@ -563,12 +649,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm",
+        "model": "wildcatter:block/industrial_wire_b_na_arm",
         "y": 270
       }
     },
@@ -582,12 +671,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm",
+        "model": "wildcatter:block/industrial_wire_b_na_arm",
         "x": 270
       }
     },
@@ -601,22 +693,26 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm",
+        "model": "wildcatter:block/industrial_wire_b_na_arm",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "b",
+        "colours": "na",
         "gauge": "medium"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_core_medium"
+        "model": "wildcatter:block/industrial_wire_b_na_core_medium"
       }
     },
     {
@@ -629,12 +725,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_medium"
+        "model": "wildcatter:block/industrial_wire_b_na_arm_medium"
       }
     },
     {
@@ -647,12 +746,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_medium",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_medium",
         "y": 90
       }
     },
@@ -666,12 +768,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_medium",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_medium",
         "y": 180
       }
     },
@@ -685,12 +790,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_medium",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_medium",
         "y": 270
       }
     },
@@ -704,12 +812,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_medium",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_medium",
         "x": 270
       }
     },
@@ -723,22 +834,26 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_medium",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_medium",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "b",
+        "colours": "na",
         "gauge": "large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_core_large"
+        "model": "wildcatter:block/industrial_wire_b_na_core_large"
       }
     },
     {
@@ -751,12 +866,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_large"
+        "model": "wildcatter:block/industrial_wire_b_na_arm_large"
       }
     },
     {
@@ -769,12 +887,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_large",
         "y": 90
       }
     },
@@ -788,12 +909,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_large",
         "y": 180
       }
     },
@@ -807,12 +931,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_large",
         "y": 270
       }
     },
@@ -826,12 +953,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_large",
         "x": 270
       }
     },
@@ -845,22 +975,26 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "b",
+        "colours": "na",
         "gauge": "very_large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_core_very_large"
+        "model": "wildcatter:block/industrial_wire_b_na_core_very_large"
       }
     },
     {
@@ -873,12 +1007,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_very_large"
+        "model": "wildcatter:block/industrial_wire_b_na_arm_very_large"
       }
     },
     {
@@ -891,12 +1028,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_very_large",
         "y": 90
       }
     },
@@ -910,12 +1050,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_very_large",
         "y": 180
       }
     },
@@ -929,12 +1072,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_very_large",
         "y": 270
       }
     },
@@ -948,12 +1094,15 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_very_large",
         "x": 270
       }
     },
@@ -967,22 +1116,26 @@
             "conductor": "b"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_b_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_b_na_arm_very_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "c",
+        "colours": "na",
         "gauge": "small"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_core"
+        "model": "wildcatter:block/industrial_wire_c_na_core"
       }
     },
     {
@@ -995,12 +1148,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm"
+        "model": "wildcatter:block/industrial_wire_c_na_arm"
       }
     },
     {
@@ -1013,12 +1169,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm",
+        "model": "wildcatter:block/industrial_wire_c_na_arm",
         "y": 90
       }
     },
@@ -1032,12 +1191,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm",
+        "model": "wildcatter:block/industrial_wire_c_na_arm",
         "y": 180
       }
     },
@@ -1051,12 +1213,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm",
+        "model": "wildcatter:block/industrial_wire_c_na_arm",
         "y": 270
       }
     },
@@ -1070,12 +1235,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm",
+        "model": "wildcatter:block/industrial_wire_c_na_arm",
         "x": 270
       }
     },
@@ -1089,22 +1257,26 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm",
+        "model": "wildcatter:block/industrial_wire_c_na_arm",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "c",
+        "colours": "na",
         "gauge": "medium"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_core_medium"
+        "model": "wildcatter:block/industrial_wire_c_na_core_medium"
       }
     },
     {
@@ -1117,12 +1289,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_medium"
+        "model": "wildcatter:block/industrial_wire_c_na_arm_medium"
       }
     },
     {
@@ -1135,12 +1310,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_medium",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_medium",
         "y": 90
       }
     },
@@ -1154,12 +1332,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_medium",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_medium",
         "y": 180
       }
     },
@@ -1173,12 +1354,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_medium",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_medium",
         "y": 270
       }
     },
@@ -1192,12 +1376,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_medium",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_medium",
         "x": 270
       }
     },
@@ -1211,22 +1398,26 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_medium",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_medium",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "c",
+        "colours": "na",
         "gauge": "large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_core_large"
+        "model": "wildcatter:block/industrial_wire_c_na_core_large"
       }
     },
     {
@@ -1239,12 +1430,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_large"
+        "model": "wildcatter:block/industrial_wire_c_na_arm_large"
       }
     },
     {
@@ -1257,12 +1451,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_large",
         "y": 90
       }
     },
@@ -1276,12 +1473,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_large",
         "y": 180
       }
     },
@@ -1295,12 +1495,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_large",
         "y": 270
       }
     },
@@ -1314,12 +1517,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_large",
         "x": 270
       }
     },
@@ -1333,22 +1539,26 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "c",
+        "colours": "na",
         "gauge": "very_large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_core_very_large"
+        "model": "wildcatter:block/industrial_wire_c_na_core_very_large"
       }
     },
     {
@@ -1361,12 +1571,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_very_large"
+        "model": "wildcatter:block/industrial_wire_c_na_arm_very_large"
       }
     },
     {
@@ -1379,12 +1592,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_very_large",
         "y": 90
       }
     },
@@ -1398,12 +1614,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_very_large",
         "y": 180
       }
     },
@@ -1417,12 +1636,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_very_large",
         "y": 270
       }
     },
@@ -1436,12 +1658,15 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_very_large",
         "x": 270
       }
     },
@@ -1455,22 +1680,26 @@
             "conductor": "c"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_c_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_c_na_arm_very_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "n",
+        "colours": "na",
         "gauge": "small"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_core"
+        "model": "wildcatter:block/industrial_wire_n_na_core"
       }
     },
     {
@@ -1483,12 +1712,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm"
+        "model": "wildcatter:block/industrial_wire_n_na_arm"
       }
     },
     {
@@ -1501,12 +1733,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm",
+        "model": "wildcatter:block/industrial_wire_n_na_arm",
         "y": 90
       }
     },
@@ -1520,12 +1755,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm",
+        "model": "wildcatter:block/industrial_wire_n_na_arm",
         "y": 180
       }
     },
@@ -1539,12 +1777,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm",
+        "model": "wildcatter:block/industrial_wire_n_na_arm",
         "y": 270
       }
     },
@@ -1558,12 +1799,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm",
+        "model": "wildcatter:block/industrial_wire_n_na_arm",
         "x": 270
       }
     },
@@ -1577,22 +1821,26 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm",
+        "model": "wildcatter:block/industrial_wire_n_na_arm",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "n",
+        "colours": "na",
         "gauge": "medium"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_core_medium"
+        "model": "wildcatter:block/industrial_wire_n_na_core_medium"
       }
     },
     {
@@ -1605,12 +1853,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_medium"
+        "model": "wildcatter:block/industrial_wire_n_na_arm_medium"
       }
     },
     {
@@ -1623,12 +1874,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_medium",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_medium",
         "y": 90
       }
     },
@@ -1642,12 +1896,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_medium",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_medium",
         "y": 180
       }
     },
@@ -1661,12 +1918,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_medium",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_medium",
         "y": 270
       }
     },
@@ -1680,12 +1940,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_medium",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_medium",
         "x": 270
       }
     },
@@ -1699,22 +1962,26 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_medium",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_medium",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "n",
+        "colours": "na",
         "gauge": "large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_core_large"
+        "model": "wildcatter:block/industrial_wire_n_na_core_large"
       }
     },
     {
@@ -1727,12 +1994,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_large"
+        "model": "wildcatter:block/industrial_wire_n_na_arm_large"
       }
     },
     {
@@ -1745,12 +2015,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_large",
         "y": 90
       }
     },
@@ -1764,12 +2037,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_large",
         "y": 180
       }
     },
@@ -1783,12 +2059,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_large",
         "y": 270
       }
     },
@@ -1802,12 +2081,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_large",
         "x": 270
       }
     },
@@ -1821,22 +2103,26 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "n",
+        "colours": "na",
         "gauge": "very_large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_core_very_large"
+        "model": "wildcatter:block/industrial_wire_n_na_core_very_large"
       }
     },
     {
@@ -1849,12 +2135,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_very_large"
+        "model": "wildcatter:block/industrial_wire_n_na_arm_very_large"
       }
     },
     {
@@ -1867,12 +2156,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_very_large",
         "y": 90
       }
     },
@@ -1886,12 +2178,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_very_large",
         "y": 180
       }
     },
@@ -1905,12 +2200,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_very_large",
         "y": 270
       }
     },
@@ -1924,12 +2222,15 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_very_large",
         "x": 270
       }
     },
@@ -1943,22 +2244,26 @@
             "conductor": "n"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_n_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_n_na_arm_very_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "g",
+        "colours": "na",
         "gauge": "small"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_core"
+        "model": "wildcatter:block/industrial_wire_g_na_core"
       }
     },
     {
@@ -1971,12 +2276,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm"
+        "model": "wildcatter:block/industrial_wire_g_na_arm"
       }
     },
     {
@@ -1989,12 +2297,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm",
+        "model": "wildcatter:block/industrial_wire_g_na_arm",
         "y": 90
       }
     },
@@ -2008,12 +2319,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm",
+        "model": "wildcatter:block/industrial_wire_g_na_arm",
         "y": 180
       }
     },
@@ -2027,12 +2341,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm",
+        "model": "wildcatter:block/industrial_wire_g_na_arm",
         "y": 270
       }
     },
@@ -2046,12 +2363,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm",
+        "model": "wildcatter:block/industrial_wire_g_na_arm",
         "x": 270
       }
     },
@@ -2065,22 +2385,26 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "small"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm",
+        "model": "wildcatter:block/industrial_wire_g_na_arm",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "g",
+        "colours": "na",
         "gauge": "medium"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_core_medium"
+        "model": "wildcatter:block/industrial_wire_g_na_core_medium"
       }
     },
     {
@@ -2093,12 +2417,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_medium"
+        "model": "wildcatter:block/industrial_wire_g_na_arm_medium"
       }
     },
     {
@@ -2111,12 +2438,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_medium",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_medium",
         "y": 90
       }
     },
@@ -2130,12 +2460,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_medium",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_medium",
         "y": 180
       }
     },
@@ -2149,12 +2482,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_medium",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_medium",
         "y": 270
       }
     },
@@ -2168,12 +2504,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_medium",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_medium",
         "x": 270
       }
     },
@@ -2187,22 +2526,26 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "medium"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_medium",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_medium",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "g",
+        "colours": "na",
         "gauge": "large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_core_large"
+        "model": "wildcatter:block/industrial_wire_g_na_core_large"
       }
     },
     {
@@ -2215,12 +2558,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_large"
+        "model": "wildcatter:block/industrial_wire_g_na_arm_large"
       }
     },
     {
@@ -2233,12 +2579,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_large",
         "y": 90
       }
     },
@@ -2252,12 +2601,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_large",
         "y": 180
       }
     },
@@ -2271,12 +2623,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_large",
         "y": 270
       }
     },
@@ -2290,12 +2645,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_large",
         "x": 270
       }
     },
@@ -2309,22 +2667,26 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_large",
         "x": 90
       }
     },
     {
       "when": {
         "conductor": "g",
+        "colours": "na",
         "gauge": "very_large"
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_core_very_large"
+        "model": "wildcatter:block/industrial_wire_g_na_core_very_large"
       }
     },
     {
@@ -2337,12 +2699,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_very_large"
+        "model": "wildcatter:block/industrial_wire_g_na_arm_very_large"
       }
     },
     {
@@ -2355,12 +2720,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_very_large",
         "y": 90
       }
     },
@@ -2374,12 +2742,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_very_large",
         "y": 180
       }
     },
@@ -2393,12 +2764,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_very_large",
         "y": 270
       }
     },
@@ -2412,12 +2786,15 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_very_large",
         "x": 270
       }
     },
@@ -2431,12 +2808,2835 @@
             "conductor": "g"
           },
           {
+            "colours": "na"
+          },
+          {
             "gauge": "very_large"
           }
         ]
       },
       "apply": {
-        "model": "wildcatter:block/industrial_wire_g_arm_very_large",
+        "model": "wildcatter:block/industrial_wire_g_na_arm_very_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "a",
+        "colours": "iec",
+        "gauge": "small"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_core"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "a",
+        "colours": "iec",
+        "gauge": "medium"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_core_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_medium",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_medium",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_medium",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_medium",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_medium",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "a",
+        "colours": "iec",
+        "gauge": "large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_core_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "a",
+        "colours": "iec",
+        "gauge": "very_large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_core_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_very_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_very_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_very_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_very_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "a"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_a_iec_arm_very_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "b",
+        "colours": "iec",
+        "gauge": "small"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_core"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "b",
+        "colours": "iec",
+        "gauge": "medium"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_core_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_medium",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_medium",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_medium",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_medium",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_medium",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "b",
+        "colours": "iec",
+        "gauge": "large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_core_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "b",
+        "colours": "iec",
+        "gauge": "very_large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_core_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_very_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_very_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_very_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_very_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "b"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_b_iec_arm_very_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "c",
+        "colours": "iec",
+        "gauge": "small"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_core"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "c",
+        "colours": "iec",
+        "gauge": "medium"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_core_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_medium",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_medium",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_medium",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_medium",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_medium",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "c",
+        "colours": "iec",
+        "gauge": "large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_core_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "c",
+        "colours": "iec",
+        "gauge": "very_large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_core_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_very_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_very_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_very_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_very_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "c"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_c_iec_arm_very_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "n",
+        "colours": "iec",
+        "gauge": "small"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_core"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "n",
+        "colours": "iec",
+        "gauge": "medium"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_core_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_medium",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_medium",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_medium",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_medium",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_medium",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "n",
+        "colours": "iec",
+        "gauge": "large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_core_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "n",
+        "colours": "iec",
+        "gauge": "very_large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_core_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_very_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_very_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_very_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_very_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "n"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_n_iec_arm_very_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "g",
+        "colours": "iec",
+        "gauge": "small"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_core"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "small"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "g",
+        "colours": "iec",
+        "gauge": "medium"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_core_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_medium"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_medium",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_medium",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_medium",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_medium",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "medium"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_medium",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "g",
+        "colours": "iec",
+        "gauge": "large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_core_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "conductor": "g",
+        "colours": "iec",
+        "gauge": "very_large"
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_core_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "north": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_very_large"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "east": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_very_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "south": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_very_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "west": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_very_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "up": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_very_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "down": "true"
+          },
+          {
+            "conductor": "g"
+          },
+          {
+            "colours": "iec"
+          },
+          {
+            "gauge": "very_large"
+          }
+        ]
+      },
+      "apply": {
+        "model": "wildcatter:block/industrial_wire_g_iec_arm_very_large",
         "x": 90
       }
     }

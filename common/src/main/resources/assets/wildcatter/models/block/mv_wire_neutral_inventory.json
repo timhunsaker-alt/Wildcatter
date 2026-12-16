@@ -41,8 +41,8 @@
     }
   },
   "textures": {
-    "cable": "wildcatter:block/mv_wire_n",
-    "particle": "wildcatter:block/mv_wire_n"
+    "cable": "wildcatter:block/mv_wire_n_na",
+    "particle": "wildcatter:block/mv_wire_n_na"
   },
   "elements": [
     {

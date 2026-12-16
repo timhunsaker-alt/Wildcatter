@@ -89,7 +89,7 @@ public class CableBlock extends BaseEntityBlock {
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		WireShape.ARMS.values().forEach(builder::add);
-		builder.add(CONDUCTOR, WireShape.GAUGE);
+		builder.add(CONDUCTOR, WireShape.GAUGE, WireShape.COLOURS);   // COLOURS: the band in the world's standard (DECIDED T5 (c))
 		if (this instanceof Wool) {   // only wool wears: bare and plastic wire keep their state count down
 			builder.add(WEAR);
 		}
@@ -98,7 +98,7 @@ public class CableBlock extends BaseEntityBlock {
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		dev.wildcatter.energy.ConductorSize size = dev.wildcatter.item.ConductorItem.size(context.getItemInHand(), voltage, dev.wildcatter.energy.ConductorSize.Kind.WIRE);
-		return withArms(defaultBlockState().setValue(WireShape.GAUGE, size.gauge()), context.getLevel(), context.getClickedPos());
+		return withArms(WireShape.colours(defaultBlockState().setValue(WireShape.GAUGE, size.gauge())), context.getLevel(), context.getClickedPos());
 	}
 
 	@Override
@@ -115,7 +115,7 @@ public class CableBlock extends BaseEntityBlock {
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		// set by a command or a blueprint (not from its item), its arms are found here; set them with a neighbour update, since vanilla
 		// skips the one for this placement once the state has changed under it, and the older neighbours would never reach back
-		BlockState updated = withArms(state, level, pos);
+		BlockState updated = withArms(level.isClientSide() ? state : WireShape.colours(state), level, pos);
 		if (updated != state) {
 			level.setBlock(pos, updated, Block.UPDATE_ALL);
 		}
@@ -141,7 +141,7 @@ public class CableBlock extends BaseEntityBlock {
 			BlockState changed = withArms(state.setValue(CONDUCTOR, next), level, pos);
 			level.setBlock(pos, changed, 3);
 			CircuitManager.markDirty(level);
-			player.sendOverlayMessage(Component.literal(next.label() + " (" + next.color() + " band)"));
+			player.sendOverlayMessage(Component.literal(next.label() + " (" + ConductorColours.name(next) + " band)"));
 		}
 		return InteractionResult.SUCCESS;
 	}

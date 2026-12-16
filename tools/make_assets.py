@@ -267,30 +267,47 @@ for name, t in (("distribution", ((60, 115, 85), (205, 235, 215))), ("pole_tx", 
 	tex(f"{name}_side", transformer_side(t[0]))
 	tex(f"{name}_top", transformer_top(t[0]))
 
-# Every wire is drawn once per conductor: the coloured band says which one it carries (A red, B orange, C blue, N black, G green).
-CONDUCTOR_COLORS = {"a": HOT, "b": (230, 140, 40), "c": (50, 90, 200), "n": (25, 25, 28), "g": (40, 150, 70)}
+# Every wire is drawn once per conductor and standard (docs/thin-wires-plan.md, DECIDED T5 (c)): its band (bare, wool) or jacket
+# (plastic) in the conductor's colour, NEC (A black, B red, C blue, N white, G green) or IEC 60445 (L1 brown, L2 black, L3 grey,
+# N blue, PE green-yellow). The Ludo versions (tools/conductor_art.py, via art/final) replace these.
+CONDUCTOR_COLORS = {
+	"na": {"a": (32, 32, 35), "b": (192, 38, 34), "c": (40, 78, 192), "n": (236, 236, 230), "g": (40, 150, 70)},
+	"iec": {"a": (122, 74, 40), "b": (32, 32, 35), "c": (138, 138, 142), "n": (64, 132, 214), "g": (40, 150, 70)},
+}
 
 
 def plastic_sheath(sheath, band):
 	def draw(img, d):
 		noise(img, sheath, 6)
 		d.line([0, 4, 15, 4], fill=tuple(min(255, c + 40) for c in sheath))
-		d.line([0, 11, 15, 11], fill=tuple(c - 30 for c in sheath))
+		d.line([0, 11, 15, 11], fill=tuple(max(0, c - 30) for c in sheath))
 		d.line([0, 7, 15, 7], fill=band)
 		d.line([0, 8, 15, 8], fill=band)
 	return draw
 
 
-for key, band in CONDUCTOR_COLORS.items():
-	tex(f"wire_{key}", bare(COPPER, band))
-	tex(f"mv_wire_{key}", bare(ALUMINIUM, band))
-	tex(f"dist_wire_{key}", bare((178, 164, 150), band))
-	tex(f"hv_wire_{key}", bare(STEEL_WIRE, band))
-	tex(f"industrial_wire_{key}", bare((196, 120, 80), band))
-	for wear in range(4):
-		tex(f"wool_wire_{key}_{wear}", wool(band if key != "n" else (45, 45, 50), wear))
-	for prefix, tint in (("", (235, 235, 240)), ("mv_", (225, 230, 245)), ("dist_", (225, 240, 230)), ("hv_", (215, 225, 250)), ("industrial_", (240, 225, 205))):
-		tex(f"{prefix}plastic_wire_{key}", plastic_sheath(tint if key != "n" else (60, 60, 66), band))
+# the insulator caps keep the colours the game marked conductors with before (A red, B orange, C blue, N black, G green)
+CAP_COLORS = {"a": HOT, "b": (230, 140, 40), "c": (50, 90, 200), "n": (25, 25, 28), "g": (40, 150, 70)}
+# the old one-standard wire drawing's draws, unsaved, keep the noise of every later script texture as it was
+_before = random.getstate()
+_scratch = Image.new("RGBA", (16, 16))
+for _key, _band in CAP_COLORS.items():
+	for _draw in [bare(COPPER, _band)] * 5 + [wool(_band if _key != "n" else (45, 45, 50), w) for w in range(4)] + [plastic_sheath((200, 200, 200), _band)] * 5:
+		_draw(_scratch, ImageDraw.Draw(_scratch))
+_after = random.getstate()
+random.setstate(_before)
+for std, colours in CONDUCTOR_COLORS.items():
+	for key, band in colours.items():
+		tex(f"wire_{key}_{std}", bare(COPPER, band))
+		tex(f"mv_wire_{key}_{std}", bare(ALUMINIUM, band))
+		tex(f"dist_wire_{key}_{std}", bare((178, 164, 150), band))
+		tex(f"hv_wire_{key}_{std}", bare(STEEL_WIRE, band))
+		tex(f"industrial_wire_{key}_{std}", bare((196, 120, 80), band))
+		for wear in range(4):
+			tex(f"wool_wire_{key}_{std}_{wear}", wool(band, wear))
+		for prefix in ("", "mv_", "dist_", "hv_", "industrial_"):
+			tex(f"{prefix}plastic_wire_{key}_{std}", plastic_sheath(band, band))
+random.setstate(_after)
 tex("ground_wire", bare((40, 150, 70), (240, 220, 60)))
 tex("ground_rod", bare((205, 125, 80), (140, 80, 50)))
 
@@ -455,16 +472,16 @@ def insulator_mounts(tier):
 tex("insulator_pin", plain((92, 92, 98)))
 for tier, glaze in (("lv", (232, 232, 238)), ("dist", (150, 98, 66)), ("hv", (176, 196, 176))):
 	tex(f"insulator_glaze_{tier}", plain(glaze, 5))
-for key, color in CONDUCTOR_COLORS.items():
+for key, color in CAP_COLORS.items():
 	tex(f"insulator_cap_{key}", plain(color, 4))
 # Wave A art (C23): the Ludo pin, glazes and caps (tools/process_art.py) over the ones just drawn, which are drawn after art/final was
 # copied in; still drawn first, so the noise of every later script texture stays the same
-for _name in ["insulator_pin"] + [f"insulator_glaze_{t}" for t in ("lv", "dist", "hv")] + [f"insulator_cap_{k}" for k in CONDUCTOR_COLORS]:
+for _name in ["insulator_pin"] + [f"insulator_glaze_{t}" for t in ("lv", "dist", "hv")] + [f"insulator_cap_{k}" for k in CAP_COLORS]:
 	if os.path.exists(f"art/final/{_name}.png"):
 		shutil.copy(f"art/final/{_name}.png", f"{ASSETS}/textures/block/{_name}.png")
 for tier, discs in (("lv", [(3, 5)]), ("dist", [(3, 5), (6, 8)]), ("hv", [(2, 4), (5, 7), (8, 10)])):
 	wide = 5 if tier != "hv" else 4
-	for key in CONDUCTOR_COLORS:
+	for key in CAP_COLORS:
 		els = [cuboid([7, 0, 7], [9, 10, 9], "#pin")] + [cuboid([wide, lo, wide], [16 - wide, hi, 16 - wide], "#glaze") for lo, hi in discs] + [cuboid([6, 10, 6], [10, 13, 10], "#cap")]
 		save_json(f"{ASSETS}/models/block/insulator_{tier}_{key}.json", {
 			"textures": {"pin": f"{ns}:block/insulator_pin", "glaze": f"{ns}:block/insulator_glaze_{tier}", "cap": f"{ns}:block/insulator_cap_{key}",
@@ -476,7 +493,7 @@ for tier, discs in (("lv", [(3, 5)]), ("dist", [(3, 5), (6, 8)]), ("hv", [(2, 4)
 					"particle": f"{ns}:block/mat/mat_porcelain_brown"}, "elements": mels})
 	save_json(f"{ASSETS}/blockstates/insulator_{tier}.json", {"variants": {
 		f"conductor={key},mount={mount}": {"model": f"{ns}:block/insulator_{tier}_{key}{'' if mount not in insulator_mounts(tier) else '_' + mount}"}
-		for key in CONDUCTOR_COLORS for mount in ("legacy", "arm", "pole_top", "hanging")}})
+		for key in CAP_COLORS for mount in ("legacy", "arm", "pole_top", "hanging")}})
 
 
 def spool_icon(metal, covered):
@@ -571,9 +588,9 @@ for name in BARE_WIRES[:-1] + PLASTIC_WIRES + WOOL_WIRES:
 	base = name.rsplit("_", 1)[0]                      # wire_hot -> wire, mv_plastic_wire_neutral -> mv_plastic_wire
 	wool_wire = name.startswith("wool_")
 	parts = []
-	for key in CONDUCTOR_COLORS:
+	for std, key in [(std, key) for std in CONDUCTOR_COLORS for key in CONDUCTOR_COLORS[std]]:   # tools/wire_look.py rewrites these
 		for wear in (range(4) if wool_wire else [None]):
-			texture = f"{base}_{key}" + (f"_{wear}" if wear is not None else "")
+			texture = f"{base}_{key}_{std}" + (f"_{wear}" if wear is not None else "")
 			wire_models(texture, texture)
 			cond = {"conductor": key}
 			when_core = {**cond, "wear": str(wear)} if wear is not None else cond
@@ -582,7 +599,7 @@ for name in BARE_WIRES[:-1] + PLASTIC_WIRES + WOOL_WIRES:
 				parts.append({"when": {"AND": [{side: "true"}, {k: v for k, v in when_core.items()}]}, "apply": {"model": f"{ns}:block/{texture}_arm", **rot}})
 	save_json(f"{ASSETS}/blockstates/{name}.json", {"multipart": parts})
 	default_key = "a" if name.endswith("_hot") else "n"
-	default_texture = f"{base}_{default_key}" + ("_0" if wool_wire else "")
+	default_texture = f"{base}_{default_key}_na" + ("_0" if wool_wire else "")   # the icon in NEC colours (a model cannot know the world)
 	save_json(f"{ASSETS}/models/block/{name}_inventory.json", json.load(open(f"{ASSETS}/models/block/{default_texture}_inventory.json")))
 
 # the ground rod: one thin post
@@ -644,23 +661,23 @@ save_json(f"{ASSETS}/lang/en_us.json", {
 	"block.wildcatter.casing": "Well Casing (cemented: unbreakable)",
 	"block.wildcatter.cooling_tower": "Cooling Tower Fan Deck (LV)",
 	"block.wildcatter.cooling_fill": "Cooling Tower Fill",
-	"block.wildcatter.plastic_wire_hot": "Plastic Wire, red (LV)",
-	"block.wildcatter.plastic_wire_neutral": "Plastic Wire, black (LV)",
-	"block.wildcatter.mv_plastic_wire_hot": "Plastic Line, red (MV)",
-	"block.wildcatter.mv_plastic_wire_neutral": "Plastic Line, black (MV)",
-	"block.wildcatter.hv_plastic_wire_hot": "Plastic Line, red (HV)",
-	"block.wildcatter.hv_plastic_wire_neutral": "Plastic Line, black (HV)",
+	"block.wildcatter.plastic_wire_hot": "Plastic Wire, %s (LV)",
+	"block.wildcatter.plastic_wire_neutral": "Plastic Wire, %s (LV)",
+	"block.wildcatter.mv_plastic_wire_hot": "Plastic Line, %s (MV)",
+	"block.wildcatter.mv_plastic_wire_neutral": "Plastic Line, %s (MV)",
+	"block.wildcatter.hv_plastic_wire_hot": "Plastic Line, %s (HV)",
+	"block.wildcatter.hv_plastic_wire_neutral": "Plastic Line, %s (HV)",
 	"block.wildcatter.pumpjack": "Pumpjack (LV)",
 	"block.wildcatter.gas_wellhead": "Gas Wellhead",
 	"block.wildcatter.steam_turbine": "Steam Turbine",
-	"block.wildcatter.wire_hot": "Bare Wire, red (LV)",
-	"block.wildcatter.wire_neutral": "Bare Wire, black (LV)",
-	"block.wildcatter.wool_wire_hot": "Wool-Insulated Wire, red (LV)",
-	"block.wildcatter.wool_wire_neutral": "Wool-Insulated Wire, black (LV)",
-	"block.wildcatter.mv_wire_hot": "Bare Line, red (MV)",
-	"block.wildcatter.mv_wire_neutral": "Bare Line, black (MV)",
-	"block.wildcatter.hv_wire_hot": "Bare Line, red (HV)",
-	"block.wildcatter.hv_wire_neutral": "Bare Line, black (HV)",
+	"block.wildcatter.wire_hot": "Bare Wire, %s (LV)",
+	"block.wildcatter.wire_neutral": "Bare Wire, %s (LV)",
+	"block.wildcatter.wool_wire_hot": "Wool-Insulated Wire, %s (LV)",
+	"block.wildcatter.wool_wire_neutral": "Wool-Insulated Wire, %s (LV)",
+	"block.wildcatter.mv_wire_hot": "Bare Line, %s (MV)",
+	"block.wildcatter.mv_wire_neutral": "Bare Line, %s (MV)",
+	"block.wildcatter.hv_wire_hot": "Bare Line, %s (HV)",
+	"block.wildcatter.hv_wire_neutral": "Bare Line, %s (HV)",
 	"block.wildcatter.ground_rod": "Ground Rod",
 	"block.wildcatter.ground_wire": "Ground Wire",
 	"block.wildcatter.breaker": "Circuit Breaker (LV)",
@@ -668,10 +685,10 @@ save_json(f"{ASSETS}/lang/en_us.json", {
 	"block.wildcatter.switch": "Switch (LV)",
 	"block.wildcatter.fused_cutout": "Fused Cutout (DIST)",
 	"block.wildcatter.ufls_relay": "Under-Frequency Relay (LV)",
-	"block.wildcatter.dist_wire_hot": "Bare Line, red (DIST)",
-	"block.wildcatter.dist_wire_neutral": "Bare Line, black (DIST)",
-	"block.wildcatter.dist_plastic_wire_hot": "Plastic Line, red (DIST)",
-	"block.wildcatter.dist_plastic_wire_neutral": "Plastic Line, black (DIST)",
+	"block.wildcatter.dist_wire_hot": "Bare Line, %s (DIST)",
+	"block.wildcatter.dist_wire_neutral": "Bare Line, %s (DIST)",
+	"block.wildcatter.dist_plastic_wire_hot": "Plastic Line, %s (DIST)",
+	"block.wildcatter.dist_plastic_wire_neutral": "Plastic Line, %s (DIST)",
 	"block.wildcatter.pole_transformer": "Pole-Mount Transformer (DIST / LV, 25 kVA)",
 	"block.wildcatter.insulator_lv": "Insulator (LV, 1 kV)",
 	"block.wildcatter.insulator_dist": "Pin Insulator (DIST, 15 kV)",
@@ -798,7 +815,7 @@ def cable_sheath(sheath):
 	def draw(img, d):
 		noise(img, sheath, 5)
 		for i, key in enumerate(("a", "b", "c", "n", "g")):
-			d.line([0, 3 + 2 * i, 15, 3 + 2 * i], fill=CONDUCTOR_COLORS[key] if key != "n" else (235, 235, 235))
+			d.line([0, 3 + 2 * i, 15, 3 + 2 * i], fill=CAP_COLORS[key] if key != "n" else (235, 235, 235))
 	return draw
 
 
@@ -893,10 +910,10 @@ save_json(f"{ROOT}/data/minecraft/tags/block/needs_stone_tool.json", stone)
 
 lang = json.load(open(f"{ASSETS}/lang/en_us.json"))
 lang.update({
-	"block.wildcatter.industrial_wire_hot": "Bare Wire, red (480 V)",
-	"block.wildcatter.industrial_wire_neutral": "Bare Wire, black (480 V)",
-	"block.wildcatter.industrial_plastic_wire_hot": "Plastic Wire, red (480 V)",
-	"block.wildcatter.industrial_plastic_wire_neutral": "Plastic Wire, black (480 V)",
+	"block.wildcatter.industrial_wire_hot": "Bare Wire, %s (480 V)",
+	"block.wildcatter.industrial_wire_neutral": "Bare Wire, %s (480 V)",
+	"block.wildcatter.industrial_plastic_wire_hot": "Plastic Wire, %s (480 V)",
+	"block.wildcatter.industrial_plastic_wire_neutral": "Plastic Wire, %s (480 V)",
 	"block.wildcatter.cable_lv": "Three-Phase Cable (LV, A B C N G)",
 	"block.wildcatter.cable_industrial": "Three-Phase Cable (480 V, A B C N G)",
 	"block.wildcatter.cable_mv": "MV Cable (4.16 kV, A B C N G)",

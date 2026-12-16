@@ -32,6 +32,13 @@ public final class QuestClient {
 	}
 
 	public static void fromServer(CompoundTag tag) {
+		if (tag.contains("standard")) {   // the world's electrical standard rides on the join message (QuestTracker#sendChapters)
+			try {
+				dev.wildcatter.energy.ElectricalStandard.setActive(dev.wildcatter.energy.ElectricalStandard.valueOf(tag.getStringOr("standard", "NORTH_AMERICAN")));
+			} catch (IllegalArgumentException ignored) {
+				// a standard this client does not know: keep its own
+			}
+		}
 		if (tag.contains("chapters")) {
 			List<QuestBook.Source> sources = new ArrayList<>();
 			ListTag list = tag.getListOrEmpty("chapters");

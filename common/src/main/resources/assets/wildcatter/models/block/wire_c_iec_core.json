@@ -1,0 +1,7 @@
+{
+  "parent": "wildcatter:block/conductor/wire_core_small",
+  "textures": {
+    "cable": "wildcatter:block/wire_c_iec",
+    "particle": "wildcatter:block/wire_c_iec"
+  }
+}

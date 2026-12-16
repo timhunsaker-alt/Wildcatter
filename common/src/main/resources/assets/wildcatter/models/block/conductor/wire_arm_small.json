@@ -3,67 +3,69 @@
   "elements": [
     {
       "from": [
-        7.0,
-        7.0,
+        7.5,
+        7.5,
         0
       ],
       "to": [
-        9.0,
-        9.0,
-        7.0
+        8.5,
+        8.5,
+        7.5
       ],
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#cable"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#cable"
-        },
         "east": {
           "uv": [
             0,
-            0,
+            4.75,
             16,
-            16
+            5.75
           ],
           "texture": "#cable"
         },
         "west": {
           "uv": [
             0,
-            0,
+            4.75,
             16,
-            16
+            5.75
           ],
           "texture": "#cable"
         },
         "up": {
           "uv": [
             0,
-            0,
+            4.75,
             16,
-            16
+            5.75
           ],
-          "texture": "#cable"
+          "texture": "#cable",
+          "rotation": 90
         },
         "down": {
           "uv": [
             0,
-            0,
+            4.75,
             16,
-            16
+            5.75
+          ],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            4.75,
+            4.75,
+            5.75,
+            5.75
+          ],
+          "texture": "#cable"
+        },
+        "south": {
+          "uv": [
+            4.75,
+            4.75,
+            5.75,
+            5.75
           ],
           "texture": "#cable"
         }

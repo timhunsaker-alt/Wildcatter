@@ -29,6 +29,14 @@ public class BranchCableBlock extends MultiCableBlock {
 		registerDefaultState(defaultBlockState().setValue(AXIS, Direction.Axis.Z));
 	}
 
+	/** The residential branch cable: thin wires while it carries one hot or two (DECIDED T1 (b)). The industrial one stays armored. */
+	public static class Thin extends BranchCableBlock implements ThinCapable {
+		public Thin(Properties properties, Voltage voltage) {
+			super(properties, voltage);
+			registerDefaultState(defaultBlockState().setValue(WireShape.LOOK, ThinWires.Look.CABLE).setValue(WireShape.COLOURS, ConductorColours.Colours.NA));
+		}
+	}
+
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
@@ -48,6 +56,10 @@ public class BranchCableBlock extends MultiCableBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		ThinWires.Look look = WireShape.look(state);
+		if (look != ThinWires.Look.CABLE) {
+			return ThinWires.along(look, WireShape.gauge(state), state.getValue(AXIS));
+		}
 		return switch (state.getValue(AXIS)) {
 			case X -> X;
 			case Y -> Y;

@@ -19,8 +19,12 @@ public final class WireShape {
 	public static final Map<Direction, BooleanProperty> ARMS = new EnumMap<>(Direction.class);
 	/** How thick a sized wire or cable is drawn. */
 	public static final EnumProperty<ConductorSize.Gauge> GAUGE = EnumProperty.create("gauge", ConductorSize.Gauge.class);
-	/** A wire's width in pixels at each gauge: 12 and 10 AWG keep the old 2-pixel wire. */
-	private static final double[] WIRE_WIDTH = {2, 3, 4, 5};
+	/** Which standard's conductor colours a wire or thin cable is drawn in (docs/thin-wires-plan.md, DECIDED T5 (c)). */
+	public static final EnumProperty<ConductorColours.Colours> COLOURS = EnumProperty.create("colours", ConductorColours.Colours.class);
+	/** How a thin-capable cable is drawn: the cable, or its conductors as thin wires (DECIDED T1 (b), T2 (b)). */
+	public static final EnumProperty<ThinWires.Look> LOOK = EnumProperty.create("look", ThinWires.Look.class);
+	/** A wire's width in pixels at each gauge, as a thin cable's strand (DECIDED T6 (a)); its outline is at least 2 px (T7 (b)). */
+	private static final double[] WIRE_WIDTH = ThinWires.STRAND;
 	private static final VoxelShape[][] WIRE = new VoxelShape[4][64];
 
 	static {
@@ -29,7 +33,7 @@ public final class WireShape {
 		}
 		for (int g = 0; g < 4; g++) {
 			for (int mask = 0; mask < 64; mask++) {
-				WIRE[g][mask] = build(WIRE_WIDTH[g], mask);
+				WIRE[g][mask] = build(Math.max(WIRE_WIDTH[g], ThinWires.MIN_OUTLINE), mask);
 			}
 		}
 	}
@@ -54,6 +58,15 @@ public final class WireShape {
 			}
 		}
 		return mask;
+	}
+
+	/** Puts the world's standard's colours on a state that has them, at placement or after a solve. */
+	public static BlockState colours(BlockState state) {
+		return state.hasProperty(COLOURS) ? state.setValue(COLOURS, ConductorColours.Colours.active()) : state;
+	}
+
+	public static ThinWires.Look look(BlockState state) {
+		return state.hasProperty(LOOK) ? state.getValue(LOOK) : ThinWires.Look.CABLE;
 	}
 
 	public static ConductorSize.Gauge gauge(BlockState state) {

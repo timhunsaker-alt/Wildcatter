@@ -297,6 +297,8 @@ public final class QuestTracker {
 		}
 		tag.put("chapters", list);
 		tag.put("advancements", titles);
+		// the world's standard, so the client names and draws conductors in its colours (docs/thin-wires-plan.md, DECIDED T5 (c))
+		tag.putString("standard", dev.wildcatter.energy.ElectricalStandard.active().name());
 		send(player, tag);
 	}
 

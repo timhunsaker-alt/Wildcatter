@@ -222,8 +222,7 @@ for name in ("busway", "condenser", "tower_basin", "drift_eliminator", "station_
 
 # ---- Phase 10d4: wires, ground, the one-block breaker, switch, relay and fuse, and the 4.16 kV cable -------------------
 # Every wire is one of a few Ludo materials (bare copper, aluminium or steel strand, braided wool, PVC jacket), banded in its
-# conductor's colour as the script drawing always was (A red, B orange, C blue, N black, G green). Same names as make_assets.py
-# draws, so these replace them.
+# conductor's colour in each standard (tools/conductor_art.py). Same names as make_assets.py draws, so these replace them.
 CONDUCTOR_COLORS = {"a": (200, 50, 45), "b": (230, 140, 40), "c": (50, 90, 200), "n": (25, 25, 28), "g": (40, 150, 70)}
 
 
@@ -250,25 +249,12 @@ def holes(base, through, share, seed):
 
 
 if os.path.exists(f"{SRC}/wire_copper.webp"):
-	copper, alu, steel = load("wire_copper"), load("wire_aluminium"), load("wire_steel")
-	wool_base = load("wire_wool")
-	# the jacket: its faint extrusion lines brought up, and lit like a round wire (light along the top, shadow along the bottom)
-	pvc = ImageEnhance.Contrast(load("wire_pvc")).enhance(2.5)
-	pvc = glow(pvc, (255, 255, 255), 0.35, lambda x, y: max(0.0, 1 - y * 4))
-	pvc = Image.composite(darker(pvc, 0.75), pvc, Image.linear_gradient("L").resize((SIZE, SIZE)).point(lambda v: 255 if v > 215 else 0))
-	metals = {"": copper, "industrial_": darker(copper, 0.92), "mv_": alu, "dist_": tint(alu, (178, 164, 150), 0.25), "hv_": steel}
-	tiers = {"": (235, 235, 240), "mv_": (225, 230, 245), "dist_": (225, 240, 230), "hv_": (215, 225, 250), "industrial_": (240, 225, 205)}
-	for key, band in CONDUCTOR_COLORS.items():
-		for prefix, metal in metals.items():
-			save(f"{prefix}wire_{key}", banded(metal, band, (10, 11, 20, 21)))
-		dye = band if key != "n" else (45, 45, 50)
-		cloth = ImageChops.multiply(wool_base, Image.new("RGB", wool_base.size, tuple(min(255, int(c * 0.85 + 60)) for c in dye)))   # dyed, the braid kept
-		for wear, share in ((0, 0.0), (1, 0.22), (2, 0.45)):
-			save(f"wool_wire_{key}_{wear}", holes(cloth, copper, share, "abcng".index(key) * 10 + wear))
-		save(f"wool_wire_{key}_3", banded(copper, band if key != "n" else (45, 45, 50), (10, 11, 20, 21)))   # worn to bare copper
-		for prefix, jacket in tiers.items():
-			sheath = ImageChops.multiply(pvc, Image.new("RGB", pvc.size, jacket)) if key != "n" else tint(pvc, (60, 60, 66), 0.8)
-			save(f"{prefix}plastic_wire_{key}", banded(sheath, band, (14, 15, 16, 17)))
+	# the wire textures in both standards' colours and the thin cables' strands (docs/thin-wires-plan.md, DECIDED T5 (c)): conductor_art.py
+	import sys as _sys
+	_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+	import conductor_art
+	conductor_art.make()
+	pvc = conductor_art.pvc_jacket()
 	# the ground wire: green-and-yellow insulated (as IEC marks it, and as the game has always shown G); the rod copper-clad steel
 	save("ground_wire", banded(tint(pvc, (40, 150, 70), 0.7), (240, 220, 60), (8, 9, 22, 23)))
 if os.path.exists(f"{SRC}/ground_rod.webp"):

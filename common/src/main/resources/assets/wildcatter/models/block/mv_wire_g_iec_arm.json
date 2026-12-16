@@ -1,0 +1,7 @@
+{
+  "parent": "wildcatter:block/conductor/wire_arm_small",
+  "textures": {
+    "cable": "wildcatter:block/mv_wire_g_iec",
+    "particle": "wildcatter:block/mv_wire_g_iec"
+  }
+}

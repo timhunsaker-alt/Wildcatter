@@ -1,0 +1,11 @@
+{
+ "parent": "wildcatter:block/thin/one_hot_very_large_arm_up",
+ "textures": {
+  "a": "wildcatter:block/strand_black",
+  "b": "wildcatter:block/strand_red",
+  "n": "wildcatter:block/strand_white",
+  "g": "wildcatter:block/strand_bare",
+  "particle": "wildcatter:block/strand_black",
+  "box": "wildcatter:block/mat/mat_galvanized"
+ }
+}

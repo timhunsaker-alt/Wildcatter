@@ -90,8 +90,13 @@ public class WireBlockEntity extends BlockEntity implements CircuitPart, Inspect
 			return;
 		}
 		BlockState state = level.getBlockState(worldPosition);   // the world's: a block entity's own copy can lag its arms
-		if (state.getBlock() == getBlockState().getBlock() && state.hasProperty(WireShape.GAUGE) && state.getValue(WireShape.GAUGE) != size().gauge()) {
-			level.setBlock(worldPosition, state.setValue(WireShape.GAUGE, size().gauge()), 2);
+		if (state.getBlock() == getBlockState().getBlock() && state.hasProperty(WireShape.GAUGE)) {
+			// its band in the world's standard's colours too (docs/thin-wires-plan.md, DECIDED T5 (c)): a wire from an older save is
+			// drawn in NEC colours until its first solve
+			BlockState next = WireShape.colours(state.setValue(WireShape.GAUGE, size().gauge()));
+			if (next != state) {
+				level.setBlock(worldPosition, next, 2);
+			}
 		}
 	}
 

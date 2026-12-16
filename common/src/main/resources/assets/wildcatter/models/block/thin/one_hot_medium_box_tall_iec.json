@@ -1,0 +1,11 @@
+{
+ "parent": "wildcatter:block/thin/one_hot_medium_box_tall",
+ "textures": {
+  "a": "wildcatter:block/strand_brown",
+  "b": "wildcatter:block/strand_black",
+  "n": "wildcatter:block/strand_blue",
+  "g": "wildcatter:block/strand_green_yellow",
+  "particle": "wildcatter:block/strand_brown",
+  "box": "wildcatter:block/mat/mat_galvanized"
+ }
+}

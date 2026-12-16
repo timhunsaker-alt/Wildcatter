@@ -41,7 +41,7 @@
       "id": "lamp",
       "title": "Light a lamp",
       "icon": "wildcatter:electric_lamp",
-      "text": "Electricity needs a loop: a hot wire (red) out from the turbine and a neutral wire (black) back. Wire a lamp across both. Or run single-phase cable, hot, neutral and ground in one sheath (craft it from a red wire, a black wire and a ground wire): it does both at once.",
+      "text": "Electricity needs a loop: a hot wire out from the turbine and a neutral wire back (their colours follow the world's standard: see CONDUCTORS in the Field Manual). Wire a lamp across both. Or run single-phase cable, hot, neutral and ground in one sheath (craft it from a hot wire, a neutral wire and a ground wire): it does both at once.",
       "requires": [
         "steam"
       ],
@@ -49,12 +49,12 @@
         {
           "item": "#wildcatter:lamp_hot_wiring",
           "count": 4,
-          "text": "4 hot wires (red) or single-phase cable"
+          "text": "4 hot wires or single-phase cable"
         },
         {
           "item": "#wildcatter:lamp_neutral_wiring",
           "count": 4,
-          "text": "4 neutral wires (black) or single-phase cable"
+          "text": "4 neutral wires or single-phase cable"
         },
         {
           "item": "wildcatter:electric_lamp",

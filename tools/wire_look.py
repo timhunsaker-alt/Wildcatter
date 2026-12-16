@@ -7,8 +7,11 @@ The terminal lugs and cable glands at machines are drawn by client/TerminalRende
 
 Run from the repo root: python3 tools/wire_look.py. tools/make_assets.py runs it at its end, so a full asset rebuild keeps these files.
 """
-import json, os, random
+import json, os, random, sys
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import thin_wires
 
 ROOT = "common/src/main/resources"
 ASSETS = f"{ROOT}/assets/wildcatter"
@@ -18,11 +21,12 @@ LOADER_RECIPES = {"fabric": "fabric/src/main/resources/data/wildcatter/recipe", 
 
 GAUGES = ("small", "medium", "large", "very_large")
 SUFFIX = {"small": "", "medium": "_medium", "large": "_large", "very_large": "_very_large"}
-WIRE_WIDTH = (2, 3, 4, 5)       # pixels: 12 and 10 AWG keep the old 2-pixel wire (block/WireShape)
+WIRE_WIDTH = (1, 1.5, 2, 2.5)   # pixels: as a thin cable's strands (docs/thin-wires-plan.md, DECIDED T6 (a)); block/WireShape
 CABLE_WIDTH = (4, 5, 6, 7)      # three-phase cable keeps its old 4 pixels at 12 and 10 AWG (block/MultiCableBlock)
 SINGLE_WIDTH = (3, 4, 5, 6)     # single-phase cable, a step thinner
 ARMS = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
 CONDUCTORS = ("a", "b", "c", "n", "g")
+STANDARDS = ("na", "iec")   # the `colours` blockstate: the world's standard's conductor colours (DECIDED T5 (c))
 BUILDING = ["awg_12", "awg_10", "awg_6", "awg_2", "awg_4_0", "kcmil_500"]
 UPSIZE = {"awg_10": 2, "awg_6": 3, "awg_2": 3, "awg_4_0": 3, "kcmil_500": 2}
 
@@ -44,10 +48,30 @@ def square(width, z0, z1, texture="#cable"):
 	return cuboid([a, a, z0], [b, b, z1], texture)
 
 
+BAND_V = 5.25   # the wire textures' first band (rows 10-11 of 32), in uv units
+
+
+def banded_box(frm, to, w):
+	"""A thin wire's piece: its narrow sides take a window of the texture round its coloured band, so a wire of a pixel still shows its
+	band; its long sides run the band along the wire (the north arm runs along z)."""
+	v0, v1 = BAND_V - w / 2, BAND_V + w / 2
+	long_side = {"uv": [0, v0, 16, v1], "texture": "#cable"}
+	end = {"uv": [v0, v0, v1, v1], "texture": "#cable"}
+	along_z = (to[2] - frm[2]) > w + 0.01
+	faces = {f: dict(long_side) if along_z else dict(end) for f in ("east", "west")}
+	faces.update({f: dict(long_side, rotation=90) if along_z else dict(end) for f in ("up", "down")})
+	faces.update({f: dict(end) for f in ("north", "south")})
+	return {"from": frm, "to": to, "faces": faces}
+
+
 def shapes(kind, widths):
 	"""Parent models for one kind of conductor: its core and its north arm at each gauge, textured by #cable."""
 	for gauge, w in zip(GAUGES, widths):
 		a, b = 8 - w / 2, 8 + w / 2
+		if kind == "wire":
+			save_json(f"{ASSETS}/models/block/conductor/{kind}_core_{gauge}.json", {"parent": "minecraft:block/block", "elements": [banded_box([a, a, a], [b, b, b], w)]})
+			save_json(f"{ASSETS}/models/block/conductor/{kind}_arm_{gauge}.json", {"parent": "minecraft:block/block", "elements": [banded_box([a, a, 0], [b, b, a], w)]})
+			continue
 		save_json(f"{ASSETS}/models/block/conductor/{kind}_core_{gauge}.json", {"parent": "minecraft:block/block", "elements": [cuboid([a, a, a], [b, b, b])]})
 		save_json(f"{ASSETS}/models/block/conductor/{kind}_arm_{gauge}.json", {"parent": "minecraft:block/block", "elements": [cuboid([a, a, 0], [b, b, a])]})
 
@@ -77,13 +101,30 @@ def wires():
 	for base in bare + plastic + ("wool_wire",):
 		wool = base == "wool_wire"
 		parts = []
-		for key in CONDUCTORS:
-			for wear in (range(4) if wool else [None]):
-				look = f"{base}_{key}" + (f"_{wear}" if wear is not None else "")
-				when = {"conductor": key, **({"wear": str(wear)} if wear is not None else {})}
-				parts += conductor_parts(look, "wire", f"{ns}:block/{look}", when)
+		for std in STANDARDS:
+			for key in CONDUCTORS:
+				for wear in (range(4) if wool else [None]):
+					look = f"{base}_{key}_{std}" + (f"_{wear}" if wear is not None else "")
+					when = {"conductor": key, "colours": std, **({"wear": str(wear)} if wear is not None else {})}
+					parts += conductor_parts(look, "wire", f"{ns}:block/{look}", when)
 		for role in ("hot", "neutral"):
 			save_json(f"{ASSETS}/blockstates/{base}_{role}.json", {"multipart": parts})
+			# the item: a short piece lying across the middle, in NEC colours (an item model cannot know the world's standard)
+			texture = f"{ns}:block/{base}_{'a' if role == 'hot' else 'n'}_na" + ("_0" if wool else "")
+			save_json(f"{ASSETS}/models/block/{base}_{role}_inventory.json", {"parent": "minecraft:block/block",
+				"display": {"gui": {"rotation": [30, 225, 0], "scale": [1.2, 1.2, 1.2]}, "ground": {"scale": [0.8, 0.8, 0.8]},
+					"firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.8, 0.8, 0.8]}, "thirdperson_righthand": {"scale": [0.8, 0.8, 0.8]}},
+				"textures": {"cable": texture, "particle": texture},
+				"elements": [cuboid([0, 7, 7], [16, 9, 9]), cuboid([7, 7, 0], [9, 9, 16])]})
+	# the models of the one-standard textures before 2026-12-16 (wire_a_core and the like): gone with their textures
+	for name in os.listdir(f"{ASSETS}/models/block"):
+		stem = name[:-5]
+		for base in bare + plastic + ("wool_wire",):
+			for key in CONDUCTORS:
+				for wear in (["_0", "_1", "_2", "_3"] if base == "wool_wire" else [""]):
+					old = f"{base}_{key}{wear}"
+					if stem in (old + "_core", old + "_arm", old + "_inventory") or any(stem == f"{old}_{p}{SUFFIX[g]}" for p in ("core", "arm") for g in GAUGES if SUFFIX[g]):
+						os.remove(f"{ASSETS}/models/block/{name}")
 
 
 def cable_texture(cable):
@@ -112,7 +153,11 @@ def single_phase_texture():
 
 def SINGLE_TEXTURE():
 	"""The single-phase cable's sheath: Ludo art (process_art.py) when it has been made, else the placeholder."""
-	return f"{ns}:block/single_phase_cable" if os.path.exists("art/final/single_phase_cable.png") else f"{ns}:block/single_phase_cable_placeholder"
+	ludo = os.path.exists("art/final/single_phase_cable.png") or os.path.exists(f"{ASSETS}/textures/block/single_phase_cable.png")
+	return f"{ns}:block/single_phase_cable" if ludo else f"{ns}:block/single_phase_cable_placeholder"
+
+
+THIN = ("cable_lv", "single_phase_cable")   # cables that can be drawn as thin wires (docs/thin-wires-plan.md, DECIDED T1 (b))
 
 
 def cables():
@@ -122,7 +167,10 @@ def cables():
 		single = cable == "single_phase_cable"
 		texture = SINGLE_TEXTURE() if single else cable_texture(cable)
 		parts = conductor_parts(cable, "single_cable" if single else "cable", texture, {})
+		if cable in THIN:
+			parts = thin_wires.with_look_cable(parts) + thin_wires.thin_parts(THIN_KINDS)
 		save_json(f"{ASSETS}/blockstates/{cable}.json", {"multipart": parts})
+	branch_cables()
 	w = SINGLE_WIDTH[0]
 	t = {"cable": SINGLE_TEXTURE(), "particle": SINGLE_TEXTURE()}
 	a, b = 8 - w / 2, 8 + w / 2
@@ -133,6 +181,23 @@ def cables():
 	save_json(f"{ASSETS}/items/single_phase_cable.json", {"model": {"type": "minecraft:model", "model": f"{ns}:block/single_phase_cable_inventory"}})
 	save_json(f"{DATA}/loot_table/blocks/single_phase_cable.json", {"type": "minecraft:block", "pools": [{"rolls": 1,
 		"entries": [{"type": "minecraft:item", "name": f"{ns}:single_phase_cable"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+
+
+THIN_KINDS = None
+
+
+def thin_models():
+	global THIN_KINDS
+	thin_wires.clear()
+	THIN_KINDS = thin_wires.models()
+
+
+def branch_cables():
+	"""The residential branch cable: its armored model along its axis while its look is `cable` (make_assets.py writes the model),
+	its conductors as thin wires when it carries one hot or two (DECIDED T1 (b)). The industrial one is always the armored cable."""
+	turn = {"z": {}, "x": {"y": 90}, "y": {"x": 90}}
+	parts = [{"when": {"axis": axis, "look": "cable"}, "apply": {"model": f"{ns}:block/branch_cable", **rot}} for axis, rot in turn.items()]
+	save_json(f"{ASSETS}/blockstates/branch_cable.json", {"multipart": parts + thin_wires.branch_parts()})
 
 
 def single_phase_recipes():
@@ -239,7 +304,21 @@ def tags():
 		save_json(f"{DATA}/tags/item/{tag}.json", {"values": [f"{ns}:{wire}", f"{ns}:single_phase_cable"]})
 
 
+def thin():
+	"""Only what the thin wires change (docs/thin-wires-plan.md): the wires, their textures' new names, and the thin-capable cables.
+	A full asset rebuild (make_assets.py) runs run() instead."""
+	thin_models()
+	wires()
+	for cable in THIN:
+		single = cable == "single_phase_cable"
+		texture = SINGLE_TEXTURE() if single else cable_texture(cable)
+		parts = conductor_parts(cable, "single_cable" if single else "cable", texture, {})
+		save_json(f"{ASSETS}/blockstates/{cable}.json", {"multipart": thin_wires.with_look_cable(parts) + thin_wires.thin_parts(THIN_KINDS)})
+	branch_cables()
+
+
 def run():
+	thin_models()
 	wires()
 	single_phase_texture()
 	cables()
@@ -250,4 +329,4 @@ def run():
 
 
 if __name__ == "__main__":
-	run()
+	thin() if "--thin" in sys.argv else run()

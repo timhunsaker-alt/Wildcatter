@@ -42,6 +42,10 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		int colour;
 		/** The conductor's own texture, for the lead (the wire's colour band, the cable's sheath). */
 		net.minecraft.resources.@Nullable Identifier texture;
+		/** A thin run's strands in their row (docs/thin-wires-plan.md), or empty for a wire or a cable; each strand's texture. */
+		java.util.List<dev.wildcatter.circuit.Conductor> strands = java.util.List.of();
+		final net.minecraft.resources.Identifier[] strandTexture = new net.minecraft.resources.Identifier[5];
+		double strand;
 		/** For each side, the face of the next cell its gear is mounted on (a lead runs to it), or null for a terminal on the face. */
 		final Direction[] gear = new Direction[6];
 		final double[] gearHeight = new double[6];
@@ -53,7 +57,7 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		final Vec3[] box = new Vec3[6];
 	}
 
-	private static final double[] WIRE_WIDTH = {2, 3, 4, 5};
+	private static final double[] WIRE_WIDTH = dev.wildcatter.block.ThinWires.STRAND;   // as the wire's model (DECIDED T6 (a))
 	private static final double[] CABLE_WIDTH = {4, 5, 6, 7};
 	private static final double[] SINGLE_WIDTH = {3, 4, 5, 6};
 
@@ -78,6 +82,15 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		state.terminals = terminals(entity);
 		state.texture = texture(block);
 		int gauge = WireShape.gauge(block).ordinal();
+		dev.wildcatter.block.ThinWires.Look look = WireShape.look(block);
+		state.strands = look.strands();
+		if (!state.strands.isEmpty()) {
+			dev.wildcatter.block.ConductorColours.Colours colours = block.getValue(WireShape.COLOURS);
+			state.strand = dev.wildcatter.block.ThinWires.STRAND[gauge];
+			for (dev.wildcatter.circuit.Conductor c : state.strands) {
+				state.strandTexture[c.ordinal()] = dev.wildcatter.Wildcatter.id("block/" + dev.wildcatter.block.ConductorColours.strandTexture(colours, c));
+			}
+		}
 		if (block.getBlock() instanceof MultiCableBlock cable) {
 			state.cable = true;
 			state.width = cable.busway() ? 8 : (cable.singlePhase() ? SINGLE_WIDTH : CABLE_WIDTH)[gauge];
@@ -85,13 +98,7 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		} else {
 			state.cable = false;
 			state.width = WIRE_WIDTH[gauge];
-			state.colour = block.hasProperty(CableBlock.CONDUCTOR) ? switch (block.getValue(CableBlock.CONDUCTOR)) {
-				case A -> 0xFFB8382C;
-				case B -> 0xFFD9822B;
-				case C -> 0xFF3A5FB8;
-				case N -> 0xFF2C2C30;
-				case G -> 0xFF3C9A48;
-			} : 0xFF2C2C30;
+			state.colour = block.hasProperty(CableBlock.CONDUCTOR) ? dev.wildcatter.block.ConductorColours.rgb(colours(block), block.getValue(CableBlock.CONDUCTOR)) : 0xFF2C2C30;
 		}
 		for (Direction side : Direction.values()) {
 			state.gear[side.ordinal()] = null;
@@ -136,14 +143,22 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		if (block.hasProperty(CableBlock.CONDUCTOR) && (path.endsWith("_hot") || path.endsWith("_neutral"))) {
 			String base = path.substring(0, path.lastIndexOf('_'));
 			return dev.wildcatter.Wildcatter.id("block/" + base + "_" + block.getValue(CableBlock.CONDUCTOR).getSerializedName()
-					+ (block.hasProperty(CableBlock.WEAR) ? "_" + block.getValue(CableBlock.WEAR) : ""));
+					+ "_" + colours(block).getSerializedName() + (block.hasProperty(CableBlock.WEAR) ? "_" + block.getValue(CableBlock.WEAR) : ""));
 		}
 		return null;
+	}
+
+	private static dev.wildcatter.block.ConductorColours.Colours colours(BlockState block) {
+		return block.hasProperty(WireShape.COLOURS) ? block.getValue(WireShape.COLOURS) : dev.wildcatter.block.ConductorColours.Colours.active();
 	}
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		if (state.terminals == 0) {
+			return;
+		}
+		if (!state.strands.isEmpty()) {
+			submitThin(state, pose, collector);
 			return;
 		}
 		TextureAtlasSprite brass = Boxes.mat("mat_brass");
@@ -169,7 +184,7 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 				double height = state.gearHeight[side.ordinal()];
 				double half = state.gearHalf[side.ordinal()];
 				collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS),
-						(p, v) -> lead(p, v, sheath, steel, side, mount, height, half, w, sheathColour, light));
+						(p, v) -> lead(p, v, sheath, steel, side, mount, height, half, w, w / 2 + 0.1, sheathColour, light));
 				continue;
 			}
 			Vec3 box = state.box[side.ordinal()];
@@ -217,6 +232,79 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		}
 	}
 
+	/**
+	 * A thin run at its terminals (docs/thin-wires-plan.md): each strand to its own brass lug on one shared terminal block, carried
+	 * strand by strand to a machine's body, along the wall to gear's box, or in one conduit to a terminal box. Drawn in block pixels
+	 * without turning the pose, so each strand keeps its place in the row (ThinWires#rowAxis).
+	 */
+	private void submitThin(State state, PoseStack pose, SubmitNodeCollector collector) {
+		var atlas = net.minecraft.client.Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS);
+		TextureAtlasSprite brass = Boxes.mat("mat_brass");
+		TextureAtlasSprite body = Boxes.mat("mat_polymer_grey");
+		TextureAtlasSprite steel = Boxes.mat("mat_galvanized");
+		int light = state.lightCoords;
+		double w = state.strand;
+		int n = state.strands.size();
+		TextureAtlasSprite[] sprites = new TextureAtlasSprite[n];
+		for (int i = 0; i < n; i++) {
+			sprites[i] = atlas.getSprite(state.strandTexture[state.strands.get(i).ordinal()]);
+		}
+		for (Direction side : Direction.values()) {
+			if ((state.terminals & 1 << side.ordinal()) == 0) {
+				continue;
+			}
+			Direction mount = state.gear[side.ordinal()];
+			if (mount != null) {
+				double height = state.gearHeight[side.ordinal()];
+				double half = state.gearHalf[side.ordinal()];
+				collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), (p, v) -> {
+					for (int i = 0; i < n; i++) {
+						lead(p, v, sprites[i], steel, side, mount, height, half, w, w / 2 + 0.1 + i * w, 0xFFFFFFFF, light);
+					}
+				});
+				continue;
+			}
+			Vec3 box = state.box[side.ordinal()];
+			if (box != null) {
+				collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS),
+						(p, v) -> conduit(p, v, steel, side, box, n * w, light));
+			}
+			double gap = state.gap[side.ordinal()];
+			double row = n * w;
+			collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), (p, v) -> {
+				for (int i = 0; i < n; i++) {
+					double o = dev.wildcatter.block.ThinWires.offset(i, n, w);
+					if (gap > 0.05) {
+						thinBox(p, v, sprites[i], side, o - w / 2, o + w / 2, -w / 2, w / 2, -gap, 0.01, 0xFFFFFFFF, light);   // carried on to the body
+					}
+					thinBox(p, v, brass, side, o - w / 2 - 0.2, o + w / 2 + 0.2, -w / 2 - 0.4, w / 2 + 0.4, -gap + 1.2, -gap + 2.4, 0xFFFFFFFF, light);   // its lug
+				}
+				thinBox(p, v, body, side, -row / 2 - 1.2, row / 2 + 1.2, -w / 2 - 1.2, w / 2 + 1.2, -gap, -gap + 1.2, 0xFF505258, light);   // the terminal block
+			});
+		}
+	}
+
+	/**
+	 * A box at a cell face in block pixels: {@code r0..r1} across the row (ThinWires#rowAxis) and {@code t0..t1} across the third axis,
+	 * both from the cell's middle; {@code z0..z1} from the face into the cell (negative: into the next cell).
+	 */
+	private static void thinBox(PoseStack.Pose p, VertexConsumer v, TextureAtlasSprite s, Direction side, double r0, double r1, double t0, double t1,
+			double z0, double z1, int colour, int light) {
+		int a = side.getAxis().ordinal();
+		int r = dev.wildcatter.block.ThinWires.rowAxis(side).ordinal();
+		int t = 3 - a - r;
+		double[] lo = new double[3];
+		double[] hi = new double[3];
+		boolean positive = side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+		lo[a] = positive ? 16 - z1 : z0;
+		hi[a] = positive ? 16 - z0 : z1;
+		lo[r] = 8 + r0;
+		hi[r] = 8 + r1;
+		lo[t] = 8 + t0;
+		hi[t] = 8 + t1;
+		Boxes.px(p, v, s, lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], colour, light);
+	}
+
 	private static void square(PoseStack.Pose p, VertexConsumer v, TextureAtlasSprite s, double size, double z0, double z1, int colour, int light) {
 		Boxes.px(p, v, s, 8 - size / 2, 8 - size / 2, z0, 8 + size / 2, 8 + size / 2, z1, colour, light);
 	}
@@ -226,9 +314,9 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 	 * by, then up or down to the box's height, then across, ending in a connector at the box. In block pixels from this cell.
 	 */
 	private static void lead(PoseStack.Pose p, VertexConsumer v, TextureAtlasSprite sheath, TextureAtlasSprite steel, Direction side, Direction mount,
-			double height, double box, double w, int colour, int light) {
+			double height, double box, double w, double inset, int colour, int light) {
 		double[] from = {8 + side.getStepX() * 8, 8 + side.getStepY() * 8, 8 + side.getStepZ() * 8};
-		double inset = w / 2 + 0.1;   // the lead runs along the wall, just off it
+		// inset: how far off the wall the lead runs (just off it; a thin run's strands one beside the other)
 		double[] to = {8 + side.getStepX() * 16 + mount.getStepX() * (8 - inset), 8 + side.getStepY() * 16 + mount.getStepY() * (8 - inset),
 				8 + side.getStepZ() * 16 + mount.getStepZ() * (8 - inset)};
 		boolean fromAbove = side == Direction.DOWN;   // a run coming down to it enters the box's top, any other its bottom
