@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Thin wires and real conductor colours
+- **Thin wires for 120 V and 240 V circuits.** Low-voltage cable, single-phase cable and branch cable carrying one hot are drawn as
+  three small wires side by side (the hot, the neutral and the ground); on a North American world a 240 V circuit shows its two hots
+  with the neutral between them and the ground. Each wire is 1 to 2.5 pixels by its size, and where three runs meet there is a small
+  junction box. A run takes its look from which hots are live; switched off it keeps the look it had. Three-phase runs and the 480 V
+  cables stay one round cable. Nothing electrical changed.
+- **Real conductor colours.** Wires, the thin runs, the lugs at machines, overhead spans and the wire items' names use the world's
+  standard: North America black, red and blue hots, a white neutral, a green or bare ground; IEC brown, black and grey, a blue
+  neutral, a green-and-yellow earth. The Field Manual's CONDUCTORS page says which. Wire outlines are at least 2 pixels, so thin wire
+  is easy to aim at.
+- **Triplex service drops.** A house's hots and neutral strung between the same two poles are drawn as one twisted cable: the insulated
+  hots wound round the bare neutral. Each span is still its own conductor: one that parts drops out of the bundle.
+
 ### Floodlight and the flare's light
 - **Floodlight** (LED flood, 187 W): for plant yards, substations and pipe racks. Click it onto a wall, a ceiling, a floor or a steel
   member (it bolts on by its yoke), or onto a pole's side (it aims away from the pole); it comes down when whatever holds it goes.

@@ -366,7 +366,7 @@ drop is recognized again from what is left, on the next frame:
 - the neutral (the messenger) parts: there is no messenger to twist round, so the hots are drawn as separate spans, as today.
 
 **Tests.** NeoForge `service_drop_bundle`: two hots and a neutral strung between two pairs of crossarm insulators make one triplex
-(`ServiceDrop.of` names A, B and N); a third span on C makes it no bundle; a hot span burnt down by its ampacity leaves a duplex,
+(`ServiceDrop.hots` names A and B with the neutral); a third span on C makes it no bundle; a hot span parted (removed from both ends, as a burn does) leaves a duplex,
 and the neutral's leaves none. Fabric client `thinWires`: a pole transformer's 120/240 V secondary strung as a triplex to a house
 rack, screenshots at noon (whole drop, and close on the twist and a breakout).
 
@@ -389,3 +389,39 @@ rack, screenshots at noon (whole drop, and close on the twist and a breakout).
   though it does not know the world's standard (§1).
 - **Small strands at distance.** 1 px elements can alias at long range; mipmapping of the strand textures to be checked in the
   `thinWires` screenshots at 8 and 24 blocks.
+
+## 8. As built (2026-12-16, branch `thin-wires-plan`)
+- **Blockstates.** `WireShape.LOOK` (`cable`, `one_hot`, `two_hots`) and `WireShape.COLOURS` (`na`, `iec`) on the thin-capable blocks only,
+  marked by `MultiCableBlock.ThinCapable`: `cable_lv` and `single_phase_cable` (`MultiCableBlock.Thin`) and `branch_cable`
+  (`BranchCableBlock.Thin`). `branch_cable_industrial`, `cable_industrial`, busway and the risers have neither. Every wire
+  (`CableBlock`) has `COLOURS` for its band. Defaults: `look=cable` (`single_phase_cable`: `one_hot`), `colours=na`; an older save loads
+  so, and its colours are set on its first solve.
+- **The latch (T2 (b)).** `MultiCableBlockEntity.syncLook()`, after each solve: a hot is live past `Tuning.THIN_LIVE_SHARE` (0.5) of
+  its tier's volts to earth (`Voltage.nominal()`, never a written voltage); `ThinWires.fromLive` gives the look; none live keeps it.
+  Single-phase cable never changes. Found while building: a lone campfire turbine is a small three-phase set (208Y/120 V on its box),
+  so `cable_lv` straight on a turbine is three phases and stays the cable; through single-phase cable it is one hot.
+- **Models.** `tools/thin_wires.py` writes `models/block/thin/` (552 files: per look and gauge, six arms, three straights, 12 bends,
+  two junction boxes, each with an `_na` and an `_iec` child) and the multipart entries; `tools/wire_look.py --thin` writes only
+  the wires' and thin cables' blockstates (a full `make_assets.py` run is not clean to rerun on master: it rewrites about 500 unrelated
+  files). Strand widths 1, 1.5, 2, 2.5 px (T6); the junction box is 4 x 4 x 2 px, or a pixel wider than the row, and a cube where a
+  vertical arm meets it (T9). Bends: X-Z bends that would cross step the north-south strands a strand's height up; Z-Y bends rise or
+  drop a strand's height at the hub. `ThinWiresTest` reads the generated arms and checks every strand meets its neighbour's.
+- **Textures.** `tools/conductor_art.py` (from `process_art.py`'s wire section): every wire texture per standard
+  (`{base}_{key}_{na|iec}[_{wear}]`; IEC PE green-and-yellow), and the strands `strand_black|red|white|brown|blue|green_yellow`
+  (the Ludo PVC jacket dyed) and `strand_bare` (the Ludo copper). Dyed from Ludo sources: not placeholders. The one-standard wire
+  textures and models are gone.
+- **Outline (T7).** `ThinWires.shape` / `along`: each arm's row box, at least 2 px each way, plus the junction box; collision the same.
+  A wire's outline is at least 2 px (`WireShape`).
+- **Colours (T5).** `block/ConductorColours`: NA A black, B red, C blue, N white, G green (bare copper in a cable); IEC L1 brown, L2
+  black, L3 grey, N blue, PE green-and-yellow. Used by the wire bands and strands, `TerminalRenderer` (wire leads; thin runs get a
+  lug per strand on one terminal block, a lead per strand to gear, one conduit to a terminal box), `SpanRenderer` (every span), the
+  wire items' names (lang `%s`), the wire's right-click message, and the Field Manual (THE LOOP, CONDUCTORS, SINGLE-PHASE CABLE, the
+  load centre's BRANCH CABLE, OVERHEAD SPANS). The quest text no longer names colours.
+- **Beyond the plan.** The server sends its standard on join (`QuestTracker.sendChapters`, key `standard`; `QuestClient` sets it), so
+  a dedicated server's clients draw spans and name items in its colours (the blockstate carries the colours for blocks, as planned).
+  `MultiCableBlockEntity.volts(Conductor)` for tests.
+- **Triplex (§6b).** `block/ServiceDrop` (`hots`, `bundled`, `REACH` = 2); `SpanRenderer` draws the messenger in bare aluminium along
+  the neutral's sag and each hot on a helix round it (`HELIX_RADIUS` 0.03 m, `LAY` 0.6 m, `BREAKOUT` 0.5 m, all proposed), blended
+  into its own sag at each end; bundled hot spans are skipped by their insulators.
+- **Not done here.** Insulator caps and termination bands keep the mod's older marking (red, orange, blue, black, green), and their
+  right-click messages say those names; recipes still ask for red and black dye. No IEC screenshot (the client suite's world is NA).

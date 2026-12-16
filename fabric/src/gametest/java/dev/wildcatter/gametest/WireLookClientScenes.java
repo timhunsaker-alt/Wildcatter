@@ -89,8 +89,8 @@ final class WireLookClientScenes {
 		server.runCommand("tp @p 6 " + (up + 3) + " " + (z0 + 4));
 		context.waitTicks(20);
 		for (int z = -4; z <= 34; z += 6) {
-			server.runCommand("fill -6 " + (up - 1) + " " + (z0 + z) + " 18 " + (up + 8) + " " + (z0 + z + 5) + " minecraft:air");
-			server.runCommand("fill -6 " + (up - 1) + " " + (z0 + z) + " 18 " + (up - 1) + " " + (z0 + z + 5) + " minecraft:smooth_stone");
+			server.runCommand("fill -6 " + (up - 1) + " " + (z0 + z) + " 30 " + (up + 8) + " " + (z0 + z + 5) + " minecraft:air");
+			server.runCommand("fill -6 " + (up - 1) + " " + (z0 + z) + " 30 " + (up - 1) + " " + (z0 + z + 5) + " minecraft:smooth_stone");
 		}
 		server.runCommand("gamerule send_command_feedback false");
 		server.runCommand("gamemode spectator @p");   // a free camera: no hand, no hotbar, and it can stand close
@@ -145,9 +145,34 @@ final class WireLookClientScenes {
 			set(16, 0, z + 2 * i, WildcatterBlocks.ELECTRIC_LAMP.defaultBlockState().setValue(AttachedGear.ATTACH, Direction.DOWN));
 		}
 		context.waitTicks(20);
+		// thin cable (docs/thin-wires-plan.md): the same gauges set to each thin look by hand (unpowered, a run keeps the look it is given)
+		for (int i = 0; i < 4; i++) {
+			int row = z + 2 * i;
+			for (int x = 0; x < 4; x++) {
+				int xx = x;
+				on(level -> {
+					BlockPos one = at(xx + 18, 0, row);
+					BlockPos two = at(xx + 24, 0, row);
+					level.setBlock(one, block("cable_lv"), 3);
+					level.setBlock(two, block("cable_lv"), 3);
+				});
+				sized("cable_lv", sizes[i], x + 18, 0, row);
+				sized("cable_lv", sizes[i], x + 24, 0, row);
+			}
+			for (int x = 0; x < 4; x++) {
+				int xx = x;
+				on(level -> {
+					level.setBlock(at(xx + 18, 0, row), level.getBlockState(at(xx + 18, 0, row)).setValue(dev.wildcatter.block.WireShape.LOOK, dev.wildcatter.block.ThinWires.Look.ONE_HOT), 2);
+					level.setBlock(at(xx + 24, 0, row), level.getBlockState(at(xx + 24, 0, row)).setValue(dev.wildcatter.block.WireShape.LOOK, dev.wildcatter.block.ThinWires.Look.TWO_HOTS), 2);
+				});
+			}
+		}
+		context.waitTicks(20);
 		shot("wire-look-gauges-wire", 2.5, 2.2, z + 9.5, 2.5, 0.3, z + 3.5);
 		shot("wire-look-gauges-cable", 8.5, 2.2, z + 9.5, 8.5, 0.3, z + 3.5);
 		shot("wire-look-gauges-single", 14.5, 2.2, z + 9.5, 14.5, 0.3, z + 3.5);
+		shot("wire-look-gauges-one-hot", 19.5, 2.2, z + 9.5, 19.5, 0.3, z + 3.5);
+		shot("wire-look-gauges-two-hots", 25.5, 2.2, z + 9.5, 25.5, 0.3, z + 3.5);
 	}
 
 	/**

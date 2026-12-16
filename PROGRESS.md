@@ -2902,3 +2902,26 @@ true 2e-11), which the 1e-60 guard did not catch.
   and IBOP actuators do not move: no make-up or break-out is drawn in a connection. No sound (D7). The tilted links reach out through
   the V-door at the bottom of a stand; nothing else in the mast is moved for them. Proposed sizes (not in the brochure) are listed in
   the plan's table: the gearbox's depth, motor size and place, IBOP and saver sub lengths, the 0.45 m tool joint, the block's sheaves.
+
+## Thin wires, real conductor colours and the triplex service drop (2026-12-16, branch `thin-wires-plan`; plan `docs/thin-wires-plan.md`)
+- **Why (Tim):** small thin wires, not chunky cables, for 110 V circuits; 220 V circuits as two hots and a neutral on a US-style grid;
+  three-phase stays one chunky cable. **Approved (Tim, 2026-12-16):** T1 (b) to T9 (a) and T10 (the triplex now, drawing only), all
+  recorded as DECIDED lines in the plan. Drawing only: the solver, heating, parting and every rating are unchanged.
+- **Built:** see the plan's §8 (As built): `look`/`colours` blockstates on `cable_lv`, `single_phase_cable` and `branch_cable`; the
+  look latched after each solve from the live hots; `tools/thin_wires.py` models (strands 1/1.5/2/2.5 px, touching, no sheath, ground
+  drawn, junction box at tees); outlines at least 2 px; `block/ConductorColours` (NEC and IEC 60445 colours) on wires, strands, lugs,
+  spans, item names and the Field Manual; `block/ServiceDrop` and the twisted triplex in `SpanRenderer`; the standard sent to the client
+  on join.
+- **Tests:** `ThinWiresTest` (strands meet across cells in the generated models; touching row; look latch; service-drop bundling and
+  parting). NeoForge `thin_one_hot_turbine`, `thin_two_hots_split_phase`, `thin_three_phase_cable`, `thin_old_save_default`,
+  `thin_gauge`, `service_drop_bundle`. Fabric client `thinWires` (120 V, 240 V and 208Y/120 V runs side by side with a tee, bends up
+  and down and lamps, and a triplex from a pole transformer to the house, then duplex once B's span is cut; shots at noon), and
+  `wireLook` gains `wire-look-gauges-one-hot` and `-two-hots`.
+- **Runs:** RUNS_PLACEHOLDER
+- **Known gaps:** no new placeholders (the strand and per-standard wire textures are the Ludo PVC and copper sources, dyed). Insulator
+  caps and termination bands keep the older marking (A red, B orange, C blue, N black, G green) and their right-click messages name
+  those; recipes still use red and black dye. Wire block names (as opposed to item names) show the colour as "%s" where the game names
+  a block without its item. A two-phase IEC branch is drawn as the chunky cable (T8 (b)). The triplex is recognized only between racks
+  at most 2 blocks apart at each end and only for the low tier; its helix radius, lay and breakout are proposed values. No IEC
+  screenshot (the client suite's world is North American).
+

@@ -250,6 +250,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("wireLook")) {   // wires, cables and pipes that read as connected (2026-11-27)
 				new WireLookClientScenes(context, server, y, up, -16000).run();
 			}
+			if (only("thinWires")) {   // thin wires and the triplex service drop (docs/thin-wires-plan.md, Tim 2026-12-16)
+				new ThinWiresClientScenes(context, server, y, up, -16600).run();
+			}
 			if (only("guyWire")) {
 				new GridClientScenes(context, server, y, up, -10400).guyWire();
 			}
