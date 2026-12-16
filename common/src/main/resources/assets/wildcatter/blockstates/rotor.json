@@ -110,6 +110,30 @@
     },
     "part=fin_fan": {
       "model": "wildcatter:block/rotor_fin_fan"
+    },
+    "part=top_drive_motor": {
+      "model": "wildcatter:block/rotor_top_drive_motor"
+    },
+    "part=top_drive_bail": {
+      "model": "wildcatter:block/rotor_top_drive_bail"
+    },
+    "part=traveling_block": {
+      "model": "wildcatter:block/rotor_traveling_block"
+    },
+    "part=top_drive_links": {
+      "model": "wildcatter:block/rotor_top_drive_links"
+    },
+    "part=top_drive_elevator": {
+      "model": "wildcatter:block/rotor_top_drive_elevator"
+    },
+    "part=drill_line": {
+      "model": "wildcatter:block/rotor_drill_line"
+    },
+    "part=land_rig_pipe": {
+      "model": "wildcatter:block/rotor_land_rig_pipe"
+    },
+    "part=land_rig_tool_joint": {
+      "model": "wildcatter:block/rotor_land_rig_tool_joint"
     }
   }
 }

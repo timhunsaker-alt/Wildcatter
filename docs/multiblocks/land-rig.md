@@ -8,9 +8,9 @@ reaches the deep fields. Values are approximate, drawn from typical rigs of this
 | Part | Cells (W x H x L) | Real-world basis |
 |---|---|---|
 | `rig_substructure` (controller) | 9 x 6 x 9 | Box-on-box substructure: the drill floor 6 m (20 ft) up on two side boxes 2 m wide, the blowout preventer space between them. The hole is the ground cell under the rotary table, a gap in its footprint. The driller's console is on the floor. |
-| `rig_mast` | 3 x 43 x 3, on the floor | 142 ft (43 m) mast, about 165 t (365,000 lb) hook load: four legs, girts and braces, the racking board 27 m up, the crown block |
+| `rig_mast` | 3 x 43 x 3, on the floor | 142 ft (43 m) mast, about 165 t (365,000 lb) hook load: four legs, girts and braces (the V-door's bottom bay open), the top drive's guide beam 0.6 m behind the well, the racking board 27 m up, the crown block |
 | `rig_drawworks` | 6 x 3 x 3, on the floor | 1,000 hp (750 kW) AC drawworks: drum, AC motor, disc brakes |
-| `top_drive` | an item, clicked into the mast | 250-ton AC top drive, 400 hp (300 kW), with the traveling block and hook |
+| `top_drive` | an item, clicked into the mast | 250-ton AC top drive, 400 hp (300 kW), with the traveling block and hook: an NOV TDS-10SH (0 to 182 rpm, 22,288 ft-lb continuous, unit height 5,561 mm, stack-up 8,482 mm with the hook and block, 8,165 kg; brochure 5931_ENG_v01, 2019; docs/top-drive-plan.md) |
 | `mud_pump` (two) | 5 x 3 x 3 | 1,000 hp (750 kW) triplex mud pump, 120 strokes a minute, its AC motor on top and the belt guard over its sheave |
 | `mud_tanks` | 3 x 3 x 12 | Active mud system, 60 m3 (about 380 bbl), the shale shaker on top |
 | `rig_drive_house` | 12 x 4 x 4 | VFD house, a 40 ft container: a 2,500 kVA 4.16 kV / 600 V rig transformer and the drives for every motor |
@@ -72,6 +72,18 @@ The small rig stops 110 m below its main cell (TOO DEEP): every shallow field is
 The top drive's quill and the stand below it turn at 120 rpm (real speed); the top drive and traveling block ride down the mast
 through each stand and back up in a connection. The drawworks drum turns in a connection. Each mud pump's motor sheave turns at
 480 rpm while it pumps (shown at rpm / 20).
+
+Drawn at the TDS-10SH's size (docs/top-drive-plan.md, approved 2026-12-15):
+- **Turning at the rig's rpm:** the main shaft (quill), the upper and lower IBOPs (203 mm), the saver sub (168 mm) and the stand:
+  5 in (127 mm) drill pipe with 6⅝ in (168 mm) tool joints every 9 m, each with a mark.
+- **Riding, not turning:** the PH-55 pipe handler (link adapter, link tilt, back-up clamp), the gearbox (1.34 m across), the
+  400 hp AC motor with its blower, the swivel and gooseneck, the 72 in bail, the dolly frame on the guide beam, the hook and the
+  traveling block (its top 8.48 m over the stand's top), and the drill line from the crown down to the block.
+- **Height:** the stand's top is 28.5 m over the floor at the start of a stand and 1.5 m over it at the end. While drilling the
+  head moves down continuously at the drilling rate (the server sends the rate; each metre drilled re-anchors it); in a
+  connection it goes back to the top.
+- **Links:** the 120 in links and the elevator hang straight until the elevator is 0.3 m over the floor; then the link tilt
+  swings them toward the V-door just enough to keep it there (the bottom of each stand). Straight again in a connection.
 
 ## Game test
 `landRig`: a deep oil field under the hole; the substructure on a raised pad, each part clicked on and snapping in, the readout

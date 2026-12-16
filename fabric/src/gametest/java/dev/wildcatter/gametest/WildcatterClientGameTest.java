@@ -8645,6 +8645,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			float topRpm = context.computeOnClient(client -> client.level.getBlockEntity(origin) instanceof dev.wildcatter.block.RigSubstructureBlockEntity r ? r.spin().rpm() : -1F);
 			check(Math.abs(topRpm - Tuning.TOP_DRIVE_RPM) < 1, "the client should see the top drive turning at 120 rpm: " + topRpm);
 			context.takeScreenshot("wildcatter-land-rig");
+			topDrive(context, server, origin, hx, hz, pad);
 			// with no water it stops for mud; with a mud pump gone it is not built
 			// the pond pump lifted out first: it refills past a metre's 80 L within the few ticks the reading waits
 			server.computeOnServer(srv -> {
@@ -8666,7 +8667,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			check(unbuilt.contains("NOT BUILT") && unbuilt.contains("mud pump"), "with a mud pump gone it should stop: " + unbuilt);
 			check(placeOn(server, WildcatterBlocks.MUD_PUMP, ground, hx + 2.5, hz + 12.5, 180.0F), "the pump should go back in its place");
 			// on to the field: a connection at 27 m, then the strike
-			boolean connected = false;
+			boolean connected = false, backUp = false;
 			for (int waited = 0; waited < 4000; waited += 20) {
 				server.computeOnServer(srv -> {   // the mud engineer keeps the weight up as the pump's water thins it
 					while (rig(srv, origin).mudPpg() < 13.9) {
@@ -8680,6 +8681,10 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 				});
 				String now = read(server, origin.getX(), origin.getY(), origin.getZ());
 				connected |= now.contains("making a connection");
+				if (now.contains("making a connection")) {   // the drawworks hoists the top drive back to the top of the mast
+					float head = context.computeOnClient(client -> client.level.getBlockEntity(origin) instanceof dev.wildcatter.block.RigSubstructureBlockEntity r ? r.drawnHead() : Float.NaN);
+					backUp |= head >= TOP_DRIVE_TOP - 0.05F;
+				}
 				if (now.contains("WELL COMPLETE")) {
 					break;
 				}
@@ -8687,6 +8692,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			}
 			String done = read(server, origin.getX(), origin.getY(), origin.getZ());
 			check(connected, "the rig should have made a connection after its first 27 m stand");
+			check(backUp, "in a connection the client should draw the top drive back at the top of the mast (" + TOP_DRIVE_TOP + " m)");
 			check(done.contains("WELL COMPLETE") && stateAt(server, hole).is(WildcatterBlocks.OIL_WELLHEAD), "the rig should strike the deep oil and set a wellhead in its cellar: " + done
 					+ " | set " + read(server, set.getX(), set.getY(), set.getZ()));
 			int topY = Reservoir.at(found, hx, hz).topY();
@@ -8696,6 +8702,101 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			server.runCommand("effect clear @p minecraft:slow_falling");
 			ReservoirData.testSeed = null;
 			rules(server, false, "saltDomeGrid192", "mudGel", "wellControl");
+		}
+	}
+
+	/** The top drive's quill at the top of a stand over the substructure's main cell (RigSubstructureBlockEntity.TOP_DRIVE_TOP). */
+	private static final float TOP_DRIVE_TOP = 6.0F + Tuning.LAND_RIG_STAND_BLOCKS + 3.0F;
+
+	/**
+	 * The land rig's top drive, an NOV TDS-10SH (docs/top-drive-plan.md), checked on the client while it drills: the head is where
+	 * the stand puts it and comes down smoothly at the drilling rate (not in 1 m steps); a picture of it at work; then, with the bit
+	 * held off bottom (still turning at 120 rpm) and the render clock fixed, two pictures 1/16 s of that clock apart (45 degrees at
+	 * 120 rpm): the IBOPs and saver sub have turned, the gearbox above them has not.
+	 */
+	private void topDrive(ClientGameTestContext context, TestServerContext server, BlockPos origin, int hx, int hz, int pad) {
+		float[] at = context.computeOnClient(client -> client.level.getBlockEntity(origin) instanceof dev.wildcatter.block.RigSubstructureBlockEntity r
+				? new float[] {r.drawnHead(), r.stand(), r.descent()} : null);
+		check(at != null && !Float.isNaN(at[0]), "the client should draw the top drive");
+		check(at[2] > 0, "the client should have the drilling rate: " + at[2] + " m/s");
+		check(at[0] <= TOP_DRIVE_TOP - at[1] + 0.3F && at[0] >= TOP_DRIVE_TOP - at[1] - 1.3F,
+				"the head should be where the stand puts it: " + at[0] + " m over the main cell at stand " + (int) at[1]);
+		// in 1 m steps the head would only move when the stand changes; drawn smoothly it moves between metres too
+		float first = at[0], last = at[0];
+		int movedWithinMetre = 0;
+		float[] before = at;
+		for (int k = 0; k < 20; k++) {
+			context.waitTicks(2);
+			float[] now = context.computeOnClient(client -> {
+				dev.wildcatter.block.RigSubstructureBlockEntity r = (dev.wildcatter.block.RigSubstructureBlockEntity) client.level.getBlockEntity(origin);
+				return new float[] {r.drawnHead(), r.stand()};
+			});
+			movedWithinMetre += now[1] == before[1] && now[0] < before[0] - 0.001F ? 1 : 0;
+			before = now;
+			last = now[0];
+		}
+		check(movedWithinMetre >= 2 && last < first, "the head should come down smoothly while it drills, not in 1 m steps: it moved within a metre "
+				+ movedWithinMetre + " times in 2 s, from " + first + " to " + last + " at " + at[2] + " m/s");
+		double hole = hx + 0.5, northOf = hz + 0.5;
+		try {
+			server.runCommand("gamemode spectator @p");   // a still camera in the mast
+			context.waitTicks(2);
+			context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));   // no "game mode updated" line in the pictures
+			// at work: from the V-door side, level with the motor
+			server.runCommand(String.format(java.util.Locale.ROOT, "tp @p %.3f %.3f %.3f 0 8", hole, origin.getY() + last + 1.2 - 1.62, northOf - 3.2));
+			context.waitTicks(10);
+			context.takeScreenshot(net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions.of("wildcatter-land-rig-top-drive").withSize(1600, 900));
+			server.computeOnServer(srv -> {
+				rig(srv, origin).testHoldBit(true);   // off bottom: the pipe turns, the head stops
+				return null;
+			});
+			context.waitTicks(40);
+			float held = context.computeOnClient(client -> ((dev.wildcatter.block.RigSubstructureBlockEntity) client.level.getBlockEntity(origin)).drawnHead());
+			// close, 0.9 m north of the pipe, the eye just under the gearbox: the IBOPs below the middle of the picture
+			server.runCommand(String.format(java.util.Locale.ROOT, "tp @p %.3f %.3f %.3f 0 0", hole, origin.getY() + held - 0.25 - 1.62, northOf - 0.9));
+			context.waitTicks(10);
+			java.util.concurrent.atomic.AtomicLong film = new java.util.concurrent.atomic.AtomicLong();
+			context.runOnClient(client -> dev.wildcatter.client.RenderClock.install(film::get));
+			try {
+				context.waitTicks(3);
+				java.nio.file.Path a = context.takeScreenshot(net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions.of("wildcatter-land-rig-top-drive-a").withSize(1280, 720));
+				film.set(62_500_000L);   // 1/16 s: 45 degrees at 120 rpm
+				context.waitTicks(3);
+				java.nio.file.Path b = context.takeScreenshot(net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions.of("wildcatter-land-rig-top-drive-b").withSize(1280, 720));
+				double turning = changed(a, b, 0.42, 0.58, 0.6, 0.98), still = changed(a, b, 0.35, 0.65, 0.0, 0.18);
+				System.out.println("[wildcatter-test] top drive: head " + held + " m, IBOPs changed " + turning + ", gearbox changed " + still);
+				check(turning > 0.02, "the IBOPs and saver sub should have turned in 1/16 s at 120 rpm: " + turning + " of their pixels changed");
+				check(still < 0.005, "the gearbox should not turn: " + still + " of its pixels changed");
+			} finally {
+				context.runOnClient(client -> dev.wildcatter.client.RenderClock.remove());
+			}
+		} finally {
+			server.computeOnServer(srv -> {
+				rig(srv, origin).testHoldBit(false);
+				return null;
+			});
+			server.runCommand("gamemode survival @p");
+			server.runCommand("tp @p " + (hx - 10) + " " + (pad + 15) + " " + (hz + 20) + " -150 -25");
+			context.waitTicks(10);
+		}
+	}
+
+	/** The share of pixels in a region (fractions of the width and height) that differ between two screenshots. */
+	private static double changed(java.nio.file.Path a, java.nio.file.Path b, double x0, double x1, double y0, double y1) {
+		try {
+			java.awt.image.BufferedImage p = javax.imageio.ImageIO.read(a.toFile()), q = javax.imageio.ImageIO.read(b.toFile());
+			int w = p.getWidth(), h = p.getHeight(), n = 0, moved = 0;
+			for (int y = (int) (y0 * h); y < (int) (y1 * h); y++) {
+				for (int x = (int) (x0 * w); x < (int) (x1 * w); x++) {
+					int c = p.getRGB(x, y), d = q.getRGB(x, y);
+					int diff = Math.abs((c >> 16 & 255) - (d >> 16 & 255)) + Math.abs((c >> 8 & 255) - (d >> 8 & 255)) + Math.abs((c & 255) - (d & 255));
+					moved += diff > 24 ? 1 : 0;
+					n++;
+				}
+			}
+			return n == 0 ? 0 : (double) moved / n;
+		} catch (java.io.IOException e) {
+			throw new RuntimeException("reading the top drive's screenshots", e);
 		}
 	}
 

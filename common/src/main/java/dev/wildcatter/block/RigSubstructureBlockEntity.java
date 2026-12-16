@@ -1135,6 +1135,11 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 	/** Client side: the top drive's drawn height, eased toward where the stand puts it. */
 	private float shownHead = Float.NaN;
 	private long shownAt;
+	/** The drilling rate in metres a second (0 when it is not drilling), sent to the client so the head moves down smoothly (D3). */
+	private float descent, sentDescent;
+	/** Client side: the stand the head was last anchored to, and how far it has come down within that metre since. */
+	private int seenStand = -1;
+	private double within;
 
 	public RigSubstructureBlockEntity(BlockPos pos, BlockState state) {
 		super(WildcatterBlocks.RIG_SUBSTRUCTURE_ENTITY, pos, state);
@@ -1535,6 +1540,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 		RigDriveHouseBlockEntity house = rig.driveHouse();
 		double power = house != null && rig.formed ? house.delivered() : 0;
 		float rpm = 0;
+		float descent = 0;
 		if (rig.formed && (rig.phase == Phase.KICK || rig.phase == Phase.SHUT_IN || rig.phase == Phase.BLOWOUT || rig.phase == Phase.UNDERGROUND)) {
 			rig.wellControl(server, power);
 		} else if (rig.formed && rig.phase == Phase.CASING) {
@@ -1569,6 +1575,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 			rpm = (float) Tuning.TOP_DRIVE_RPM;
 			double rate = power * (rig.lowGel() ? Tuning.LOW_GEL_RATE : 1) * (rig.oilMudWorking() ? Tuning.OIL_MUD_RATE : 1);
 			rig.progress += rig.holdBit ? 0 : rate;
+			descent = rig.holdBit ? 0 : (float) (rate * 20.0 / Tuning.LAND_RIG_TICKS_PER_BLOCK);
 			if (rig.oilMudWorking()) {   // every drilling tick: QuestEvents.milestone's own once-per-100-ticks limit keeps it cheap, and a short oil-mud section still counts
 				dev.wildcatter.quest.QuestEvents.milestone(server, rig.hole(), dev.wildcatter.quest.Milestones.OIL_MUD_DRILLING);
 			}
@@ -1579,7 +1586,9 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 			}
 		}
 		rig.spin.setRpm(rpm);
-		if (rig.spin.needsSync()) {
+		rig.descent = descent;
+		boolean rateMoved = (descent == 0) != (rig.sentDescent == 0) || Math.abs(descent - rig.sentDescent) > 0.1F * rig.sentDescent;
+		if (rig.spin.needsSync() || rateMoved) {
 			rig.spin.markSynced();
 			rig.sync();
 		}
@@ -1683,6 +1692,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 	}
 
 	private void sync() {
+		sentDescent = descent;
 		if (level != null) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
 		}
@@ -1708,6 +1718,11 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 	}
 
 	// ---- moving parts: the top drive rides down the stand, its quill and the pipe below turning --------------------------------
+	// An NOV TDS-10SH (docs/top-drive-plan.md): each part's model is drawn about its base, a height over S, the stand's top (the
+	// saver sub's pin, 1.5 m under the head), so it is placed at S + base (tools/models/land_rig.py).
+	/** The drill floor's top over the main cell, and the underside of the crown deck the drill line runs up to. */
+	private static final float FLOOR_TOP = 6.0F, CROWN = 6.0F + 42.0F;
+
 	@Override
 	public List<Rotor> rotors() {
 		List<Rotor> out = new ArrayList<>();
@@ -1715,24 +1730,51 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 			return out;
 		}
 		RotorBlock rotor = (RotorBlock) WildcatterBlocks.ROTOR;
-		float head = head();
+		float s = head() - 1.5F;
 		// the hole is 4 cells east and south of the main cell, facing north
 		Vector3f hole = new Vector3f(4.5F, 0, 4.5F);
-		out.add(new Rotor(rotor.part(RotorBlock.Part.TOP_DRIVE), hole, Direction.Axis.Y, 1.0F, (m, deg) -> m.translate(0, head, 0)));
 		out.add(new Rotor(rotor.part(RotorBlock.Part.TOP_DRIVE_QUILL), hole, Direction.Axis.Y, 1.0F,
-				(m, deg) -> m.translate(0, head, 0).rotateY((float) Math.toRadians(deg))));
-		for (int k = 0; k < 16; k++) {   // 2 m pieces of the stand down through the rotary table into the hole
-			float down = -2.5F - 2.0F * k;
-			out.add(new Rotor(rotor.part(RotorBlock.Part.RIG_PIPE), hole, Direction.Axis.Y, 1.0F,
-					(m, deg) -> m.translate(0, head + down, 0).rotateY((float) Math.toRadians(deg))));
+				(m, deg) -> m.translate(0, s + 0.8F, 0).rotateY((float) Math.toRadians(deg))));
+		riding(out, rotor, RotorBlock.Part.TOP_DRIVE, hole, s + 1.5F);
+		riding(out, rotor, RotorBlock.Part.TOP_DRIVE_MOTOR, hole, s + 3.45F);
+		riding(out, rotor, RotorBlock.Part.TOP_DRIVE_BAIL, hole, s + 5.0F);
+		riding(out, rotor, RotorBlock.Part.TRAVELING_BLOCK, hole, s + 7.4F);
+		float lineFrom = s + 7.9F, line = Math.max(0.1F, CROWN - lineFrom);   // the sheaves' centres up to the crown, stretched
+		out.add(new Rotor(rotor.part(RotorBlock.Part.DRILL_LINE), hole, Direction.Axis.Y, 0, (m, deg) -> m.translate(0, lineFrom + 0.5F * line, 0).scale(1, line, 1)));
+		float pin = s + (float) dev.wildcatter.kinetic.TopDrive.LINK_PIN;
+		float tilt = (float) dev.wildcatter.kinetic.TopDrive.linkTilt(pin - FLOOR_TOP);   // toward the V-door (north, -z)
+		out.add(new Rotor(rotor.part(RotorBlock.Part.TOP_DRIVE_LINKS), hole, Direction.Axis.Y, 0, (m, deg) -> m.translate(0, pin, 0).rotateX(tilt)));
+		out.add(new Rotor(rotor.part(RotorBlock.Part.TOP_DRIVE_ELEVATOR), hole, Direction.Axis.Y, 0,
+				(m, deg) -> m.translate(0, pin, 0).rotateX(tilt).translate(0, -2.0F, 0)));
+		for (int k = 0; k < 11; k++) {   // 3 m pieces of 5 in pipe down through the rotary table into the hole
+			float at = s - 1.5F - 3.0F * k;
+			out.add(new Rotor(rotor.part(RotorBlock.Part.LAND_RIG_PIPE), hole, Direction.Axis.Y, 1.0F,
+					(m, deg) -> m.translate(0, at, 0).rotateY((float) Math.toRadians(deg))));
+		}
+		for (int k = 0; k < 4; k++) {   // the tool joints: the stand's top joint under the saver sub, then every 9 m joint
+			float at = s - 0.25F - 9.0F * k;
+			out.add(new Rotor(rotor.part(RotorBlock.Part.LAND_RIG_TOOL_JOINT), hole, Direction.Axis.Y, 1.0F,
+					(m, deg) -> m.translate(0, at, 0).rotateY((float) Math.toRadians(deg))));
 		}
 		return out;
 	}
 
+	/** A part that rides the head without turning, drawn at its base's height. */
+	private static void riding(List<Rotor> out, RotorBlock rotor, RotorBlock.Part part, Vector3f hole, float at) {
+		out.add(new Rotor(rotor.part(part), hole, Direction.Axis.Y, 0, (m, deg) -> m.translate(0, at, 0)));
+	}
+
 	/** Client side: the top drive's height, easing toward where the stand puts it (back to the top in a connection). */
 	private float head() {
-		float target = connection > 0 || phase != Phase.DRILLING ? TOP_DRIVE_TOP : TOP_DRIVE_TOP - stand;
 		long now = dev.wildcatter.client.RenderClock.nanos();
+		if (stand != seenStand) {   // a metre drilled (or the first look): the smooth descent starts again from it
+			seenStand = stand;
+			within = 0;
+		} else if (!Float.isNaN(shownHead)) {
+			within = dev.wildcatter.kinetic.TopDrive.within(within, descent, (now - shownAt) / 1e9);
+		}
+		float target = connection > 0 || phase != Phase.DRILLING ? TOP_DRIVE_TOP
+				: (float) dev.wildcatter.kinetic.TopDrive.drillingHead(TOP_DRIVE_TOP, stand, within);
 		if (Float.isNaN(shownHead)) {
 			shownHead = target;
 		} else {
@@ -1741,6 +1783,24 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 		}
 		shownAt = now;
 		return shownHead;
+	}
+
+	/**
+	 * Client side, for films and tests: the head's last drawn height over the main cell (NaN before it is first drawn). The stand's
+	 * top is 1.5 m under it; the top drive's gearbox from 0.1 to 1.0 m over it.
+	 */
+	public float drawnHead() {
+		return shownHead;
+	}
+
+	/** The drilling rate last sent to the client, metres a second. */
+	public float descent() {
+		return descent;
+	}
+
+	/** Metres drilled in the current stand. */
+	public int stand() {
+		return stand;
 	}
 
 	@Override
@@ -1852,6 +1912,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 		grown = input.getBooleanOr("grown", grown);
 		formed = input.getBooleanOr("formed", formed);   // sent to the client for the cables; the server finds it again on its next check
 		spin.setRpm(input.getFloatOr("rpm", 0));
+		descent = input.getFloatOr("descent", 0);
 		shoeDepth = input.getIntOr("shoeDepth", 0);
 		shoeFgPpg = input.getDoubleOr("shoeFg", Tuning.FG_OPEN_HOLE_PPG);
 		lotDone = input.getBooleanOr("lotDone", false);
@@ -1895,6 +1956,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 		tag.putInt("stand", stand);
 		tag.putDouble("connection", connection);
 		tag.putFloat("rpm", spin.rpm());
+		tag.putFloat("descent", descent);
 		tag.putBoolean("formed", formed);
 		return tag;
 	}

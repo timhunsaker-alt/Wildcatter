@@ -3,8 +3,8 @@ cell lists match RigPartBlock's footprints). The hole is 4 cells east and south 
 
 - rig_substructure, 9 x 6 x 9: two box-girder side boxes 2 m wide, the drill floor 6 m up with its checker plate, the rotary
   table over the hole, handrails, a ladder, the driller's console;
-- rig_mast, 3 x 43 x 3 on the floor: four legs round the top drive's path, girts every 3 m and braces, the torque track at the
-  back, the racking board 27 m up on the V-door (north) side, the crown block;
+- rig_mast, 3 x 43 x 3 on the floor: four legs round the top drive's path, girts every 3 m and braces (the V-door's bottom bay
+  open), the top drive's guide beam 0.6 m behind the well, the racking board 27 m up on the V-door (north) side, the crown block;
 - rig_drawworks, 6 x 3 x 3 on the floor behind the hole: skid, disc brakes, the drum's frame and guard (the drum turns), the
   gear case and the 1,000 hp AC motor;
 - mud_pump, 5 x 3 x 3: skid, the fluid end with its manifolds and pulsation dampener, the power end, the AC motor on its stand,
@@ -12,8 +12,10 @@ cell lists match RigPartBlock's footprints). The hole is 4 cells east and south 
 - mud_tanks, 3 x 3 x 12: two compartments, the walkway and handrails on top, the shale shaker, agitators;
 - rig_drive_house, 12 x 4 x 4: a 40 ft container on skids with its doors, louvres and roof air conditioners, the 4.16 kV cable
   termination box with its danger sign on the west end.
-Turning parts (rotors, centred on their blocks): the top drive with its traveling block, the top drive's quill, the mud pump's
-motor sheave and bull wheel, the drawworks drum."""
+Turning parts (rotors, centred on their blocks): the top drive (an NOV TDS-10SH, docs/top-drive-plan.md) in seven parts that ride
+the head (the turning quill and IBOPs; gearbox and pipe handler; motor and swivel; bail and hook; traveling block; the links' two
+halves and the elevator), the drill line, the land rig's 5 in pipe and its tool joints, the mud pump's motor sheave and bull wheel,
+the drawworks drum."""
 import math
 import mlib
 import plantlib as g
@@ -84,14 +86,20 @@ for lx, lz in LEGS:
 for y in range(3, 42, 3):   # girts on every face, and a brace across each face below them
 	for z in (0.3, 2.65):
 		MAST.box((0.45, y - 0.08, z - 0.06), (2.55, y + 0.08, z + 0.06), PAINT)
-		strut(MAST, (0.45, y - 3 + 0.1, z), (2.55, y - 0.1, z), 0.08, FRAME, "z")
+		if not (z == 0.3 and y == 3):   # the V-door's bottom bay is open: pipe comes up through it, the links tilt into it
+			strut(MAST, (0.45, y - 3 + 0.1, z), (2.55, y - 0.1, z), 0.08, FRAME, "z")
 	for x in (0.3, 2.65):
 		MAST.box((x - 0.06, y - 0.08, 0.45), (x + 0.06, y + 0.08, 2.55), PAINT)
 		if x == 0.3:   # braces on the west face; the east face is left open for the racking fingers' view
 			strut(MAST, (x, y - 3 + 0.1, 0.45), (x, y - 0.1, 2.55), 0.08, FRAME, "x")
-for y in (1.0, 10.0, 20.0, 30.0, 40.0):   # the torque track brackets
-	MAST.box((1.3, y, 2.3), (1.7, y + 0.15, 2.55), "iron")
-MAST.box((1.4, 0.5, 2.25), (1.6, 41.5, 2.32), "steel")                       # the torque track the top drive rides
+# the top drive's guide beam (TDS-10SH: the well's centre 599 mm from the torque frame anchor, 523 mm guide beam spacing), its
+# front flange facing the well, tied back to the girts behind it
+GB = 1.5 + 0.599                                                             # the beam's centre line, z (the well is at 1.5)
+for y in (1.0, 10.0, 20.0, 30.0, 40.0):   # the guide beam's tiebacks
+	MAST.box((1.3, y, GB + 0.07), (1.7, y + 0.15, 2.59), "iron")
+MAST.box((1.2385, 0.5, GB - 0.07), (1.7615, 41.5, GB - 0.05), "steel")      # the front flange, where the dolly's rollers run
+MAST.box((1.48, 0.5, GB - 0.05), (1.52, 41.5, GB + 0.05), "steel")          # the web
+MAST.box((1.2385, 0.5, GB + 0.05), (1.7615, 41.5, GB + 0.07), "steel")      # the back flange
 MAST.box((0.0, 27.0, -0.9), (3.0, 27.12, 0.3), "checker")                    # the racking board, 27 m up on the V-door side
 MAST.box((0.05, 27.12, -0.9), (0.1, 28.1, 0.3), "galv")
 MAST.box((2.9, 27.12, -0.9), (2.95, 28.1, 0.3), "galv")
@@ -197,22 +205,168 @@ def rotor(name):
 	return mlib.Model("rotor_" + name, [(0, 0, 0)], dict(TEX), TEX["iron"])
 
 
-TD = rotor("top_drive")   # its quill's top at the block's centre; the dolly reaches back to the torque track
-TD.box((0.15, -0.35, 0.15), (0.85, 0.75, 0.85), PAINT)                         # the gearbox and AC motor housing
-TD.cylinder("y", (0.5, 0.5), 0.3, 0.75, 1.1, "blue", 14)                      # the motor's top
-TD.box((0.3, 0.75, 1.0), (0.7, 1.05, 1.35), "grey")                           # the guide dolly to the torque track
-TD.box((0.4, -0.2, 0.85), (0.6, 0.9, 1.3), "iron")
-for x in (0.2, 0.75):
-	TD.box((x, 1.1, 0.45), (x + 0.05, 1.5, 0.55), "steel")                    # the bail
-TD.box((0.15, 1.5, 0.25), (0.85, 1.95, 0.75), "iron")                         # the traveling block
-for x in (0.25, 0.5, 0.75):
-	TD.cylinder("x", (1.72, 0.5), 0.2, x - 0.04, x + 0.04, "dark", 12)
-TD.cylinder("z", (0.95, 0.5), 0.06, 0.5, 0.95, "rubber", 8)                   # the mud hose's gooseneck
-QUILL = rotor("top_drive_quill")   # the quill and the saver sub, down to the stand
-QUILL.cylinder("y", (0.5, 0.5), 0.08, -0.6, -0.35, "steel", 10)
-QUILL.cylinder("y", (0.5, 0.5), 0.065, -0.95, -0.6, "steel", 10)
-QUILL.cylinder("y", (0.5, 0.5), mlib.NPS_OD[4] / 2, -1.0, -0.95, "steel", 10)
-QUILL.box((0.42, -0.55, 0.58), (0.46, -0.4, 0.6), "brass")                   # a mark, so it shows turning
+# ---- the top drive: an NOV TDS-10SH (250 t, 400 hp; brochure 5931_ENG_v01, 2019), docs/top-drive-plan.md -------------------------
+# Each part is drawn in the stand-top frame: x east and z south of the well's centre, y up from S, the stand's top (the saver sub's
+# pin). A rotor model is centred on its block, so a part with base b has y_S = b at the block's centre; RigSubstructureBlockEntity
+# draws it at S + b. Every size from the brochure is named; the rest is proposed (the plan's table).
+TD_ITEM = mlib.Model("top_drive", [(0, 0, 0)], dict(TEX), TEX["grey"])   # the whole unit, for the item's icon
+
+
+class TdPart:
+	"""A top drive part: draws into its own rotor model (at its base) and into the item's model (at its true height)."""
+	def __init__(self, name, base, item=True):
+		self.m = rotor(name)
+		self.base = base
+		self.item = item
+
+	def _each(self):
+		yield self.m, self.base - 0.5
+		if self.item:
+			yield TD_ITEM, 0.0
+
+	def box(self, frm, to, tex):
+		for m, b in self._each():
+			m.box((frm[0] + 0.5, frm[1] - b, frm[2] + 0.5), (to[0] + 0.5, to[1] - b, to[2] + 0.5), tex)
+
+	def ycyl(self, x, z, r, y0, y1, tex, sides=12):
+		for m, b in self._each():
+			m.cylinder("y", (x + 0.5, z + 0.5), r, y0 - b, y1 - b, tex, sides)
+
+	def xcyl(self, y, z, r, x0, x1, tex, sides=12):
+		for m, b in self._each():
+			m.cylinder("x", (y - b, z + 0.5), r, x0 + 0.5, x1 + 0.5, tex, sides)
+
+	def zcyl(self, x, y, r, z0, z1, tex, sides=12):
+		for m, b in self._each():
+			m.cylinder("z", (x + 0.5, y - b), r, z0 + 0.5, z1 + 0.5, tex, sides)
+
+	def ring(self, y0, y1, r, t, tex, sides=12):
+		for m, b in self._each():
+			m.ring("y", (0.5, 0.5), r, y0 - b, y1 - b, t, tex, sides=sides)
+
+	def decal(self, frm, to, tex, face, back):
+		for m, b in self._each():
+			m.decal((frm[0] + 0.5, frm[1] - b, frm[2] + 0.5), (to[0] + 0.5, to[1] - b, to[2] + 0.5), tex, face, back)
+
+
+def dolly(p, y0, y1, rollers):
+	"""The dolly frame up the back of the unit to the guide beam's front flange (0.53 m behind the well), its rollers on it."""
+	p.box((-0.3, y0, 0.36), (0.3, y1, 0.47), "grey")
+	for y in rollers:
+		p.xcyl(y, 0.49, 0.04, -0.26, -0.14, "iron", 8)
+		p.xcyl(y, 0.49, 0.04, 0.14, 0.26, "iron", 8)
+
+
+LINK_PIN = 1.35   # the link adapter's ear pins over S (TopDrive.LINK_PIN)
+IBOP_R, SAVER_R, PIPE_R = 0.1015, 0.084, 0.0635   # 203 mm IBOPs (proposed, 6-5/8 API Reg); 168 mm saver sub and tool joints; 5 in pipe
+
+# turning: the main shaft (quill), the upper and lower IBOPs and the saver sub, S to S + 1.6
+QUILL = TdPart("top_drive_quill", 0.8)
+QUILL.ycyl(0, 0, SAVER_R, 0.0, 0.35, "steel", 12)                           # the saver sub
+QUILL.ycyl(0, 0, IBOP_R, 0.35, 0.83, "steel", 12)                           # the lower IBOP (manual)
+QUILL.ycyl(0, 0, IBOP_R, 0.87, 1.35, "steel", 12)                           # the upper IBOP (remote)
+QUILL.ycyl(0, 0, 0.09, 0.83, 0.87, "dark", 12)                              # the joint between them
+QUILL.ycyl(0, 0, 0.08, 1.35, 1.6, "steel", 12)                              # the main shaft out of the gearbox
+for y0 in (0.52, 1.04):                                                     # each IBOP's actuator crank socket: lugs, so it shows turning
+	QUILL.box((-0.04, y0, -IBOP_R - 0.05), (0.04, y0 + 0.12, -IBOP_R + 0.01), "iron")
+	QUILL.box((-0.03, y0 + 0.02, IBOP_R - 0.01), (0.03, y0 + 0.1, IBOP_R + 0.03), "iron")
+QUILL.box((0.07, 0.1, -SAVER_R - 0.006), (0.1, 0.3, -SAVER_R + 0.01), "brass")   # a paint mark on the saver sub
+QUILL.box((0.08, 0.45, -IBOP_R - 0.006), (0.11, 0.75, -IBOP_R + 0.01), "brass")
+QUILL.box((0.08, 0.95, -IBOP_R - 0.006), (0.11, 1.25, -IBOP_R + 0.01), "brass")
+
+# riding: the PH-55 pipe handler (link adapter, link tilt, back-up clamp) and the gearbox, S + 0.1 to S + 2.5
+TD = TdPart("top_drive", 1.5)
+TD.ring(1.3, 1.55, 0.42, 0.12, "grey", sides=16)                            # the rotating link adapter
+for x in (-0.47, 0.42):
+	TD.box((x, 1.28, -0.08), (x + 0.05, 1.45, 0.08), "iron")                # its link ears
+for x in (-0.25, 0.25):
+	TD.ycyl(x, 0.26, 0.035, 0.12, 1.3, "iron", 8)                           # the back-up clamp's guide rods
+TD.box((-0.27, 0.1, 0.14), (0.27, 0.48, 0.32), "grey")                      # the back-up clamp, behind the saver sub
+TD.box((-0.14, 0.18, 0.09), (0.14, 0.4, 0.14), "dark")                      # its jaws
+for x in (-0.36, 0.36):
+	TD.ycyl(x, -0.3, 0.045, 1.0, 1.6, "galv", 8)                            # the link tilt cylinders
+	TD.box((x - 0.03, 0.95, -0.33), (x + 0.03, 1.0, -0.27), "iron")
+TD.ycyl(0, 0, 0.3, 1.55, 1.6, "iron", 16)                                   # the main bearing's cap
+TD.box((-0.6, 1.6, -0.5), (0.6, 2.5, 0.36), "grey")                         # the gearbox (1.34 m across with the motor)
+TD.box((-0.62, 1.7, -0.45), (-0.6, 2.4, 0.3), "iron")                       # its covers
+TD.box((0.6, 1.7, -0.45), (0.62, 2.4, 0.3), "iron")
+TD.decal((-0.2, 2.0, -0.51), (0.2, 2.3, -0.5), "nameplate", "north", "grey")
+dolly(TD, 1.7, 2.5, (1.85, 2.35))
+
+# riding: the 400 hp AC motor, its blower and J-box, the swivel and gooseneck, the bail's posts, S + 2.5 to S + 4.45
+MOTOR = TdPart("top_drive_motor", 3.45)
+MOTOR.ycyl(0.2, -0.05, 0.35, 2.5, 4.1, "blue", 16)                          # the motor, set to one side
+for k in range(6):
+	MOTOR.ycyl(0.2, -0.05, 0.36, 2.65 + k * 0.25, 2.7 + k * 0.25, "blue", 16)   # its ribs
+MOTOR.ycyl(0.2, -0.05, 0.36, 4.1, 4.15, "blue", 16)                          # the top end bell
+MOTOR.ycyl(0.2, -0.05, 0.15, 4.15, 4.45, "blue", 12)                         # the blower motor
+MOTOR.box((0.0, 3.7, -0.48), (0.45, 4.1, -0.38), "grey")                    # the blower's scroll into the motor
+MOTOR.box((0.55, 3.2, -0.2), (0.62, 3.6, 0.15), "grey")                     # the instrument J-box
+MOTOR.ycyl(-0.35, -0.05, 0.17, 2.5, 3.6, "grey", 12)                         # the integral swivel
+MOTOR.ycyl(-0.35, -0.05, 0.12, 3.6, 3.9, "iron", 12)                         # the washpipe housing
+MOTOR.ycyl(-0.35, -0.05, 0.07, 3.9, 4.25, "steel", 10)                       # the gooseneck
+MOTOR.zcyl(-0.35, 4.25, 0.07, -0.55, -0.05, "steel", 10)
+MOTOR.zcyl(-0.35, 4.25, 0.09, -0.65, -0.55, "iron", 10)                     # its hammer union, where the mud hose joins
+for x in (-0.64, 0.56):
+	MOTOR.box((x, 2.5, -0.06), (x + 0.08, 3.85, 0.06), "grey")              # the frame posts the bail hangs on
+	MOTOR.box((x - 0.01, 3.65, -0.08), (x + 0.09, 3.85, 0.08), "iron")      # the bail pins' bosses
+dolly(MOTOR, 2.5, 4.4, (3.0, 4.0))
+
+# riding: the 72 in bail, the hook in it, the top of the dolly, S + 3.73 to S + 6.3
+BAIL = TdPart("top_drive_bail", 5.0)
+for x in (-0.64, 0.56):
+	BAIL.box((x, 3.73, -0.04), (x + 0.08, 5.48, 0.04), "iron")             # the bail's sides (72 in, 1,829 mm)
+BAIL.box((-0.64, 5.48, -0.05), (0.64, 5.561, 0.05), "iron")                 # its top: the unit height, 5,561 mm
+BAIL.box((-0.12, 5.38, 0.06), (0.12, 5.9, 0.16), "iron")                    # the hook's back, round the bail
+BAIL.box((-0.12, 5.38, -0.1), (0.12, 5.46, 0.16), "iron")                   # its lip under the bail
+BAIL.box((-0.1, 5.46, -0.1), (0.1, 5.5, -0.07), "dark")                     # the safety latch
+BAIL.ycyl(0, 0.08, 0.12, 5.9, 6.3, "iron", 12)                              # the hook's shank and spring housing
+dolly(BAIL, 4.4, 5.0, (4.8,))
+
+# riding: the traveling block, S + 6.3 to S + 8.482 (the stack-up height); four sheaves for eight lines (proposed)
+BLOCK = TdPart("traveling_block", 7.4)
+BLOCK.box((-0.2, 6.3, -0.15), (0.2, 6.7, 0.31), "grey")                     # the clevis to the hook
+for x in (-0.44, 0.4):
+	BLOCK.box((x, 6.6, -0.5), (x + 0.04, 8.4, 0.5), "grey")                 # the side cheeks
+for x in (-0.3, -0.1, 0.1, 0.3):
+	BLOCK.xcyl(7.9, 0, 0.45, x - 0.045, x + 0.045, "iron", 16)              # the sheaves
+BLOCK.xcyl(7.9, 0, 0.08, -0.44, 0.44, "steel", 10)                          # their shaft
+BLOCK.box((-0.44, 8.4, -0.1), (0.44, 8.482, 0.1), "grey")                    # the top bar, between the lines
+BLOCK.box((-0.44, 6.6, -0.5), (0.44, 6.7, 0.5), "grey")                      # the bottom plate
+
+# the drill line, eight lines from the block's sheaves up to the crown: 1 m long here, stretched to the crown when drawn
+LINE = rotor("drill_line")
+for x in (-0.3, -0.1, 0.1, 0.3):
+	for z in (-0.45, 0.45):
+		LINE.box((x + 0.5 - 0.0143, 0.0, z + 0.5 - 0.0143), (x + 0.5 + 0.0143, 1.0, z + 0.5 + 0.0143), "dark")   # 1-1/8 in wire rope
+
+# the 120 in elevator links and the 350 T elevator, hung from the link adapter's ears at S + 1.35 and tilted toward the V-door
+# about them: the upper halves (pin to 1.5 m down; the part's base is the pin) and the lower halves with the elevator (base 2 m down)
+LINKS = TdPart("top_drive_links", 0.0, item=False)
+LOWER = TdPart("top_drive_elevator", -2.0, item=False)
+for x in (-0.45, 0.45):
+	LINKS.box((x - 0.035, -1.5, -0.035), (x + 0.035, 0.0, 0.035), "iron")
+	LINKS.box((x - 0.05, -0.12, -0.05), (x + 0.05, 0.08, 0.05), "iron")     # the upper eye
+	LOWER.box((x - 0.035, -3.048, -0.035), (x + 0.035, -1.5, 0.035), "iron")
+	LOWER.box((x - 0.05, -3.12, -0.05), (x + 0.05, -2.95, 0.05), "iron")    # the lower eye
+LOWER.ring(-3.4, -3.08, 0.2, 0.12, "iron", sides=12)                        # the side-door elevator round the pipe
+LOWER.box((-0.47, -3.2, -0.06), (-0.25, -3.1, 0.06), "iron")               # its ears
+LOWER.box((0.25, -3.2, -0.06), (0.47, -3.1, 0.06), "iron")
+LOWER.box((-0.08, -3.38, -0.31), (0.08, -3.1, -0.27), "grey")               # the latch
+
+# the item: the whole unit with its links hanging straight and its saver sub, drawn from the same parts
+for x in (-0.45, 0.45):
+	TD_ITEM.box((x - 0.035 + 0.5, LINK_PIN - 3.048, 0.465), (x + 0.035 + 0.5, LINK_PIN, 0.535), "iron")
+TD_ITEM.ring("y", (0.5, 0.5), 0.2, LINK_PIN - 3.4, LINK_PIN - 3.08, 0.12, "iron", sides=12)
+
+# the land rig's own drill pipe (D5): 5 in (127 mm), 3 m pieces, and 6-5/8 in (168 mm) tool joints with their hardbanding and a mark
+LPIPE = rotor("land_rig_pipe")
+LPIPE.cylinder("y", (0.5, 0.5), PIPE_R, -1.0, 2.0, "steel", 10)
+JOINT = rotor("land_rig_tool_joint")   # box and pin made up, 0.45 m (proposed), centred on the block
+JOINT.cylinder("y", (0.5, 0.5), SAVER_R, 0.275, 0.725, "steel", 12)
+for y in (0.32, 0.62):
+	JOINT.ring("y", (0.5, 0.5), SAVER_R + 0.003, y, y + 0.04, 0.008, "dark", sides=12)   # hardbanding
+JOINT.box((0.57, 0.4, 0.5 - SAVER_R - 0.006), (0.6, 0.6, 0.5 - SAVER_R + 0.01), "brass")
 SHEAVE = rotor("mud_pump_sheave")   # the motor's sheave, 0.5 m, its shaft along z
 SHEAVE.cylinder("z", (0.5, 0.5), 0.25, 0.4, 0.6, "iron", 16)
 for z in (0.44, 0.5, 0.56):
@@ -232,8 +386,15 @@ for k in range(9):
 DRUM.box((-0.2, 0.93, 0.45), (0.0, 0.98, 0.55), "brass")
 
 M = SUB
-for part in (TD, QUILL, SHEAVE, BULL, DRUM):
+for part in (TD.m, QUILL.m, MOTOR.m, BAIL.m, BLOCK.m, LINE, LINKS.m, LOWER.m, LPIPE, JOINT, SHEAVE, BULL, DRUM):
 	M.rotors[part.name[len("rotor_"):]] = part
 EXTRA = [MAST, DW, MP, MT, DH]
 for extra in EXTRA:
 	extra.export_args = {"blockstate": True, "item": True}
+
+
+def after():
+	"""The top drive's item: the whole unit (TD_ITEM), shrunk to an icon."""
+	textures = {k: f"{mlib.NS}:{v}" for k, v in TD_ITEM.textures.items()}
+	textures["particle"] = f"{mlib.NS}:{TD_ITEM.particle}"
+	TD_ITEM._export_item(textures, "top_drive")

@@ -22,7 +22,10 @@ public class RotorBlock extends Block {
 		TOP_DRIVE("top_drive"), TOP_DRIVE_QUILL("top_drive_quill"), MUD_PUMP_SHEAVE("mud_pump_sheave"), MUD_PUMP_BULL_WHEEL("mud_pump_bull_wheel"),
 		DRAWWORKS_DRUM("drawworks_drum"), INJECTION_PUMP_COUPLING("injection_pump_coupling"),
 		GAS_COMPRESSOR_COUPLING("gas_compressor_coupling"), GAS_COMPRESSOR_FAN("gas_compressor_fan"), REFRIGERATION_COUPLING("refrigeration_coupling"),
-		SKID_FAN("skid_fan"), FIN_FAN("fin_fan");
+		SKID_FAN("skid_fan"), FIN_FAN("fin_fan"),
+		// the land rig's top drive, an NOV TDS-10SH (docs/top-drive-plan.md), its drill line and its own 5 in pipe
+		TOP_DRIVE_MOTOR("top_drive_motor"), TOP_DRIVE_BAIL("top_drive_bail"), TRAVELING_BLOCK("traveling_block"), TOP_DRIVE_LINKS("top_drive_links"),
+		TOP_DRIVE_ELEVATOR("top_drive_elevator"), DRILL_LINE("drill_line"), LAND_RIG_PIPE("land_rig_pipe"), LAND_RIG_TOOL_JOINT("land_rig_tool_joint");
 
 		private final String name;
 

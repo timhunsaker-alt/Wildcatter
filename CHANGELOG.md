@@ -16,6 +16,15 @@
 - Fix: a medium-voltage switchgear main no longer crashes the server when a section of its lineup was not built into the same
   circuit (for example one placed in the same tick); its bus differential skips that section's currents for that solve.
 
+### Land rig: a real top drive
+- The land rig's top drive is drawn at the size of a real 250-ton, 400 hp AC top drive (an NOV TDS-10SH): gearbox, motor and blower,
+  swivel and gooseneck, pipe handler, bail, hook and traveling block, riding a guide beam at the back of the mast. The quill, the
+  IBOPs, the saver sub and the drill pipe turn at 120 rpm; the drill line runs from the crown down to the block.
+- While it drills, the top drive moves down the stand smoothly at the drilling rate (a power-limited rig no longer steps down a metre
+  at a time); in a connection the drawworks hoists it back to the top. At the bottom of a stand the elevator links tilt toward the
+  V-door to keep the elevator off the floor.
+- The land rig now drills with 5 in drill pipe and its tool joints. The Top Drive item shows the whole unit. Play is unchanged.
+
 ### Street light
 - **Street light** (LED cobrahead, 93 W): hangs on a pole's side facing away from it, like a fused cutout, and comes down with its
   pole. Feed it like a lamp: a hot and the neutral of the 120/240 V secondary (230 V IEC) touching it. Its photocontrol lights it
