@@ -3151,9 +3151,20 @@ built for the next release (Tim, 2026-12-17: not in 0.11.1), not yet tested in t
     `setDemand`. They pass, run outside Gradle; three of them fail with the fix taken out.
   - New scene `rig_own_set` (NeoForge): a rig on its own 500 kW set through two connections, the frequency read every tick.
     Compiled, not run. In a simulation of it none of 902 runs would pass without the fix and all 902 would with it.
-  - **Still to run:** the build, `rig_own_set`, every scene with a `DriveLoad`, `oil_mud` with 80 copies or more, and both with
-    the fix taken out, which must fail. The frequency converter and the electric tower crane have no NeoForge scene, only the
-    Fabric client's `cascade` and `cranes`.
+  - **`bfs06_plant_rig` changed with it:** it passed only if the rig tripped the steam plant, and that trip was this fault (at 55 to
+    56 m, as the second connection ended, 55 Hz, in all 19 logs found). Now the rig must drill 67 m on the plant alone, through two
+    connections, and take nothing off line; then the plant is shut down by hand for the gas set, as the trip used to do, and with both
+    the rig must draw more than 1,000 kW. Compiled, not run. In a simulation of the first part none of 1,201 runs trips with the fix
+    and 1,050 of 1,201 do without it; the rig draws 806 kW at most on the plant alone and 1,190 kW or more with the gas set.
+  - **Episode 6 films the old behaviour (Tim should know before the release):** its chapter "The rig trips the plant" and its
+    description are this trip, by his choice of 2026-11-30; it is planned for 2027-02-03. With the fix a player who copies the build
+    sees the rig drill slower, not the trip, and the film script (`Bfs06Episode.tripAndFix`) stops with "the plant should trip under
+    the rig" if it is run again. Nothing in the episode or its script is changed here.
+  - **What it costs:** on a plant with power to spare 100 m take 75 s instead of 65 s (land-rig.md; by simulation, 86 s with solves
+    12 ticks apart). The Field Manual now says that the rig climbs to its power, and "5 times as fast" at full power.
+  - **Still to run:** the build; `rig_own_set`, `bfs06_plant_rig` and every other scene with a `DriveLoad`; `oil_mud` with 80 copies or
+    more; and those three with the fix taken out, where the rig must trip its supply. The frequency converter and the electric tower
+    crane have no NeoForge scene, only the Fabric client's `cascade` and `cranes`.
   - **Left as it was:** from no demand at all to full the load still steps, so a rig whose missing part is put back while it is
     drilling can still take its set down (by reading, not seen); and a set that has tripped stays off until it is reset by hand.
 - **Reading a failed test's position:** the log prints the test block; the scene's origin is that plus the padding (160 here) on each
