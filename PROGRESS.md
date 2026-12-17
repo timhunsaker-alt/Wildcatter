@@ -2922,8 +2922,7 @@ true 2e-11), which the 1e-60 guard did not catch.
   (2 hots), duplex after B's span is cut, and the three runs' looks (240 V TWO_HOTS, 120 V ONE_HOT, 208Y/120 CABLE) with all six lamps lit.
 - **Known gaps:** no new placeholders (the strand and per-standard wire textures are the Ludo PVC and copper sources, dyed). Insulator
   caps and termination bands keep the older marking (A red, B orange, C blue, N black, G green) and their right-click messages name
-  those; recipes still use red and black dye. Wire block names (as opposed to item names) show the colour as "%s" where the game names
-  a block without its item. A two-phase IEC branch is drawn as the chunky cable (T8 (b)). The triplex is recognized only between racks
+  those; recipes still use red and black dye. (Wire block names showed the colour as a raw "%s": fixed in backlog wave 1, below.) A two-phase IEC branch is drawn as the chunky cable (T8 (b)). The triplex is recognized only between racks
   at most 2 blocks apart at each end and only for the low tier; its helix radius, lay and breakout are proposed values. No IEC
   screenshot (the client suite's world is North American).
 
@@ -2968,3 +2967,14 @@ true 2e-11), which the 1e-60 guard did not catch.
 - `TransformerBlockEntity.serverTick`: a unit that has failed by IEEE C57.109 gives `ArcFlash.at` before its bang and smoke. Every rated
   transformer fails through this path, so they all arc. `rateForTest` shrinks one unit's rating, for the scene.
 - NeoForge `DistributionScenes.pole_unit_burnout_arc`; docs/multiblocks/poles.md; Field Manual POLE-MOUNT TRANSFORMER.
+
+### Wire block names (`W-wire-names`)
+- 22 wire and line blocks have a gap for their colour in their lang name; the items filled it, the blocks did not, so anything that asks
+  a block for its name got "Bare Wire, %s (LV)" (a look-at tooltip mod, vanilla's commands and screens). `CableBlock.getName` now fills
+  it from `ConductorColours`, in the world's standard, and `ConductorItem` uses the same name.
+- A crane's lift text (`SiteMarkerBlockEntity.describe`) and a blueprint's tooltip (`BlueprintItem`) read the same `Block.getName`, so they
+  are covered too, though they name only big parts, which no wire is; a crane's missing-materials line reads the items' names.
+- NeoForge `ThinWireScenes.names_no_placeholder`: every block and item name of the mod, in both standards: none shows a raw placeholder,
+  and each of the 22 wires gives its colour, as its item does.
+- **Known gap:** a block's name is asked without its state, so a wire stepped by hand to another conductor keeps the colour it was placed
+  as (as the item it drops does); its readout names the conductor it carries.

@@ -12,6 +12,8 @@
   standard: North America black, red and blue hots, a white neutral, a green or bare ground; IEC brown, black and grey, a blue
   neutral, a green-and-yellow earth. The Field Manual's CONDUCTORS page says which. Wire outlines are at least 2 pixels, so thin wire
   is easy to aim at.
+- **Placed wires and lines give their colour in their name too** ("Bare Wire, black (LV)", or brown on an IEC world), wherever a block's
+  name is shown: the colour of the wire as it is crafted and placed. A wire stepped to another conductor says which when you click it.
 - **Triplex service drops.** A house's hots and neutral strung between the same two poles are drawn as one twisted cable: the insulated
   hots wound round the bare neutral. Each span is still its own conductor: one that parts drops out of the bundle.
 

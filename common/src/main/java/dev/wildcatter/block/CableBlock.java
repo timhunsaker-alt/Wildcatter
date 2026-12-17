@@ -82,6 +82,16 @@ public class CableBlock extends BaseEntityBlock {
 		return plastic;
 	}
 
+	/**
+	 * The wire's name with its colour in the world's standard, "Plastic Wire, black (LV)" or "Plastic Wire, brown (LV)" (DECIDED T5 (c)):
+	 * the lang text has a gap for it. The colour is that of the conductor the wire is placed as, as on its item and the one it drops: a
+	 * block's name is asked without its state, so a wire stepped to another conductor says which in its readout, not here.
+	 */
+	@Override
+	public net.minecraft.network.chat.MutableComponent getName() {
+		return Component.translatable(getDescriptionId(), ConductorColours.name(conductorOf(defaultBlockState())));
+	}
+
 	public boolean wool() {
 		return wool;
 	}

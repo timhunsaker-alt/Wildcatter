@@ -54,6 +54,8 @@ import net.minecraft.world.phys.AABB;
  * least 2 px.</li>
  * <li>{@code service_drop_bundle}: three low-tier spans (A, N, B) between the same two racks bundle as triplex; B parts and it is duplex;
  * the neutral parts and nothing is bundled; a C alongside means no bundle. Each span stays its own conductor.</li>
+ * <li>{@code names_no_placeholder}: no block or item name of the mod shows a raw "%s", in either standard, and each wire block's name
+ * gives its colour in that standard, as its item's does.</li>
  * </ul>
  */
 final class ThinWireScenes {
@@ -70,6 +72,7 @@ final class ThinWireScenes {
 		out.put("thin_old_save_default", ThinWireScenes::oldSave);
 		out.put("thin_gauge", ThinWireScenes::gauge);
 		out.put("service_drop_bundle", ThinWireScenes::serviceDrop);
+		out.put("names_no_placeholder", ThinWireScenes::names);
 		return out;
 	}
 
@@ -91,6 +94,51 @@ final class ThinWireScenes {
 
 	private static ConductorColours.Colours expectedColours() {
 		return ConductorColours.Colours.active();
+	}
+
+	// ---- names_no_placeholder --------------------------------------------------------------------------------------------------------
+	private static final java.util.regex.Pattern PLACEHOLDER = java.util.regex.Pattern.compile("%(\\d+\\$)?[a-zA-Z]");
+
+	/** Every name as the game asks for it: a crane's lift text, a blueprint's tooltip and a look-at tooltip all read {@code Block#getName}. */
+	static void names(GameTestHelper helper) {
+		ElectricalStandard world = ElectricalStandard.active();
+		try {
+			for (ElectricalStandard standard : ElectricalStandard.values()) {
+				ElectricalStandard.setActive(standard);   // and back before this tick ends: nothing else runs in between
+				ConductorColours.Colours colours = ConductorColours.Colours.of(standard);
+				int blocks = 0, wires = 0, items = 0;
+				for (net.minecraft.world.level.block.Block block : BuiltInRegistries.BLOCK) {
+					if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(dev.wildcatter.Wildcatter.MOD_ID)) {
+						continue;
+					}
+					blocks++;
+					String name = block.getName().getString();
+					check(helper, !PLACEHOLDER.matcher(name).find(), standard + ": a block's name shows a raw placeholder: " + name);
+					if (block instanceof dev.wildcatter.block.CableBlock) {
+						wires++;
+						String colour = ConductorColours.name(colours, dev.wildcatter.block.CableBlock.conductorOf(block.defaultBlockState()));
+						check(helper, name.contains(", " + colour + " ("), standard + ": a wire's name should give its colour, " + colour + ": " + name);
+						String item = new net.minecraft.world.item.ItemStack(block).getHoverName().getString();
+						check(helper, item.startsWith(name + ", "), standard + ": its item should be named the same, with its size: " + name + " | " + item);
+					}
+				}
+				for (net.minecraft.world.item.Item item : BuiltInRegistries.ITEM) {
+					if (BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(dev.wildcatter.Wildcatter.MOD_ID)) {
+						items++;
+						String name = new net.minecraft.world.item.ItemStack(item).getHoverName().getString();
+						check(helper, !PLACEHOLDER.matcher(name).find(), standard + ": an item's name shows a raw placeholder: " + name);
+					}
+				}
+				log("names_no_placeholder", standard + ": " + blocks + " blocks (" + wires + " wires) and " + items + " items, no raw placeholder; "
+						+ WildcatterBlocks.WIRE_HOT.getName().getString() + ", " + WildcatterBlocks.WIRE_NEUTRAL.getName().getString());
+				check(helper, wires == 22, "the 22 wires and lines should all be checked: " + wires);
+				String hot = WildcatterBlocks.WIRE_HOT.getName().getString();
+				check(helper, hot.equals(standard == ElectricalStandard.IEC ? "Bare Wire, brown (LV)" : "Bare Wire, black (LV)"), standard + ": the bare hot's name: " + hot);
+			}
+		} finally {
+			ElectricalStandard.setActive(world);
+		}
+		helper.succeed();
 	}
 
 	// ---- thin_one_hot_turbine --------------------------------------------------------------------------------------------------------
