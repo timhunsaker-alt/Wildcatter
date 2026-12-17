@@ -60,7 +60,7 @@ SYSTEMS = {
                ["ammoniaPlant", "phosphatePlant", "acidPlant", "ferroalloys", "nickelSmelter", "coker", "cokeOvens", "anodes",
                 "alf3Lime", "bayer", "potline", "cranes", "heavyLift", "ringTravel"]),
     "multiblocks": ([], ["bfs03_big_part_grounded", "bfs03_meter_on_terminal_box"], ["bigParts", "buildingGear", "blueprints"]),
-    "ports": (["PortScenes", "WrenchScenes"], ["power_meter_sneak_pickup"], []),
+    "ports": (["PortScenes", "WrenchScenes"], ["power_meter_sneak_pickup"], ["toolIcons"]),
     "rules": (["RuleScenes", "ResidenceScenes"], [], []),
 }
 

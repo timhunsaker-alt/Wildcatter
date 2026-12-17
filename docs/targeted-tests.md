@@ -57,7 +57,7 @@ maclock.sh "<agent>: <what>" <log> WILDCATTER_ONLY=<list> -- <worktree> :neoforg
 | `nuclear` | ReactorExtensionScenes, FuelExtensionScenes, RodScenes, UraniumScenes, ZirconiumScenes | boron, reactor, turbineIsland, coolingTower, reactorSafety, fuelHandling, reactorContainment, uraniumMill, isrWellfield, conversion, aduYellowcake, cascade, cascadeCrash, pidgeon, zirconium, fuel, fuelInspection, tailingsCell |
 | `plants` | AmmoniaPlantScenes, PhosphateScenes, FerroalloyScenes, NickelScenes, CraneScenes, decant_rate, slurry_pipe, thick_tails_cell, air_header, zircon_feed, cog_derate, aero_lean_gas | ammoniaPlant, phosphatePlant, acidPlant, ferroalloys, nickelSmelter, coker, cokeOvens, anodes, alf3Lime, bayer, potline, cranes, heavyLift, ringTravel |
 | `multiblocks` | bfs03_big_part_grounded, bfs03_meter_on_terminal_box | bigParts, buildingGear, blueprints |
-| `ports` | PortScenes, WrenchScenes, power_meter_sneak_pickup | - |
+| `ports` | PortScenes, WrenchScenes, power_meter_sneak_pickup | toolIcons |
 | `rules` | RuleScenes, ResidenceScenes | - |
 
 The film scenes (bfs01 and later, trailer, shorts, film60) aren't part of the suites, and they aren't listed here.
