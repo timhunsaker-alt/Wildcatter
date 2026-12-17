@@ -472,15 +472,19 @@ final class Bfs06Scenes {
 		helper.succeed();
 	}
 
-	// ---- the steam plant carrying the rig, then a gas set beside it (Tim, 2026-11-30, option 1) -------------------------------------------
+	// ---- the rig on the steam plant alone, then with a gas set beside it (Tim, 2026-11-30, option 1) --------------------------------------
 
 	/**
 	 * {@code bfs06_plant_rig}: the film's own layout (world x + 490, y - 63, z - 958). Episode five's steam plant (its starting set lit)
 	 * on the lineup (main and feeder facing west, the main's incoming terminal on the generator), its feeder's cable over the plant to
-	 * the land rig's drive house over a deep gas field. Drilling on the plant alone trips it: the rig asks more than its 750 kW
-	 * (uncooled). Then a 1 MW gas set beside the plant, its unit substation run backward, its 4.16 kV cable joined onto the feeder's
-	 * cable; the feeder's 51 pickup raised to 200 A and the main's to 400 A (above the feeder's); the plant reset, lit and closed in again:
-	 * the rig drills to its casing point and runs casing with no trip.
+	 * the land rig's drive house over a deep gas field. The rig asks more than the plant's 750 kW (uncooled): on the plant alone it
+	 * drills slower, through two connections and on into the third stand, and takes nothing off line (docs/multiblocks/land-rig.md).
+	 * Then the plant is shut down by hand and a 1 MW gas set put beside it, its unit substation run backward, its 4.16 kV cable joined
+	 * onto the feeder's cable; the feeder's 51 pickup raised to 200 A and the main's to 400 A (above the feeder's); the plant lit and
+	 * closed in again: the rig draws more than the plant alone could give, drills to its casing point and runs casing with no trip.
+	 * <p>
+	 * Until 2026-12-17 the first part waited for the rig to trip the plant, as the episode films it: its load jumped as the second
+	 * connection ended (55 to 56 m, about 55 Hz, every run). That was the fault {@code rig_own_set} shows on a smaller set.
 	 */
 	static void plantRig(GameTestHelper helper) {
 		String scene = "bfs06_plant_rig";
@@ -533,6 +537,8 @@ final class Bfs06Scenes {
 		earlier(server, player, EARLIER);
 		earlier(server, player, "crude_unit", "diesel", "gas_plant", "plastic", "cables");
 		int target = hole.getY() - field[0].topY() - 8;
+		int alone = 2 * Tuning.LAND_RIG_STAND_BLOCKS + Tuning.LAND_RIG_STAND_BLOCKS / 2;   // on the plant alone: two stands, then half of the third
+		check(helper, target > alone + 2 * Tuning.LAND_RIG_STAND_BLOCKS, "the casing point should leave two stands and more to drill with the gas set: " + target + " m");
 		log(scene, "deep field top y " + field[0].topY() + ": casing point at " + target + " m");
 		int[] step = {0};
 		int[] trips = {0};
@@ -577,16 +583,21 @@ final class Bfs06Scenes {
 							step[0] = 1;
 						}
 					}
-					case 1 -> {   // the mistake: the rig trips the plant (or the lineup)
-						if (g.contains("TRIPPED") || main.contains("TRIPPED") || feeder.contains("TRIPPED") || now.contains("UNDERVOLTAGE")) {
-							log(scene, "the mistake after " + (at - mark[0]) + " ticks at " + rig.depthNow() + " m, peak " + peak[0] + " of " + peak[1] + " kW | plant " + g
-									+ " | main " + main + " | feeder " + feeder + " | rig " + now);
+					case 1 -> {   // the plant alone is short of what the rig wants: it drills slower and takes nothing off line
+						long took = at - mark[0];
+						String how = " after " + took + " ticks at " + rig.depthNow() + " m, peak " + peak[0] + " of " + peak[1] + " kW | plant " + g
+								+ " | main " + main + " | feeder " + feeder + " | rig " + now;
+						boolean off = g.contains("TRIPPED") || main.contains("TRIPPED") || feeder.contains("TRIPPED") || (took > 200 && now.contains("UNDERVOLTAGE"));
+						check(helper, !off, "the rig should drill slower on the plant alone, not take it off line:" + how);
+						check(helper, took <= 20000, "the rig should have drilled " + alone + " m on the plant alone:" + how);   // by simulation 3,700 to 6,000 ticks
+						if (rig.depthNow() >= alone) {
+							check(helper, now.contains("POWER LIMITED"), "the rig should be held to what the plant can give:" + how);
+							log(scene, "on the plant alone it drilled on" + how);
+							plant.pushButton();   // shut down by hand for the work on the rig's cable
 							step[0] = 2;
-						} else if (at - mark[0] > 60000) {
-							check(helper, false, "the plant alone should not carry the drilling rig: " + g + " | " + now);
 						}
 					}
-					case 2 -> {   // the fix: a 1 MW gas set beside the plant, its unit substation backward, its cable onto the feeder's
+					case 2 -> {   // the second source: a 1 MW gas set beside the plant, its unit substation backward, its cable onto the feeder's
 						GensetSkid.build(helper.getLevel(), GridSceneKit.abs(helper, 18, 1, 15), Direction.NORTH, true);   // x 12..18, z 15..16
 						OilfieldFollowOnScenes.source(helper, 12, 1, 14, dev.wildcatter.fluid.Product.GAS, 1.0);        // the separator's gas, in the film (south of the condenser)
 						put(helper, "gas_line", 13, 1, 14);                                                              // the engine's gas inlet (x 13)
@@ -602,7 +613,7 @@ final class Bfs06Scenes {
 						mark[0] = at;
 						step[0] = 3;
 					}
-					case 3 -> {   // the starting set restarted, the plant reset and lit again, the set started, the lineup closed again
+					case 3 -> {   // the starting set restarted if it tripped, the plant lit again, the set started, the lineup closed again
 						String small = read(helper, gx, 1, fz + 1);
 						if (small.contains("TRIPPED")) {
 							GridSceneKit.entity(helper, gx, 1, fz + 1, dev.wildcatter.block.SteamTurbineBlockEntity.class).resetTrip();
@@ -633,6 +644,8 @@ final class Bfs06Scenes {
 									+ read(helper, 18, 1, 15) + " | rig " + now + " | peak " + peak[0] + " of " + peak[1]);
 						}
 						if (rig.depthNow() >= target) {
+							check(helper, peak[0] > Tuning.PLANT_WATTS / 1000, "with the gas set beside it the rig should draw more than the plant alone could give: peak " + peak[0]
+									+ " of " + peak[1] + " kW | rig " + now);   // by simulation 1,190 kW or more, and 806 at most on the plant alone
 							log(scene, "casing point " + rig.depthNow() + " m after " + (at - mark[0]) + " ticks | " + rig.toggle().getString() + " | peak " + peak[0] + " of " + peak[1]);
 							step[0] = 5;
 						}
