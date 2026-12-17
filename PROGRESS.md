@@ -2960,3 +2960,11 @@ true 2e-11), which the 1e-60 guard did not catch.
 - **Runs:** `./gradlew build` passes. NeoForge full suite 200/200 on the second run (the first failed only
   `ungrounded_mv_ground_bank`, "51N is definite time, 0.5 s: 0.4", an electrical timing flake that passed alone). Fabric full client
   suite passes (3 h 16 min).
+
+## Backlog wave 1 (2026-12-17, branch `backlog-wave1`)
+### Transformer burnout arc (`W-burnout-arc`)
+- **Approved (Tim, 2026-12-17, backlog decision 4).** Brought over from branch `transformer-loop` (commits 6cc536ef and 3c3ddf2a: the mod
+  code and its scene only, none of the filming code).
+- `TransformerBlockEntity.serverTick`: a unit that has failed by IEEE C57.109 gives `ArcFlash.at` before its bang and smoke. Every rated
+  transformer fails through this path, so they all arc. `rateForTest` shrinks one unit's rating, for the scene.
+- NeoForge `DistributionScenes.pole_unit_burnout_arc`; docs/multiblocks/poles.md; Field Manual POLE-MOUNT TRANSFORMER.

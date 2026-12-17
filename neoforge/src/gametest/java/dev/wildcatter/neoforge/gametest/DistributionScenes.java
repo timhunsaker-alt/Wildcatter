@@ -18,6 +18,7 @@ import dev.wildcatter.block.LoadBlock;
 import dev.wildcatter.block.PanelBlockEntity;
 import dev.wildcatter.block.PanelGutterBlockEntity;
 import dev.wildcatter.block.TransformerBlock;
+import dev.wildcatter.block.TransformerBlockEntity;
 import dev.wildcatter.circuit.CircuitManager;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.ConductorSize;
@@ -48,6 +49,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * off it (a comb, no loops) and a three-phase heater at the far end of the last branch; a riser at the trunk's end feeds a second comb
  * two blocks above, on the same footprint. The group is solved, not skipped: the heater runs at its rating, and the median of five
  * consecutive solves stays under 15 ms (a regression guard: one group is never split by the tick's 10 ms budget) (Tim, 2026-12-02; cap 12,000 nodes; docs/grid-performance.md).</li>
+ * <li>{@code pole_unit_burnout_arc}: a pole transformer feeding two heaters, its rating shrunk (a test hook) so the load is many times
+ * it: it heats and burns out by IEEE C57.109, and as it fails its internal fault arcs: the arc flash's light shows beside it for a
+ * few ticks and the unit is gone.</li>
  * </ul>
  */
 final class DistributionScenes {
@@ -63,6 +67,7 @@ final class DistributionScenes {
 		scenes.put("mv_span_flashover", DistributionScenes::mvSpanFlashover);
 		scenes.put("house_earth", DistributionScenes::houseEarth);
 		scenes.put("big_radial_grid_solves", DistributionScenes::bigRadialGrid);
+		scenes.put("pole_unit_burnout_arc", DistributionScenes::poleUnitBurnoutArc);
 		return scenes;
 	}
 
@@ -199,6 +204,56 @@ final class DistributionScenes {
 				helper.succeed();
 			});
 		}));
+	}
+
+	// ---- pole_unit_burnout_arc ----------------------------------------------------------------------------------------------------
+	static void poleUnitBurnoutArc(GameTestHelper helper) {
+		floor(helper, -2, -6, 40, 8);
+		distributionSupply(helper);
+		put(helper, "dist_wire_hot", 13, U, 0);
+		for (int y = U; y <= U + 10; y++) {
+			put(helper, "dist_wire_hot", 14, y, 0);
+		}
+		place(helper, WildcatterBlocks.WOOD_POLE_40, 15, U, 0, NORTH);
+		insulator(helper, WildcatterBlocks.INSULATOR_DIST, 15, U + 10, 0, Conductor.A);
+		poleUnit(helper, WildcatterBlocks.POLE_TRANSFORMER, 15, U + 6, 1, Direction.SOUTH);
+		put(helper, "electric_heater", 15, U + 5, 1);   // its bottom: leg A
+		put(helper, "electric_heater", 14, U + 6, 1);   // its west side: leg B
+		BlockPos top = abs(helper, 15, U + 10, 0);
+		BlockPos unit = abs(helper, 15, U + 6, 1);
+		SpoolItem.Result lead = SpoolItem.connectLead(helper.getLevel(), top, unit, Voltage.DISTRIBUTION, false, 64, ConductorSize.ACSR_SPARROW);
+		check(helper, lead.ok(), "a lead from the pole-top insulator down to the pole transformer's H1 should string: " + lead);
+		start(helper, 10, U, 0, () -> helper.runAfterDelay(80, () -> {
+			check(helper, lit(helper, 15, U + 5, 1) && lit(helper, 14, U + 6, 1), "the heaters should run through the pole unit: " + read(helper, 15, U + 6, 1));
+			// the 25 kVA unit's rating shrunk to 300 VA: the heaters' 3 kW is about 10 x it, (I² - 1)·t reaches 1,250 pu²·s in about 13 s
+			// on this unit alone: the scenes run side by side, and the static hook would shrink span_burns' unit too
+			check(helper, helper.getLevel().getBlockEntity(unit) instanceof TransformerBlockEntity, "the pole unit should have its block entity");
+			((TransformerBlockEntity) helper.getLevel().getBlockEntity(unit)).rateForTest(300.0);
+			boolean[] arc = {false};
+			int[] gone = {-1};
+			watchBurnout(helper, unit, arc, gone, 0);
+		}));
+	}
+
+	/** Each tick: did the arc's light show beside the unit, and is the unit gone; the arc's light stays only a few ticks. */
+	private static void watchBurnout(GameTestHelper helper, BlockPos unit, boolean[] arc, int[] gone, int t) {
+		for (Direction d : new Direction[] {Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+			if (helper.getLevel().getBlockState(unit.relative(d)).is(Blocks.LIGHT)) {
+				arc[0] = true;
+			}
+		}
+		if (gone[0] < 0 && helper.getLevel().getBlockState(unit).isAir()) {
+			gone[0] = t;
+		}
+		if (gone[0] >= 0 && t >= gone[0] + 20 || t > 1200) {
+			log("pole_unit_burnout_arc", "burnt out at tick " + gone[0] + " after the overload, arc light seen: " + arc[0]);
+			check(helper, gone[0] >= 0, "the overloaded pole unit should have burnt out within a minute");
+			check(helper, arc[0], "its burnout should fire the arc flash (its light beside the unit)");
+			check(helper, !lit(helper, 15, U + 5, 1) && !lit(helper, 14, U + 6, 1), "with the unit gone the heaters should be dark");
+			helper.succeed();
+			return;
+		}
+		helper.runAfterDelay(1, () -> watchBurnout(helper, unit, arc, gone, t + 1));
 	}
 
 	// ---- house_earth ---------------------------------------------------------------------------------------------------------------

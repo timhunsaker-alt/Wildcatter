@@ -29,6 +29,11 @@
 - Fix: a medium-voltage switchgear main no longer crashes the server when a section of its lineup was not built into the same
   circuit (for example one placed in the same tick); its bus differential skips that section's currents for that solve.
 
+### Transformers arc as they burn out
+- **A transformer that burns out from overload now arcs:** an arc flash (its crack, a blue-white glare, sparks and a moment of light),
+  then the bang and smoke as before. A real one fails the same way: the overload cooks the winding insulation until it breaks down into
+  a fault inside the tank. How much overload it takes, and how long, is unchanged, and the flash itself does no harm.
+
 ### Land rig: a real top drive
 - The land rig's top drive is drawn at the size of a real 250-ton, 400 hp AC top drive (an NOV TDS-10SH): gearbox, motor and blower,
   swivel and gooseneck, pipe handler, bail, hook and traveling block, riding a guide beam at the back of the mast. The quill, the
