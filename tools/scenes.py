@@ -23,7 +23,7 @@ FABRIC = ROOT / "fabric/src/gametest/java/dev/wildcatter/gametest/WildcatterClie
 SYSTEMS = {
     "core": ([], ["registers", "lamp", "plug", "ores", "recipes_unique"],
              ["lowVoltageLoop", "plugs", "ores", "readout"]),
-    "power": (["GasPowerScenes", "MiscGapScenes", "PlantGapScenes"], ["overfrequency_ride_through", "sales_gas_surplus", "firebox_heat_rate"],
+    "power": (["GasPowerScenes", "MiscGapScenes", "PlantGapScenes"], ["overfrequency_ride_through", "sales_gas_surplus", "firebox_heat_rate", "rig_own_set"],
               ["transformerChain", "steamLoop", "frequency", "threePhase", "industrial", "gensets", "synchronizing", "steamPlant",
                "gensetParts", "gensetFrameRate", "statorLimit", "gasTurbine", "peaker", "salesGas", "acidSteam", "biogas",
                "teamRebornEnergy", "solverBudget"]),

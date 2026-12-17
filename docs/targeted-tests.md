@@ -41,7 +41,7 @@ maclock.sh "<agent>: <what>" <log> WILDCATTER_ONLY=<list> -- <worktree> :neoforg
 | System | NeoForge (classes and scenes) | Fabric client scenes |
 |---|---|---|
 | `core` | registers, lamp, plug, ores, recipes_unique | lowVoltageLoop, plugs, ores, readout |
-| `power` | GasPowerScenes, MiscGapScenes, PlantGapScenes, overfrequency_ride_through, sales_gas_surplus, firebox_heat_rate | transformerChain, steamLoop, frequency, threePhase, industrial, gensets, synchronizing, steamPlant, gensetParts, gensetFrameRate, statorLimit, gasTurbine, peaker, salesGas, acidSteam, biogas, teamRebornEnergy, solverBudget |
+| `power` | GasPowerScenes, MiscGapScenes, PlantGapScenes, overfrequency_ride_through, sales_gas_surplus, firebox_heat_rate, rig_own_set (a rig on its own set) | transformerChain, steamLoop, frequency, threePhase, industrial, gensets, synchronizing, steamPlant, gensetParts, gensetFrameRate, statorLimit, gasTurbine, peaker, salesGas, acidSteam, biogas, teamRebornEnergy, solverBudget |
 | `motors` | plc_motor_faults | motors, motorControlCenter, motorStarter, drives |
 | `distribution` | DistributionScenes, CrossarmScenes, DryTypeScenes, ReadoutScenes, guy_wire, pole_unit_facing | distribution, spans, poleTransformer, serviceDrop, overheadThreePhase, lineParts, towerParts, substationParts, guyWire, dryType, transformerChain |
 | `cables` | WireLookScenes, CrossarmScenes, ThinWireScenes, TerminationScenes, span_burns, mv_span_flashover, big_radial_grid_solves, drawn_runs, clamp_burn | wireLook, thinWires, conductorSizes, spans, serviceDrop, distribution, terminations |
@@ -49,7 +49,7 @@ maclock.sh "<agent>: <what>" <log> WILDCATTER_ONLY=<list> -- <worktree> :neoforg
 | `rectifier` | ConversionLargeScenes, plc_rectifier, chlor_alkali, lithium, nickel_refinery, dc_ground_detector | dcTier, conversion, potline, bayer, nickelSmelter, chlorAlkali, lithium, zirconium, plcPower, substationParts, drives |
 | `chlor-alkali` | ChemicalScenes, cell_plant | chlorAlkali, cellPlant, tiPigment, lithium |
 | `bess` | BessScenes | bessParts |
-| `drilling` | OilfieldScenes, OilfieldFollowOnScenes, bfs03_pumpjack_on_wellhead, bfs03_lease, bfs04_rig_start, plc_rig, dry_type_runs_rig | wells, landRig, lease, chokePanel, keys |
+| `drilling` | OilfieldScenes, OilfieldFollowOnScenes (with rig_own_set), bfs03_pumpjack_on_wellhead, bfs03_lease, bfs04_rig_start, plc_rig, dry_type_runs_rig | wells, landRig, lease, chokePanel, keys |
 | `drilling-long` | bfs06_land_rig, bfs06_plant_rig (episode 6's rigs, 64,000–164,000 ticks: only when the rig changes) | - |
 | `refining` | bfs06_plastic, bfs06_crude_unit, bfs06_kiln, stabilizer_fuel, cracker_pump | refining, gasPlant, toppingUnit, crudeUnit, cracker |
 | `quests` | QuestScenes, Bfs01Scenes to Bfs05Scenes, RecipeScenes | questBook, dryType, keys |

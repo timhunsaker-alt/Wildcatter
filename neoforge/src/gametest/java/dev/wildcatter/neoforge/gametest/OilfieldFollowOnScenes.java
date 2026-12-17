@@ -44,6 +44,9 @@ import net.minecraft.world.level.block.Blocks;
  * <li>{@code oil_mud_quest} (bfs08, 2026-12-05): a short oil-mud section, the rig on OIL MUD 80/20 drilling only from game tick 10 to 190
  * of a 200-tick cycle (9 s, never on a multiple of 200), ticks the oil_mud_drilling milestone for a player beside it. It fired only on a
  * drilling tick where the game time was a multiple of 200, so a short section missed it.</li>
+ * <li>{@code rig_own_set} (2026-12-17): a land rig alone on its own 500 kW set drills through two connections and on into the third stand.
+ * Whenever it wants more power its drives carry on at the power they had, so the set stays on line and the frequency over the generators'
+ * low limit, read every tick. Before they did, the start of drilling took every set to about 51 Hz, and a longer dip tripped it.</li>
  * </ul>
  */
 final class OilfieldFollowOnScenes {
@@ -55,6 +58,7 @@ final class OilfieldFollowOnScenes {
 		scenes.put("casing_lot", OilfieldFollowOnScenes::casingLot);
 		scenes.put("oil_mud", OilfieldFollowOnScenes::oilMud);
 		scenes.put("oil_mud_quest", OilfieldFollowOnScenes::oilMudQuest);
+		scenes.put("rig_own_set", OilfieldFollowOnScenes::rigOwnSet);
 		scenes.put("choke_kill", OilfieldFollowOnScenes::chokeKill);
 		scenes.put("gas_storage", OilfieldFollowOnScenes::gasStorage);
 		scenes.put("frasch", OilfieldFollowOnScenes::frasch);
@@ -466,6 +470,78 @@ final class OilfieldFollowOnScenes {
 					check(helper, false, "the scene stalled at step " + step[0] + (kickAt[0] < 0 ? ", no kick" : ", kick at " + kickAt[0]) + ": " + now
 							+ " | " + read(helper, 24, y, 7) + " | the rig's set " + read(helper, 10, y, 7) + " | the unit's set " + read(helper, -8, y, -12)
 							+ " | forced field top y " + field[0].topY() + " | hole " + hole.toShortString() + " " + OilfieldScenes.holeColumn(helper, hole));
+				}
+			});
+		}
+	}
+
+	// ---- rig_own_set (2026-12-17) ----------------------------------------------------------------------------------------------------
+	/**
+	 * The rig wants 1.9 MW drilling and 850 kW in a connection, so its 500 kW set is short all the way (docs/multiblocks/land-rig.md, the
+	 * power limit). What it wants goes up three times: when drilling starts and as each of two connections ends. The frequency is read
+	 * every tick and its lowest kept for each of the three, so a failure says which of them took it down.
+	 */
+	static void rigOwnSet(GameTestHelper helper) {
+		String scene = "rig_own_set";
+		BlockPos o = abs(helper, 0, 0, 0);
+		int y = FLOOR_Y - o.getY() + 1;
+		BlockPos hole = abs(helper, 30, y, 0);
+		Reservoir[] field = new Reservoir[1];
+		ReservoirData.TestRegion region = deepField(helper, hole, field);   // so nothing else is in the way above it
+		int target = 2 * Tuning.LAND_RIG_STAND_BLOCKS + Tuning.LAND_RIG_STAND_BLOCKS / 2;   // two stands, then half of the third
+		check(helper, hole.getY() - field[0].topY() > target, "the field should be deeper than the scene drills: top y " + field[0].topY() + " under " + hole);
+		floor(helper, -16, -16, 52, 18, y - 1);
+		RigSubstructureBlockEntity rig = OilfieldScenes.landRig(helper, y);
+		double low = dev.wildcatter.energy.ElectricalStandard.active().generatorLowHertz();
+		double[] lowest = {Double.NaN, Double.NaN, Double.NaN};   // since drilling started, since the first connection ended, since the second
+		int[] ended = {-1};   // connections ended; -1 before it drills, 99 once the scene is over
+		boolean[] connecting = {false};
+		double[] most = {0};
+		GridSceneKit.start(helper, 10, y, 7, () -> {});
+		helper.runAfterDelay(40, () -> {
+			check(helper, rig.formed() && rig.installTopDrive(), "the rig should be built: " + read(helper, 26, y, -4));
+			rig.testWater(40_000);
+			rig.testMix(Solid.BENTONITE, 71.3 * 40);   // 25 lb/bbl: no LOW GEL
+		});
+		int last = 9000;   // by simulation about 4,300 ticks, up to 7,500 when a loaded machine's solves come several intervals apart
+		for (int t = 300; t <= last; t++) {
+			final int at = t;
+			helper.runAfterDelay(t, () -> {
+				if (ended[0] == 99) {
+					return;
+				}
+				dev.wildcatter.block.GensetControlPanelBlockEntity set = GridSceneKit.gensetPanel(helper, 10, y, 7);
+				dev.wildcatter.circuit.DriveLoad load = GridSceneKit.entity(helper, 24, y, 7, dev.wildcatter.block.RigDriveHouseBlockEntity.class).load();
+				if (ended[0] < 0) {
+					if (load.delivered() > 0.8) {   // most of its idle load on: the step to drilling is a whole one
+						rig.toggle();
+						check(helper, rig.drilling(), "the console should start it drilling: " + read(helper, 26, y, -4));
+						log(scene, "drilling from tick " + at + " | " + read(helper, 24, y, 7));
+						ended[0] = 0;
+					}
+				} else {
+					if (connecting[0] && !rig.connecting()) {
+						ended[0]++;
+						log(scene, "connection " + ended[0] + " made at tick " + at + " | " + read(helper, 24, y, 7) + " | " + read(helper, 10, y, 7));
+					}
+					connecting[0] = rig.connecting();
+					int leg = Math.min(ended[0], lowest.length - 1);
+					double hertz = set.measure(dev.wildcatter.control.Measurable.Quantity.HERTZ);
+					lowest[leg] = Double.isNaN(lowest[leg]) ? hertz : Math.min(lowest[leg], hertz);
+					most[0] = Math.max(most[0], load.watts());
+				}
+				boolean done = ended[0] >= 2 && rig.depthNow() >= target;
+				if (ended[0] >= 0 && !set.online() || done || at == last) {
+					String how = String.format("lowest %.2f Hz from the start of drilling, %.2f from the end of the first connection, %.2f from the second's (the sets' low limit %.1f), at most %.0f kW",
+							lowest[0], lowest[1], lowest[2], low, most[0] / 1000) + " | " + read(helper, 26, y, -4) + " | " + read(helper, 24, y, 7) + " | the rig's set " + read(helper, 10, y, 7);
+					check(helper, ended[0] < 0 || set.online(), "the rig should not take its own set off line: " + how);
+					check(helper, done, "the rig should have drilled " + target + " m through two connections by tick " + at + ": " + how);
+					for (double hertz : lowest) {
+						check(helper, hertz >= low, "the frequency should stay over the sets' low limit whenever the rig wants more: " + how);
+					}
+					check(helper, most[0] > 0.5 * Tuning.GENSET_DIESEL_WATTS, "the rig should climb to more than half of what its set can give: " + how);
+					ended[0] = 99;
+					finish(helper, scene, "ok after " + at + " ticks: " + how, y, region);
 				}
 			});
 		}
