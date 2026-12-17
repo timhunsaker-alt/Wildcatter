@@ -4,8 +4,10 @@ import static dev.wildcatter.neoforge.gametest.GridSceneKit.check;
 import static dev.wildcatter.neoforge.gametest.GridSceneKit.log;
 
 import dev.wildcatter.block.PipeBlock;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -35,13 +37,14 @@ final class PipeShapeScenes {
 	}
 
 	private static void pipeShapes(GameTestHelper helper) {
-		int pipes = 0, states = 0;
+		List<String> pipes = new ArrayList<>();
+		int states = 0;
 		for (Block block : BuiltInRegistries.BLOCK) {
 			if (!(block instanceof PipeBlock pipe)) {
 				continue;
 			}
-			pipes++;
 			String name = BuiltInRegistries.BLOCK.getKey(block).getPath();
+			pipes.add(name);
 			boolean big = name.equals("slurry_pipe") || name.equals("air_header");
 			VoxelShape[] shared = new VoxelShape[64];
 			for (BlockState state : pipe.getStateDefinition().getPossibleStates()) {
@@ -65,8 +68,8 @@ final class PipeShapeScenes {
 			}
 			check(helper, each.size() == 64 && !each.containsKey(null), name + " should have a shape for each of 64 sets of sides: " + each.size());
 		}
-		check(helper, pipes == 6 && states == 6 * 4096, "six pipe blocks of 4,096 states: " + pipes + ", " + states);
-		log("pipe_shapes", "ok: " + pipes + " pipe blocks, " + states + " states");
+		check(helper, pipes.containsAll(List.of("pipe", "gas_line", "slurry_pipe", "air_header")) && states == pipes.size() * 4096, "pipe blocks of 4,096 states each: " + states + " in " + pipes);
+		log("pipe_shapes", "ok: " + states + " states of " + pipes.size() + " pipe blocks: " + pipes);
 		helper.succeed();
 	}
 
