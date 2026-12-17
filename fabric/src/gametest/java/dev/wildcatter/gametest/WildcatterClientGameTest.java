@@ -385,6 +385,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("flareAtNight")) {
 				flareAtNight(context, server);   // docs/yard-light-and-flare-light-plan.md, part 2 (Tim, 2026-12-15)
 			}
+			if (only("keys")) {   // the PLC editor, the quest book and the choke panel from the keyboard
+				new KeyClientScenes(context, server, up).keys();
+			}
 			fieldManual(server);
 		}
 	}

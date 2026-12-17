@@ -3094,3 +3094,29 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
   `*_placeholder` file.
 - **Still to run before this goes to master:** the full NeoForge and Fabric suites. They have not been run on this branch, and
   docs/phase25-real-nozzles.md makes both the done condition for 25a.
+
+## 0.11.1: startup time and key numbers (2026-12-17; branch `release-0.11.1`, from tag v0.11.0)
+
+**Added to 0.11.1 after the fixes above (Tim, popup 2026-12-17: "Add to 0.11.1"): a server crash.** A solve pass keeps its groups while the
+world changes, so a relay could ask `Circuit.current` for branch ids of another circuit (`IndexOutOfBoundsException` in
+`PhasorSolver.current`). `BreakerBlockEntity.mostAmps`, `MultiCableBlockEntity.groundAmps`, `GenBreakerBlockEntity.phaseAmps` and the
+switchgear section's two now read 0 for a circuit the block was not built into. Found by Wave 1's full NeoForge suite (transformer relay) and,
+on 2026-12-15, in the switchgear lineup. Scene `relay_asks_another_circuit`.
+
+**And typing in the PLC code editor (Tim, popup 2026-12-17: "Add to 0.11.1").** Minecraft 26.3 asks SDL for typed letters only while something
+has text input on (`TextInputManager`); `EditBox` does that for itself, the code editor did not. `PlcScreen.textInput` keeps it on while the
+editor has the keyboard. The `keys` scene asks SDL whether it is on. Also checked on the release jars of both loaders on a Mac (2026-12-17): two
+lines of code, Enter, Backspace and Escape, sent as the system's own key events (by key code, into the game's event queue, so SDL and
+Minecraft handle them as a keyboard's), came out exactly; with 0.11.0 the same keys typed nothing. The test window was told it had the
+keyboard, as it was not the front app. Still to do: a line typed by hand.
+
+- **Pipe shapes** (`PipeBlock.getShape`): the outline depends only on which sides are connected, so 64 shapes per pipe size are built once
+  (`SHAPES`, `BIG_SHAPES`, a bit per `Direction` ordinal) and shared by all 4,096 states. Before, `Shapes.or` ran on every call, and the
+  game asks about 20 times a state when a block is registered.
+  - Main-thread CPU time from launch to the server's start, Fabric server with both add-ons and the pack's mods, same machine: 50.9 and
+    47.6 s before, 9.4 and 8.8 s after (wall 54 and 51 s, then 12 and 11 s).
+  - Other uncached shapes: `ControlCableBlock` (64 states) does not show in a flight recording of the start, so it is left alone.
+- **Keys:** `PlcScreen`, `QuestScreen` and `ChokePanelScreen` compare with `InputConstants.KEY_*`; letter shortcuts go by
+  `shortcutKey()` (the layout's letter) with Ctrl or Cmd of either side.
+- **Tests:** NeoForge `pipe_shapes` (every state of every pipe block against a box-by-box rebuild, and shapes shared); Fabric client
+  `keys` (presses the keys through `KeyboardHandler.keyPress` in all three screens).
