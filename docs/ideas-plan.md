@@ -3,6 +3,10 @@
 > **DRAFT (2026-12-12), not approved.** It orders what is still unbuilt in ROADMAP.md's Ideas. ROADMAP.md stays the authority: a phase
 > starts only when Tim picks it, and its spec (real counterpart, sourced values, DECISION lines) is written and approved first.
 > Sizes and order are judgement, not measurement.
+>
+> **Numbers (2026-12-17):** Phase 25 is *real nozzles on the later plants* (ROADMAP.md, approved by Tim 2026-12-15). This plan had
+> called the grid solve Phase 25; it is **Phase 31** here now. The others keep their numbers: a number is a name, not a place in the
+> order.
 
 Size: **S** (no or one new part), **M** (2-5 parts or one new mechanic), **L** (6-9), **XL** (more, or a new system).
 
@@ -10,25 +14,28 @@ Size: **S** (no or one new part), **M** (2-5 parts or one new mechanic), **L** (
 
 | Phase | Theme | Size | Why here |
 |---|---|---|---|
-| 24 | What the films showed: ports, terminations, unit substations | M | Raised by viewers and filming; seen in every episode |
-| 25 | Grid solve: speed and floating-island fidelity | M | Large grids cost tick time; no new art |
+| 24 | What the films showed: ports, terminations, unit substations | M | **DONE** (2026-12-15) |
+| 25 | Real nozzles on the later plants (not from the Ideas; see ROADMAP.md) | M | **CURRENT:** 25a done, 25b waits for approval |
+| 31 | Grid solve: speed and floating-island fidelity | M | Large grids cost tick time; no new art |
 | 26 | Gas and biogas follow-ons | M | Links Farmings' digester to the sales line |
 | 27 | Ammonia plant: hazard and products | M-L | Prill and ANFO give Tailings' blasting a supply |
 | 28 | Batteries follow-ons | M | Spent modules have no use today |
 | 29 | Reactor safety and handling | L | End game: few players reach it |
 | 30 | New raw materials | XL | Largest; unlocks the last reactor and fuel items |
 
-### Phase 24: what the films showed
-Spec (draft): [phase24-ports-terminations-substations.md](phase24-ports-terminations-substations.md).
+### Phase 24: what the films showed (DONE 2026-12-15)
+Spec: [phase24-ports-terminations-substations.md](phase24-ports-terminations-substations.md). Left over: the plug for instrument air
+tubing and the unplug for network cable (ROADMAP.md, Ideas).
 - **24a** real nozzles for the machines that still join a pipe on every face, and terminal faces for the air compressor, 24 V control
   supply and motor-operated valve (docs/ports.md, "Not changed yet"); a plug for instrument air tubing and an unplug for network cable.
 - **24b** high-voltage cable termination (pothead) at the riser pole, and a riser guard.
 - **24c** delta-wye unit substation, zig-zag grounding transformer, three-lamp ground detector (NEC 250.21(B)). A delta unit would
   unground backfed 4.16 kV buses in existing builds, so it is a new part, not a change to the wye-wye one.
 
-### Phase 25: grid solve
-- **25a** node ordering (for example reverse Cuthill-McKee) to narrow the solver's band (docs/grid-performance.md). Measure first.
-- **25b** earth reference from stray capacitance per metre of conductor. Needs sourced cable and bus duct data before any code.
+### Phase 31: grid solve (was Phase 25 here)
+- **31a** profile a real grid first (docs/grid-performance.md): the solver already uses the reverse Cuthill-McKee ordering this plan had
+  proposed, so the cost is in what band it leaves or in building the circuit.
+- **31b** earth reference from stray capacitance per metre of conductor. Needs sourced cable and bus duct data before any code.
 
 ### Phase 26: gas and biogas
 Small (100-250 kW) farm biogas set; biomethane upgrading onto the sales line; line pack and pressure; a delivery station fed from the
@@ -39,8 +46,7 @@ set it supplies; condenser fans staged at part load.
 - **27b** the ammonia leak hazard; AN solution setting in a cold pipe; tail-gas N2O abatement.
 
 ### Phase 28: batteries
-Spent module recycling; a CT part for peak shaving a named feeder; the PCS running sound; explosion and lightning setting a container
-off; then NMC and sodium-ion cells (lowest value).
+Spent module recycling; a CT part for peak shaving a named feeder; explosion and lightning setting a container off; then NMC and sodium-ion cells (lowest value).
 
 ### Phase 29: reactor safety and handling
 - **29a** containment spray and fan coolers; the relief tank's cover gas and drain tank.
@@ -63,8 +69,7 @@ The "Planned" lists under PROGRESS.md's Known gaps (PLC process models and drawi
 sources, copper refining and the like) are not Ideas. They can be planned the same way.
 
 ## Stale entries in ROADMAP "Ideas"
-Built since they were written: time scale, the 7a ore plants, ADU, fertilizer, uranium from phosphate, conversion, ISR, enrichment and
-zirconium extensions, most fuel items, and the per-world reactor rules.
+Struck there on 2026-12-17, with where each was built.
 
 ---
 
@@ -72,9 +77,8 @@ zirconium extensions, most fuel items, and the per-world reactor rules.
 
 ## Plan for the unscheduled Ideas (Phase 14 onward)
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved.** Every choice is in
-> `docs/questions/specs-wildcatter.md`. Nothing here is CURRENT: ROADMAP.md stays the authority, and a phase starts only when Tim
-> picks it.
+> **Built, and accepted by Tim** (2026-11-13 and 2026-11-19; ROADMAP.md, Phases 14b-20), except 14e, the Mekanism check, which waits
+> for Mekanism. Kept as the record. Every choice is in `docs/questions/specs-wildcatter.md`.
 
 Every item in ROADMAP.md's "Ideas (not scheduled)" now has a spec, except the ammonia plant (approved 2026-11-09 and being built for
 Tailings' wave P3). This file orders them by **value to the game against size**, groups them into proposed phases and waves, and lists

@@ -1,6 +1,6 @@
 # The nickel smelter, the nickel refinery and the alloy melt shop
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved.** Proposed phase **17b** (17b1 smelter and
+> **BUILT (2026-11-12), decided on recommendation while Tim was away (2026-11-09); accepted by Tim 2026-11-13.** See "As built". Phase **17b** (17b1 smelter and
 > refinery; 17b2 the alloy melt shop). Decisions are in `docs/questions/specs-wildcatter.md` (items 47-51). Depends on 17a's furnace
 > transformer (ferroalloys.md).
 

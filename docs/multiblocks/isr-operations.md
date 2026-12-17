@@ -1,6 +1,6 @@
 # ISR wellfield operations: CO2, monitor wells, the bleed, restoration, satellite IX
 
-> **16d1 BUILT (2026-11-10), decided on recommendation while Tim was away; not approved.** See "As built (16d1)" at the end and
+> **16d1 BUILT (2026-11-10), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built (16d1)" at the end and
 > `docs/questions/phase16-uranium.md` (items 24-30). **16d2 BUILT 2026-11-12** (see "As built (16d2)").
 > Drafted as proposed phase **16d** (16d1 CO2, the bleed and satellites; 16d2 monitor rings, excursions and restoration). Decisions are in `docs/questions/specs-wildcatter.md`
 > (items 31-35).

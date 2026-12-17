@@ -1,6 +1,6 @@
 # Ferroalloys: the submerged arc furnace, the moly roaster and the aluminothermic vessel
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved.** Phase **17a**, BUILT 2026-11-10 (see "As built").
+> **BUILT as phase 17a (2026-11-10), decided on recommendation while Tim was away (2026-11-09); accepted by Tim 2026-11-13.** See "As built".
 > Decisions are in `docs/questions/specs-wildcatter.md` (items 41-46) and `docs/questions/phase17-ferroalloys.md`.
 
 The 7a chromitite, manganese, molybdenum and tungsten ores have no plant (ores.md: "the rest go to the plants listed under Ideas").

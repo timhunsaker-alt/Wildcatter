@@ -1,6 +1,6 @@
 # The acid plant's steam to a turbine
 
-> **BUILT as wave 14c (2026-11-09), decided on recommendation while Tim was away; not approved.** See "As built" at the end and
+> **BUILT as wave 14c (2026-11-09), decided on recommendation while Tim was away; accepted by Tim 2026-11-19.** See "As built" at the end and
 > `docs/questions/phase14-gas-power.md`. Renumbered 14b-14e on 2026-11-09: Phase 14 was already the ammonia plant (14a). Decisions are in
 > `docs/questions/specs-wildcatter.md` (items 5-7).
 

@@ -461,8 +461,7 @@ default-off setting or waits until the player adds the new part.
   out, one every 40 blocks of ring and 6 at least; behind `isrExcursions`, NO MONITOR RING holds injection, the front spreads under 0.5 %
   bleed to an EXCURSION and stops injection after 3 game days; restoration by a sneak-click: SWEEP, RO through an RO UNIT, STABILITY,
   RESTORED. NeoForge scene `isr_monitor`.
-- **Known gaps:** script-drawn icons `u3o8_drum_placeholder` (16a), `fluorinator_ash_drum_placeholder` and
-  `synthetic_fluorspar_placeholder` (16b1). The chlor-alkali cell on potash has no scene. The cathode scrubber's hydrogen is checked with the
+- **Known gaps:** the chlor-alkali cell on potash has no scene. The cathode scrubber's hydrogen is checked with the
   cells run by hook. A fuel assembly stood up as a block keeps its assay since 2026-11-10 (answer 21); the cascade scene drives its machines by hook. The producer's CO2 factor is unit-tested only (16d1). The calciner uses the mod's materials. Not built: uranyl peroxide
   precipitation, ammonia recovery from the off-gas and barren liquor, ASTM C967 impurity penalties.
 
@@ -474,7 +473,7 @@ Spec: `docs/multiblocks/ferroalloys.md` ("As built"). Decisions for Tim: `docs/q
 - The moly roaster (moly oxide, its SO2 to the acid plant) and the aluminothermic vessel (ferromolybdenum, ferrotungsten).
 - No solver change; no existing world changes. NeoForge scenes `ferroalloys`, `alumino`; unit test `FerroalloysTest`; client scene
   `ferroalloys` (filmed).
-- **Known gaps:** the seven bag icons are `*_placeholder`; chromium metal built in 17c2; no var controller; Tailings still
+- **Known gaps:** no var controller; Tailings still
   uses its placeholder ferrosilicon (question 1).
 
 ## Phase 17c — Zirconium extensions — 17c1 and 17c2 BUILT 2026-11-12 (while Tim was away, on the DRAFT spec decided on recommendation; decisions accepted by Tim 2026-11-13)
@@ -500,7 +499,7 @@ Spec: `docs/multiblocks/nickel-smelter.md` ("As built"). Decisions for Tim: `doc
 - **17b2, the alloy melt shop** (BUILT 2026-11-12): the induction furnace (2 t heats, 1.5 MW at MV, PF 0.95), the AOD converter (PSA
   oxygen and piped nitrogen, carbon to 0.05 %) and the ingot caster: 304, 316 and nickel-chromium alloy (Alloy 600 type) in 100 kg
   ingots. NeoForge scene `melt_shop`; unit test `MeltShopTest`; the `nickelSmelter` client scene shows the melt shop.
-- **Known gaps:** the Bessemer matte and cathode nickel bag icons and the three ingot icons are `*_placeholder`; no argon (the AOD's
+- **Known gaps:** no argon (the AOD's
   low-nitrogen finish) and no Alloy 718 (no niobium); the nickel furnace runs at the transformer's PF
   0.80 (question 4); copper refining, cobalt metal, precious metals, flash smelting and the Mond process are not built (the spec).
 
@@ -520,7 +519,7 @@ Specs: `docs/multiblocks/fertilizer.md`, `docs/multiblocks/uranium-from-phosphat
   `phosphate_auc`.
 - No existing world changes (question 1); no config key was needed. NeoForge scenes `phosphoric`, `potash`, `phosphate_uranium`; unit test
   `PhosphateTest`; client scene `phosphatePlant` (filmed).
-- **Known gaps:** the bag and extractant drum icons are `*_placeholder`; Farmings does not read `c:fertilizers` yet; the
+- **Known gaps:** Farmings does not read `c:fertilizers` yet; the
   filter acid's uranium is worked out from the rock's grade, not carried as an assay.
 
 ## Phase 19 — Reactor and fuel extensions — 19a and 19b BUILT 2026-11-10, 19d BUILT 2026-11-12 (while Tim was away, on the DRAFT spec decided on recommendation; 19a and 19b accepted by Tim 2026-11-13, as were the 19c and 19d decisions)
@@ -539,8 +538,7 @@ does was a key in `config/wildcatter.properties`, off by default; since 2026-11-
   `ReactorActivityTest`; NeoForge scenes `casks`, `contamination`, `fuel_inspection`. Question 18 (Tim's answer 20): a cask's limits count
   cooling 100x, as burnup is; fuel is eligible about 1.6 days of world time after discharge. Scene `cask_cooling`.
 - **Known gaps (19a, 19b; also in PROGRESS.md, Known gaps):**
-  - placeholders drawn by script: `dry_storage_canister_placeholder`, `decon_washer_placeholder` (item icons); every part uses the
-    mod's materials;
+  - every part uses the mod's materials;
   - the OP-delta-T constants K4, K5, K6 are unverified and the H. B. Robinson 2 accession number is not recorded (question 5);
   - the washer's 2 kW is not drawn from its receptacle, and its water bucket is not used up;
   - not built: containment spray and fan coolers, the relief tank's cover gas and drain tank, a transfer cask vehicle, contamination
@@ -549,7 +547,7 @@ does was a key in `config/wildcatter.properties`, off by default; since 2026-11-
 - **19c1, inspection, scrap and lubricant** (BUILT 2026-11-12, branch `w-17b`; decisions `docs/questions/phase19c-fuel.md`): the pellet
   inspection bench, the rod inspection line, the scrap oxidizer, zinc stearate and scrap cans; the leak chance of an uninspected line's
   assemblies, rolled at loading into 19b's leakers. Behind the new world rule `fuelLineDefects` where it would change a built line.
-  NeoForge scene `fuel_quality`; client scene `fuelInspection`. Known gaps: the sack and can icons are `*_placeholder`.
+  NeoForge scene `fuel_quality`; client scene `fuelInspection`.
 - **19c2, HF recovery, IFBA and the real hardware** (BUILT 2026-11-12, branch `w-17b`): the HF recovery condenser (aqueous HF to the
   conversion plant's HF column), the IFBA coater and the loader's IFBA setting (3,000 pcm at 104 rods, burning out by 12 GWd/t), and
   304 and nickel-chromium alloy hardware behind the new world rule `fuelNickelHardware` (steel as before in existing worlds). Scene
@@ -653,63 +651,40 @@ Spec: docs/phase24-ports-terminations-substations.md; 24a's build plan: docs/pha
 machines (genset and decant tower nozzles to be approved first), then 24c ungrounded systems, then 24b terminations and riser guard.
 24c's build plan: docs/phase24c-build-plan.md (approved 2026-12-14). 24b's build plan: docs/phase24b-build-plan.md (approved 2026-12-14).
 
-## Phase 25 — Real nozzles on the later plants — CURRENT: 25a built 2026-12-15 (approved by Tim 2026-12-15; on branch `backlog-wave1` since 2026-12-17); next: 25b's water face table, for approval
-Spec: docs/phase25-real-nozzles.md. 25a arms and ports for the 30 plant part classes and the gas/slurry pipe mix-up; 25b one water
-nozzle per part (face table to be approved); 25c the any-face and adjacency machines (each proposed for approval).
+## Phase 25 — Real nozzles on the later plants — 25a DONE 2026-12-15, 25b CURRENT (approved by Tim 2026-12-15)
+Spec: docs/phase25-real-nozzles.md.
+- **25a, arms and ports** for the 30 plant part classes and the gas and slurry pipe mix-up: DONE (2026-12-15; on branch `backlog-wave1`
+  since 2026-12-17).
+- **25b, one water nozzle per part: CURRENT.** The table of the 28 faces is drafted in the spec (2026-12-17) and waits for Tim's
+  approval; no code before it.
+- **25c, the any-face and adjacency machines:** not started; each nozzle is proposed for approval.
 
 ## Ideas (not scheduled)
+Order and grouping: docs/ideas-plan.md. What was built or scheduled since it was written here is struck to the list at the end.
 - Raised by the floating-island solver fix (Tim, 2026-12-03): a floating island's earth reference from stray capacitance to earth per
   metre of conductor (cable, bus duct, overhead line), so an ungrounded system's voltages to earth follow its real charging
   capacitance rather than an equal leak at every node (today a phase with more nodes, such as one with a longer bare wire, pulls the
   floating neutral toward itself). Values to be sourced (cable and bus duct charging data) before any code.
-- **Scheduled as Phase 25.** Raised by real ports only (Tim, 2026-12-02; docs/ports.md, "Not changed yet"): real nozzles for the machines that still join a pipe
-  on every face (firebox gas inlet, day tank, tower basin, wellheads, the rig's mud tanks, the steam plant's condenser and burner, the
-  gas plant, refinery, petrochemical, gas turbine, aeroderivative and genset parts, the decant tower, and the sales-gas station's
-  regulator skid, whose outlet flows on its own face but draws no arm, found by episode 8's dry run 10), and a terminal face for the air
-  compressor, the 24 V control supply and the motor-operated valve's actuator (each needs a facing and a model change first).
-- **Built in Phase 24b.** Raised by episode 7's filming (Tim, 2026-12-02): a high-voltage cable termination (pothead or outdoor termination) where an
-  insulated HV cable rising up a pole meets the bare overhead line at the insulator strings, and a riser guard at the pole's foot. Today
-  the cable's end meets the bare jumpers directly and nothing guards the foot (the film keeps the bare part only at the top, about
-  19-20 m up). Real basis and values to be proposed before any code.
 - Raised by the pipe wrench (Tim, 2026-12-02): a way to close one side of instrument air tubing (a plug or cap) and of network cable
   (an unplugged port); both push-fit, so the wrench leaves them alone.
 - **Faster in-game grid solve (2026-12-02):** in game a radial grid's solve costs about 1 µs a node (9,036 nodes: medians of 8.6-11.0 ms,
-  scene `big_radial_grid_solves`), about 6x the benchmark's three-phase feeders (`GridSolveBenchmark`, 1.6 ms at 12,000 nodes).
-  Investigate the node ordering the circuit build gives the banded solver and the band width it makes (for example a
-  bandwidth-reducing ordering such as reverse Cuthill-McKee). docs/grid-performance.md.
-- **Built in Phase 24c.** Raised by the delta-wye dry-type (Tim, 2026-12-02): a delta-wye unit substation (it stays wye-wye for now: it is backfed 480 V to
-  4.16 kV in many scenes and blueprints, and a delta would unground every backfed 4.16 kV bus); a zig-zag grounding transformer for an
-  ungrounded bus; a ground detector (three lamps) for ungrounded buses (NEC 250.21(B)).
-- **Time scale (Tim, 2026-11-10):** a world setting with presets 1:1, 5:1, 10:1, 20:1 and 50:1 that shortens the long waits (reactor heat-up
-  and cooldown, residence holds, cask cooling, Tailings' paste cure), chosen on the Create World screen with the world rules. Spec and
-  questions: `docs/time-scale.md`. **Built on `w-timescale` for 0.7.0** (Tailings' side after 0.7.0).
+  scene `big_radial_grid_solves`), about 6x the benchmark's three-phase feeders (`GridSolveBenchmark`, 1.6 ms at 12,000 nodes). The
+  solver already orders its nodes by reverse Cuthill-McKee (`PhasorSolver`), so the first step is to profile a real grid: the band that
+  ordering leaves, and what building the circuit costs. docs/grid-performance.md.
 - Check plugs against real Mekanism machines once Mekanism for 26.3 (10.8.0) is released (planned as 14e, `docs/mekanism-check.md`).
-- Plants for the 7a ores that the fuel chain doesn't use:
-  - chlor-alkali from rock salt;
-  - a titanium pigment plant from ilmenite and rutile (the separator's);
-  - lithium from spodumene;
-  - ferroalloys (chromium, manganese, molybdenum, tungsten);
-  - a nickel smelter;
-  - fertilizer from phosphate and potash (built as Phase 18a, branch `phase18`).
 - Raised by Phase 22: battery recycling (spent modules); NMC and sodium-ion cells; explosions and lightning setting a container off; a CT
-  part for peak shaving on a named feeder; a running sound loop for the PCS.
-- Phase 15 follow-ons: scheduled as Phase 23 (above).
-- The purer yellowcake route: ADU precipitation on the Phase 14 ammonia and a calciner at 750-800 C (94-98 % U3O8).
+  part for peak shaving on a named feeder.
 - Phase 14b-14d follow-ons: a small (100-250 kW) biogas set for farm digesters; biomethane upgrading so biogas can go on the sales line;
   line pack and pressure on the sales line; a delivery station fed from the set it supplies; the condenser's fans staged at part load.
-- Uranium from phosphoric acid (phosphate rock): built as Phase 18b, both cycles (the second on 2026-11-10, branch `w-rules`).
 - Ammonia plant (Phase 14 gaps): the ammonia leak hazard; AN solution setting in a cold pipe; an IBC for matrix; a PGM refinery so
   gauze packs are made from refined platinum and worn packs recovered; nitrous oxide abatement on the acid unit's tail gas; prill and ANFO.
-- Conversion: the fluorine cells' cathode hydrogen to the reducer; retiring the fluorinator's ash bed; regenerating the KOH
-  scrubbers; a full-size plant.
-- ISR: all built in 16d1 and 16d2. Raised by 16d2: monitor wells completed by the rig; fronts left behind by unrestored wellfields.
-- Enrichment: all built in 16c1 and 16c2. Raised by 16c2: a converter speed reference (overspeed can be counted but not commanded);
+- ISR, raised by 16d2: monitor wells completed by the rig; fronts left behind by unrestored wellfields.
+- Enrichment, raised by 16c2: a converter speed reference (overspeed can be counted but not commanded);
   partly filled cylinders for metered blending.
-- Zirconium: all built in 17c (the caustic's uses were struck: it goes to the Bayer refinery). Raised by 17c2: water for the HCl
+- Zirconium, raised by 17c2: water for the HCl
   absorber; the chromate kiln's sodium sulfate in bags.
-- Fuel: the kiln's HF back to the conversion plant; zinc stearate lubricant and pore formers; a nickel smelter for real Inconel and
-  stainless hardware; pellet inspection, rod X-ray and helium leak tests; IFBA and gadolinia burnable absorbers; rejects and scrap.
-- Reactor (the rest of Phase 19, planned above): silver-indium-cadmium rods (waits for a zinc refinery); RCCA swaps at the refuelling machine and RCCA records in the pool (19d left them out). Raised by 19a: containment spray and fan coolers; a relief tank's cover gas and drain tank; the reactor rules stored per world, so they can be on for new worlds only. Raised by 19b: a crawler transporter for the transfer cask; the washer as a placed skid on the circuit; contamination spreading with water; nuclide-by-nuclide coolant activity.
+- Fuel, left by 19c: gadolinia burnable absorbers (wait for a rare-earth plant); pore formers.
+- Reactor, left by Phase 19: silver-indium-cadmium rods (waits for a zinc refinery); RCCA swaps at the refuelling machine and RCCA records in the pool (19d left them out). Raised by 19a: containment spray and fan coolers; a relief tank's cover gas and drain tank. Raised by 19b: a crawler transporter for the transfer cask; the washer as a placed skid on the circuit; contamination spreading with water; nuclide-by-nuclide coolant activity.
 - **Asked for by Timbers** (the logging and lumber mod; its docs/VISION.md, "Wildcatter needs", decided by Tim 2026-12-02; filed
   2026-12-17). Nothing here is designed or approved: each needs its real basis and a spec first. Timbers' own decision number is in
   brackets.
@@ -724,3 +699,21 @@ nozzle per part (face table to be approved); 25c the any-face and adjacency mach
   - **A timber-framed cooling tower** with wood splash fill, built from Timbers' treated timber (T11). Today's tower
     (docs/multiblocks/cooling-tower.md) has no timber part.
   - Timbers would also buy the sodium sulfate that is dumped in a lined cell today; that needs nothing built here.
+
+### Struck from the Ideas: built or scheduled (2026-12-17)
+| Was an Idea | Now |
+|---|---|
+| Real nozzles for the machines that joined a pipe on every face; terminal faces for the air compressor, the 24 V supply and the motor-operated valve | Built in 24a and 25a; 25b and 25c above |
+| High-voltage cable termination and riser guard | Built in 24b |
+| Delta-wye unit substation, grounding bank, ground detector | Built in 24c |
+| World time scale | Built, 0.7.0 (docs/time-scale.md) |
+| Chlor-alkali, titanium pigment, lithium | Built in 20a, 20b, 20c |
+| Ferroalloys, nickel smelter | Built in 17a, 17b |
+| Fertilizer from phosphate and potash; uranium from phosphoric acid | Built in 18a, 18b |
+| The PCS's running sound | Built 2026-11-20 |
+| Phase 15's follow-ons (casing, losses, oil-based mud, choke kill, gas storage, Frasch sulfur) | Built in Phase 23 |
+| The purer yellowcake route (ADU) | Built in 16a |
+| Conversion's cathode hydrogen, ash bed, KOH and full-size plant | Built in 16b1, 16b2 |
+| ISR, enrichment and zirconium extensions | Built in 16d, 16c, 17c |
+| Fuel: HF recovery, zinc stearate, real hardware, inspection, IFBA, scrap | Built in 19c1, 19c2 |
+| The reactor rules stored per world | Built 2026-11-10 (world rules) |

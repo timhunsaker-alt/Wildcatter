@@ -1,6 +1,6 @@
 # The titanium pigment plant: ilmenite to slag, the chloride process, TiO2
 
-> **20b BUILT (2026-11-12), decided on recommendation while Tim was away; not approved.** See "As built" at the end. Proposed phase **20b**. Decisions are in
+> **20b BUILT (2026-11-12), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built" at the end. Proposed phase **20b**. Decisions are in
 > `docs/questions/specs-wildcatter.md` (items 64-67). Depends on the chlor-alkali plant (20a) for chlorine and on 17a's furnace.
 
 The zirconium plant's mineral separator (zirconium.md) takes the zircon from heavy mineral sand and only **counts** its ilmenite and

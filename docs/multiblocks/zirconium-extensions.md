@@ -1,6 +1,6 @@
 # Zirconium extensions: fumed silica, hafnium metal, Pidgeon magnesium, chromium, scrap, batches
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved. 17c1 and 17c2 BUILT 2026-11-12 (see "As built").** Proposed phase **17c** (17c1 batches, scrap and
+> **BUILT (2026-11-12), decided on recommendation while Tim was away (2026-11-09); accepted by Tim 2026-11-13.** See "As built". Phase **17c** (17c1 batches, scrap and
 > hafnium; 17c2 Pidgeon magnesium, chromium and fumed silica). Decisions are in `docs/questions/specs-wildcatter.md` (items 72-78).
 
 Seven items the zirconium spec (zirconium.md, approved 2026-11-01) left in ROADMAP Ideas. Each has its real basis and a proposed scope.

@@ -1,6 +1,6 @@
 # Lithium hydroxide from spodumene
 
-> **20c BUILT (2026-11-12), decided on recommendation while Tim was away; not approved.** See "As built" at the end. Proposed phase **20c**. Decisions are in
+> **20c BUILT (2026-11-12), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built" at the end. Proposed phase **20c**. Decisions are in
 > `docs/questions/specs-wildcatter.md` (items 68-71). Depends on the chlor-alkali plant (20a) for caustic.
 
 The 7a spodumene pegmatite (Greenbushes) has no plant. Hard-rock lithium is made by the **sulfate route**: spodumene is **decrepitated**

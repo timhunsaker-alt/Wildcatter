@@ -1,6 +1,6 @@
 # Fuel fabrication extensions: HF recovery, lubricant, real hardware, inspection, IFBA, scrap
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved.** Proposed phase **19c** (19c1 inspection, scrap
+> **BUILT (2026-11-12), decided on recommendation while Tim was away (2026-11-09); accepted by Tim 2026-11-13.** See "As built". Phase **19c** (19c1 inspection, scrap
 > and lubricant; 19c2 HF recovery, IFBA and the real hardware). Decisions are in `docs/questions/specs-wildcatter.md` (items 79-84).
 
 Six items the fuel plant spec (fuel.md, approved 2026-11-01) left in ROADMAP Ideas. Each has its real basis and a proposed scope. Numbers

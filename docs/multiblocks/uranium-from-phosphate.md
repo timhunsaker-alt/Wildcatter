@@ -1,6 +1,6 @@
 # Uranium from phosphoric acid
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved.** Proposed phase **18b**. Decisions are in
+> **BUILT as phase 18b (2026-11-10), decided on recommendation while Tim was away (2026-11-09); accepted by Tim 2026-11-13.** Decisions are in
 > `docs/questions/specs-wildcatter.md` (items 57-59). Depends on the fertilizer plant (fertilizer.md, 18a) and the ADU calciner
 > (adu-yellowcake.md, 16a). **The first cycle is built as 18b on branch `phase18` (2026-11-10), without Phase 16; the second cycle
 > is built on branch `w-rules` (2026-11-10, Tim's answer 22): see "As built" below.**

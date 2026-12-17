@@ -1,6 +1,6 @@
 # Salt domes that trap oil on their flanks (worldgen)
 
-> **BUILT as wave 15a (2026-11-09), decided on recommendation while Tim was away; not approved.** See "As built" at the end and
+> **BUILT as wave 15a (2026-11-09), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built" at the end and
 > `docs/questions/phase15-oilfield.md`. Proposed phase **15a**. Decisions are in
 > `docs/questions/specs-wildcatter.md` (items 14-17). A worldgen spec, like `docs/ores.md`; it has no multiblock.
 

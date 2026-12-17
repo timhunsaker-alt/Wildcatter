@@ -1,6 +1,6 @@
 # Enrichment operations: spin-up, crashes, cooling, sampling, heels, product assay
 
-> **16c1 BUILT (2026-11-10), decided on recommendation while Tim was away; not approved.** See "As built (16c1)" at the end and
+> **16c1 BUILT (2026-11-10), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built (16c1)" at the end and
 > `docs/questions/phase16-uranium.md` (items 17-23). **16c2 BUILT 2026-11-12** (see "As built (16c2)").
 > Drafted as proposed phase **16c** (16c1 assay choice, spin-up and cooling; 16c2 crashes, sampling and heels). Decisions are in `docs/questions/specs-wildcatter.md` (items 36-40).
 

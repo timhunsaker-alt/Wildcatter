@@ -1,8 +1,8 @@
 # Biogas as an engine fuel
 
-> **BUILT as wave 14d (2026-11-09), decided on recommendation while Tim was away; not approved.** See "As built" at the end and
+> **BUILT as wave 14d (2026-11-09), decided on recommendation while Tim was away; accepted by Tim 2026-11-19.** See "As built" at the end and
 > `docs/questions/phase14-gas-power.md`. Renumbered 14b-14e on 2026-11-09: Phase 14 was already the ammonia plant (14a). Decisions are in
-> `docs/questions/specs-wildcatter.md` (items 8-11). No Wildcatter change until Tim approves (ROADMAP Ideas, 2026-11-07).
+> `docs/questions/specs-wildcatter.md` (items 8-11).
 
 Farmings (the sister mod) proposes a manure **methane digester** whose biogas runs a Wildcatter gas genset (Farmings
 `docs/waste.md`, Route B). This spec is the Wildcatter side: a **biogas** pipe product, the gas set burning it at a **derated

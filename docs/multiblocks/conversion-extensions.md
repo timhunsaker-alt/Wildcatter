@@ -1,6 +1,6 @@
 # Conversion extensions: cathode hydrogen, the ash bed, KOH regeneration, a full-size plant
 
-> **16b1 BUILT (2026-11-10), decided on recommendation while Tim was away; not approved.** See "As built (16b1)" at the end and
+> **16b1 BUILT (2026-11-10), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built (16b1)" at the end and
 > `docs/questions/phase16-uranium.md` (items 8-16). **16b2 (the full-size plant) BUILT 2026-11-12**, see "As built (16b2)". Drafted as proposed phase
 > **16b** (16b1 the first three items; 16b2 the full-size plant). Decisions are in `docs/questions/specs-wildcatter.md` (items 27-30).
 

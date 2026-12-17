@@ -1,6 +1,6 @@
 # Drilling mud: barite, bentonite, weighted mud and well control
 
-> **BUILT as waves 15b1 and 15b2 (2026-11-09), decided on recommendation while Tim was away; not approved.** See "As built" at the end
+> **BUILT as waves 15b1 and 15b2 (2026-11-09), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built" at the end
 > and `docs/questions/phase15-oilfield.md`. Proposed phase **15b** (two waves, 15b1 and
 > 15b2). Decisions are in `docs/questions/specs-wildcatter.md` (items 18-22).
 

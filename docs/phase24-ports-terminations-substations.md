@@ -1,6 +1,6 @@
 # Phase 24: what the films showed
 
-> **DRAFT (2026-12-12).** Nothing here is built or CURRENT. All ten DECISIONs are decided (Tim, 2026-12-12): each takes its
+> **BUILT** (24a 2026-12-13, 24c 2026-12-14, 24b 2026-12-15; written 2026-12-12). All ten DECISIONs are decided (Tim, 2026-12-12): each takes its
 > recommended option, (a). Values marked *(to confirm)* have no
 > source yet and must get one before the code for that wave.
 

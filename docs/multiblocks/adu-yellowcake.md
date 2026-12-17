@@ -1,6 +1,6 @@
 # The purer yellowcake route: ADU precipitation and a calciner
 
-> **BUILT as wave 16a (2026-11-10), decided on recommendation while Tim was away; not approved.** See "As built" at the end and
+> **BUILT as wave 16a (2026-11-10), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built" at the end and
 > `docs/questions/phase16-uranium.md` (items 1-7). Drafted as proposed phase **16a**. Decisions are in
 > `docs/questions/specs-wildcatter.md` (items 23-26). Depends on the ammonia plant (ammonia-plant.md, approved 2026-11-09).
 

@@ -1,6 +1,6 @@
 # Reactor extensions: containment, protection, casks, contamination, rods
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved. 19a and 19b BUILT 2026-11-10, 19d BUILT 2026-11-12 (see "As built").** Proposed phase **19** in three waves here:
+> **BUILT (19a and 19b 2026-11-10, 19d 2026-11-12), decided on recommendation while Tim was away (2026-11-09); accepted by Tim 2026-11-13.** See "As built". Phase **19** in three waves here:
 > **19a** containment and protection; **19b** dry casks, contamination and fresh-fuel inspection; **19d** rod materials and the sodium
 > sulfate. (19c is fuel-fabrication-extensions.md.) Decisions are in `docs/questions/specs-wildcatter.md` (items 85-96).
 

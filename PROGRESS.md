@@ -1488,11 +1488,14 @@ sized for a 40-pot line.
 - Tests: `TimeScaleTest`; `world_rules`, `time_scale_holds`; the Fabric client's Create World check.
 
 ## Known gaps
+Brought up to date on 2026-12-17: what later phases built is struck from each entry.
+- Four script-drawn textures are left in the jar, all until Ludo art is made: the two wrench icons (next entry), and Phase 24c's
+  `block/mat/decal_nameplate_delta_wye_placeholder` and `block/mat/mat_bulb_dim_placeholder` (tools/models/ungrounded.py).
 - Pipe wrench and terminal screwdriver (2026-12-02, docs/wrench.md): the two item icons are placeholders drawn by script,
   `pipe_wrench_placeholder` and `terminal_screwdriver_placeholder` (tools/wrench_assets.py), until Ludo art is made. Instrument air
   tubing and network cable take no blind.
 - Circuit size limit 12,000 (2026-12-02): a radial grid in game costs about 1 µs a node, against 0.13 µs in the benchmark's feeders, so one
-  9,000-node group takes about 10 ms, the whole tick budget (`big_radial_grid_solves`, 9,036 nodes). Investigation is in ROADMAP Ideas.
+  9,000-node group takes about 10 ms, the whole tick budget (`big_radial_grid_solves`, 9,036 nodes). Profiling it is in ROADMAP Ideas.
 - Phase 23 (oilfield follow-ons): the six new item icons are Ludo art (3 credits); the parts are true-size models in existing
   materials. Four Ludo running loops (0.10.1: the choke manifold's flow, the mud-gas separator, the storage compressor, the Frasch
   wellhead); the spec's other sounds (the hydraulic pump, the gauge's tick, the burners, the vat's pour, the breach's rumble, the sonar
@@ -1503,7 +1506,7 @@ sized for a 40-pot line.
   found by their items, not by milestones. Tailings' and Farmings' chapters come in their own releases.
 - Phase 20c (lithium, 2026-11-12): the bag icons are Ludo art (Wave A); the five parts use the mod's materials. The carbonator takes LiOH bags, not solution; the pot takes its lithium from its
   own hopper, not the fume treatment centre's; sodium sulfate has no buyer. Not built: lithium from brines or clays, battery-grade
-  polishing, lithium-7 for a PWR, grid batteries (an Idea).
+  polishing, lithium-7 for a PWR.
 - Phase 20b (titanium pigment, 2026-11-12): the four item icons are Ludo art (Wave A); the five parts use the mod's materials. The feed's impurities are not
   carried as an assay (waste chlorides and SiCl4 are counted from fixed shares); the VPSA oxygen has no other user (no AOD). Not built: the
   sulfate process, titanium sponge, synthetic rutile.
@@ -1512,7 +1515,7 @@ sized for a 40-pot line.
 - Phase 20a (chlor-alkali, 2026-11-12): the parts use the mod's materials (no Ludo art; no new placeholders). The treatment's own caustic
   and HCl for the magnesium and the IX regeneration are not drawn; the depleted brine's return is in the balance, not piped; the
   rectifier_mv is modelled as the diode rectifier's regulation (no thyristor firing angle). Not built: hypochlorite, mercury and
-  diaphragm cells, gas storage in the brine caverns. See `docs/questions/phase20-chemicals.md`.
+  diaphragm cells. See `docs/questions/phase20-chemicals.md`.
 - The guy strand's icon is Ludo art (Wave A); the guy anchor has no Ludo art yet (it is
   drawn in the mod's galvanized material). A guy is drawn as a straight line.
 - The lean of an overloaded pole is drawn on the pole only (turned about its top cell); guys and spans are not redrawn for it.
@@ -1559,15 +1562,13 @@ sized for a 40-pot line.
   staged at part load, biomethane upgrading, a small biogas set. The acid turbine reads 1.44-1.52 MW in the scene, the low end of the
   spec's 1.4-1.8 MW, because its 480 V fan and pump motors run at about 95 % voltage on two diesel sets. An unloaded 13.8 kV delta behind
   a backward transformer can solve to nonsense currents (the `biogas` scene sets its load bank before the set starts). The client scenes
-  `salesGas`, `acidSteam` and `biogas` are written and compiled, not yet run or filmed. See `docs/questions/phase14-gas-power.md`.
+  `salesGas`, `acidSteam` and `biogas` run in the full client suite; none is filmed. See `docs/questions/phase14-gas-power.md`.
 - Phase 15 (the oilfield): no new script-drawn textures (the bags are Ludo icons, the five parts use the mod's materials). Not built:
-  the accumulator's hydraulic line drawn as pipe, lightning and running engines without a spark arrestor as a blowout's ignition, SICP
-  and a choke schedule, oil-based muds, lost circulation and the fracture gradient, Frasch sulfur, brine wells and storage caverns in the
-  salt. The relief well's kill is in code with no game test; the PLC's SHUT IN command and the 4-20 mA mud weight and pit volume are wired
+  the accumulator's hydraulic line drawn as pipe, lightning and running engines without a spark arrestor as a blowout's ignition (the
+  rest of its list was built in Phases 20a and 23). The relief well's kill is in code with no game test; the PLC's SHUT IN command and the 4-20 mA mud weight and pit volume are wired
   but only KICK is read in a scene. Plain water now drills at half rate (LOW GEL) in every world (decision 13, accepted by Tim 2026-11-13). Grid domes in
-  chunks generated before 15a have their oil but no salt; old domes keep no oil. The client scenes `ores` and `landRig` were changed for
-  15a and 15b2 and not run; no Phase 15 scene was filmed or screenshotted. See `docs/questions/phase15-oilfield.md`.
-- Art (Wave A, 2026-11-19, Tim's C23): no `*_placeholder` texture is left in the jar; every icon named as one in this file, the PLC
+  chunks generated before 15a have their oil but no salt; old domes keep no oil. See `docs/questions/phase15-oilfield.md`.
+- Art (Wave A, 2026-11-19, Tim's C23): no `*_placeholder` texture was left in the jar then; every icon named as one in this file, the PLC
   modules and key, the breaker levers and the insulator caps, glazes and pins are Ludo art (`art/source/PROMPTS.md`, "Wave A art").
   Still drawn in the mod's materials or decals: the soft starter and drive bucket items (`decal_relays`, `decal_controller`), the
   unused script textures `insulator`, `cutout_*`, `distribution_*` and `pole_tx_*`. `tools/make_assets.py` run from scratch drops the
@@ -1601,7 +1602,6 @@ sized for a 40-pot line.
 - Phase 10b1:
   - the bus bars' standoffs stand on the floor of their own cell, so a run carried up in the air shows them hanging (no
     supports or structure yet);
-  - the chlor-alkali caustic soda is still only counted (fixed in 10b2: it is a pipe product).
 - The protection gap wave (2026-11-09; what is left of the Phase 10d1-10d3 gaps; decisions in `docs/questions/protection-gaps.md`):
   - no arc-fault (AFCI) breakers: an arc's signature is not on a phasor solver (decision 22);
   - no series ratings; a molded-case breaker past its interrupting rating still opens (only the switchgear and the 15 kV feeders
@@ -1662,11 +1662,10 @@ sized for a 40-pot line.
   is busy (6.1 ms once while a download ran; 1.0 ms alone).
 - Phase 9a: plugs feed Team Reborn Energy on Fabric only. Mekanism for 26.3 is
   unreleased. Tech Reborn itself has not been tried in a real play session, only the API with a stand-in storage.
-- Phase 8e: the pool digs 13 m down from its controller: near the world's floor (or a superflat world) it cannot. Irradiated
-  fuel has no casks yet (ROADMAP Ideas). Dose is a point-source line-of-sight sum; there is no contamination. The test sets the
+- Phase 8e: the pool digs 13 m down from its controller: near the world's floor (or a superflat world) it cannot. Dose is a
+  point-source line-of-sight sum (casks and contamination came with 19b). The test sets the
   core's history and the moves' time by hooks.
-- Phase 8d: hydrogen goes into a notional 5,000 m³ of building air; there is no containment building, recombiners or igniters
-  (ROADMAP Ideas). A damaged core waits for 8e's refuelling machine. The game test reaches damage by hooks, not hours of boil-off.
+- Phase 8d: without a containment building (19a) hydrogen goes into a notional 5,000 m³ of building air. A damaged core waits for 8e's refuelling machine. The game test reaches damage by hooks, not hours of boil-off.
 - Phase 8c: the tower's shell is drawn by one renderer and made solid by invisible blocks; no visible block model. Humidity is a
   three-step proxy, as the biome's downfall is private. The game test builds the shell by hook rather than over 13 minutes, and
   does not run the whole plant on the tower (turbineIsland still uses a lake).
@@ -1695,7 +1694,6 @@ sized for a 40-pot line.
   needed two sets no longer holds (the crude unit scene still uses two). The soft starter and drive look the same in every state
   (no run lights on their models), and the MCC's soft-starter and drive buckets show the combination starter's door. The drive's
   motor side is solved at the island's frequency; only its readout and the motor's ramp follow the drive's own.
-- Pipe arms join every face of a lease part, though only its nozzles connect; the Power Meter on a pipe says what a run carries.
 - The land rig's power limit works on frequency, so on a small set it holds back well below the set's rating until the
   frequency control catches up (30 s); a real rig's power management also reads the gensets' kW.
 - The land rig's motors are inside the drive house's load; the cables to the pumps and drawworks are drawn (misc gaps wave), not
@@ -1705,8 +1703,7 @@ sized for a 40-pot line.
 - Wall-mounted gear sits 0.55 m up its cell; a player wanting it higher places it a block up.
 - Pumpjack and rig collision is the still frame: the moving beam, crank and pipe do not push anything (drawing-only; questions 15).
 - The pumpjack's linkage and the rig's head have been checked in test screenshots, not watched in a real play session.
-- A lead runs only from an insulator to a cutout or a pole unit; the cutout-to-transformer link is still by touching faces.
-- A pole transformer placed by command keeps its old facing rule, so in some test scenes its brackets face away from the pole (planned: protection-gaps 21).
+- A lead runs only from an insulator to a cutout, a pole unit or a cable termination; the cutout-to-transformer link is still by touching faces.
 - The frame-rate check runs at the client's 120 fps cap, so it shows no drop but not how much headroom is left.
 - The test skips the steam plant's five-minute warm-up with a hook (it checks the drum starts rising, then jumps to pressure).
 - A small genset cannot drive enough fault current through the 20 MVA substation to reach real relay settings; the test scales the relays down. In play, such a source's own protection clears a feeder fault first.
@@ -1727,8 +1724,7 @@ sized for a 40-pot line.
   (no coolant pumps there); the full critical startup with the rule on runs only in the unit test. The rules are saved with each world
   since 2026-11-10 (Tim's answer 23). The macOS screen recorder (`Filming`) caught only the desktop wallpaper on this run (the
   Phase 17 film shows the same); the `reactorContainment` scene therefore also saves a frame every 4 ticks, and the film is made from them.
-- Phase 19b (2026-11-10): two item icons drawn by script: `dry_storage_canister_placeholder` and `decon_washer_placeholder`; the
-  four parts use the mod's materials. A cask's limits count cooling 100x, as burnup is (Tim's answer 20): fuel from a full-power run is eligible about 1.6 days of
+- Phase 19b (2026-11-10): the item icons are Ludo art (Wave A); the four parts use the mod's materials. A cask's limits count cooling 100x, as burnup is (Tim's answer 20): fuel from a full-power run is eligible about 1.6 days of
   world time after discharge. The washer's 2 kW is not drawn from its receptacle and its water bucket is not used up. Not built: a transfer cask vehicle,
   contamination spreading by water, nuclide-by-nuclide activity. No client scene for 19b (the phase's one film is 19a's).
 - Misc gaps wave (2026-11-09): the steam plant's feedwater line, the land rig's cables, the 1 MW alternator and the new spool icons

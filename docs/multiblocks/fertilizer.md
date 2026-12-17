@@ -1,8 +1,8 @@
 # Fertilizer: phosphoric acid, TSP and DAP from phosphate rock; muriate of potash from potash
 
-> **DRAFT — decided on recommendation while Tim was away (2026-11-09); not approved.** Proposed phase **18a**. Decisions are in
-> `docs/questions/specs-wildcatter.md` (items 52-56). **Built as 18a on branch `phase18` (2026-11-10): see "As built" below and
-> `docs/questions/phase18-phosphate.md`.**
+> **BUILT as phase 18a (2026-11-10), decided on recommendation while Tim was away (2026-11-09); accepted by Tim 2026-11-13.** Decisions are in
+> `docs/questions/specs-wildcatter.md` (items 52-56). See "As built" below and
+> `docs/questions/phase18-phosphate.md`.
 
 The 7a phosphate rock and potash have no plant. A real fertilizer complex sits on a sulfuric acid plant: it attacks phosphate rock
 with the acid to make **phosphoric acid** and a mountain of **phosphogypsum**, then granulates the acid into **TSP** (with more rock) or

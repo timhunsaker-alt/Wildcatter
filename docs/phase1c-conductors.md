@@ -35,7 +35,7 @@ One cable block per (tier, insulation) with a conductor set carried by the *bloc
 | `cable_3p` (per tier, bare / wool / plastic) | A, B, C, N, G | Industry, distribution |
 
 That is 3 tiers x 2 sets x 3 insulations = 18 blocks, the same count as today's 3 x 2 roles x 3. A cable model draws its conductors as
-coloured stripes (A red, B black, C blue, N white, G green/yellow) so you can read the cable.
+coloured stripes in the world's standard's colours (docs/thin-wires-plan.md, T5 and §9) so you can read the cable.
 
 ## Connections
 - Cable to cable: conductor by conductor. A 1p cable meeting a 3p cable joins only the conductors they share (A, N, G).

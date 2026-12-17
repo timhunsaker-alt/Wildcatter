@@ -1,6 +1,6 @@
 # The chlor-alkali plant: brine, a full-size membrane cell room, chlorine liquefaction and HCl
 
-> **20a BUILT (2026-11-12), decided on recommendation while Tim was away; not approved.** See "As built" at the end. Proposed phase **20a**. Decisions are in
+> **20a BUILT (2026-11-12), decided on recommendation while Tim was away; accepted by Tim 2026-11-13.** See "As built" at the end. Proposed phase **20a**. Decisions are in
 > `docs/questions/specs-wildcatter.md` (items 60-63).
 
 **What exists already.** The ROADMAP idea "chlor-alkali from rock salt" was written in 7a. Since then the zirconium plant (7f) built a
