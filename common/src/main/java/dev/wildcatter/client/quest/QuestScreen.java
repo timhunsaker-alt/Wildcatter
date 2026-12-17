@@ -1,5 +1,6 @@
 package dev.wildcatter.client.quest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.wildcatter.quest.QuestBook;
 import dev.wildcatter.quest.QuestBook.Chapter;
 import dev.wildcatter.quest.QuestBook.Quest;
@@ -93,6 +94,11 @@ public class QuestScreen extends Screen {
 	/** The quest shown, for the client scene. */
 	public Identifier questId() {
 		return questId;
+	}
+
+	/** The sheet of the quest shown, from 0, for the client scene. */
+	public int sheet() {
+		return sheet;
 	}
 
 	@Override
@@ -514,11 +520,11 @@ public class QuestScreen extends Screen {
 				onClose();
 				return true;
 			}
-			if (event.key() == 262) {
+			if (event.key() == InputConstants.KEY_RIGHT) {
 				turn(1);
 				return true;
 			}
-			if (event.key() == 263) {
+			if (event.key() == InputConstants.KEY_LEFT) {
 				turn(-1);
 				return true;
 			}

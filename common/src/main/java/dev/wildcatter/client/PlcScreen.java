@@ -1,5 +1,6 @@
 package dev.wildcatter.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.wildcatter.control.PlcNet;
 import dev.wildcatter.platform.Platform;
 import dev.wildcatter.plc.CpuSpec;
@@ -1678,11 +1679,15 @@ public class PlcScreen extends Screen {
 		blink = 0;
 	}
 
+	/** Ctrl or Cmd is held: either one works on every system. */
+	private static boolean command(KeyEvent event) {
+		return (event.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0;
+	}
+
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (tab == Tab.CODE && graphic() && !(getFocused() instanceof EditBox)) {
-			boolean command = (event.modifiers() & (2 | 8)) != 0;
-			if (event.key() == 261 || event.key() == 259) {
+			if (event.key() == InputConstants.KEY_DELETE || event.key() == InputConstants.KEY_BACKSPACE) {
 				switch (unit.language) {
 					case LD -> ladderTool("DEL");
 					case SFC -> sfcTool("DEL");
@@ -1690,8 +1695,8 @@ public class PlcScreen extends Screen {
 				}
 				return true;
 			}
-			if (event.key() == 262 || event.key() == 263) {   // the arrow keys scroll a wide sheet
-				int by = event.key() == 262 ? 24 : -24;
+			if (event.key() == InputConstants.KEY_RIGHT || event.key() == InputConstants.KEY_LEFT) {   // the arrow keys scroll a wide sheet
+				int by = event.key() == InputConstants.KEY_RIGHT ? 24 : -24;
 				switch (unit.language) {
 					case LD -> unit.ladder.scrollX = Math.max(0, unit.ladder.scrollX + by);
 					case SFC -> unit.sfc.scrollX = Math.max(0, unit.sfc.scrollX + by);
@@ -1699,7 +1704,7 @@ public class PlcScreen extends Screen {
 				}
 				return true;
 			}
-			if (command && event.key() == 90 && !unit.undo.isEmpty()) {
+			if (command(event) && event.shortcutKey() == InputConstants.KEYCODE_Z && !unit.undo.isEmpty()) {
 				unit.load(unit.undo.pop());
 				select(unit);
 				rebuildWidgets();
@@ -1707,51 +1712,48 @@ public class PlcScreen extends Screen {
 				return true;
 			}
 		}
-		if (!editing() || event.key() == 256) {
+		if (!editing() || event.key() == InputConstants.KEY_ESCAPE) {
 			return super.keyPressed(event);
 		}
-		boolean shift = (event.modifiers() & 1) != 0;
-		boolean command = (event.modifiers() & (2 | 8)) != 0;
+		boolean shift = (event.modifiers() & InputConstants.MOD_SHIFT) != 0;
 		switch (event.key()) {
-			case 257, 335 -> code.newline();
-			case 258 -> code.insert("\t");
-			case 259 -> code.backspace();
-			case 261 -> code.delete();
-			case 262 -> code.right(shift);
-			case 263 -> code.left(shift);
-			case 264 -> code.moveTo(code.caretLine() + 1, code.caretColumn(), shift);
-			case 265 -> code.moveTo(code.caretLine() - 1, code.caretColumn(), shift);
-			case 266 -> code.moveTo(code.caretLine() - codeRows(), code.caretColumn(), shift);
-			case 267 -> code.moveTo(code.caretLine() + codeRows(), code.caretColumn(), shift);
-			case 268 -> code.moveTo(code.caretLine(), 0, shift);
-			case 269 -> code.moveTo(code.caretLine(), Integer.MAX_VALUE, shift);
-			case 65 -> {
-				if (!command) {
+			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> code.newline();
+			case InputConstants.KEY_TAB -> code.insert("\t");
+			case InputConstants.KEY_BACKSPACE -> code.backspace();
+			case InputConstants.KEY_DELETE -> code.delete();
+			case InputConstants.KEY_RIGHT -> code.right(shift);
+			case InputConstants.KEY_LEFT -> code.left(shift);
+			case InputConstants.KEY_DOWN -> code.moveTo(code.caretLine() + 1, code.caretColumn(), shift);
+			case InputConstants.KEY_UP -> code.moveTo(code.caretLine() - 1, code.caretColumn(), shift);
+			case InputConstants.KEY_PAGEUP -> code.moveTo(code.caretLine() - codeRows(), code.caretColumn(), shift);
+			case InputConstants.KEY_PAGEDOWN -> code.moveTo(code.caretLine() + codeRows(), code.caretColumn(), shift);
+			case InputConstants.KEY_HOME -> code.moveTo(code.caretLine(), 0, shift);
+			case InputConstants.KEY_END -> code.moveTo(code.caretLine(), Integer.MAX_VALUE, shift);
+			default -> {
+				if (!command(event) || !shortcut(event.shortcutKey(), shift)) {
 					return true;
 				}
-				code.selectAll();
 			}
-			case 67, 88 -> {
-				if (!command) {
-					return true;
-				}
+		}
+		errors = List.of();
+		showCaret();
+		return true;
+	}
+
+	/** Ctrl or Cmd with a letter: the letter the keyboard's layout types, as the game's own text fields read it. False if it is not a shortcut. */
+	private boolean shortcut(int letter, boolean shift) {
+		switch (letter) {
+			case InputConstants.KEYCODE_A -> code.selectAll();
+			case InputConstants.KEYCODE_C, InputConstants.KEYCODE_X -> {
 				if (code.hasSelection()) {
 					minecraft.keyboardHandler.setClipboard(code.selectedText());
-					if (event.key() == 88) {
+					if (letter == InputConstants.KEYCODE_X) {
 						code.cutSelection();
 					}
 				}
 			}
-			case 86 -> {
-				if (!command) {
-					return true;
-				}
-				code.insert(minecraft.keyboardHandler.getClipboard());
-			}
-			case 90 -> {
-				if (!command) {
-					return true;
-				}
+			case InputConstants.KEYCODE_V -> code.insert(minecraft.keyboardHandler.getClipboard());
+			case InputConstants.KEYCODE_Z -> {
 				if (shift) {
 					code.redo();
 				} else {
@@ -1759,11 +1761,9 @@ public class PlcScreen extends Screen {
 				}
 			}
 			default -> {
-				return true;
+				return false;
 			}
 		}
-		errors = List.of();
-		showCaret();
 		return true;
 	}
 

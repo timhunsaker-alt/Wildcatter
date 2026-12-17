@@ -361,6 +361,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("chokePanel")) {
 				new ChokePanelClientScenes(context).chokePanel();
 			}
+			if (only("keys")) {   // the PLC editor, the quest book and the choke panel from the keyboard
+				new KeyClientScenes(context, server, up).keys();
+			}
 			fieldManual(server);
 		}
 	}

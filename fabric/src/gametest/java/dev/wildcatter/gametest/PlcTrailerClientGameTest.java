@@ -1,5 +1,6 @@
 package dev.wildcatter.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.control.PlcCabinetBlockEntity;
 import dev.wildcatter.control.PlcModuleItem;
@@ -204,23 +205,23 @@ public class PlcTrailerClientGameTest extends TrailerClientGameTest {
 		int keys = 0;
 		for (String line : text.split("\n", -1)) {
 			if (keys > 0) {
-				context.getInput().pressKey(257);
+				context.getInput().pressKey(InputConstants.KEY_RETURN);
 				int want = 0;
 				while (want < line.length() && line.charAt(want) == '\t') {
 					want++;
 				}
 				for (int i = want; i < indent; i++) {
-					context.getInput().pressKey(259);
+					context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
 				}
 				for (int i = indent; i < want; i++) {
-					context.getInput().pressKey(258);
+					context.getInput().pressKey(InputConstants.KEY_TAB);
 				}
 				indent = want;
 				line = line.substring(want);
 				context.waitTicks(2);
 			} else {
 				while (indent < line.length() && line.charAt(indent) == '\t') {
-					context.getInput().pressKey(258);
+					context.getInput().pressKey(InputConstants.KEY_TAB);
 					indent++;
 				}
 				line = line.substring(indent);
@@ -400,9 +401,9 @@ public class PlcTrailerClientGameTest extends TrailerClientGameTest {
 			open(at);
 			context.runOnClient(client -> plcScreen(client).replaceForTest(ST_HEAD));
 			context.waitTick();
-			context.getInput().pressKey(267);
-			context.getInput().pressKey(267);
-			context.getInput().pressKey(267);
+			context.getInput().pressKey(InputConstants.KEY_PAGEDOWN);
+			context.getInput().pressKey(InputConstants.KEY_PAGEDOWN);
+			context.getInput().pressKey(InputConstants.KEY_PAGEDOWN);
 			context.waitTicks(2);
 			Runnable work = () -> {
 				context.waitTicks(10);
