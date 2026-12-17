@@ -424,4 +424,29 @@ rack, screenshots at noon (whole drop, and close on the twist and a breakout).
   the neutral's sag and each hot on a helix round it (`HELIX_RADIUS` 0.03 m, `LAY` 0.6 m, `BREAKOUT` 0.5 m, all proposed), blended
   into its own sag at each end; bundled hot spans are skipped by their insulators.
 - **Not done here.** Insulator caps and termination bands keep the mod's older marking (red, orange, blue, black, green), and their
-  right-click messages say those names; recipes still ask for red and black dye. No IEC screenshot (the client suite's world is NA).
+  right-click messages say those names; recipes still ask for red and black dye (all three done in §9). No IEC screenshot (the client
+  suite's world is NA).
+
+## 9. Insulator caps, termination bands and the wire recipes (DECIDED, Tim 2026-12-17)
+T5 (c) covered the wires, lugs, names and manual. The insulators still marked phase A red while the wire's phase B is red, so a player
+could land a phase wrong. Decided: caps and bands follow the world's standard like the wires; the hot wire's recipe takes black dye
+and the neutral's white.
+
+- **One source.** `block/ConductorColours` (§8) names and colours every conductor; `Conductor` no longer has a colour of its own.
+  `ConductorColours.marked(conductor)` is the one right-click message ("Phase A (black band)"; IEC "Phase A (brown band)") of the
+  wires, the insulators and the terminations.
+- **Insulator caps.** `insulator_lv`, `insulator_dist` and `insulator_hv` gain the `colours` state (`na`, `iec`), set when placed and
+  within a second on one from an older save or a command. Cap textures `insulator_cap_{a|b|c|n|g}_{na|iec}`
+  (`tools/conductor_art.py`, the Ludo moulded plastic dyed; IEC's earth striped green and yellow). Models and blockstates:
+  `tools/insulator_assets.py`.
+- **Termination bands.** The message named a band that was never drawn. It is drawn now: phase tape round the cold-shrink
+  termination's cable below its clamp, and round the 138 kV one's housing under its flange. Real basis: feeder conductors are marked
+  by phase at their terminations, with marking tape among the permitted ways (NEC 215.12(C)); IEC 60445 for IEC worlds.
+- **Recipes.** The ten bare wires (LV, 480 V, MV, DIST, HV; hot and neutral): hot takes **black** dye, neutral **white**, whatever the
+  standard (a recipe cannot ask the world). Black dye used to make the neutral. `recipes_unique` finds no collision; the quests ask
+  for the wires, never the dyes.
+- **Blueprints.** A survey's `colours` and `look` are not compared with the site: the block redraws both from its world and its circuit,
+  so a blueprint from a North American world builds in an IEC one.
+- **Tests.** Unit `ConductorColoursTest` (each standard's marks; the ten recipes' dyes; every cap and band has its model and texture);
+  NeoForge `insulator_colours` (placed, stepped and older insulators and both terminations take the world's colours, in each standard;
+  a North American survey stands in an IEC world); Fabric `terminations` and `lineParts` screenshots.

@@ -1,18 +1,93 @@
 {
  "variants": {
-  "facing=north": {
-   "model": "wildcatter:block/termination_dist/p0"
+  "colours=na,conductor=a,facing=north": {
+   "model": "wildcatter:block/termination_dist/p0_a_na"
   },
-  "facing=east": {
-   "model": "wildcatter:block/termination_dist/p0",
+  "colours=na,conductor=b,facing=north": {
+   "model": "wildcatter:block/termination_dist/p0_b_na"
+  },
+  "colours=na,conductor=c,facing=north": {
+   "model": "wildcatter:block/termination_dist/p0_c_na"
+  },
+  "colours=iec,conductor=a,facing=north": {
+   "model": "wildcatter:block/termination_dist/p0_a_iec"
+  },
+  "colours=iec,conductor=b,facing=north": {
+   "model": "wildcatter:block/termination_dist/p0_b_iec"
+  },
+  "colours=iec,conductor=c,facing=north": {
+   "model": "wildcatter:block/termination_dist/p0_c_iec"
+  },
+  "colours=na,conductor=a,facing=east": {
+   "model": "wildcatter:block/termination_dist/p0_a_na",
    "y": 90
   },
-  "facing=south": {
-   "model": "wildcatter:block/termination_dist/p0",
+  "colours=na,conductor=b,facing=east": {
+   "model": "wildcatter:block/termination_dist/p0_b_na",
+   "y": 90
+  },
+  "colours=na,conductor=c,facing=east": {
+   "model": "wildcatter:block/termination_dist/p0_c_na",
+   "y": 90
+  },
+  "colours=iec,conductor=a,facing=east": {
+   "model": "wildcatter:block/termination_dist/p0_a_iec",
+   "y": 90
+  },
+  "colours=iec,conductor=b,facing=east": {
+   "model": "wildcatter:block/termination_dist/p0_b_iec",
+   "y": 90
+  },
+  "colours=iec,conductor=c,facing=east": {
+   "model": "wildcatter:block/termination_dist/p0_c_iec",
+   "y": 90
+  },
+  "colours=na,conductor=a,facing=south": {
+   "model": "wildcatter:block/termination_dist/p0_a_na",
    "y": 180
   },
-  "facing=west": {
-   "model": "wildcatter:block/termination_dist/p0",
+  "colours=na,conductor=b,facing=south": {
+   "model": "wildcatter:block/termination_dist/p0_b_na",
+   "y": 180
+  },
+  "colours=na,conductor=c,facing=south": {
+   "model": "wildcatter:block/termination_dist/p0_c_na",
+   "y": 180
+  },
+  "colours=iec,conductor=a,facing=south": {
+   "model": "wildcatter:block/termination_dist/p0_a_iec",
+   "y": 180
+  },
+  "colours=iec,conductor=b,facing=south": {
+   "model": "wildcatter:block/termination_dist/p0_b_iec",
+   "y": 180
+  },
+  "colours=iec,conductor=c,facing=south": {
+   "model": "wildcatter:block/termination_dist/p0_c_iec",
+   "y": 180
+  },
+  "colours=na,conductor=a,facing=west": {
+   "model": "wildcatter:block/termination_dist/p0_a_na",
+   "y": 270
+  },
+  "colours=na,conductor=b,facing=west": {
+   "model": "wildcatter:block/termination_dist/p0_b_na",
+   "y": 270
+  },
+  "colours=na,conductor=c,facing=west": {
+   "model": "wildcatter:block/termination_dist/p0_c_na",
+   "y": 270
+  },
+  "colours=iec,conductor=a,facing=west": {
+   "model": "wildcatter:block/termination_dist/p0_a_iec",
+   "y": 270
+  },
+  "colours=iec,conductor=b,facing=west": {
+   "model": "wildcatter:block/termination_dist/p0_b_iec",
+   "y": 270
+  },
+  "colours=iec,conductor=c,facing=west": {
+   "model": "wildcatter:block/termination_dist/p0_c_iec",
    "y": 270
   }
  }

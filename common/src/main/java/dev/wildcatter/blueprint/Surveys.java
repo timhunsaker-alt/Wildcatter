@@ -224,8 +224,11 @@ public final class Surveys {
 		return true;
 	}
 
-	/** Left out when matching a survey: the sides (redrawn from the neighbours) and a conductor's gauge (drawn from its size). */
-	private static final java.util.Set<String> SIDES = java.util.Set.of("north", "south", "east", "west", "up", "down", "gauge");
+	/**
+	 * Left out when matching a survey: the sides (redrawn from the neighbours), a conductor's gauge (drawn from its size), its colours (the
+	 * world's standard's, so a North American survey stands in an IEC world) and a thin cable's look (drawn from which hots are live).
+	 */
+	private static final java.util.Set<String> SIDES = java.util.Set.of("north", "south", "east", "west", "up", "down", "gauge", "colours", "look");
 
 	/**
 	 * Sets one lift of a site whose blueprint ({@code turned} already, with its turned {@code states}) has its origin at {@code origin}:

@@ -41,6 +41,7 @@
   "porcelain": "wildcatter:block/mat/mat_porcelain_brown",
   "creosote": "wildcatter:block/mat/mat_wood_creosote",
   "fir": "wildcatter:block/mat/mat_wood_fir",
+  "tape": "wildcatter:block/insulator_cap_a_na",
   "particle": "wildcatter:block/mat/mat_galvanized"
  },
  "elements": [

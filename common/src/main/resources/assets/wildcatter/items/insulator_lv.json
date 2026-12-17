@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "wildcatter:block/insulator_lv_a"
+    "model": "wildcatter:block/insulator_lv_a_na"
   }
 }

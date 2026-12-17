@@ -45,7 +45,7 @@ public class TerminationBlock extends BaseEntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, CONDUCTOR);
+		builder.add(FACING, CONDUCTOR, WireShape.COLOURS);   // COLOURS: its phase tape in the world's standard (docs/thin-wires-plan.md §9)
 	}
 
 	/** Facing away from the pole beside it (its bracket on the pole), or the way the player looks if there is none. */
@@ -58,7 +58,7 @@ public class TerminationBlock extends BaseEntityBlock {
 				break;
 			}
 		}
-		return defaultBlockState().setValue(FACING, facing);
+		return WireShape.colours(defaultBlockState().setValue(FACING, facing));
 	}
 
 	@Override
@@ -105,7 +105,7 @@ public class TerminationBlock extends BaseEntityBlock {
 				}
 			}
 			CircuitManager.markDirty(level);
-			player.sendOverlayMessage(Component.literal(next.label() + " (" + next.color() + " band)"));
+			player.sendOverlayMessage(Component.literal(ConductorColours.marked(next)));
 		}
 		return InteractionResult.SUCCESS;
 	}

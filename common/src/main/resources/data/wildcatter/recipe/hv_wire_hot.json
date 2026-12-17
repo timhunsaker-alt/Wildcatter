@@ -8,7 +8,7 @@
     "minecraft:iron_ingot",
     "minecraft:copper_ingot",
     "minecraft:copper_ingot",
-    "minecraft:red_dye"
+    "minecraft:black_dye"
   ],
   "result": {
     "id": "wildcatter:hv_wire_hot",

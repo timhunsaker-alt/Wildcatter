@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -37,7 +38,12 @@ public class TerminationColumnBlock extends BigPartBlock {
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
-		builder.add(TerminationBlock.CONDUCTOR);
+		builder.add(TerminationBlock.CONDUCTOR, WireShape.COLOURS);   // COLOURS: its phase tape in the world's standard (docs/thin-wires-plan.md §9)
+	}
+
+	@Override
+	public BlockState placementState(BlockPlaceContext context) {
+		return WireShape.colours(super.placementState(context));
 	}
 
 	@Override

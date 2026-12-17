@@ -14,6 +14,12 @@
   is easy to aim at.
 - **Placed wires and lines give their colour in their name too** ("Bare Wire, black (LV)", or brown on an IEC world), wherever a block's
   name is shown: the colour of the wire as it is crafted and placed. A wire stepped to another conductor says which when you click it.
+- **Insulator caps and cable terminations follow the same colours.** An insulator's cap, the clamp of a 138 kV string and a new band of
+  phase tape on each cable termination are in their conductor's colour in the world's standard, and clicking one to step it names that
+  colour. Ones already placed change by themselves.
+- **The wire recipes' dyes changed to match:** every hot wire now takes black dye (it was red) and every neutral wire white dye (it was
+  black), in both standards.
+- A blueprint surveyed in a world of one standard is recognised as built in a world of the other, whatever its wires' colours.
 - **Triplex service drops.** A house's hots and neutral strung between the same two poles are drawn as one twisted cable: the insulated
   hots wound round the bare neutral. Each span is still its own conductor: one that parts drops out of the bundle.
 

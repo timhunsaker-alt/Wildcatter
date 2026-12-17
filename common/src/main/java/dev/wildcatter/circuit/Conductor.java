@@ -4,21 +4,20 @@ package dev.wildcatter.circuit;
  * Which conductor of a circuit a wire is: the phases A, B and C, the neutral N and the ground G (docs/ELECTRICAL_MODEL.md).
  * A is the "hot" of a single-phase circuit. On a split-phase service (North American 120/240 V) A and B are the two legs,
  * 180 degrees apart, and N is the centre tap. C is the third phase of a three-phase circuit.
- * A wire carries one conductor, chosen by right-clicking it; its coloured band shows which.
+ * A wire carries one conductor, chosen by right-clicking it; its coloured band shows which. The colours are the world's standard's, kept in
+ * one place (block/ConductorColours).
  */
 public enum Conductor implements net.minecraft.util.StringRepresentable {
-	A("Phase A", "red"),
-	B("Phase B", "orange"),
-	C("Phase C", "blue"),
-	N("Neutral", "black"),
-	G("Ground", "green");
+	A("Phase A"),
+	B("Phase B"),
+	C("Phase C"),
+	N("Neutral"),
+	G("Ground");
 
 	private final String label;
-	private final String color;
 
-	Conductor(String label, String color) {
+	Conductor(String label) {
 		this.label = label;
-		this.color = color;
 	}
 
 	@Override
@@ -28,10 +27,6 @@ public enum Conductor implements net.minecraft.util.StringRepresentable {
 
 	public String label() {
 		return label;
-	}
-
-	public String color() {
-		return color;
 	}
 
 	/** The next one in the cycle a player steps through by right-clicking a wire. */

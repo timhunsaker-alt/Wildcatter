@@ -69,6 +69,9 @@ Where the wire attaches: each insulator gives the height its conductor really si
 cell, on a pole-top pin 0.56 m, at the clamp of a string 0.04 m, and the older one-block insulators 0.95 m as before. The drawn
 span and the shock check run between those points. A span's length is still counted between the insulators' cells.
 
+Each insulator's cap (on a string, its clamp) is in its conductor's colour in the world's standard, as the wires are
+(docs/thin-wires-plan.md §9).
+
 The pole transformer hangs on any pole cell, old or new, its bracket toward the pole when it is clicked onto one.
 
 ### The 4.16 kV pole transformer (Phase 10d2, decided with Tim on 2026-11-04)

@@ -1,0 +1,6 @@
+{
+  "parent": "wildcatter:block/insulator_dist",
+  "textures": {
+    "cap": "wildcatter:block/insulator_cap_a_iec"
+  }
+}

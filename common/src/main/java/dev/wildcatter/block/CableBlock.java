@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A thin wire that carries one conductor (A, B, C, N or G). The block you place starts as red (A) or black (N), and a right-click
+ * A thin wire that carries one conductor (A, B, C, N or G). The block you place starts as the hot (A) or the neutral (N), and a right-click
  * with an empty hand steps it through the others; the coloured band shows which. A circuit needs its conductors running out
  * to the load and back. Grows an arm toward every neighbour with a terminal of the same conductor and voltage.
  *
@@ -151,7 +151,7 @@ public class CableBlock extends BaseEntityBlock {
 			BlockState changed = withArms(state.setValue(CONDUCTOR, next), level, pos);
 			level.setBlock(pos, changed, 3);
 			CircuitManager.markDirty(level);
-			player.sendOverlayMessage(Component.literal(next.label() + " (" + ConductorColours.name(next) + " band)"));
+			player.sendOverlayMessage(Component.literal(ConductorColours.marked(next)));
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -313,6 +313,10 @@ public class InsulatorBlockEntity extends BlockEntity implements CircuitPart, In
 		long time = level.getGameTime();
 		if (time % 20 == 0) {
 			insulator.dropDeadSpans(server);
+			BlockState coloured = WireShape.colours(level.getBlockState(pos));   // its cap: one from an older save or a command has NEC's
+			if (coloured != level.getBlockState(pos)) {
+				level.setBlock(pos, coloured, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+			}
 		}
 		if (!insulator.burnt.isEmpty()) {
 			for (BlockPos other : insulator.burnt) {

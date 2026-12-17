@@ -31,6 +31,11 @@ riser, drawn as a grey U-channel over the cable on the side away from the pole, 
 - **Removing:** breaking any guarded cell, or the wrench, returns the guard item and clears all three.
 - Appearance only (DECIDED 6 (b)).
 
+## The phase band (Tim, 2026-12-17)
+Both terminations wear a band of phase tape in their phase's colour in the world's standard (docs/thin-wires-plan.md §9): North America
+A black, B red, C blue; IEC L1 brown, L2 black, L3 grey. On `termination_dist` it is round the cable below the clamp, on
+`termination_hv` round the housing under its flange. Stepping the phase (empty hand) changes it, and the message names it.
+
 ## Game test
 The Fabric client scene places both terminations and the guard, checks the 138 kV column forms and that breaking one cell removes
 both, and screenshots them.

@@ -1448,21 +1448,21 @@ final class Bfs02Episode {
 	// ---- 4: wire, the lamp, the meter --------------------------------------------------------------------------------------------------------
 
 	private void wires(int n) {
-		give("minecraft:red_dye", 2, "red dye from poppies");
 		give("minecraft:black_dye", 2, "black dye from ink sacs");
+		give("minecraft:white_dye", 2, "white dye from bone meal");
 		give("minecraft:white_wool", 4, "wool from sheep");
 		give("minecraft:glass_pane", 3, "glass from the river's sand");
 		Item bareHot = item("wildcatter:wire_hot"), bareNeutral = item("wildcatter:wire_neutral");
 		pace = 0.7;
 		atTable(n, "wire_craft", 5500, 11);
 		// bare wire: three copper and a dye make six; twice over. Wool wire: four bare wires and a wool make four; twice over.
-		tableCraft(3, new String[] {"ccc", "d  "}, keys('c', Items.COPPER_INGOT, 'd', item("minecraft:red_dye")), 2, "bare red wire x2");
-		tableCraft(3, new String[] {"bb ", "bb ", "w  "}, keys('b', bareHot, 'w', item("minecraft:white_wool")), 2, "wool red wire x2");
+		tableCraft(3, new String[] {"ccc", "d  "}, keys('c', Items.COPPER_INGOT, 'd', item("minecraft:black_dye")), 2, "bare hot wire x2");
+		tableCraft(3, new String[] {"bb ", "bb ", "w  "}, keys('b', bareHot, 'w', item("minecraft:white_wool")), 2, "wool hot wire x2");
 		fill(11);
 		beat(12);
 		pace = 1.0;
-		tableCraft(3, new String[] {"ccc", "d  "}, keys('c', Items.COPPER_INGOT, 'd', item("minecraft:black_dye")), 2, "bare black wire x2");
-		tableCraft(3, new String[] {"bb ", "bb ", "w  "}, keys('b', bareNeutral, 'w', item("minecraft:white_wool")), 2, "wool black wire x2");
+		tableCraft(3, new String[] {"ccc", "d  "}, keys('c', Items.COPPER_INGOT, 'd', item("minecraft:white_dye")), 2, "bare neutral wire x2");
+		tableCraft(3, new String[] {"bb ", "bb ", "w  "}, keys('b', bareNeutral, 'w', item("minecraft:white_wool")), 2, "wool neutral wire x2");
 		context.waitTicks(40);
 		closeScreen();
 		fill(12);

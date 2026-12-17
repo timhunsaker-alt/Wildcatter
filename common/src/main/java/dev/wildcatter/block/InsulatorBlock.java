@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * An insulator: it holds one conductor of an overhead line. Right-click with an empty hand to choose the conductor, then string
  * spans between insulators with a conductor spool. Its voltage rating is the tier of line it can safely hold; a line above that
- * flashes over.
+ * flashes over. Its cap is in its conductor's colour in the world's standard, as the wires' bands are.
  * <p>
  * How it is mounted (docs/multiblocks/poles.md) says where its conductor sits: a pin or spool insulator on a crossarm, or on a
  * pole-top pin; a 138 kV string hangs from an H-frame's crossbeam. An older world's insulators stand on one-block pole
@@ -86,7 +86,7 @@ public class InsulatorBlock extends BaseEntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(CableBlock.CONDUCTOR, MOUNT);
+		builder.add(CableBlock.CONDUCTOR, MOUNT, WireShape.COLOURS);   // COLOURS: the cap in the world's standard (docs/thin-wires-plan.md §9)
 	}
 
 	/** How an insulator of this rating would be mounted at {@code pos}, or null if nothing there holds it. */
@@ -112,7 +112,7 @@ public class InsulatorBlock extends BaseEntityBlock {
 	@Override
 	public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
 		Mount mount = mountAt(context.getLevel(), context.getClickedPos());
-		return mount == null ? null : defaultBlockState().setValue(MOUNT, mount);
+		return mount == null ? null : WireShape.colours(defaultBlockState().setValue(MOUNT, mount));
 	}
 
 	@Override
@@ -171,7 +171,7 @@ public class InsulatorBlock extends BaseEntityBlock {
 				Conductor next = state.getValue(CableBlock.CONDUCTOR).next();
 				level.setBlock(pos, state.setValue(CableBlock.CONDUCTOR, next), 3);
 				CircuitManager.markDirty(level);
-				player.sendOverlayMessage(Component.literal(next.label() + " (" + next.color() + " band)"));
+				player.sendOverlayMessage(Component.literal(ConductorColours.marked(next)));
 			}
 		}
 		return InteractionResult.SUCCESS;

@@ -3,8 +3,9 @@
 
 NEC: a hot black (A), red (B), blue (C) by convention, the neutral white (NEC 200.6), the ground green or bare (NEC 250.119).
 IEC 60445: L1 brown, L2 black, L3 grey, N blue, PE green-and-yellow. Each wire texture is drawn once per standard and named
-{base}_{conductor}_{na|iec}[_{wear}]; the thin cables' strands are strand_{colour}. Same Ludo sources as tools/process_art.py's
-older wire section, which now calls make() here.
+{base}_{conductor}_{na|iec}[_{wear}]; the thin cables' strands are strand_{colour}; the insulators' caps and the terminations' phase
+tape are insulator_cap_{conductor}_{na|iec} (§9). Same Ludo sources as tools/process_art.py's older wire section, which now calls
+make() here.
 
 Run from the repo root: python3 tools/conductor_art.py (writes art/final and copies into the mod's block textures).
 """
@@ -143,6 +144,18 @@ def make():
 		put(f"strand_{name}", dye(pvc, colour))
 	put("strand_green_yellow", green_yellow(dye(pvc, COLOURS["iec"]["g"]), (4, 5, 6, 7, 14, 15, 16, 17, 24, 25, 26, 27)))
 	put("strand_bare", copper)
+	# the insulators' caps and the terminations' phase tape (docs/thin-wires-plan.md §9): the Ludo moulded plastic the caps had, dyed; a
+	# cap is a pixel or two across, so IEC's green-and-yellow earth is striped texel by texel
+	if os.path.exists(f"{SRC}/lever_plastic.webp"):
+		plastic = load("lever_plastic")
+		for std, table in COLOURS.items():
+			for key, colour in table.items():
+				cap = dye(plastic, colour)
+				if std == "iec" and key == "g":
+					yellow = dye(plastic, YELLOW)
+					for x in range(0, SIZE, 2):
+						cap.paste(yellow.crop((x, 0, x + 1, SIZE)), (x, 0))
+				put(f"insulator_cap_{key}_{std}", cap)
 	return written
 
 
@@ -154,6 +167,7 @@ def install(names):
 	for prefix in ("", "industrial_", "mv_", "dist_", "hv_", "plastic_", "mv_plastic_", "dist_plastic_", "hv_plastic_", "industrial_plastic_"):
 		old += [f"{prefix}wire_{k}" for k in "abcng"]
 	old += [f"wool_wire_{k}_{w}" for k in "abcng" for w in range(4)]
+	old += [f"insulator_cap_{k}" for k in "abcng"]   # A red, B orange, C blue, N black, G green, before §9
 	for name in old:
 		for path in (f"{OUT}/{name}.png", f"{TEXTURES}/{name}.png"):
 			if os.path.exists(path):

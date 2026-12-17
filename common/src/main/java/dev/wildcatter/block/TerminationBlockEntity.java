@@ -117,6 +117,21 @@ public class TerminationBlockEntity extends BlockEntity implements CircuitPart, 
 	public void apply(Circuit circuit, int ticks) {
 		volts = top >= 0 ? circuit.voltage(top) : 0;
 		amps = link >= 0 ? Math.abs(circuit.current(link)) : 0;
+		syncColours();
+	}
+
+	/** Its phase tape in the world's standard's colours: one set by a command has NEC's until its first solve, as a wire's band has. */
+	private void syncColours() {
+		if (level == null || level.isClientSide()) {
+			return;
+		}
+		for (BlockPos cell : column() ? java.util.List.of(worldPosition, topCell()) : java.util.List.of(worldPosition)) {
+			BlockState there = level.getBlockState(cell);
+			BlockState coloured = there.getBlock() == getBlockState().getBlock() ? WireShape.colours(there) : there;
+			if (coloured != there) {
+				level.setBlock(cell, coloured, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+			}
+		}
 	}
 
 	@Override

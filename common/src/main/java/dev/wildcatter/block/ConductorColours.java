@@ -61,6 +61,11 @@ public final class ConductorColours {
 		return name(Colours.active(), conductor);
 	}
 
+	/** What a right-click that steps a wire, an insulator or a termination says: "Phase A (black band)", or "(brown band)" on an IEC world. */
+	public static String marked(Conductor conductor) {
+		return conductor.label() + " (" + name(conductor) + " band)";
+	}
+
 	/** The texture of a thin run's strand (tools/thin_wires.py, TEXTURES): a cable's NEC ground is bare copper. */
 	public static String strandTexture(Colours colours, Conductor conductor) {
 		if (colours == Colours.IEC) {

@@ -1,0 +1,6 @@
+{
+ "parent": "wildcatter:block/termination_dist/p0",
+ "textures": {
+  "tape": "wildcatter:block/insulator_cap_b_iec"
+ }
+}

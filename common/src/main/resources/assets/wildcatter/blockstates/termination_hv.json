@@ -1,29 +1,104 @@
 {
  "variants": {
-  "facing=north,piece=0": {
-   "model": "wildcatter:block/termination_hv/p0"
+  "colours=na,conductor=a,facing=north,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_na"
+  },
+  "colours=na,conductor=b,facing=north,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_na"
+  },
+  "colours=na,conductor=c,facing=north,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_na"
+  },
+  "colours=iec,conductor=a,facing=north,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_iec"
+  },
+  "colours=iec,conductor=b,facing=north,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_iec"
+  },
+  "colours=iec,conductor=c,facing=north,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_iec"
   },
   "facing=north,piece=1": {
    "model": "wildcatter:block/termination_hv/p1"
   },
-  "facing=east,piece=0": {
-   "model": "wildcatter:block/termination_hv/p0",
+  "colours=na,conductor=a,facing=east,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_na",
+   "y": 90
+  },
+  "colours=na,conductor=b,facing=east,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_na",
+   "y": 90
+  },
+  "colours=na,conductor=c,facing=east,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_na",
+   "y": 90
+  },
+  "colours=iec,conductor=a,facing=east,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_iec",
+   "y": 90
+  },
+  "colours=iec,conductor=b,facing=east,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_iec",
+   "y": 90
+  },
+  "colours=iec,conductor=c,facing=east,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_iec",
    "y": 90
   },
   "facing=east,piece=1": {
    "model": "wildcatter:block/termination_hv/p1",
    "y": 90
   },
-  "facing=south,piece=0": {
-   "model": "wildcatter:block/termination_hv/p0",
+  "colours=na,conductor=a,facing=south,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_na",
+   "y": 180
+  },
+  "colours=na,conductor=b,facing=south,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_na",
+   "y": 180
+  },
+  "colours=na,conductor=c,facing=south,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_na",
+   "y": 180
+  },
+  "colours=iec,conductor=a,facing=south,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_iec",
+   "y": 180
+  },
+  "colours=iec,conductor=b,facing=south,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_iec",
+   "y": 180
+  },
+  "colours=iec,conductor=c,facing=south,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_iec",
    "y": 180
   },
   "facing=south,piece=1": {
    "model": "wildcatter:block/termination_hv/p1",
    "y": 180
   },
-  "facing=west,piece=0": {
-   "model": "wildcatter:block/termination_hv/p0",
+  "colours=na,conductor=a,facing=west,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_na",
+   "y": 270
+  },
+  "colours=na,conductor=b,facing=west,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_na",
+   "y": 270
+  },
+  "colours=na,conductor=c,facing=west,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_na",
+   "y": 270
+  },
+  "colours=iec,conductor=a,facing=west,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_a_iec",
+   "y": 270
+  },
+  "colours=iec,conductor=b,facing=west,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_b_iec",
+   "y": 270
+  },
+  "colours=iec,conductor=c,facing=west,piece=0": {
+   "model": "wildcatter:block/termination_hv/p0_c_iec",
    "y": 270
   },
   "facing=west,piece=1": {

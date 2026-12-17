@@ -987,8 +987,8 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 	 * 7's film built it, but with three outdoor terminations (each a 2-cell column, the first placed from its item) on their cable risers
 	 * and leads from the strings to their lugs (DECIDED 13 (a)), spans off to a second frame; and a 12.47 kV pole riser: three cold-shrink
 	 * terminations hung on the pole (the first placed from its item, facing away from the pole) with leads from the pins, and a riser
-	 * guard fitted at the foot of the riser on the pole's south side. Screenshots of both; then the guard comes back when a guarded cell
-	 * breaks, and breaking a column's top cell takes both cells.
+	 * guard fitted at the foot of the riser on the pole's south side. Screenshots of both, and of the caps and phase
+	 * tape close up; then the guard comes back when a guarded cell breaks, and breaking a column's top cell takes both cells.
 	 */
 	private void terminations(ClientGameTestContext context, TestServerContext server) {
 		final int z = -17400;
@@ -1090,6 +1090,15 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		server.runCommand("tp @p " + (px + 9.5) + " " + (up + 6) + " " + (pz + 12.5) + " 143 8");
 		context.waitTicks(20);
 		context.takeScreenshot("wildcatter-terminations-dist-riser");
+		// ---- close up: the pins' caps and the cold-shrink terminations' phase tape, each in its phase's colour (docs/thin-wires-plan.md §9)
+		put(server, px, up + 9, pz - 3, "minecraft:stone");
+		server.runCommand("tp @p " + (px + 0.5) + " " + (up + 10) + " " + (pz - 2.1) + " 0 36");
+		context.waitTicks(20);
+		context.takeScreenshot("wildcatter-terminations-caps");
+		put(server, px, up + 5, pz + 4, "minecraft:stone");
+		server.runCommand("tp @p " + (px + 0.5) + " " + (up + 6) + " " + (pz + 4.3) + " 180 8");
+		context.waitTicks(20);
+		context.takeScreenshot("wildcatter-terminations-tape");
 		// ---- the guard comes back when a guarded cell breaks; the column goes whole when its top cell breaks
 		server.runCommand("kill @e[type=item]");
 		server.computeOnServer(srv -> srv.overworld().destroyBlock(foot.above(), true));

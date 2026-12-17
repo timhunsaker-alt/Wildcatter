@@ -3,7 +3,7 @@
 
 Placeholders only: real art comes from Ludo once the shapes settle. Run from the repo root: python3 tools/make_assets.py
 """
-import json, os, random, shutil
+import json, os, random, shutil, subprocess, sys
 from PIL import Image, ImageDraw
 
 ROOT = "common/src/main/resources"
@@ -286,9 +286,9 @@ def plastic_sheath(sheath, band):
 	return draw
 
 
-# the insulator caps keep the colours the game marked conductors with before (A red, B orange, C blue, N black, G green)
-CAP_COLORS = {"a": HOT, "b": (230, 140, 40), "c": (50, 90, 200), "n": (25, 25, 28), "g": (40, 150, 70)}
+# the colours the game marked conductors with before the standards' (A red, B orange, C blue, N black, G green): drawn no more, but
 # the old one-standard wire drawing's draws, unsaved, keep the noise of every later script texture as it was
+CAP_COLORS = {"a": HOT, "b": (230, 140, 40), "c": (50, 90, 200), "n": (25, 25, 28), "g": (40, 150, 70)}
 _before = random.getstate()
 _scratch = Image.new("RGBA", (16, 16))
 for _key, _band in CAP_COLORS.items():
@@ -444,56 +444,22 @@ for axis, (lo, hi) in {"x": ([0, 12, 6], [16, 16, 10]), "z": ([6, 12, 0], [10, 1
 save_json(f"{ASSETS}/blockstates/crossarm.json", {"variants": {"axis=x": {"model": f"{ns}:block/crossarm_x"}, "axis=z": {"model": f"{ns}:block/crossarm_z"}}})
 
 # ---- insulators and conductor spools -------------------------------------------------------------------------
-def insulator_mounts(tier):
-	"""True-size insulators, in sixteenths of a metre (docs/multiblocks/poles.md). On an arm the pin stands on the cell's floor and
-	the conductor sits 0.26 m up; on a pole-top pin everything is 0.3 m higher, on a strap down the pole; a 138 kV string of nine
-	146 mm bells hangs 1.5 m from the crossbeam to its clamp at the bottom of the cell."""
-	if tier == "hv":
-		els = [cuboid([7, 23.2, 6.5], [9, 24, 9.5], "#pin")]                         # the yoke under the beam's clevis
-		for k in range(9):
-			top = 22.4 - k * 2.336
-			els.append(cuboid([7.3, top - 1.0, 7.3], [8.7, top, 8.7], "#pin"))          # the bell's cap
-			els.append(cuboid([5.97, top - 1.6, 5.97], [10.03, top - 1.0, 10.03], "#glaze"))   # its porcelain skirt, 254 mm
-		els.append(cuboid([7.6, 1.2, 7.6], [8.4, 2.4, 8.4], "#pin"))                   # the socket clevis
-		els.append(cuboid([7.2, 0, 6.0], [8.8, 1.2, 10.0], "#cap"))                    # the suspension clamp, with the conductor in it
-		return {"hanging": els}
-	def pin(lift):
-		if tier == "lv":    # a secondary spool on its pin
-			return [cuboid([7.8, lift, 7.8], [8.2, lift + 3, 8.2], "#pin"), cuboid([7.35, lift + 3, 7.35], [8.65, lift + 4.4, 8.65], "#glaze"),
-				cuboid([7.25, lift + 3.5, 7.25], [8.75, lift + 3.9, 8.75], "#cap")]
-		# an ANSI 55-5 pin insulator, 114 mm across, on its steel pin, the conductor tied in its top groove
-		return [cuboid([7.8, lift, 7.8], [8.2, lift + 2.4, 8.2], "#pin"), cuboid([7.1, lift + 2.4, 7.1], [8.9, lift + 2.9, 8.9], "#glaze"),
-			cuboid([7.3, lift + 2.9, 7.3], [8.7, lift + 4.0, 8.7], "#glaze"), cuboid([7.4, lift + 4.0, 7.4], [8.6, lift + 4.4, 8.6], "#cap")]
-	strap = [cuboid([7.6, -8, 9.35], [8.4, 5.2, 9.7], "#pin"), cuboid([7.6, 4.8, 8.0], [8.4, 5.2, 9.7], "#pin")]   # the pole-top pin's strap
-	return {"arm": pin(0), "pole_top": pin(4.8) + strap}
-
-
-
 tex("insulator_pin", plain((92, 92, 98)))
 for tier, glaze in (("lv", (232, 232, 238)), ("dist", (150, 98, 66)), ("hv", (176, 196, 176))):
 	tex(f"insulator_glaze_{tier}", plain(glaze, 5))
-for key, color in CAP_COLORS.items():
-	tex(f"insulator_cap_{key}", plain(color, 4))
-# Wave A art (C23): the Ludo pin, glazes and caps (tools/process_art.py) over the ones just drawn, which are drawn after art/final was
-# copied in; still drawn first, so the noise of every later script texture stays the same
-for _name in ["insulator_pin"] + [f"insulator_glaze_{t}" for t in ("lv", "dist", "hv")] + [f"insulator_cap_{k}" for k in CAP_COLORS]:
+for color in CAP_COLORS.values():   # the old caps' draws, unsaved, for the noise of every later script texture
+	plain(color, 4)(_scratch, ImageDraw.Draw(_scratch))
+_after = random.getstate()
+for std, colours in CONDUCTOR_COLORS.items():
+	for key, color in colours.items():
+		tex(f"insulator_cap_{key}_{std}", plain(color, 4))
+random.setstate(_after)
+# Wave A art (C23): the Ludo pin and glazes (tools/process_art.py) and caps (tools/conductor_art.py) over the ones just drawn, which are
+# drawn after art/final was copied in; still drawn first, so the noise of every later script texture stays the same
+for _name in ["insulator_pin"] + [f"insulator_glaze_{t}" for t in ("lv", "dist", "hv")] + [f"insulator_cap_{k}_{std}" for std, t in CONDUCTOR_COLORS.items() for k in t]:
 	if os.path.exists(f"art/final/{_name}.png"):
 		shutil.copy(f"art/final/{_name}.png", f"{ASSETS}/textures/block/{_name}.png")
-for tier, discs in (("lv", [(3, 5)]), ("dist", [(3, 5), (6, 8)]), ("hv", [(2, 4), (5, 7), (8, 10)])):
-	wide = 5 if tier != "hv" else 4
-	for key in CAP_COLORS:
-		els = [cuboid([7, 0, 7], [9, 10, 9], "#pin")] + [cuboid([wide, lo, wide], [16 - wide, hi, 16 - wide], "#glaze") for lo, hi in discs] + [cuboid([6, 10, 6], [10, 13, 10], "#cap")]
-		save_json(f"{ASSETS}/models/block/insulator_{tier}_{key}.json", {
-			"textures": {"pin": f"{ns}:block/insulator_pin", "glaze": f"{ns}:block/insulator_glaze_{tier}", "cap": f"{ns}:block/insulator_cap_{key}",
-				"particle": f"{ns}:block/insulator_glaze_{tier}"}, "elements": els})
-		# Phase 4.5e, true size (docs/multiblocks/poles.md): on a crossarm, on a pole-top pin, or a 138 kV string hanging from a crossbeam
-		for mount, mels in insulator_mounts(tier).items():
-			save_json(f"{ASSETS}/models/block/insulator_{tier}_{key}_{mount}.json", {
-				"textures": {"pin": f"{ns}:block/mat/mat_galvanized", "glaze": f"{ns}:block/mat/mat_porcelain_brown", "cap": f"{ns}:block/insulator_cap_{key}",
-					"particle": f"{ns}:block/mat/mat_porcelain_brown"}, "elements": mels})
-	save_json(f"{ASSETS}/blockstates/insulator_{tier}.json", {"variants": {
-		f"conductor={key},mount={mount}": {"model": f"{ns}:block/insulator_{tier}_{key}{'' if mount not in insulator_mounts(tier) else '_' + mount}"}
-		for key in CAP_COLORS for mount in ("legacy", "arm", "pole_top", "hanging")}})
+subprocess.run([sys.executable, "tools/insulator_assets.py"], check=True)   # their models and blockstates
 
 
 def spool_icon(metal, covered):
@@ -643,7 +609,7 @@ ITEM_MODELS = {"firebox": "block/firebox", "pump": "block/pump", "pipe": "block/
 	"gas_wellhead": "block/gas_wellhead", "casing": "block/casing", "boiler": "block/boiler", "steam_turbine": "block/steam_turbine", "electric_lamp": "block/electric_lamp",
 	"electric_heater": "block/electric_heater", "breaker": "block/breaker_on", "fuse": "block/fuse_good", "fused_cutout": "block/fused_cutout/item", "pole_transformer": "block/pole_transformer/item", "switch": "block/switch_on", "ufls_relay": "block/relay_on", "pole": "block/pole", "crossarm": "block/crossarm_x", "pole_transformer_mv": "block/pole_transformer_mv/item",
 	"ground_rod": "block/ground_rod",
-	"power_meter": "item/power_meter", "field_manual": "item/field_manual", "seismograph": "item/seismograph", "crude_oil_bucket": "item/crude_oil_bucket", "plastic_sheet": "item/plastic_sheet", "diesel_bucket": "item/diesel_bucket", "steel_ingot": "item/steel_ingot", "conductor_spool_lv": "item/conductor_spool_lv", "conductor_spool_mv": "item/conductor_spool_mv", "covered_conductor_spool_mv": "item/covered_conductor_spool_mv", "conductor_spool_dist": "item/conductor_spool_dist", "conductor_spool_hv": "item/conductor_spool_hv", "covered_conductor_spool_lv": "item/covered_conductor_spool_lv", "covered_conductor_spool_dist": "item/covered_conductor_spool_dist", "covered_conductor_spool_hv": "item/covered_conductor_spool_hv", "insulator_lv": "block/insulator_lv_a", **{f"receptacle_{p}": f"block/receptacle_{p}" for p in PLUG_COLORS}, **{f"plug_{p}": f"block/plug_{p}" for p in PLUG_COLORS}, "insulator_dist": "block/insulator_dist_a", "insulator_hv": "block/insulator_hv_a"}
+	"power_meter": "item/power_meter", "field_manual": "item/field_manual", "seismograph": "item/seismograph", "crude_oil_bucket": "item/crude_oil_bucket", "plastic_sheet": "item/plastic_sheet", "diesel_bucket": "item/diesel_bucket", "steel_ingot": "item/steel_ingot", "conductor_spool_lv": "item/conductor_spool_lv", "conductor_spool_mv": "item/conductor_spool_mv", "covered_conductor_spool_mv": "item/covered_conductor_spool_mv", "conductor_spool_dist": "item/conductor_spool_dist", "conductor_spool_hv": "item/conductor_spool_hv", "covered_conductor_spool_lv": "item/covered_conductor_spool_lv", "covered_conductor_spool_dist": "item/covered_conductor_spool_dist", "covered_conductor_spool_hv": "item/covered_conductor_spool_hv", "insulator_lv": "block/insulator_lv_a_na", **{f"receptacle_{p}": f"block/receptacle_{p}" for p in PLUG_COLORS}, **{f"plug_{p}": f"block/plug_{p}" for p in PLUG_COLORS}, "insulator_dist": "block/insulator_dist_a_na", "insulator_hv": "block/insulator_hv_a_na"}
 ITEM_MODELS.update({w: f"block/{w}_inventory" for w in WIRES})
 for name, model in ITEM_MODELS.items():
 	save_json(f"{ASSETS}/items/{name}.json", {"model": {"type": "minecraft:model", "model": f"{ns}:{model}"}})
@@ -760,8 +726,8 @@ shaped("seismograph", ["IPI", "RCR", "III"], {"I": "minecraft:iron_ingot", "P": 
 shaped("cooling_tower", ["IBI", "CFC", "III"], {"I": "minecraft:iron_ingot", "B": "minecraft:iron_bars", "C": "minecraft:copper_ingot", "F": "minecraft:blast_furnace"}, "cooling_tower")
 shaped("cooling_fill", ["IBI", "IBI", "IBI"], {"I": "minecraft:iron_ingot", "B": "minecraft:iron_bars"}, "cooling_fill")
 shaped("steam_turbine", ["ICI", "CRC", "ICI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:redstone"}, "steam_turbine")
-# Wire is coloured with dye so you can tell the two conductors apart: red is hot, black is neutral.
-for role, dye in (("hot", "minecraft:red_dye"), ("neutral", "minecraft:black_dye")):
+# Wire is coloured with dye so you can tell the two conductors apart: black is hot, white is neutral (docs/thin-wires-plan.md §9).
+for role, dye in (("hot", "minecraft:black_dye"), ("neutral", "minecraft:white_dye")):
 	shapeless(f"wire_{role}", ["minecraft:copper_ingot"] * 3 + [dye], f"wire_{role}", 6)
 	shapeless(f"wool_wire_{role}", [f"{ns}:wire_{role}"] * 4 + ["#minecraft:wool"], f"wool_wire_{role}", 4)
 	shapeless(f"dist_wire_{role}", ["minecraft:iron_ingot"] * 2 + ["minecraft:copper_ingot"] * 3 + ["minecraft:gold_ingot", dye], f"dist_wire_{role}", 4)
@@ -791,7 +757,7 @@ shaped("pole_transformer", ["ICI", "CTC", "ICI"], {"I": "minecraft:iron_ingot", 
 shaped("electric_lamp", [" G ", "GRG", " C "], {"G": "minecraft:glass_pane", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"}, "electric_lamp")
 shaped("electric_heater", ["III", "CRC", "III"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:redstone"}, "electric_heater")
 # Plastic wire: the same copper as ordinary wire, wrapped in plastic sheet.
-for role, dye in (("hot", "minecraft:red_dye"), ("neutral", "minecraft:black_dye")):
+for role, dye in (("hot", "minecraft:black_dye"), ("neutral", "minecraft:white_dye")):
 	shapeless(f"plastic_wire_{role}", [f"{ns}:wire_{role}"] * 4 + [f"{ns}:plastic_sheet"], f"plastic_wire_{role}", 4)
 	shapeless(f"dist_plastic_wire_{role}", [f"{ns}:dist_wire_{role}"] * 4 + [f"{ns}:plastic_sheet"] * 2, f"dist_plastic_wire_{role}", 4)
 	shapeless(f"mv_plastic_wire_{role}", [f"{ns}:mv_wire_{role}"] * 4 + [f"{ns}:plastic_sheet"] * 2, f"mv_plastic_wire_{role}", 4)
@@ -932,7 +898,7 @@ lang.update({
 save_json(f"{ASSETS}/lang/en_us.json", lang)
 
 # recipes: industrial copper is heavier; cable is three phase wires, a neutral and a ground in plastic
-for role, dye in (("hot", "minecraft:red_dye"), ("neutral", "minecraft:black_dye")):
+for role, dye in (("hot", "minecraft:black_dye"), ("neutral", "minecraft:white_dye")):
 	shapeless(f"industrial_wire_{role}", ["minecraft:copper_ingot"] * 4 + ["minecraft:iron_ingot", dye], f"industrial_wire_{role}", 4)
 	shapeless(f"industrial_plastic_wire_{role}", [f"{ns}:industrial_wire_{role}"] * 4 + [f"{ns}:plastic_sheet"], f"industrial_plastic_wire_{role}", 4)
 for cable, (wire_hot, wire_neutral) in {"cable_lv": ("wire_hot", "wire_neutral"), "cable_industrial": ("industrial_wire_hot", "industrial_wire_neutral"), "cable_mv": ("mv_wire_hot", "mv_wire_neutral"), "cable_dist": ("dist_wire_hot", "dist_wire_neutral"), "cable_hv": ("hv_wire_hot", "hv_wire_neutral")}.items():

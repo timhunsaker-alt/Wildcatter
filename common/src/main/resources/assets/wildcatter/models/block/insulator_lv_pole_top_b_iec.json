@@ -1,0 +1,6 @@
+{
+  "parent": "wildcatter:block/insulator_lv_pole_top",
+  "textures": {
+    "cap": "wildcatter:block/insulator_cap_b_iec"
+  }
+}

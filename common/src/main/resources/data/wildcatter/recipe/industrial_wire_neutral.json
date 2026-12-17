@@ -7,7 +7,7 @@
     "minecraft:copper_ingot",
     "minecraft:copper_ingot",
     "minecraft:iron_ingot",
-    "minecraft:black_dye"
+    "minecraft:white_dye"
   ],
   "result": {
     "id": "wildcatter:industrial_wire_neutral",

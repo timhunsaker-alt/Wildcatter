@@ -1879,7 +1879,7 @@ final class Bfs04Episode {
 		give("minecraft:redstone_block", 2, "redstone packed into blocks");
 		give("minecraft:repeater", 1, "a repeater");
 		give("minecraft:iron_ingot", 2, "iron");
-		give("minecraft:red_dye", 2, "red dye (poppies)");
+		give("minecraft:black_dye", 2, "black dye (ink sacs)");
 		give("minecraft:copper_ingot", 12, "copper mined and smelted");
 		atTable(n, "motor_craft", 3000);
 		cue("P16");   // 3x
@@ -1890,8 +1890,8 @@ final class Bfs04Episode {
 		tableCraftBy(by(0.40), 3, new String[] {"bbb", "srs"}, keys('b', br, 's', s, 'r', Items.REDSTONE_BLOCK), 1, "a second three-pole breaker");
 		tableCraftBy(by(0.66), 3, new String[] {"sbs", "crc", "sss"}, keys('s', s, 'b', item("wildcatter:breaker_3p_industrial"), 'c', Items.COPPER_INGOT,
 				'r', Items.REPEATER), 1, "motor starter");
-		tableCraftBy(by(0.82), 3, new String[] {"ccc", "cid"}, keys('c', Items.COPPER_INGOT, 'i', Items.IRON_INGOT, 'd', item("minecraft:red_dye")), 1, "industrial wire");
-		tableCraftBy(by(0.97), 3, new String[] {"ccc", "cid"}, keys('c', Items.COPPER_INGOT, 'i', Items.IRON_INGOT, 'd', item("minecraft:red_dye")), 1, "industrial wire");
+		tableCraftBy(by(0.82), 3, new String[] {"ccc", "cid"}, keys('c', Items.COPPER_INGOT, 'i', Items.IRON_INGOT, 'd', item("minecraft:black_dye")), 1, "industrial wire");
+		tableCraftBy(by(0.97), 3, new String[] {"ccc", "cid"}, keys('c', Items.COPPER_INGOT, 'i', Items.IRON_INGOT, 'd', item("minecraft:black_dye")), 1, "industrial wire");
 		closeScreen();
 		settle();
 		stopFilm();
@@ -2031,7 +2031,7 @@ final class Bfs04Episode {
 		give("minecraft:brick", 2, "bricks (clay from the river, fired)");
 		give("minecraft:iron_ingot", 18, "iron");
 		give("minecraft:copper_ingot", 15, "copper");
-		give("minecraft:red_dye", 3, "red dye");
+		give("minecraft:black_dye", 3, "black dye");
 		give("minecraft:stick", 1, "a stick");
 		atTable(n, "poles_craft", 4200);
 		cue("P23");   // 3x
@@ -2043,9 +2043,9 @@ final class Bfs04Episode {
 		tableCraftBy(by(0.96), 3, new String[] {"b", "b", "n"}, keys('b', Items.BRICK, 'n', Items.IRON_NUGGET), 1, "two pin insulators");
 		settle();
 		cue("P24");   // 3x
-		tableCraftBy(by(0.17), 3, new String[] {"iic", "ccd"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'd', item("minecraft:red_dye")), 1, "MV wire");
-		tableCraftBy(by(0.30), 3, new String[] {"iic", "ccd"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'd', item("minecraft:red_dye")), 1, "MV wire");
-		tableCraftBy(by(0.43), 3, new String[] {"iic", "ccd"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'd', item("minecraft:red_dye")), 1, "MV wire");
+		tableCraftBy(by(0.17), 3, new String[] {"iic", "ccd"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'd', item("minecraft:black_dye")), 1, "MV wire");
+		tableCraftBy(by(0.30), 3, new String[] {"iic", "ccd"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'd', item("minecraft:black_dye")), 1, "MV wire");
+		tableCraftBy(by(0.43), 3, new String[] {"iic", "ccd"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT, 'd', item("minecraft:black_dye")), 1, "MV wire");
 		tableCraftBy(by(0.62), 3, new String[] {"www", "wsw", "www"}, keys('w', item("wildcatter:mv_wire_hot"), 's', Items.STICK), 1, "MV conductor spool");
 		tableCraftBy(by(0.80), 3, new String[] {"ici", "ici", "ici"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT), 1, "pole transformer");
 		tableCraftBy(by(0.97), 3, new String[] {"ici", "ici", "ici"}, keys('i', Items.IRON_INGOT, 'c', Items.COPPER_INGOT), 1, "a second pole transformer");

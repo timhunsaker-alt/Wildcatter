@@ -56,6 +56,9 @@ import net.minecraft.world.phys.AABB;
  * the neutral parts and nothing is bundled; a C alongside means no bundle. Each span stays its own conductor.</li>
  * <li>{@code names_no_placeholder}: no block or item name of the mod shows a raw "%s", in either standard, and each wire block's name
  * gives its colour in that standard, as its item's does.</li>
+ * <li>{@code insulator_colours}: insulators and cable terminations take the world's colours when placed, in either standard, and within
+ * a second or a solve when an older save or a command set them otherwise; stepping one keeps them; and a survey from a world of the
+ * other standard still stands (§9).</li>
  * </ul>
  */
 final class ThinWireScenes {
@@ -73,6 +76,7 @@ final class ThinWireScenes {
 		out.put("thin_gauge", ThinWireScenes::gauge);
 		out.put("service_drop_bundle", ThinWireScenes::serviceDrop);
 		out.put("names_no_placeholder", ThinWireScenes::names);
+		out.put("insulator_colours", ThinWireScenes::insulatorColours);
 		return out;
 	}
 
@@ -139,6 +143,75 @@ final class ThinWireScenes {
 			ElectricalStandard.setActive(world);
 		}
 		helper.succeed();
+	}
+
+	// ---- insulator_colours -----------------------------------------------------------------------------------------------------------
+	private static BlockState placed(GameTestHelper helper, net.minecraft.world.level.block.Block block, BlockPos on) {
+		var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+		var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(on), Direction.UP, on, false);
+		var context = new net.minecraft.world.item.context.BlockPlaceContext(helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND,
+				new net.minecraft.world.item.ItemStack(block), hit);
+		return block.getStateForPlacement(context);
+	}
+
+	static void insulatorColours(GameTestHelper helper) {
+		floor(helper, 0, 0, 14, 6);
+		var level = helper.getLevel();
+		put(helper, "pole", 2, 1, 2);
+		// placed from its item, in each standard
+		ElectricalStandard world = ElectricalStandard.active();
+		try {
+			for (ElectricalStandard standard : ElectricalStandard.values()) {
+				ElectricalStandard.setActive(standard);   // and back before this tick ends
+				ConductorColours.Colours want = ConductorColours.Colours.of(standard);
+				BlockState pin = placed(helper, WildcatterBlocks.INSULATOR_DIST, abs(helper, 2, 1, 2));
+				check(helper, pin != null && pin.getValue(WireShape.COLOURS) == want, standard + ": a placed insulator's cap: " + pin);
+				BlockState cold = placed(helper, WildcatterBlocks.TERMINATION_DIST, abs(helper, 6, 0, 2));
+				check(helper, cold != null && cold.getValue(WireShape.COLOURS) == want, standard + ": a placed cold-shrink termination's tape: " + cold);
+				BlockState column = placed(helper, WildcatterBlocks.TERMINATION_HV, abs(helper, 10, 0, 2));
+				check(helper, column != null && column.getValue(WireShape.COLOURS) == want, standard + ": a placed 138 kV termination's tape: " + column);
+			}
+		} finally {
+			ElectricalStandard.setActive(world);
+		}
+		// set with the other standard's colours, as a command or a save from before can leave them
+		ConductorColours.Colours other = expectedColours() == ConductorColours.Colours.NA ? ConductorColours.Colours.IEC : ConductorColours.Colours.NA;
+		BlockPos pin = abs(helper, 2, 2, 2);
+		level.setBlock(pin, WildcatterBlocks.INSULATOR_DIST.defaultBlockState().setValue(dev.wildcatter.block.CableBlock.CONDUCTOR, Conductor.B).setValue(WireShape.COLOURS, other), 3);
+		put(helper, "cable_dist", 6, 1, 2);
+		BlockPos cold = abs(helper, 6, 2, 2);
+		level.setBlock(cold, WildcatterBlocks.TERMINATION_DIST.defaultBlockState().setValue(WireShape.COLOURS, other), 3);
+		put(helper, "cable_hv", 10, 1, 2);
+		BlockPos column = abs(helper, 10, 2, 2);
+		BlockState columnState = WildcatterBlocks.TERMINATION_HV.defaultBlockState().setValue(WireShape.COLOURS, other);
+		level.setBlock(column, columnState, 3);
+		dev.wildcatter.multiblock.BigParts.grow(level, column, columnState);
+		helper.runAfterDelay(40, () -> {
+			for (BlockPos at : List.of(pin, cold, column, column.above())) {
+				BlockState there = level.getBlockState(at);
+				log("insulator_colours", there.toString());
+				check(helper, there.hasProperty(WireShape.COLOURS) && there.getValue(WireShape.COLOURS) == expectedColours(), "it should take the world's colours: " + there);
+			}
+			// stepped with an empty hand: the next conductor, in the same colours
+			var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+			for (BlockPos at : List.of(pin, cold, column)) {
+				level.getBlockState(at).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.UP, at, false));
+			}
+			check(helper, level.getBlockState(pin).getValue(dev.wildcatter.block.CableBlock.CONDUCTOR) == Conductor.C
+					&& level.getBlockState(cold).getValue(dev.wildcatter.block.TerminationBlock.CONDUCTOR) == Conductor.B
+					&& level.getBlockState(column).getValue(dev.wildcatter.block.TerminationBlock.CONDUCTOR) == Conductor.B, "an empty hand should step each to its next conductor");
+			for (BlockPos at : List.of(pin, cold, column, column.above())) {
+				check(helper, level.getBlockState(at).getValue(WireShape.COLOURS) == expectedColours(), "stepped, it keeps the world's colours: " + level.getBlockState(at));
+			}
+			// a survey taken in a world of the other standard, or of a live thin run, still stands; another conductor's does not
+			BlockState there = level.getBlockState(pin);
+			check(helper, dev.wildcatter.blueprint.Surveys.standsAs(there, there.setValue(WireShape.COLOURS, other)), "an insulator surveyed in the other standard should stand");
+			check(helper, !dev.wildcatter.blueprint.Surveys.standsAs(there, there.setValue(dev.wildcatter.block.CableBlock.CONDUCTOR, Conductor.A)), "one on another conductor should not");
+			BlockState cable = WildcatterBlocks.CABLE_LV.defaultBlockState();
+			check(helper, dev.wildcatter.blueprint.Surveys.standsAs(cable, cable.setValue(WireShape.COLOURS, ConductorColours.Colours.IEC).setValue(WireShape.LOOK, ThinWires.Look.ONE_HOT)),
+					"a thin cable surveyed live in an IEC world should stand dead in a North American one");
+			helper.succeed();
+		});
 	}
 
 	// ---- thin_one_hot_turbine --------------------------------------------------------------------------------------------------------

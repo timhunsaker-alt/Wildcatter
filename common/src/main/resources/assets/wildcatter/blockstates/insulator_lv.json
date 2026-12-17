@@ -1,64 +1,124 @@
 {
   "variants": {
-    "conductor=a,mount=legacy": {
-      "model": "wildcatter:block/insulator_lv_a"
+    "colours=na,conductor=a,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_a_na"
     },
-    "conductor=a,mount=arm": {
-      "model": "wildcatter:block/insulator_lv_a_arm"
+    "colours=na,conductor=a,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_a_na"
     },
-    "conductor=a,mount=pole_top": {
-      "model": "wildcatter:block/insulator_lv_a_pole_top"
+    "colours=na,conductor=a,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_a_na"
     },
-    "conductor=a,mount=hanging": {
-      "model": "wildcatter:block/insulator_lv_a"
+    "colours=na,conductor=a,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_a_na"
     },
-    "conductor=b,mount=legacy": {
-      "model": "wildcatter:block/insulator_lv_b"
+    "colours=na,conductor=b,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_b_na"
     },
-    "conductor=b,mount=arm": {
-      "model": "wildcatter:block/insulator_lv_b_arm"
+    "colours=na,conductor=b,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_b_na"
     },
-    "conductor=b,mount=pole_top": {
-      "model": "wildcatter:block/insulator_lv_b_pole_top"
+    "colours=na,conductor=b,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_b_na"
     },
-    "conductor=b,mount=hanging": {
-      "model": "wildcatter:block/insulator_lv_b"
+    "colours=na,conductor=b,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_b_na"
     },
-    "conductor=c,mount=legacy": {
-      "model": "wildcatter:block/insulator_lv_c"
+    "colours=na,conductor=c,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_c_na"
     },
-    "conductor=c,mount=arm": {
-      "model": "wildcatter:block/insulator_lv_c_arm"
+    "colours=na,conductor=c,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_c_na"
     },
-    "conductor=c,mount=pole_top": {
-      "model": "wildcatter:block/insulator_lv_c_pole_top"
+    "colours=na,conductor=c,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_c_na"
     },
-    "conductor=c,mount=hanging": {
-      "model": "wildcatter:block/insulator_lv_c"
+    "colours=na,conductor=c,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_c_na"
     },
-    "conductor=n,mount=legacy": {
-      "model": "wildcatter:block/insulator_lv_n"
+    "colours=na,conductor=n,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_n_na"
     },
-    "conductor=n,mount=arm": {
-      "model": "wildcatter:block/insulator_lv_n_arm"
+    "colours=na,conductor=n,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_n_na"
     },
-    "conductor=n,mount=pole_top": {
-      "model": "wildcatter:block/insulator_lv_n_pole_top"
+    "colours=na,conductor=n,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_n_na"
     },
-    "conductor=n,mount=hanging": {
-      "model": "wildcatter:block/insulator_lv_n"
+    "colours=na,conductor=n,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_n_na"
     },
-    "conductor=g,mount=legacy": {
-      "model": "wildcatter:block/insulator_lv_g"
+    "colours=na,conductor=g,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_g_na"
     },
-    "conductor=g,mount=arm": {
-      "model": "wildcatter:block/insulator_lv_g_arm"
+    "colours=na,conductor=g,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_g_na"
     },
-    "conductor=g,mount=pole_top": {
-      "model": "wildcatter:block/insulator_lv_g_pole_top"
+    "colours=na,conductor=g,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_g_na"
     },
-    "conductor=g,mount=hanging": {
-      "model": "wildcatter:block/insulator_lv_g"
+    "colours=na,conductor=g,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_g_na"
+    },
+    "colours=iec,conductor=a,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_a_iec"
+    },
+    "colours=iec,conductor=a,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_a_iec"
+    },
+    "colours=iec,conductor=a,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_a_iec"
+    },
+    "colours=iec,conductor=a,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_a_iec"
+    },
+    "colours=iec,conductor=b,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_b_iec"
+    },
+    "colours=iec,conductor=b,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_b_iec"
+    },
+    "colours=iec,conductor=b,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_b_iec"
+    },
+    "colours=iec,conductor=b,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_b_iec"
+    },
+    "colours=iec,conductor=c,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_c_iec"
+    },
+    "colours=iec,conductor=c,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_c_iec"
+    },
+    "colours=iec,conductor=c,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_c_iec"
+    },
+    "colours=iec,conductor=c,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_c_iec"
+    },
+    "colours=iec,conductor=n,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_n_iec"
+    },
+    "colours=iec,conductor=n,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_n_iec"
+    },
+    "colours=iec,conductor=n,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_n_iec"
+    },
+    "colours=iec,conductor=n,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_n_iec"
+    },
+    "colours=iec,conductor=g,mount=legacy": {
+      "model": "wildcatter:block/insulator_lv_g_iec"
+    },
+    "colours=iec,conductor=g,mount=arm": {
+      "model": "wildcatter:block/insulator_lv_arm_g_iec"
+    },
+    "colours=iec,conductor=g,mount=pole_top": {
+      "model": "wildcatter:block/insulator_lv_pole_top_g_iec"
+    },
+    "colours=iec,conductor=g,mount=hanging": {
+      "model": "wildcatter:block/insulator_lv_g_iec"
     }
   }
 }

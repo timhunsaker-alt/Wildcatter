@@ -1,0 +1,6 @@
+{
+  "parent": "wildcatter:block/insulator_hv",
+  "textures": {
+    "cap": "wildcatter:block/insulator_cap_g_na"
+  }
+}
