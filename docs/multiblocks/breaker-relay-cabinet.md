@@ -59,6 +59,11 @@ layer 0   layer 1
 ## Breaking
 - Breaking the cabinet drops it. The breaker is left as it stands: closed, it stays closed, but nothing will trip it.
 
+## Timing
+- 50 opens the breaker at the first solve at or after its 5 cycles (83 ms at 60 Hz, 100 ms at 50 Hz), counted from the solve that shows
+  the fault, as 51 and 79's reset time are (`docs/grid-performance.md`). Solves are 0.2 s apart on a steady circuit, so the fault
+  current flows for one solve interval.
+
 ## Left out (Known gaps)
 - No 81U restoration: it is reset by hand (decided with Tim).
 - No 50BF on a cabinet: it knows only the breaker it touches, not the one above it.

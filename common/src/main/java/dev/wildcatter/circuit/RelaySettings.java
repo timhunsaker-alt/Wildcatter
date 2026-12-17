@@ -244,15 +244,23 @@ public final class RelaySettings {
 	/** An inverse-time element on these settings: runs toward its trip while over pickup, resets at once below it (a digital relay). */
 	public static final class Element {
 		private double timer;
+		/** Times pickup at the last solve; 0 at or below it. */
+		private double last;
 
-		/** Runs for {@code seconds} at {@code amps}; true once it trips. */
+		/**
+		 * After a solve that found {@code amps}, {@code seconds} after the last one; true once it trips. The current that flowed over those
+		 * seconds is the last solve's, so they run at that: a fault counts no time from before the solve that first shows it ({@link RelayTimer}).
+		 */
 		public boolean step(double amps, int pickup, Curve curve, double dial, double seconds) {
 			double m = pickup <= 0 ? 0 : amps / pickup;
 			if (m <= 1.0) {
-				timer = 0;
+				reset();
 				return false;
 			}
-			timer += seconds / curve.seconds(m, dial);
+			if (last > 1.0) {
+				timer += seconds / curve.seconds(last, dial);
+			}
+			last = m;
 			return timer >= 1.0;
 		}
 
@@ -262,6 +270,7 @@ public final class RelaySettings {
 
 		public void reset() {
 			timer = 0;
+			last = 0;
 		}
 	}
 }

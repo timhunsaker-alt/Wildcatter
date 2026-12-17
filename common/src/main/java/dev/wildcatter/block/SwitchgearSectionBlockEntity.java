@@ -5,6 +5,7 @@ import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.WildcatterSounds;
 import dev.wildcatter.circuit.BusProtection;
 import dev.wildcatter.circuit.RelaySettings;
+import dev.wildcatter.circuit.RelayTimer;
 import dev.wildcatter.circuit.TripCurve;
 import dev.wildcatter.circuit.Circuit;
 import dev.wildcatter.circuit.CircuitManager;
@@ -142,7 +143,8 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	// 50BF
 	private boolean stuck;
 	private boolean failed;
-	private double failedFor;
+	/** 62BF: how long it has carried current since it failed to open. */
+	private final RelayTimer failure = new RelayTimer();
 	// 87B on the bus (the main carries the relay; any section can carry grounds on its bus)
 	private boolean grounded;
 	private int[] clamps = new int[0];
@@ -153,7 +155,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	private double busVolts;
 	/** 51N (Phase 24c, DECIDED 12 (a)): the residual current, the phasor sum of the three phases, and how long it has been over pickup. */
 	private double residual;
-	private double groundTimer;
+	private final RelayTimer ground = new RelayTimer();
 
 	public SwitchgearSectionBlockEntity(BlockPos pos, BlockState state) {
 		super(WildcatterBlocks.SWITCHGEAR_ENTITY, pos, state);
@@ -170,7 +172,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	/** Sets the feeder's 51N pickup to the step at or under {@code amps}; 0 turns it off (the game test). */
 	public void setGroundPickup(int amps) {
 		settings.setGroundPickup(amps);
-		groundTimer = 0;
+		ground.reset();
 		setChanged();
 	}
 
@@ -528,7 +530,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 		double now = mostAmps(circuit);
 		if (failed) {
 			// 50BF: its current detector still sees current after the failure timer: 86BF trips every other breaker in the lineup
-			if (now > Tuning.BF_DETECTOR_AMPS && failedFor >= Tuning.BF_SECONDS) {
+			if (now > Tuning.BF_DETECTOR_AMPS && failure.reaches(Tuning.BF_SECONDS, ticks / 20.0)) {
 				return breakerFailure(now);
 			}
 			return false;
@@ -587,7 +589,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 			main.lockout = String.format("50BF BREAKER FAILURE: section %d failed to open on %,.0f A", lineup.indexOf(this) + 1, now);
 			main.setChanged();
 		}
-		failedFor = 0;
+		failure.reset();
 		lastTrip = lastTrip + "; cleared by 50BF";
 		setChanged();
 		return true;
@@ -610,37 +612,33 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 		amps = mostAmps(circuit);
 		residual = residualAmps(circuit);
 		if (failed) {
-			failedFor += dt;
-			if (amps <= Tuning.BF_DETECTOR_AMPS) {
-				failedFor = 0;   // the current went away (the source opened): the failure relay drops out
-			}
+			failure.step(amps > Tuning.BF_DETECTOR_AMPS, dt);   // once the current goes away (the source opened) the failure relay drops out
 			return;
 		}
 		if (links.length == 0) {
 			element.reset();
-			groundTimer = 0;
+			ground.reset();
 			return;
 		}
 		// 51N: definite time on the residual current; it sees a ground beyond this feeder and nothing of balanced load
 		int groundPickup = settings.groundPickup();
-		if (groundPickup > 0 && residual > groundPickup) {
-			groundTimer += dt;
-			if (groundTimer >= Tuning.RELAY_51N_SECONDS) {
-				trip(String.format("51N ground, %,.0f A residual on a %,d A pickup", residual, groundPickup), amps);
-				groundTimer = 0;
-				if (level != null) {
-					CircuitManager.markDirty(level);
-				}
-				return;
-			}
-		} else {
-			groundTimer = 0;
+		ground.step(groundPickup > 0 && residual > groundPickup, dt);
+		if (ground.reached(Tuning.RELAY_51N_SECONDS)) {
+			ground.reset();
+			tripAfterSolve(String.format("51N ground, %,.0f A residual on a %,d A pickup", residual, groundPickup));
+		} else if (element.step(amps, pickup(), settings.curve(), settings.dial(), dt)) {
+			tripAfterSolve(String.format("51 time overcurrent, %,.0f A on a %,d A pickup", amps, pickup()));
 		}
-		if (element.step(amps, pickup(), settings.curve(), settings.dial(), dt)) {
-			trip(String.format("51 time overcurrent, %,.0f A on a %,d A pickup", amps, pickup()), amps);
-			if (level != null) {
-				CircuitManager.markDirty(level);
-			}
+	}
+
+	/** A timed element's trip, once the solve is done: a breaker that fails to open is timed from this solve. */
+	private void tripAfterSolve(String why) {
+		trip(why, amps);
+		if (failed) {
+			failure.step(amps > Tuning.BF_DETECTOR_AMPS, 0);
+		}
+		if (level != null) {
+			CircuitManager.markDirty(level);
 		}
 	}
 
@@ -656,7 +654,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 		if (stuck || interrupting > Tuning.SWITCHGEAR_INTERRUPTING_AMPS) {
 			if (!failed) {
 				failed = true;
-				failedFor = 0;
+				failure.reset();
 				lastTrip = why + (stuck ? "; the mechanism stuck" : String.format("; beyond its %,.0f A interrupting rating", Tuning.SWITCHGEAR_INTERRUPTING_AMPS));
 			}
 			setChanged();

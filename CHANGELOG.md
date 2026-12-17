@@ -31,6 +31,13 @@
 - Fix: a medium-voltage switchgear main no longer crashes the server when a section of its lineup was not built into the same
   circuit (for example one placed in the same tick); its bus differential skips that section's currents for that solve.
 
+### Relays wait their full time
+- **Protection relays no longer trip early.** A relay counted the moment before a fault as if the fault had already been there, longest
+  on a busy server: an MV switchgear feeder's 51N ground element, set to 0.5 s, could open after 0.4 s. Every timed relay element now
+  counts only from when the fault appears: the 51N, the 51 time-overcurrent curves (switchgear, 13.8 kV feeders, substation
+  transformers, the breaker relay cabinet), the generators' 51V, and the 50BF breaker-failure timer (0.15 s).
+- The breaker relay cabinet's 50 opens its breaker its 5 cycles after the fault appears, instead of in the same instant.
+
 ### Transformers arc as they burn out
 - **A transformer that burns out from overload now arcs:** an arc flash (its crack, a blue-white glare, sparks and a moment of light),
   then the bang and smoke as before. A real one fails the same way: the overload cooks the winding insulation until it breaks down into

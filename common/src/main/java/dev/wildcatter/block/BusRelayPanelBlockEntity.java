@@ -120,11 +120,16 @@ public class BusRelayPanelBlockEntity extends BlockEntity implements CircuitPart
 		watched.addAll(feeders);
 		elements.keySet().retainAll(watched);
 		feederElements.keySet().retainAll(watched);
+		failures.keySet().retainAll(watched);
 	}
 
 	private final Map<BlockPos, dev.wildcatter.circuit.RelaySettings.Element> feederElements = new HashMap<>();
 	/** 50BF: how long each feeder that failed to open has been carrying since. */
-	private final Map<BlockPos, Double> failedFor = new HashMap<>();
+	private final Map<BlockPos, dev.wildcatter.circuit.RelayTimer> failures = new HashMap<>();
+
+	private dev.wildcatter.circuit.RelayTimer failure(BlockPos at) {
+		return failures.computeIfAbsent(at, k -> new dev.wildcatter.circuit.RelayTimer());
+	}
 
 	private dev.wildcatter.circuit.RelaySettings.Element feederElement(BlockPos at) {
 		return feederElements.computeIfAbsent(at, k -> new dev.wildcatter.circuit.RelaySettings.Element());
@@ -197,9 +202,9 @@ public class BusRelayPanelBlockEntity extends BlockEntity implements CircuitPart
 				double amps = b.mostAmps(circuit);
 				if (b.failedToOpen()) {
 					// 50BF: the feeder breaker was told to open and is still carrying after the failure timer: the whole bus opens (86BF)
-					if (amps > Tuning.BF_DETECTOR_AMPS && failedFor.getOrDefault(at, 0.0) >= Tuning.BF_SECONDS) {
+					if (amps > Tuning.BF_DETECTOR_AMPS && failure(at).reaches(Tuning.BF_SECONDS, ticks / 20.0)) {
 						tripBus(String.format("50BF BREAKER FAILURE: the feeder at %s failed to open on %,.0f A", at.toShortString(), amps));
-						failedFor.remove(at);
+						failures.remove(at);
 						return true;
 					}
 					continue;
@@ -247,19 +252,17 @@ public class BusRelayPanelBlockEntity extends BlockEntity implements CircuitPart
 			BreakerBlockEntity b = feeder(at);
 			if (b == null || !b.closed()) {
 				feederElement(at).reset();
-				failedFor.remove(at);
+				failures.remove(at);
 				continue;
 			}
-			double amps = b.amps();
+			double amps = b.mostAmps(circuit);   // this solve's, whichever of the two is applied first
 			reading.put(at, amps);
 			if (b.failedToOpen()) {
-				failedFor.merge(at, dt, Double::sum);
-				if (amps <= Tuning.BF_DETECTOR_AMPS) {
-					failedFor.put(at, 0.0);
-				} else if (failedFor.get(at) >= Tuning.BF_SECONDS) {
+				failure(at).step(amps > Tuning.BF_DETECTOR_AMPS, dt);
+				if (failure(at).reached(Tuning.BF_SECONDS)) {
 					// the timer runs out between solves too: a steady fault does not re-solve, so 50BF acts here as well as in protect()
 					tripBus(String.format("50BF BREAKER FAILURE: the feeder at %s failed to open on %,.0f A", at.toShortString(), amps));
-					failedFor.remove(at);
+					failures.remove(at);
 					CircuitManager.markDirty(level);
 					setChanged();
 					return;
@@ -272,6 +275,9 @@ public class BusRelayPanelBlockEntity extends BlockEntity implements CircuitPart
 				openedByUs.add(at);
 				lastTrip = "51 on the feeder at " + at.toShortString();
 				feederElement(at).reset();
+				if (b.failedToOpen()) {
+					failure(at).step(amps > Tuning.BF_DETECTOR_AMPS, 0);   // timed from this solve
+				}
 				CircuitManager.markDirty(level);
 				setChanged();
 			}
@@ -321,7 +327,7 @@ public class BusRelayPanelBlockEntity extends BlockEntity implements CircuitPart
 		openedByUs.clear();
 		elements.values().forEach(BusProtection.TimeElement::reset);
 		feederElements.values().forEach(dev.wildcatter.circuit.RelaySettings.Element::reset);
-		failedFor.clear();
+		failures.clear();
 		CircuitManager.markDirty(level);
 		setChanged();
 	}

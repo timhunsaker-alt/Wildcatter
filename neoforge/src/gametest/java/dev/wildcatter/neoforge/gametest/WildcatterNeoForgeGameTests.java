@@ -110,8 +110,11 @@ public class WildcatterNeoForgeGameTests {
 
 	/** The world rules' scenes (RuleScenes): each in a batch of its own, as it switches rules on and off. */
 	private static final java.util.Map<String, Consumer<GameTestHelper>> RULE_SCENES = RuleScenes.scenes();
-	/** The floodlight's scenes that set the clock or the world's standard (FloodlightScenes): each in a batch of its own. */
-	private static final java.util.Map<String, Consumer<GameTestHelper>> FLOODLIGHT_OWN_SCENES = FloodlightScenes.ownBatch();
+	/** Scenes that set something every circuit in the world feels (the clock, the standard, a deferred solve): each in a batch of its own. */
+	private static final java.util.Map<String, Consumer<GameTestHelper>> OWN_BATCH_SCENES = new java.util.LinkedHashMap<>(FloodlightScenes.ownBatch());
+	static {
+		OWN_BATCH_SCENES.putAll(UngroundedScenes.ownBatch());
+	}
 	/** Phases 17c, 19d, 16c2 and 16d2 (track w-17c): each scene in a batch of its own, with the world rules it names on. */
 	private static final java.util.Map<String, Consumer<GameTestHelper>> TRACK_17C_SCENES = new java.util.LinkedHashMap<>();
 	private static final java.util.Map<String, java.util.List<String>> TRACK_17C_RULES = new java.util.HashMap<>();
@@ -207,7 +210,7 @@ public class WildcatterNeoForgeGameTests {
 			OILFIELD_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 			OILFIELD_23_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 			RULE_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
-			FLOODLIGHT_OWN_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
+			OWN_BATCH_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 			RESIDENCE_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 			TRACK_17C_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
 			QUEST_SCENES.forEach((name, scene) -> helper.register(id(name), scene));
@@ -296,7 +299,7 @@ public class WildcatterNeoForgeGameTests {
 						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), 24000, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 60)));
 			}
-			for (String scene : FLOODLIGHT_OWN_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
+			for (String scene : OWN_BATCH_SCENES.keySet().stream().filter(WildcatterNeoForgeGameTests::only).toList()) {
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
 						new TestData<>(event.registerEnvironment(id("own_" + scene)), net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), 4000, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 40)));

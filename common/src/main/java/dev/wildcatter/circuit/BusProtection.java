@@ -43,20 +43,27 @@ public final class BusProtection {
 	public static final class TimeElement {
 		private final boolean veryInverse;
 		private double timer;
+		/** Times pickup at the last solve; 0 at or below it. */
+		private double last;
 
 		public TimeElement(boolean veryInverse) {
 			this.veryInverse = veryInverse;
 		}
 
-		/** Runs for {@code seconds} at {@code amps} against {@code pickup}; true once it trips. */
+		/**
+		 * After a solve that found {@code amps} against {@code pickup}, {@code seconds} after the last one; true once it trips. Those seconds
+		 * run at the last solve's current, so a fault counts no time from before the solve that first shows it ({@link RelayTimer}).
+		 */
 		public boolean step(double amps, double pickup, double timeDial, double seconds) {
 			double m = pickup <= 0 ? 0 : amps / pickup;
 			if (m <= 1.0) {
-				timer = 0;
+				reset();
 				return false;
 			}
-			double toTrip = veryInverse ? veryInverseSeconds(m, timeDial) : moderatelyInverseSeconds(m, timeDial);
-			timer += seconds / toTrip;
+			if (last > 1.0) {
+				timer += seconds / (veryInverse ? veryInverseSeconds(last, timeDial) : moderatelyInverseSeconds(last, timeDial));
+			}
+			last = m;
 			return timer >= 1.0;
 		}
 
@@ -67,6 +74,7 @@ public final class BusProtection {
 
 		public void reset() {
 			timer = 0;
+			last = 0;
 		}
 	}
 }

@@ -30,7 +30,7 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 	private String missing = "";
 	private List<BlockPos> parts = List.of();
 	/** 0 to 1: how far the time-overcurrent element has run toward a trip. */
-	private double timer;
+	private final dev.wildcatter.circuit.BusProtection.TimeElement element = new dev.wildcatter.circuit.BusProtection.TimeElement(false);   // moderately inverse
 	private boolean lockedOut;
 	private String lastTrip = "";
 	private double lineAmps;
@@ -106,7 +106,7 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 		}
 		lockedOut = true;
 		lastTrip = why;
-		timer = 0;
+		element.reset();
 		setChanged();
 	}
 
@@ -116,7 +116,7 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 			return;
 		}
 		lockedOut = false;
-		timer = 0;
+		element.reset();
 		feederTrip = "";
 		feederElement.reset();
 		for (net.minecraft.world.level.block.Block kind : new net.minecraft.world.level.block.Block[] {WildcatterBlocks.HV_BREAKER_3P, WildcatterBlocks.DIST_BREAKER_3P}) {
@@ -224,15 +224,11 @@ public class PowerTransformerBlockEntity extends TransformerBlockEntity {
 			}
 		}
 		lineAmps = highLineAmps(circuit);
-		double m = lineAmps / (fullLoadAmps() * Tuning.RELAY_51_PICKUP);
-		if (m > 1.0 && !lockedOut) {
-			double seconds = Tuning.RELAY_TIME_DIAL * (0.0515 / (Math.pow(m, 0.02) - 1.0) + 0.114);
-			timer += dt / seconds;
-			if (timer >= 1.0) {
-				tripBoth(String.format("time overcurrent (51): %.0f A, %.1fx the pickup", lineAmps, m));
-			}
-		} else {
-			timer = 0;
+		double pickup = fullLoadAmps() * Tuning.RELAY_51_PICKUP;
+		if (lockedOut) {
+			element.reset();
+		} else if (element.step(lineAmps, pickup, Tuning.RELAY_TIME_DIAL, dt)) {
+			tripBoth(String.format("time overcurrent (51): %.0f A, %.1fx the pickup", lineAmps, lineAmps / pickup));
 		}
 	}
 

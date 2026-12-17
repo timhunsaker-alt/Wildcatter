@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.LongSupplier;
 import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
 /**
@@ -71,13 +72,24 @@ public final class SolvePass<G> {
 	 * pass finishes. Returns how many were solved.
 	 */
 	public int run(long now, long budgetNanos, LongSupplier clock, ObjIntConsumer<G> solve) {
+		return run(now, budgetNanos, clock, solve, group -> false);
+	}
+
+	/** The same, leaving the groups {@code putOff} names for a later tick whatever the budget: the tests' stand-in for a busy server. */
+	public int run(long now, long budgetNanos, LongSupplier clock, ObjIntConsumer<G> solve, Predicate<G> putOff) {
 		long start = clock.getAsLong();
 		int solved = 0;
-		while (!groups.isEmpty()) {
+		int left = 0;
+		while (groups.size() > left) {
 			if (solved > 0 && clock.getAsLong() - start >= budgetNanos) {
 				break;
 			}
 			G group = groups.poll();
+			if (putOff.test(group)) {
+				groups.add(group);
+				left++;
+				continue;
+			}
 			int t = ticksFor(group, now);
 			solvedAt.put(key.applyAsLong(group), now);
 			solve.accept(group, t);

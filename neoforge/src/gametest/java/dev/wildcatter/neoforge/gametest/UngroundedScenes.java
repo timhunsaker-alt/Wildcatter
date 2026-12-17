@@ -46,6 +46,8 @@ import net.minecraft.world.level.block.Block;
  * <li>{@code ungrounded_mv_ground_no_bank}: a 4.16 kV phase to G: nothing trips, the other two phases read about 4.16 kV to earth.</li>
  * <li>{@code ungrounded_mv_ground_bank}: the same with the bank and the MV switchgear: about 400 A in its neutral, the feeder's 51N
  * trips within its 0.5 s, the bus stays up (DECIDED 12 (a)).</li>
+ * <li>{@code ungrounded_51n_deferred_solve} (a batch of its own): the same, the feeder closing onto the ground while its circuit's solve is
+ * put off as on a busy server: 51N still takes its full 0.5 s.</li>
  * <li>{@code ungrounded_bank_overduty}: the same with 51N off: the bank's resistor opens at its 10 s and says why.</li>
  * <li>{@code ungrounded_detector_lamps}: the backfed dry-type's 480 V delta with the ground detector: three lamps equal near 277 V; a ground
  * on A darkens A and brightens B and C; nothing trips; its PLC point reads GROUND FAULT.</li>
@@ -70,6 +72,13 @@ final class UngroundedScenes {
 		scenes.put("ungrounded_detector_lamps", h -> detector(h, false));
 		scenes.put("ungrounded_hrg_480", h -> detector(h, true));
 		scenes.put("unit_substation_delta_no_parallel", UngroundedScenes::noParallel);
+		return scenes;
+	}
+
+	/** A scene that puts a circuit's solves off: it runs in a batch of its own. */
+	static Map<String, Consumer<GameTestHelper>> ownBatch() {
+		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
+		scenes.put("ungrounded_51n_deferred_solve", UngroundedScenes::deferredSolve);
 		return scenes;
 	}
 
@@ -235,6 +244,61 @@ final class UngroundedScenes {
 	 */
 	static void groundWithBank(GameTestHelper helper, boolean withGround) {
 		String scene = withGround ? "ungrounded_mv_ground_bank" : "ungrounded_bank_overduty";
+		groundBus(helper, withGround);
+		SwitchgearSectionBlockEntity feeder = entity(helper, 21, U, -3, SwitchgearSectionBlockEntity.class);
+		SwitchgearSectionBlockEntity main = entity(helper, 22, U, -3, SwitchgearSectionBlockEntity.class);
+		startSets(helper, () -> helper.runAfterDelay(40, () -> {
+			String f = read(helper, 21, U, -3);
+			log(scene, "healthy | bus " + read(helper, 19, U, 0) + " | feeder " + f + " | bank " + bankAt(helper).inspect().getString());
+			check(helper, feeder.closed() && main.closed(), "the main and feeder 3 should be closed: " + f + " | " + read(helper, 22, U, -3));
+			check(helper, f.contains(withGround ? "51N 40 A 0.5 s" : "51N off"), "the feeder relay should show its 51N setting: " + f);
+			check(helper, !read(helper, 22, U, -3).contains("51N"), "the main has no 51N: " + read(helper, 22, U, -3));
+			wire(helper, WildcatterBlocks.MV_WIRE_HOT, 18, U + 3, -2, Conductor.G);   // the bare ground against the A wire
+			long at = helper.getLevel().getGameTime();
+			if (withGround) {
+				watchTrip(helper, scene, feeder, main, at, new double[1]);
+			} else {
+				watchOverduty(helper, scene, feeder, at, new double[1]);
+			}
+		}));
+	}
+
+	/** Ticks the circuit's solve is put off across the fault: more than 51N's whole 0.5 s, all of it before the feeder closes. */
+	private static final int DEFERRED_TICKS = 12;
+
+	/**
+	 * The same bus with the ground already standing on the open feeder's cable. The circuit's solve is put off as on a busy server
+	 * ({@link CircuitManager#deferPos}); after {@link #DEFERRED_TICKS} of that the feeder closes onto the ground, and the solve runs. That
+	 * first solve covers the time waited, but the fault has only just begun: 51N still takes its full 0.5 s.
+	 */
+	static void deferredSolve(GameTestHelper helper) {
+		String scene = "ungrounded_51n_deferred_solve";
+		groundBus(helper, true);
+		wire(helper, WildcatterBlocks.MV_WIRE_HOT, 18, U + 3, -2, Conductor.G);
+		SwitchgearSectionBlockEntity feeder = entity(helper, 21, U, -3, SwitchgearSectionBlockEntity.class);
+		SwitchgearSectionBlockEntity main = entity(helper, 22, U, -3, SwitchgearSectionBlockEntity.class);
+		feeder.operate();
+		startSets(helper, () -> helper.runAfterDelay(40, () -> {
+			check(helper, main.closed() && !feeder.closed() && !feeder.tripped(), "the main closed, feeder 3 open on the ground: " + read(helper, 21, U, -3) + " | " + read(helper, 22, U, -3));
+			check(helper, bankAt(helper).neutralAmps() < 1.0, "no ground on the bus yet: " + bankAt(helper).inspect().getString());
+			CircuitManager.deferPos = feeder.getBlockPos();
+			long deferred = CircuitManager.deferredTicks;
+			helper.runAfterDelay(DEFERRED_TICKS, () -> {
+				long waited = CircuitManager.deferredTicks - deferred;
+				boolean closed = feeder.operate();
+				CircuitManager.markDirty(helper.getLevel());
+				CircuitManager.deferPos = null;
+				long at = helper.getLevel().getGameTime();
+				log(scene, "feeder 3 closed onto the ground after the circuit's solve was put off on " + waited + " ticks");
+				check(helper, closed && feeder.closed(), "feeder 3 should close: " + read(helper, 21, U, -3));
+				check(helper, waited >= DEFERRED_TICKS - Tuning.SOLVE_INTERVAL, "the solve should have been put off: " + waited + " ticks");
+				watchTrip(helper, scene, feeder, main, at, new double[1]);
+			});
+		}));
+	}
+
+	/** The three-set bus, the bank, the lineup closed with its 51s at 600 A, and feeder 3's cable out with its bare A wire; {@code withGround}: its 51N on. */
+	private static void groundBus(GameTestHelper helper, boolean withGround) {
 		floor(helper, -2, -8, 30, 12);
 		threeSetBus(helper, 22);
 		bank(helper);
@@ -254,23 +318,9 @@ final class UngroundedScenes {
 			feeder.setGroundPickup(0);
 		}
 		CircuitManager.markDirty(helper.getLevel());
-		startSets(helper, () -> helper.runAfterDelay(40, () -> {
-			String f = read(helper, 21, U, -3);
-			log(scene, "healthy | bus " + read(helper, 19, U, 0) + " | feeder " + f + " | bank " + bankAt(helper).inspect().getString());
-			check(helper, feeder.closed() && main.closed(), "the main and feeder 3 should be closed: " + f + " | " + read(helper, 22, U, -3));
-			check(helper, f.contains(withGround ? "51N 40 A 0.5 s" : "51N off"), "the feeder relay should show its 51N setting: " + f);
-			check(helper, !read(helper, 22, U, -3).contains("51N"), "the main has no 51N: " + read(helper, 22, U, -3));
-			wire(helper, WildcatterBlocks.MV_WIRE_HOT, 18, U + 3, -2, Conductor.G);   // the bare ground against the A wire
-			long at = helper.getLevel().getGameTime();
-			if (withGround) {
-				watchTrip(helper, scene, feeder, main, at, new double[1]);
-			} else {
-				watchOverduty(helper, scene, feeder, at, new double[1]);
-			}
-		}));
 	}
 
-	/** Every 2 ticks until feeder 3 trips (at most 3 s): it should be its 51N, within its 0.5 s and a solve or two. */
+	/** Every 2 ticks until feeder 3 trips (at most 3 s): it should be its 51N, after its full 0.5 s and within a solve or two of it. */
 	private static void watchTrip(GameTestHelper helper, String scene, SwitchgearSectionBlockEntity feeder, SwitchgearSectionBlockEntity main, long at, double[] most) {
 		helper.runAfterDelay(2, () -> {
 			GroundingBankBlockEntity bank = bankAt(helper);
@@ -281,7 +331,7 @@ final class UngroundedScenes {
 				log(scene, String.format("tripped after %.2f s, bank neutral peak %.0f A | %s | main %s", seconds, most[0], f, read(helper, 22, U, -3)));
 				check(helper, f.contains("51N ground"), "feeder 3's 51N should trip it: " + f);
 				check(helper, near(most[0], Tuning.GROUNDING_BANK_AMPS, 0.10), "about 400 A in the bank's neutral: " + most[0]);
-				check(helper, seconds >= Tuning.RELAY_51N_SECONDS - 0.05 && seconds <= Tuning.RELAY_51N_SECONDS + 0.5, "51N is definite time, 0.5 s: " + seconds);
+				check(helper, seconds >= Tuning.RELAY_51N_SECONDS && seconds <= Tuning.RELAY_51N_SECONDS + 0.5, "51N is definite time, 0.5 s: " + seconds);
 				helper.runAfterDelay(20, () -> {
 					String bus = read(helper, 19, U, 0);
 					double[] v = phases(bus);

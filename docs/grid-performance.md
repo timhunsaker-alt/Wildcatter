@@ -100,6 +100,15 @@ With twenty 2,000-node meshes on one level, a pass used to take **112–118 ms i
 
 So a part's control that acts on each solve has to count in time, not in solves.
 
+A relay's timer has one more rule: it counts only from the solve that first shows the fault. The seconds a solve is told of are those
+since the group's last solve, and through them the circuit stood as that last solve found it. A fault placed between two solves, or just
+before a solve the budget put off, was not there for that time. So `circuit/RelayTimer` (51N, 50's operate time, 62BF) counts nothing on
+the first solve that shows its condition, and the inverse-time elements (`RelaySettings.Element`, `BusProtection.TimeElement`) run each
+interval at the current the solve before it found. Before 2026-12-17 they counted the whole interval at the new current: a feeder's 51N
+set to 0.5 s tripped after 0.40 s when its group's solve was deferred across the fault. A relay now trips at the first solve at or after
+its set time, never before it. `CircuitManager.deferPos` is the tests' hook that puts one group off as a busy server would
+(`ungrounded_51n_deferred_solve`).
+
 For example, the land rig's power management (`DriveLoad.nextLimit`) sheds load in steps of one solve interval, and it picks up at most one interval's worth per solve. It used to shed 15 % per solve. With solves 0.6 s apart, that shed too slowly against its 10 % a second pick-up, and a 500 kW set under the rig tripped on under-frequency. This was the client test's flaky landRig, 2026-12-06.
 
 ## Practical limits

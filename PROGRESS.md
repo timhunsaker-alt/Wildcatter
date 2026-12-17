@@ -2861,7 +2861,8 @@ true 2e-11), which the 1e-60 guard did not catch.
   - The floodlight has no shock, ground or over-voltage burnout of its own.
   - The 277 V tests feed it from a 480 V set's cable, not a panelboard branch.
   - `ungrounded_mv_ground_bank` can trip early (0.40 s against 0.45 s) when its group's solve is deferred across the fault: the 51N
-    timer counts the ticks since the last solve, some of them before the fault. Seen once in these runs; not changed here.
+    timer counts the ticks since the last solve, some of them before the fault. Seen once in these runs; not changed here. (Fixed in
+    backlog wave 1, below.)
 
 ## The land rig's top drive, drawn as an NOV TDS-10SH (2026-12-15, branch `top-drive-plan`; plan `docs/top-drive-plan.md`)
 - **Why:** the release trailer opens on the top drive turning the pipe at 120 rpm; the rig drew a 0.7 m box and a 0.16 m quill on
@@ -2978,3 +2979,23 @@ true 2e-11), which the 1e-60 guard did not catch.
   and each of the 22 wires gives its colour, as its item does.
 - **Known gap:** a block's name is asked without its state, so a wire stepped by hand to another conductor keeps the colour it was placed
   as (as the item it drops does); its readout names the conductor it carries.
+
+### Relay timers count from the solve that shows the fault (`W-51n-timer`)
+- **Cause:** a solve hands each relay the seconds since its group's last solve, and the timers added all of them at the current just
+  found, so the time before a fault counted as fault time: up to 4 ticks normally, more when the tick budget defers the group. 51N's 0.5 s
+  came out as 0.40 s under the full suite's load.
+- **Rule** (`docs/grid-performance.md`): through the seconds before a solve the circuit stood as the last solve found it. New
+  `circuit/RelayTimer` (definite time) counts nothing on the first solve that shows its condition; `RelaySettings.Element` and
+  `BusProtection.TimeElement` (inverse time) run each interval at the last solve's multiple of pickup.
+- **Fixed with it:** MV switchgear 51N, 51 and 50BF; breaker relay cabinet 51, 50's 5-cycle operate time (it was started and run out in
+  the same solve, so it opened at once) and 79's reset time (it counted the interval before the reclose); bus relay panel 51V, the
+  feeders' 51 and 50BF (which now reads this solve's current, whichever part is applied first); substation transformer 51 and its feeder
+  relay's 51.
+- **Tests:** `RelayTimerTest` (every fault tick against every deferral up to 2 s; the inverse elements through a deferred `SolvePass`;
+  a load over pickup, then a fault); `BusProtectionTest`. NeoForge `ungrounded_51n_deferred_solve`, in a batch of its own: the new hook
+  `CircuitManager.deferPos` puts the feeder's circuit off for 12 ticks, then the feeder closes onto a standing ground. On the old relay
+  code it tripped after 0.10 s; 51N must now take its full 0.5 s. `ungrounded_mv_ground_bank`'s lower bound is 0.5 s (it was 0.45).
+- **Not changed, the same habit:** the generators' frequency-band trip (`CircuitManager.stepFrequency`), the BESS inverter's
+  undervoltage, loss-of-grid and reclose timers, the rectifiers' overcurrent (`DcSupply`), motor starters and drives, the transfer
+  switch's timers, and the heat models (cable, breaker, clamp and grounding-bank I²t). Each can count up to one solve interval (more
+  when deferred) too much.

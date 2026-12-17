@@ -39,6 +39,7 @@ public final class CircuitManager {
 		ISLANDS.clear();
 		PASSES.clear();
 		GROUP_SOLVED.clear();
+		deferPos = null;
 	}
 
 	private static final class Island {
@@ -102,7 +103,8 @@ public final class CircuitManager {
 			PASSES.put(dim, pass);
 		}
 		SolvePass<List<BlockPos>> running = pass;
-		running.run(now, Tuning.SOLVE_BUDGET_NANOS, System::nanoTime, (group, ticks) -> solveGroup(level, group, ticks, running.live));
+		running.run(now, Tuning.SOLVE_BUDGET_NANOS, System::nanoTime, (group, ticks) -> solveGroup(level, group, ticks, running.live),
+				group -> deferPos != null && group.contains(deferPos));
 		if (running.done()) {
 			PASSES.remove(dim);
 			GROUP_SOLVED.put(dim, running.solvedAt());
@@ -111,6 +113,13 @@ public final class CircuitManager {
 			deferredTicks++;
 		}
 	}
+
+	/**
+	 * Test hook: while set, the group holding this position is put off from tick to tick, as a busy server's tick budget puts one off. Its
+	 * pass waits for it, and so does every other circuit's next solve: a scene that sets it runs in a batch of its own. Null (the
+	 * default) puts nothing off.
+	 */
+	public static volatile BlockPos deferPos;
 
 	/** Ticks on which a pass ran out of its time budget and left groups for the next tick: the game test can read it. */
 	public static volatile long deferredTicks;

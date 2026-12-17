@@ -45,8 +45,8 @@ public class BreakerRelayCabinetBlockEntity extends BlockEntity implements Circu
 	private String lastTrip = "";
 	private double hertz = ElectricalStandard.active().hertz();
 	private double amps;
-	/** Seconds until 50's trip opens the breaker, from the solve it picked up in; -1 when it has not picked up. */
-	private double fiftyIn = -1;
+	/** How long 50 has been picked up, and the most it has seen: its trip opens the breaker after its operate time. */
+	private final dev.wildcatter.circuit.RelayTimer fifty = new dev.wildcatter.circuit.RelayTimer();
 	private double fiftyAmps;
 	private final dev.wildcatter.circuit.RelaySettings.Element element = new dev.wildcatter.circuit.RelaySettings.Element();
 
@@ -160,37 +160,18 @@ public class BreakerRelayCabinetBlockEntity extends BlockEntity implements Circu
 	}
 
 	/**
-	 * 50: at 8 x the pickup it picks up on the solve the fault appears in, and the breaker opens after the relay's operate time and its own
-	 * interrupting time ({@link Tuning#FAULT_CLEARING_CYCLES}, 5 cycles: 83 ms at 60 Hz, 100 ms at 50 Hz). The fault current flows for
-	 * that long, so a reclose onto a standing fault is seen: the breaker closes, the fault draws, and it opens again (Wave A).
+	 * 50, then 81U on a 12.47 kV breaker, then 51. 50 picks up at 8 x the pickup on the solve the fault appears in, and the breaker opens after
+	 * the relay's operate time and its own interrupting time ({@link Tuning#FAULT_CLEARING_CYCLES}, 5 cycles: 83 ms at 60 Hz, 100 ms at 50
+	 * Hz), at the first solve past it. The fault current flows for that long, so a reclose onto a standing fault is seen: the breaker closes,
+	 * the fault draws, and it opens again (Wave A). If the fault goes first, 50 drops out.
 	 */
-	@Override
-	public boolean protect(Circuit circuit, int ticks) {
-		BreakerBlockEntity b = breaker();
-		if (b == null || !b.closed()) {
-			fiftyIn = -1;
-			return false;
-		}
-		double now = b.mostAmps(circuit);
-		if (settings.instantaneous() > 0 && now > settings.instantaneous() * pickup()) {
-			if (fiftyIn < 0) {
-				fiftyIn = Tuning.FAULT_CLEARING_CYCLES / circuit.hertz();
-			}
-			fiftyAmps = Math.max(fiftyAmps, now);
-		} else {
-			fiftyIn = -1;   // 50 drops out: the fault went before the breaker opened
-			fiftyAmps = 0;
-		}
-		return false;
-	}
-
-	/** 81U on a 12.47 kV breaker, then 51. */
 	@Override
 	public void apply(Circuit circuit, int ticks) {
 		hertz = circuit.hertz();
 		double dt = ticks / 20.0;
 		BreakerBlockEntity b = breaker();
-		if (b != null && !b.closed() && reclosingIn >= 0) {
+		boolean wasOpen = b != null && !b.closed();   // as this solve found it
+		if (wasOpen && reclosingIn >= 0) {
 			// 79: the open interval runs, then the shot recloses the breaker
 			reclosingIn -= dt;
 			if (reclosingIn <= 0) {
@@ -206,9 +187,11 @@ public class BreakerRelayCabinetBlockEntity extends BlockEntity implements Circu
 		if (b == null || !b.closed()) {
 			amps = 0;
 			element.reset();
+			fifty.reset();
+			fiftyAmps = 0;
 			return;
 		}
-		if (shotsUsed > 0) {
+		if (shotsUsed > 0 && !wasOpen) {
 			closedFor += dt;
 			if (closedFor >= Tuning.RECLOSE_RESET_SECONDS) {
 				shotsUsed = 0;   // held closed through the reset time: the fault was temporary, and the sequence starts over
@@ -216,15 +199,15 @@ public class BreakerRelayCabinetBlockEntity extends BlockEntity implements Circu
 			}
 		}
 		amps = b.mostAmps(circuit);
-		if (fiftyIn >= 0) {
-			fiftyIn -= dt;
-			if (fiftyIn <= 1e-9) {
-				double seen = fiftyAmps;
-				fiftyIn = -1;
-				fiftyAmps = 0;
-				trip(b, String.format("50 instantaneous, %,.0f A", seen), true);
-				return;
-			}
+		boolean heavy = settings.instantaneous() > 0 && amps > settings.instantaneous() * pickup();
+		fifty.step(heavy, dt);
+		fiftyAmps = heavy ? Math.max(fiftyAmps, amps) : 0;
+		if (fifty.reached(Tuning.FAULT_CLEARING_CYCLES / circuit.hertz())) {
+			double seen = fiftyAmps;
+			fifty.reset();
+			fiftyAmps = 0;
+			trip(b, String.format("50 instantaneous, %,.0f A", seen), true);
+			return;
 		}
 		double shed = ElectricalStandard.active().loadShedHertz();
 		if (distribution(b) && hertz < shed) {

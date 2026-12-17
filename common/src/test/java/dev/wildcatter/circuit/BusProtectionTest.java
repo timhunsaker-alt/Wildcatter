@@ -40,9 +40,11 @@ class BusProtectionTest {
 	void aTimeElementRunsOverPickupAndResetsBelowIt() {
 		BusProtection.TimeElement e = new BusProtection.TimeElement(false);
 		double toTrip = BusProtection.moderatelyInverseSeconds(4, 1);
+		assertFalse(e.step(4000, 1000, 1, toTrip * 2));   // the solve that first shows it: those seconds were before it
 		assertFalse(e.step(4000, 1000, 1, toTrip * 0.6));
 		assertFalse(e.step(500, 1000, 1, 0.05));          // the overload passes: it resets
 		assertEquals(0, e.progress(), 1e-9);
+		assertFalse(e.step(4000, 1000, 1, toTrip * 2));
 		assertFalse(e.step(4000, 1000, 1, toTrip * 0.6));
 		assertTrue(e.step(4000, 1000, 1, toTrip * 0.5));
 	}
