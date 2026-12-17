@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.11.1 (2026-12-17): a quicker start, and the keys work again
+
+### Starting the game
+- **The game starts much faster than with 0.11.0.** Each pipe, valve and gas line has 4,096 possible states, and the game worked out the
+  outline of every one again and again while it loaded. The 64 different outlines are now made once and shared.
+- On a test server with Farmings, Tailings and about 20 other mods, the start went from about 50 seconds to about 12.
+- Pipes look, join and feel exactly as before.
+
+### Keys
+Minecraft 26.3 numbers its keys differently, and three screens still used the old numbers. Keys did nothing there, or the wrong key worked.
+- **PLC editor:** Enter, Tab, Backspace, Delete, the arrows, Home, End, Page Up and Page Down work again, and so do undo, redo, copy, cut,
+  paste and select all, with Ctrl or Cmd. In the ladder and block diagrams, Delete and Backspace remove a part and the arrows scroll.
+- **Quest book:** the left and right arrows turn the page.
+- **Choke panel:** O opens the choke and C closes it. The right arrow and F10 no longer move it by mistake.
+
+Worlds from 0.11.0 load as they are.
+
 ## v0.11.0 (2026-12-12): real ports, the pipe wrench, cable short-circuit ratings
 
 ### Cable short circuits (Tim chose "Fix both", 2026-12-06)

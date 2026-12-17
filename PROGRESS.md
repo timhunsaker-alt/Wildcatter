@@ -2677,3 +2677,17 @@ true 2e-11), which the 1e-60 guard did not catch.
   `mv_span_flashover` (its known full-suite flake, "no spans"; it passes alone); `big_radial_grid_solves` median 10.57 ms at 9,036
   nodes; Fabric client suite passed (3 h 15 min).
 - Docs: ELECTRICAL_MODEL (Solver: the floating-island rule), grid-performance.md, CHANGELOG.
+
+## 0.11.1: startup time and key numbers (2026-12-17; branch `release-0.11.1`, from tag v0.11.0)
+- **Pipe shapes** (`PipeBlock.getShape`): the outline depends only on which sides are connected, so 64 shapes per pipe size are built once
+  (`SHAPES`, `BIG_SHAPES`, a bit per `Direction` ordinal) and shared by all 4,096 states. Before, `Shapes.or` ran on every call, and the
+  game asks about 20 times a state when a block is registered.
+  - Main-thread CPU time from launch to the server's start, Fabric server with both add-ons and the pack's mods, same machine: 50.9 and
+    47.6 s before, 9.4 and 8.8 s after (wall 54 and 51 s, then 12 and 11 s).
+  - Other uncached shapes: `ControlCableBlock` (64 states) does not show in a flight recording of the start, so it is left alone.
+- **Keys:** `PlcScreen`, `QuestScreen` and `ChokePanelScreen` compare with `InputConstants.KEY_*`; letter shortcuts go by
+  `shortcutKey()` (the layout's letter) with Ctrl or Cmd of either side.
+- **Tests:** NeoForge `pipe_shapes` (every state of every pipe block against a box-by-box rebuild, and shapes shared); Fabric client
+  `keys` (presses the keys through `KeyboardHandler.keyPress` in all three screens).
+- **Not changed:** `PlcScreen` never starts Minecraft's text input (`TextInputManager`), so SDL's text input is off while the code editor is
+  open.
