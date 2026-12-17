@@ -367,6 +367,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			if (only("ungrounded")) {
 				ungrounded(context, server);
 			}
+			if (only("toolIcons")) {
+				toolIcons(context, server);   // the pipe wrench's and the terminal screwdriver's icons (docs/wrench.md)
+			}
 			if (only("terminations")) {
 				terminations(context, server);   // Phase 24b (Tim, 2026-12-14)
 			}
@@ -381,6 +384,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			}
 			if (only("flareAtNight")) {
 				flareAtNight(context, server);   // docs/yard-light-and-flare-light-plan.md, part 2 (Tim, 2026-12-15)
+			}
+			if (only("keys")) {   // the PLC editor, the quest book and the choke panel from the keyboard
+				new KeyClientScenes(context, server, up).keys();
 			}
 			fieldManual(server);
 		}
@@ -968,6 +974,9 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		server.runCommand("tp @p 23.5 " + up + " " + (z - 4) + " 0 8");   // from the north, onto the fronts of the unit and the bank
 		context.waitTicks(20);
 		context.takeScreenshot("wildcatter-ungrounded-unit-and-bank");
+		server.runCommand("tp @p 22.28 " + up + " " + (z + 3.3) + " 0 -24");   // close up to the transformer's delta-wye nameplate, under its gauges
+		context.waitTicks(20);
+		context.takeScreenshot("wildcatter-delta-wye-nameplate");
 		// ---- breaking one cell takes the whole unit
 		for (BlockPos main : new BlockPos[] {unit, bank, hrg}) {
 			java.util.List<BlockPos> all = cells.apply(main);
@@ -980,6 +989,42 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		server.computeOnServer(srv -> srv.overworld().destroyBlock(new BlockPos(14, up, z), true));
 		check(isAir(server, 14, up, z), "the detector should break");
 		System.out.println("[wildcatter-test] ungrounded ok");
+	}
+
+	/**
+	 * The pipe wrench and the terminal screwdriver (docs/wrench.md) as a player sees them: each in the hand with both in the hotbar, then
+	 * both in the inventory's slots, an iron pickaxe beside them for scale.
+	 */
+	private void toolIcons(ClientGameTestContext context, TestServerContext server) {
+		boolean creative = server.computeOnServer(srv -> srv.getPlayerList().getPlayers().get(0).isCreative());
+		server.runCommand("gamemode survival @p");   // the survival inventory, not the creative tabs
+		server.runCommand("tp @p 12 " + up + " -17040 0 0");
+		server.runCommand("clear @p");
+		String[] items = {"wildcatter:pipe_wrench", "wildcatter:terminal_screwdriver", "minecraft:iron_pickaxe"};
+		for (int i = 0; i < items.length; i++) {
+			server.runCommand("item replace entity @p hotbar." + i + " with " + items[i]);
+			server.runCommand("item replace entity @p inventory." + (9 + i) + " with " + items[i]);
+		}
+		context.waitTicks(40);
+		for (String name : new String[] {"pipe_wrench", "terminal_screwdriver"}) {
+			boolean there = context.computeOnClient(client -> client.getResourceManager()
+					.getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("wildcatter", "textures/item/" + name + ".png")).isPresent());
+			check(there, "the icon of " + name + " should be in the jar");
+		}
+		context.getInput().pressKey(o -> o.keyHotbarSlots[0]);
+		context.waitTicks(60);   // the item's name over the hotbar fades
+		context.takeScreenshot("wildcatter-pipe-wrench-in-hand");
+		context.getInput().pressKey(o -> o.keyHotbarSlots[1]);
+		context.waitTicks(60);
+		context.takeScreenshot("wildcatter-terminal-screwdriver-in-hand");
+		context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+		context.waitTicks(10);
+		context.takeScreenshot("wildcatter-tool-icons-inventory");
+		context.setScreen(() -> null);
+		context.getInput().pressKey(o -> o.keyHotbarSlots[0]);
+		server.runCommand("clear @p");
+		server.runCommand("gamemode " + (creative ? "creative" : "survival") + " @p");
+		System.out.println("[wildcatter-test] toolIcons ok");
 	}
 
 	/**

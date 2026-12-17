@@ -337,7 +337,8 @@ if os.path.isdir("art/final"):
 			continue
 		kind = "item" if f in ("power_meter.png", "field_manual.png", "seismograph.png", "crude_oil_bucket.png", "plastic_sheet.png", "diesel_bucket.png", "steel_ingot.png",
 		"engine_block_casting.png", "piston.png", "crankshaft.png", "cylinder_head.png", "fuel_injector.png", "spark_plug.png", "stator_winding.png", "rotor_field.png", "exciter.png",
-		"branch_breaker.png", "gfci_breaker.png", "panelboard_breaker.png", "fuse_class_j.png", "fuse_e.png", "grounding_set.png") else "block"
+		"branch_breaker.png", "gfci_breaker.png", "panelboard_breaker.png", "fuse_class_j.png", "fuse_e.png", "grounding_set.png",
+		"pipe_wrench.png", "terminal_screwdriver.png") else "block"
 		shutil.copy(f"art/final/{f}", f"{ASSETS}/textures/{kind}/{f}")
 # the materials the true-scale models are drawn in (tools/process_materials.py, tools/models/)
 if os.path.isdir("art/final/mat"):

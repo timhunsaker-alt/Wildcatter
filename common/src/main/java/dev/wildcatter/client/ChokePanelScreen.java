@@ -1,5 +1,6 @@
 package dev.wildcatter.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.wildcatter.control.PlcNet;
 import dev.wildcatter.platform.Platform;
 import java.util.ArrayList;
@@ -120,11 +121,11 @@ public class ChokePanelScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-		if (event.key() == 79) {
+		if (event.key() == InputConstants.KEY_O) {
 			setJog(1);
 			return true;
 		}
-		if (event.key() == 67) {
+		if (event.key() == InputConstants.KEY_C) {
 			setJog(-1);
 			return true;
 		}
@@ -133,7 +134,7 @@ public class ChokePanelScreen extends Screen {
 
 	@Override
 	public boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
-		if (event.key() == 79 || event.key() == 67) {
+		if (event.key() == InputConstants.KEY_O || event.key() == InputConstants.KEY_C) {
 			setJog(0);
 			return true;
 		}

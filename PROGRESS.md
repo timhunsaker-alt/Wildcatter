@@ -1489,11 +1489,9 @@ sized for a 40-pot line.
 
 ## Known gaps
 Brought up to date on 2026-12-17: what later phases built is struck from each entry.
-- Four script-drawn textures are left in the jar, all until Ludo art is made: the two wrench icons (next entry), and Phase 24c's
-  `block/mat/decal_nameplate_delta_wye_placeholder` and `block/mat/mat_bulb_dim_placeholder` (tools/models/ungrounded.py).
-- Pipe wrench and terminal screwdriver (2026-12-02, docs/wrench.md): the two item icons are placeholders drawn by script,
-  `pipe_wrench_placeholder` and `terminal_screwdriver_placeholder` (tools/wrench_assets.py), until Ludo art is made. Instrument air
-  tubing and network cable take no blind.
+- Pipe wrench and terminal screwdriver (2026-12-02, docs/wrench.md): instrument air tubing and network cable take no blind.
+- Decals across a block boundary (2026-12-17): a nameplate, sign or gauge that crosses one is drawn twice, squashed, once on each side
+  (`tools/models/mlib.py`; 131 decals in 91 models, the delta-wye unit's nameplates among them).
 - Circuit size limit 12,000 (2026-12-02): a radial grid in game costs about 1 µs a node, against 0.13 µs in the benchmark's feeders, so one
   9,000-node group takes about 10 ms, the whole tick budget (`big_radial_grid_solves`, 9,036 nodes). Profiling it is in ROADMAP Ideas.
 - Phase 23 (oilfield follow-ons): the six new item icons are Ludo art (3 credits); the parts are true-size models in existing
@@ -2725,9 +2723,8 @@ true 2e-11), which the 1e-60 guard did not catch.
   10 %, NEUTRAL A scale 0-10 A, 51N steps, lamp brightness bands, detector box size, recipes, the quest. The plan's
   "3·I0 = V_LN / (R + Z0)" is corrected to the textbook form.
 - Runs (2026-12-14): build (494 unit tests, 0 failures); NeoForge 192/194 (16 min 40 s), the two failures `big_radial_grid_solves` (solve timing, 20 ms over 15 ms) and `blowout` both passed on a rerun; Fabric client suite passed (3 h 16 min), `ungrounded` included.
-- Known gaps: placeholder textures `block/mat/decal_nameplate_delta_wye_placeholder` (the delta-wye nameplate) and
-  `block/mat/mat_bulb_dim_placeholder` (a dim lamp lens), drawn by `tools/models/ungrounded.py`; the bank, HRG cabinet and detector
-  use the existing materials until their Ludo art is processed. The lamps are not emissive. 51N's 0.5 s is fixed (not stepped).
+- Known gaps: the bank, HRG cabinet and detector use the existing materials (the delta-wye nameplate and the dim lamp lens are Ludo
+  art since 2026-12-17). The lamps are not emissive. 51N's 0.5 s is fixed (not stepped).
 
 ## Phase 24b: cable terminations and the riser guard (2026-12-14, branch `phase24b`; plan `docs/phase24b-build-plan.md`)
 - **DECIDED 6 (b) (Tim, 2026-12-14):** the riser guard is appearance only: insulated cable never shocks in Wildcatter, so it changes
@@ -3055,6 +3052,19 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
 - docs/phase25-real-nozzles.md, marked **DRAFT for approval**: the decided rule settles 13 parts; 15 are exceptions with a proposed face and
   the reason. No 25b code.
 
+### Art for the last four placeholders (`W-art-placeholders`)
+- **Chosen (Tim, 2026-12-17):** candidate A for each: the pipe wrench and terminal screwdriver icons, the delta-wye nameplate and the dim
+  lamp lens. No `*_placeholder` texture is left in the jar.
+- **Sources** in `art/source` (`pipe_wrench`, `terminal_screwdriver`, `decal_nameplate_delta_wye`, `mat_bulb_dim`), their prompts in
+  PROMPTS.md. `process_art.py` makes the two icons, with a hard edge for the extruded item in the hand; `process_materials.py` makes the
+  nameplate (the whole picture) and the lens (seamless, at 68 % of the picture's tone).
+- `tools/wrench_assets.py` and `tools/models/ungrounded.py` no longer draw anything; they and the models use the final names. The full
+  generator was not run on the branch: it rewrites about 650 other files. In a scratch copy it leaves these files as committed.
+- **Tests:** Fabric `toolIcons` (new; `ports` in tools/scenes.py) and a close-up of the nameplate in `ungrounded`.
+- **Found while looking (not new, not fixed):** a decal that crosses a block boundary shows its whole picture once on each side of it.
+  Both of the delta-wye unit's nameplates cross one, so each shows as two squashed copies, as the placeholder did. `tools/models/mlib.py`
+  cuts the box there but gives each half the whole picture; 131 decals in 91 models are cut this way. Listed in Known gaps.
+
 ### Runs (wave 1)
 - Unit tests: 513, 2 skipped (the benchmarks), none failed. `build` passes.
 - NeoForge, targeted (`ports`, `distribution`, `cables`, `protection`, `cable_overload_still_burns`): 69 of 69. The first run failed
@@ -3079,8 +3089,38 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
   buildingGear, landRig, gasTurbine, peaker, busProtection, switchgear, panels, ats, ungrounded. Each passes. The first run stopped at
   gensetParts and three more at substationParts, because their lists left out `lowVoltageLoop` and the test player died of its camera falls
   (docs/targeted-tests.md); with it in the list they pass.
+- After the art: `build` passes (521 unit tests, 2 skipped, none failed). Fabric client, targeted: lowVoltageLoop, ungrounded, toolIcons:
+  all pass. Looked at: both icons in the hand, the hotbar and the inventory; the nameplate close up; the detector healthy (three amber
+  lenses) and with A grounded (one dark, two bright). Every texture and model a Wildcatter model names is there, and neither jar has a
+  `*_placeholder` file.
 - **Still to run before this goes to master:** the full NeoForge and Fabric suites. They have not been run on this branch, and
   docs/phase25-real-nozzles.md makes both the done condition for 25a.
+
+## 0.11.1: startup time and key numbers (2026-12-17; branch `release-0.11.1`, from tag v0.11.0)
+
+**Added to 0.11.1 after the fixes above (Tim, popup 2026-12-17: "Add to 0.11.1"): a server crash.** A solve pass keeps its groups while the
+world changes, so a relay could ask `Circuit.current` for branch ids of another circuit (`IndexOutOfBoundsException` in
+`PhasorSolver.current`). `BreakerBlockEntity.mostAmps`, `MultiCableBlockEntity.groundAmps`, `GenBreakerBlockEntity.phaseAmps` and the
+switchgear section's two now read 0 for a circuit the block was not built into. Found by Wave 1's full NeoForge suite (transformer relay) and,
+on 2026-12-15, in the switchgear lineup. Scene `relay_asks_another_circuit`.
+
+**And typing in the PLC code editor (Tim, popup 2026-12-17: "Add to 0.11.1").** Minecraft 26.3 asks SDL for typed letters only while something
+has text input on (`TextInputManager`); `EditBox` does that for itself, the code editor did not. `PlcScreen.textInput` keeps it on while the
+editor has the keyboard. The `keys` scene asks SDL whether it is on. Also checked on the release jars of both loaders on a Mac (2026-12-17): two
+lines of code, Enter, Backspace and Escape, sent as the system's own key events (by key code, into the game's event queue, so SDL and
+Minecraft handle them as a keyboard's), came out exactly; with 0.11.0 the same keys typed nothing. The test window was told it had the
+keyboard, as it was not the front app. Still to do: a line typed by hand.
+
+- **Pipe shapes** (`PipeBlock.getShape`): the outline depends only on which sides are connected, so 64 shapes per pipe size are built once
+  (`SHAPES`, `BIG_SHAPES`, a bit per `Direction` ordinal) and shared by all 4,096 states. Before, `Shapes.or` ran on every call, and the
+  game asks about 20 times a state when a block is registered.
+  - Main-thread CPU time from launch to the server's start, Fabric server with both add-ons and the pack's mods, same machine: 50.9 and
+    47.6 s before, 9.4 and 8.8 s after (wall 54 and 51 s, then 12 and 11 s).
+  - Other uncached shapes: `ControlCableBlock` (64 states) does not show in a flight recording of the start, so it is left alone.
+- **Keys:** `PlcScreen`, `QuestScreen` and `ChokePanelScreen` compare with `InputConstants.KEY_*`; letter shortcuts go by
+  `shortcutKey()` (the layout's letter) with Ctrl or Cmd of either side.
+- **Tests:** NeoForge `pipe_shapes` (every state of every pipe block against a box-by-box rebuild, and shapes shared); Fabric client
+  `keys` (presses the keys through `KeyboardHandler.keyPress` in all three screens).
 
 ## `oil_mud`'s timeout: the rig trips its generator set (2026-12-17; branch `oil-mud-check`)
 `oil_mud` timed out now and then from 0.10.2 on and was noted as flaky. Repeated with a timeline, it is a fault in the mod, **not fixed

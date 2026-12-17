@@ -1,6 +1,6 @@
 """Phase 24c, ungrounded systems (docs/phase24c-build-plan.md, docs/multiblocks/grounding-bank.md, padmount.md), each drawn facing north:
 - unit_substation_delta, 4 x 3 x 2: the unit substation's lineup with a delta 4.16 kV primary; the same looks, its nameplate the
-  delta-wye one (a placeholder decal);
+  delta-wye one;
 - grounding_bank_mv, 2 x 2 x 1: the zig-zag grounding transformer's tank (Z, the west column, its bushings on the roof) and the
   neutral grounding resistor's louvred box (R, the east column) on one base, the neutral bus between them;
 - hrg_480, 1 x 2 x 1 (and hrg_480_alarm): the high-resistance grounding cabinet 0.6 m wide, 1.9 m tall and 0.5 m deep, its
@@ -18,28 +18,9 @@ import unit_substation as us
 TEX = dict(g.TEX)
 TEX.update({
 	"louvre": "block/mat/mat_enclosure_louvre",
-	"deltaplate": "block/mat/decal_nameplate_delta_wye_placeholder",
-	"dim": "block/mat/mat_bulb_dim_placeholder",
+	"deltaplate": "block/mat/decal_nameplate_delta_wye",
+	"dim": "block/mat/mat_bulb_dim",
 })
-
-
-def placeholders():
-	"""Placeholder textures drawn by script (PROGRESS.md, Known gaps): the delta-wye nameplate and a dimly lit lamp lens."""
-	from PIL import Image, ImageDraw, ImageEnhance
-	root = os.path.join(mlib.ASSETS, "textures")
-	plate = Image.open(os.path.join(root, "block/mat/decal_nameplate.png")).convert("RGBA")
-	d = ImageDraw.Draw(plate)
-	w, h = plate.size
-	k = w / 16
-	d.polygon([(2 * k, 11 * k), (5 * k, 5 * k), (8 * k, 11 * k)], outline=(30, 30, 30, 255))            # the delta
-	for end in ((10 * k, 5 * k), (14 * k, 5 * k), (12 * k, 11 * k)):                                    # the wye
-		d.line([(12 * k, 8 * k), end], fill=(30, 30, 30, 255), width=max(1, int(k / 2)))
-	plate.save(os.path.join(root, "block/mat/decal_nameplate_delta_wye_placeholder.png"))
-	lit = Image.open(os.path.join(root, "block/mat/mat_bulb_lit.png")).convert("RGBA")
-	ImageEnhance.Brightness(lit).enhance(0.45).save(os.path.join(root, "block/mat/mat_bulb_dim_placeholder.png"))
-
-
-placeholders()
 
 
 # ---- the delta-wye unit substation: the unit substation's drawing with its nameplate swapped ------------------------------------------
