@@ -52,7 +52,7 @@ public final class BusProtection {
 
 		/**
 		 * After a solve that found {@code amps} against {@code pickup}, {@code seconds} after the last one; true once it trips. Those seconds
-		 * run at the last solve's current, so a fault counts no time from before the solve that first shows it ({@link RelayTimer}).
+		 * run at the smaller of the currents the two solves found, as {@link RelaySettings.Element#step} does.
 		 */
 		public boolean step(double amps, double pickup, double timeDial, double seconds) {
 			double m = pickup <= 0 ? 0 : amps / pickup;
@@ -61,7 +61,8 @@ public final class BusProtection {
 				return false;
 			}
 			if (last > 1.0) {
-				timer += seconds / (veryInverse ? veryInverseSeconds(last, timeDial) : moderatelyInverseSeconds(last, timeDial));
+				double through = Math.min(last, m);
+				timer += seconds / (veryInverse ? veryInverseSeconds(through, timeDial) : moderatelyInverseSeconds(through, timeDial));
 			}
 			last = m;
 			return timer >= 1.0;

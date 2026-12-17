@@ -2,9 +2,10 @@ package dev.wildcatter.circuit;
 
 /**
  * A relay's time delay (51N's definite time, 50's operate time, 62BF): it runs while its condition holds, from the solve that first
- * shows it. The seconds a solve is given are those since the last one, and over them the circuit stood as the last solve found it: a fault
- * placed between two solves, or before a solve the tick budget put off, must not be timed from before it began. So time counts only
- * when the last solve already showed the condition. Plain Java, so it is unit-tested without Minecraft.
+ * shows it. The seconds a solve is given are those since the last one, and the circuit may have changed at any moment in them: a fault
+ * placed between two solves, or before a solve the tick budget put off, must not be timed from before it began, nor one a breaker has
+ * cleared from after it went. So time counts only between two solves that both show the condition. Plain Java, so it is unit-tested
+ * without Minecraft.
  */
 public final class RelayTimer {
 	/** Ticks added up as seconds miss a limit by rounding alone. */

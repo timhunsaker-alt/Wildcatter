@@ -248,8 +248,9 @@ public final class RelaySettings {
 		private double last;
 
 		/**
-		 * After a solve that found {@code amps}, {@code seconds} after the last one; true once it trips. The current that flowed over those
-		 * seconds is the last solve's, so they run at that: a fault counts no time from before the solve that first shows it ({@link RelayTimer}).
+		 * After a solve that found {@code amps}, {@code seconds} after the last one; true once it trips. Those seconds run at the smaller of
+		 * the currents the two solves found: a fault counts no time from before the solve that first shows it, and none after one that shows
+		 * it cleared, with only a load over pickup left ({@link RelayTimer}).
 		 */
 		public boolean step(double amps, int pickup, Curve curve, double dial, double seconds) {
 			double m = pickup <= 0 ? 0 : amps / pickup;
@@ -258,7 +259,7 @@ public final class RelaySettings {
 				return false;
 			}
 			if (last > 1.0) {
-				timer += seconds / curve.seconds(last, dial);
+				timer += seconds / curve.seconds(Math.min(last, m), dial);
 			}
 			last = m;
 			return timer >= 1.0;

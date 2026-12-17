@@ -24,16 +24,18 @@ public final class StatorHeating {
 
 	/**
 	 * After a solve that found {@code phaseAmps}, {@code seconds} after the last one; true once a phase has reached its limit. Each phase
-	 * heats or cools for those seconds at the last solve's current, so a fault counts no time from before the solve that first shows it, as
-	 * the feeder relays it is coordinated with ({@link RelayTimer}).
+	 * heats or cools for those seconds at the smaller of the currents the two solves found, as the feeder relays it is coordinated with run
+	 * ({@link RelayTimer}): a fault counts no time from before the solve that first shows it, and none after the last one that does, so a
+	 * machine never trips on a fault a relay has already cleared.
 	 */
 	public boolean step(double[] phaseAmps, double ratedPhaseAmps, double seconds) {
 		boolean over = false;
 		hottestRatio = 0;
 		for (int k = 0; k < 3; k++) {
 			double r = phaseAmps[k] / ratedPhaseAmps;
-			if (last[k] > 1.0) {
-				heat[k] += (last[k] * last[k] - 1.0) * seconds / Tuning.STATOR_I2T_SECONDS;
+			double through = Math.min(last[k], r);
+			if (through > 1.0) {
+				heat[k] += (through * through - 1.0) * seconds / Tuning.STATOR_I2T_SECONDS;
 			} else {
 				heat[k] = Math.max(0, heat[k] - seconds / Tuning.STATOR_COOL_SECONDS);
 			}

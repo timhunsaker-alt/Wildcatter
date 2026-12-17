@@ -17,6 +17,7 @@ import dev.wildcatter.block.GasTurbineBlockEntity;
 import dev.wildcatter.block.MultiCableBlockEntity;
 import dev.wildcatter.block.PowerTransformerBlockEntity;
 import dev.wildcatter.block.StorageTankBlockEntity;
+import dev.wildcatter.circuit.CircuitManager;
 import dev.wildcatter.fluid.Product;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -37,6 +38,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
  * breaker and the turbine stay on, and the cable is whole.</li>
  * <li>A fault further out, past the pad-mount at the feeder's end and its 480 V three-pole breaker, is cleared by that breaker alone:
  * neither of the yard's relays trips.</li>
+ * <li>{@code feeder_51_then_deferred_solve} (a batch of its own): with the 50 off the feeder's 51 clears the fault not long before the
+ * turbine's stator would trip, and the circuit's next solve is put off: the turbine stays on.</li>
  * </ul>
  */
 final class FeederRelayScenes {
@@ -59,6 +62,13 @@ final class FeederRelayScenes {
 		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
 		scenes.put("feeder_fault_trips_breaker", FeederRelayScenes::feederFault);
 		scenes.put("feeder_51_clears_before_cable", h -> build(h, () -> fiftyOneAlone(h)));   // the cable's short-circuit withstand (2026-12-06)
+		return scenes;
+	}
+
+	/** A scene that puts a circuit's solves off: it runs in a batch of its own. */
+	static Map<String, Consumer<GameTestHelper>> ownBatch() {
+		Map<String, Consumer<GameTestHelper>> scenes = new LinkedHashMap<>();
+		scenes.put("feeder_51_then_deferred_solve", h -> build(h, () -> clearedThenDeferred(h)));
 		return scenes;
 	}
 
@@ -224,13 +234,7 @@ final class FeederRelayScenes {
 		String scene = "feeder_51_clears_before_cable";
 		BreakerBlockEntity b = feederBreaker(helper);
 		check(helper, read(helper, 20, U, 0).contains("breaker CLOSED") && b.closed(), "the turbine and the feeder should be on: " + read(helper, 20, U, 0) + " | " + feeder(helper));
-		for (int k = 0; k < 3; k++) {
-			b.nextFeederSetting();   // right-click: pickup, curve, dial, to the 50 setting
-		}
-		for (int k = 0; k < 8 && b.feederRelay().instantaneous() > 0; k++) {
-			b.stepFeederRelay();     // sneak and right-click until it reads off
-		}
-		check(helper, b.feederRelay().instantaneous() == 0, "the feeder's 50 should step to off: " + feeder(helper));
+		fiftyOff(helper, b);
 		long t0 = helper.getLevel().getGameTime();
 		long[] opened = {-1};
 		double[] during = {0, 0, 0};   // the feeder's current, the 138 kV current, the faulted cell's reading
@@ -265,6 +269,67 @@ final class FeederRelayScenes {
 			grounds(helper, false);
 			log(scene, "ok");
 			helper.succeed();
+		});
+	}
+
+	/** Steps the feeder relay's 50 to off with the Power Meter, leaving its 51. */
+	private static void fiftyOff(GameTestHelper helper, BreakerBlockEntity b) {
+		for (int k = 0; k < 3; k++) {
+			b.nextFeederSetting();   // right-click: pickup, curve, dial, to the 50 setting
+		}
+		for (int k = 0; k < 8 && b.feederRelay().instantaneous() > 0; k++) {
+			b.stepFeederRelay();     // sneak and right-click until it reads off
+		}
+		check(helper, b.feederRelay().instantaneous() == 0, "the feeder's 50 should step to off: " + feeder(helper));
+	}
+
+	/** Ticks the circuit's solve is put off once the feeder is open: at the fault's current they would take the stator past its limit. */
+	private static final int DEFERRED_TICKS = 12;
+
+	/**
+	 * The same fault, cleared by the feeder's 51 at about 0.9 s, with the turbine's stator most of the way to its trip (1.1 s). From the
+	 * tick the breaker opens the circuit's solve is put off, as on a busy server ({@link CircuitManager#deferPos}), for long enough
+	 * that the stator would have tripped had the fault still been there. It was not, so the turbine stays on.
+	 */
+	private static void clearedThenDeferred(GameTestHelper helper) {
+		String scene = "feeder_51_then_deferred_solve";
+		BreakerBlockEntity b = feederBreaker(helper);
+		check(helper, read(helper, 20, U, 0).contains("breaker CLOSED") && b.closed(), "the turbine and the feeder should be on: " + read(helper, 20, U, 0) + " | " + feeder(helper));
+		fiftyOff(helper, b);
+		long t0 = helper.getLevel().getGameTime();
+		grounds(helper, true);
+		whenOpen(helper, b, t0, () -> {
+			long at = helper.getLevel().getGameTime() - t0;
+			String f = feeder(helper);
+			check(helper, f.contains("feeder relay 51 time overcurrent"), "the feeder relay's 51 should open the feeder breaker: " + f);
+			check(helper, read(helper, 20, U, 0).contains("breaker CLOSED"), "the turbine should still be on when the feeder opens: " + read(helper, 20, U, 0));
+			CircuitManager.deferPos = b.getBlockPos();
+			long deferred = CircuitManager.deferredTicks;
+			helper.runAfterDelay(DEFERRED_TICKS, () -> {
+				long waited = CircuitManager.deferredTicks - deferred;
+				CircuitManager.deferPos = null;
+				check(helper, waited >= DEFERRED_TICKS - 1, "the solve should have been put off: " + waited + " ticks");
+				helper.runAfterDelay(10, () -> {
+					String turbine = read(helper, 20, U, 0);
+					log(scene, "the feeder's 51 opened after " + at + " ticks, the next solve put off on " + waited + " | turbine " + turbine + " | yard " + yard(helper));
+					check(helper, turbine.contains("breaker CLOSED"), "the fault was cleared before the stator's limit: the turbine should stay on: " + turbine);
+					grounds(helper, false);
+					log(scene, "ok");
+					helper.succeed();
+				});
+			});
+		});
+	}
+
+	/** Runs {@code then} in the tick the feeder breaker opens, before the circuit solves again; fails after 5 s. */
+	private static void whenOpen(GameTestHelper helper, BreakerBlockEntity b, long t0, Runnable then) {
+		helper.runAfterDelay(1, () -> {
+			if (!b.closed()) {
+				then.run();
+				return;
+			}
+			check(helper, helper.getLevel().getGameTime() - t0 < 100, "the feeder's 51 should open the feeder breaker: " + feeder(helper));
+			whenOpen(helper, b, t0, then);
 		});
 	}
 

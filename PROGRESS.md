@@ -2986,9 +2986,9 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
 - **Cause:** a solve hands each relay the seconds since its group's last solve, and the timers added all of them at the current just
   found, so the time before a fault counted as fault time: up to 4 ticks normally, more when the tick budget defers the group. 51N's 0.5 s
   came out as 0.40 s under the full suite's load.
-- **Rule** (`docs/grid-performance.md`): through the seconds before a solve the circuit stood as the last solve found it. New
+- **Rule** (`docs/grid-performance.md`): an interval counts only as far as the solves at both its ends show the fault. New
   `circuit/RelayTimer` (definite time) counts nothing on the first solve that shows its condition; `RelaySettings.Element` and
-  `BusProtection.TimeElement` (inverse time) run each interval at the last solve's multiple of pickup.
+  `BusProtection.TimeElement` (inverse time) and the stator trip run each interval at the smaller of the currents those two solves found.
 - **Fixed with it:** MV switchgear 51N, 51 and 50BF; breaker relay cabinet 51, 50's 5-cycle operate time (it was started and run out in
   the same solve, so it opened at once) and 79's reset time (it counted the interval before the reclose); bus relay panel 51V, the
   feeders' 51 and 50BF (which now reads this solve's current, whichever part is applied first); substation transformer 51 and its feeder
@@ -3003,6 +3003,12 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
   a load over pickup, then a fault); `BusProtectionTest`. NeoForge `ungrounded_51n_deferred_solve`, in a batch of its own: the new hook
   `CircuitManager.deferPos` puts the feeder's circuit off for 12 ticks, then the feeder closes onto a standing ground. On the old relay
   code it tripped after 0.10 s; 51N must now take its full 0.5 s. `ungrounded_mv_ground_bank`'s lower bound is 0.5 s (it was 0.45).
+- **Found in review, fixed:** as first merged, the inverse elements and the stator ran each interval at the last solve's current alone, so the
+  time after a relay had opened its breaker still counted as fault: with the next solve put off, the generator tripped "on stator overcurrent
+  (phase B at 0.0x its rating)" on a fault the feeder's 51 had cleared. Unit tests for the stator and for a backup relay left with a load
+  over its pickup; NeoForge `feeder_51_then_deferred_solve` (a batch of its own) puts the solve off for 12 ticks once the feeder is open.
+- **Known gap:** when one solve is put off past both a feeder relay's time and the stator's, both trip on it: timed trips that fall due in
+  the same interval are not put in order.
 - **Not changed, the same habit:** the generators' frequency-band trip (`CircuitManager.stepFrequency`), the BESS inverter's
   undervoltage, loss-of-grid and reclose timers, the rectifiers' overcurrent (`DcSupply`), motor starters and drives, the transfer
   switch's timers, and the heat models (cable, breaker, clamp and grounding-bank I²t). Each can count up to one solve interval (more

@@ -100,15 +100,22 @@ With twenty 2,000-node meshes on one level, a pass used to take **112–118 ms i
 
 So a part's control that acts on each solve has to count in time, not in solves.
 
-A relay's timer has one more rule: it counts only from the solve that first shows the fault. The seconds a solve is told of are those
-since the group's last solve, and through them the circuit stood as that last solve found it. A fault placed between two solves, or just
-before a solve the budget put off, was not there for that time. So `circuit/RelayTimer` (51N, 50's operate time, 62BF) counts nothing on
-the first solve that shows its condition, and the inverse-time elements (`RelaySettings.Element`, `BusProtection.TimeElement`) run each
-interval at the current the solve before it found, as does the generators' stator overcurrent trip (`StatorHeating`), which the
-feeders' 51s are coordinated with. Before 2026-12-17 they counted the whole interval at the new current: a feeder's 51N
-set to 0.5 s tripped after 0.40 s when its group's solve was deferred across the fault. A relay now trips at the first solve at or after
-its set time, never before it. `CircuitManager.deferPos` is the tests' hook that puts one group off as a busy server would
-(`ungrounded_51n_deferred_solve`).
+A relay's timer has one more rule: an interval counts only as far as the solves at both its ends show the fault. The seconds a solve is
+told of are those since the group's last solve, and the circuit may have changed at any moment in them. A fault placed between two solves,
+or just before a solve the budget put off, was not there for all of that time; a fault that a breaker cleared at the last solve was gone
+for all of it. So `circuit/RelayTimer` (51N, 50's operate time, 62BF) counts nothing on the first solve that shows its condition and starts
+over on the first that does not, and the inverse-time elements (`RelaySettings.Element`, `BusProtection.TimeElement`) run each interval at
+the smaller of the currents those two solves found, as does the generators' stator overcurrent trip (`StatorHeating`), which the feeders'
+51s are coordinated with. A relay or a stator now trips at the first solve at or after its set time, never before it, and never on a fault
+that is already cleared.
+
+- Before 2026-12-17 they counted the whole interval at the new current: a feeder's 51N set to 0.5 s tripped after 0.40 s when its group's
+  solve was deferred across the fault (`ungrounded_51n_deferred_solve`).
+- Counting it at the last solve's current instead is wrong the other way: a feeder's 51 opened its breaker, the next solve was put off,
+  and the generator tripped for those ticks of a fault that was gone (`feeder_51_then_deferred_solve`).
+- The cost: a load that pulses on and off within a few solves heats a stator less than a real one, because the ends of each pulse are not
+  counted (up to one solve interval at each end, more when a solve is put off).
+- `CircuitManager.deferPos` is the tests' hook that puts one group off as a busy server would.
 
 For example, the land rig's power management (`DriveLoad.nextLimit`) sheds load in steps of one solve interval, and it picks up at most one interval's worth per solve. It used to shed 15 % per solve. With solves 0.6 s apart, that shed too slowly against its 10 % a second pick-up, and a 500 kW set under the rig tripped on under-frequency. This was the client test's flaky landRig, 2026-12-06.
 

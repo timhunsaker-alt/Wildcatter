@@ -114,6 +114,7 @@ public class WildcatterNeoForgeGameTests {
 	private static final java.util.Map<String, Consumer<GameTestHelper>> OWN_BATCH_SCENES = new java.util.LinkedHashMap<>(FloodlightScenes.ownBatch());
 	static {
 		OWN_BATCH_SCENES.putAll(UngroundedScenes.ownBatch());
+		OWN_BATCH_SCENES.putAll(FeederRelayScenes.ownBatch());   // a deferred solve after a relay has cleared the fault (2026-12-17)
 	}
 	/** Phases 17c, 19d, 16c2 and 16d2 (track w-17c): each scene in a batch of its own, with the world rules it names on. */
 	private static final java.util.Map<String, Consumer<GameTestHelper>> TRACK_17C_SCENES = new java.util.LinkedHashMap<>();

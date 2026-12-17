@@ -110,10 +110,61 @@ class RelayTimerTest {
 		assertTrue(stator.step(fault, 100, toTrip * 0.1));
 		stator.reset();
 		assertFalse(stator.step(fault, 100, toTrip * 2));
-		stator.step(load, 100, toTrip * 0.5);              // it heated until the solve that shows the fault gone
+		assertFalse(stator.step(fault, 100, toTrip * 0.5));
 		assertEquals(0.5, stator.level(), 1e-9);
 		stator.step(load, 100, Tuning.STATOR_COOL_SECONDS * 0.5);
 		assertEquals(0, stator.level(), 1e-9);
+	}
+
+	/**
+	 * A feeder's relay clears the fault just before the stator would trip, and the next solve is put off: the fault was gone for that time,
+	 * so the generator stays on if the load that is left is within its rating. Left a little over it, it trips only once that load's own
+	 * heat makes up the rest.
+	 */
+	@Test
+	void aFaultAlreadyClearedDoesNotTripTheStator() {
+		double[] fault = {590, 590, 590};                 // 5.9 x the 100 A rating: trips after 1.11 s
+		double toTrip = Tuning.STATOR_I2T_SECONDS / (5.9 * 5.9 - 1);
+		for (double left : new double[] {0, 0.5, 1.0, 1.1, 1.3}) {
+			double[] load = {left * 100, left * 100, left * 100};
+			for (int cleared = 1; cleared / 20.0 < toTrip; cleared++) {
+				for (int putOff = 1; putOff <= 40; putOff++) {
+					StatorHeating stator = new StatorHeating();
+					String when = "cleared after " + cleared + " ticks, solved " + putOff + " later, leaving " + left + " x";
+					assertFalse(stator.step(fault, 100, 0.2));
+					assertFalse(stator.step(fault, 100, cleared / 20.0), when);
+					double before = stator.level();
+					boolean tripped = stator.step(load, 100, putOff / 20.0);
+					if (left > 1) {
+						double own = before + (left * left - 1) * putOff / 20.0 / Tuning.STATOR_I2T_SECONDS;
+						assertEquals(own, stator.level(), 1e-9, when);
+						assertEquals(own >= 1, tripped, when);
+					} else {
+						assertTrue(stator.level() < before, when + ": it cools");
+						assertFalse(tripped, when);
+					}
+				}
+			}
+		}
+	}
+
+	/** The same for the inverse-time relays behind it, left with a load over their pickup: they run at that load's rate, not the fault's. */
+	@Test
+	void aFaultAlreadyClearedDoesNotTripABackupRelay() {
+		RelaySettings.Element feeder = new RelaySettings.Element();
+		BusProtection.TimeElement generator = new BusProtection.TimeElement(true);
+		double fast = RelaySettings.Curve.MI.seconds(20, 1);
+		double slow = RelaySettings.Curve.MI.seconds(1.5, 1);
+		feeder.step(2000, 100, RelaySettings.Curve.MI, 1, 0.2);
+		assertFalse(feeder.step(2000, 100, RelaySettings.Curve.MI, 1, fast * 0.9));
+		assertFalse(feeder.step(150, 100, RelaySettings.Curve.MI, 1, fast * 0.5), "a device nearer the fault had cleared it");
+		assertEquals(0.9 + fast * 0.5 / slow, feeder.progress(), 1e-9);
+		fast = BusProtection.veryInverseSeconds(20, 1);
+		slow = BusProtection.veryInverseSeconds(1.5, 1);
+		generator.step(2000, 100, 1, 0.2);
+		assertFalse(generator.step(2000, 100, 1, fast * 0.9));
+		assertFalse(generator.step(150, 100, 1, fast * 0.5), "a device nearer the fault had cleared it");
+		assertEquals(0.9 + fast * 0.5 / slow, generator.progress(), 1e-9);
 	}
 
 	/** A load a little over pickup, then a fault: the time before the fault runs at the load's rate, not the fault's. */
