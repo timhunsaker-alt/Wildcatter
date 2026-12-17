@@ -12,12 +12,15 @@ import static dev.wildcatter.neoforge.gametest.GridSceneKit.read;
 import static dev.wildcatter.neoforge.gametest.GridSceneKit.start;
 
 import dev.wildcatter.WildcatterBlocks;
+import dev.wildcatter.block.BreakerBlockEntity;
 import dev.wildcatter.block.BusRelayPanelBlockEntity;
 import dev.wildcatter.block.GasTurbineBlockEntity;
+import dev.wildcatter.block.GenBreakerBlockEntity;
 import dev.wildcatter.block.GeneratorPartBlockEntity;
 import dev.wildcatter.block.MultiCableBlockEntity;
 import dev.wildcatter.block.StorageTankBlockEntity;
 import dev.wildcatter.block.TransformerBlockEntity;
+import dev.wildcatter.circuit.Circuit;
 import dev.wildcatter.circuit.ClampHeating;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.fluid.Product;
@@ -37,6 +40,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
  * <li>{@code gsu_backfeed}: a 138 kV line (a diesel set stepped up through a 10 MVA unit and a yard breaker) behind a GSU straight off a
  * bus with a bus relay panel; grounds on the bus trip 87B, and 86B transfer-trips the line-side breaker, so the fault is cleared.</li>
  * <li>{@code clamp_burn}: grounds left on a live 480 V cable with their rating lowered for the test burn off and leave it UNGROUNDED.</li>
+ * <li>{@code relay_asks_another_circuit}: a relay that asks a breaker, a grounded cable or a generator breaker about a circuit it was not
+ * built into reads 0 A, and does not fail (a solve pass keeps its groups while the world changes).</li>
  * </ul>
  */
 final class DifferentialScenes {
@@ -51,6 +56,7 @@ final class DifferentialScenes {
 		scenes.put("unit_differentials", DifferentialScenes::unitDifferentials);
 		scenes.put("gsu_backfeed", DifferentialScenes::gsuBackfeed);
 		scenes.put("clamp_burn", DifferentialScenes::clampBurn);
+		scenes.put("relay_asks_another_circuit", DifferentialScenes::anotherCircuit);
 		return scenes;
 	}
 
@@ -68,6 +74,39 @@ final class DifferentialScenes {
 	private static void stationPower(GameTestHelper helper, int x, int z) {
 		genset(helper, x, U, z);
 		place(helper, WildcatterBlocks.UNIT_SUBSTATION, x + 4, U, z, Direction.SOUTH);
+	}
+
+	// ---- relay_asks_another_circuit --------------------------------------------------------------------------------------------------------
+	/** Each part is built into one circuit and then asked about a second, much smaller one: branch and node numbers past its end. */
+	static void anotherCircuit(GameTestHelper helper) {
+		String scene = "relay_asks_another_circuit";
+		floor(helper, -2, -10, 20, 12);
+		place(helper, WildcatterBlocks.HV_BREAKER_3P, 4, U, -7, NORTH);
+		put(helper, "cable_mv", 10, U, 0);
+		place(helper, WildcatterBlocks.GEN_BREAKER, 14, U, 0, NORTH);
+		grounds(helper, 10, U, 0, true);
+		helper.runAfterDelay(5, () -> {
+			BreakerBlockEntity breaker = entity(helper, 4, U, -7, BreakerBlockEntity.class);
+			MultiCableBlockEntity cable = entity(helper, 10, U, 0, MultiCableBlockEntity.class);
+			GenBreakerBlockEntity gen = entity(helper, 14, U, 0, GenBreakerBlockEntity.class);
+			breaker.closeByRelay();
+			check(helper, breaker.closed() && cable.grounded(), "the breaker should be closed and the cable grounded");
+			Circuit own = new Circuit();
+			breaker.build(own);
+			cable.build(own);
+			gen.build(own);
+			check(helper, own.solve(), "the parts' own circuit should solve");
+			Circuit other = new Circuit();
+			int earth = other.node();
+			other.ground(earth);
+			other.resistor(other.node(), earth, 1);
+			check(helper, other.solve(), "the other circuit should solve");
+			check(helper, breaker.mostAmps(other) == 0, "a breaker not in the circuit carries nothing in it: " + breaker.mostAmps(other));
+			check(helper, cable.groundAmps(other) == 0, "grounds not in the circuit carry nothing in it: " + cable.groundAmps(other));
+			check(helper, gen.phaseAmps(other) == 0, "a generator breaker not in the circuit carries nothing in it: " + gen.phaseAmps(other));
+			log(scene, "ok");
+			helper.succeed();
+		});
 	}
 
 	// ---- unit_differentials -------------------------------------------------------------------------------------------------------------

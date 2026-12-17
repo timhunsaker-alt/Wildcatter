@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### A server crash fixed
+- **A busy server no longer crashes when a substation, a switchgear lineup or a bus relay panel changes while its power is being worked
+  out.** A relay could ask for the current of a breaker or of grounded cables that were no longer part of the circuit being solved. It
+  now reads 0 A from them until the next solve.
+
 ### Thin wires and real conductor colours
 - **Thin wires for 120 V and 240 V circuits.** Low-voltage cable, single-phase cable and branch cable carrying one hot are drawn as
   three small wires side by side (the hot, the neutral and the ground); on a North American world a 240 V circuit shows its two hots
