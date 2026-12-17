@@ -29,6 +29,13 @@ public class PipeBlock extends Block {
 	/** The 600 mm slurry pipe and air header: clicked and walked into at their size. */
 	private static final VoxelShape BIG_CORE = Block.box(3, 3, 3, 13, 13, 13);
 	private static final Map<Direction, VoxelShape> BIG_ARM_SHAPES = arms(3, 13);
+	/**
+	 * Every shape a pipe can have, made once, by which sides have an arm (one bit per {@link Direction#ordinal()}). A pipe has 4,096
+	 * states (four ends on each of six sides) and the game asks for each state's shape many times while it loads, so the states share
+	 * these 64.
+	 */
+	private static final VoxelShape[] SHAPES = shapes(CORE, ARM_SHAPES);
+	private static final VoxelShape[] BIG_SHAPES = shapes(BIG_CORE, BIG_ARM_SHAPES);
 
 	private static Map<Direction, VoxelShape> arms(int a, int b) {
 		Map<Direction, VoxelShape> out = new EnumMap<>(Direction.class);
@@ -38,6 +45,20 @@ public class PipeBlock extends Block {
 		out.put(Direction.EAST, Block.box(b, a, a, 16, b, b));
 		out.put(Direction.DOWN, Block.box(a, 0, a, b, a, b));
 		out.put(Direction.UP, Block.box(a, b, a, b, 16, b));
+		return out;
+	}
+
+	private static VoxelShape[] shapes(VoxelShape core, Map<Direction, VoxelShape> arms) {
+		VoxelShape[] out = new VoxelShape[64];
+		for (int mask = 0; mask < out.length; mask++) {
+			VoxelShape shape = core;
+			for (Direction side : Direction.values()) {
+				if ((mask & 1 << side.ordinal()) != 0) {
+					shape = Shapes.or(shape, arms.get(side));
+				}
+			}
+			out[mask] = shape;
+		}
 		return out;
 	}
 
@@ -335,13 +356,12 @@ public class PipeBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		boolean big = kind == Kind.SLURRY || kind == Kind.AIR_HEADER;
-		VoxelShape shape = big ? BIG_CORE : CORE;
+		int mask = 0;
 		for (Direction side : Direction.values()) {
 			if (state.getValue(ENDS.get(side)) != End.NONE) {
-				shape = Shapes.or(shape, (big ? BIG_ARM_SHAPES : ARM_SHAPES).get(side));
+				mask |= 1 << side.ordinal();
 			}
 		}
-		return shape;
+		return (kind == Kind.SLURRY || kind == Kind.AIR_HEADER ? BIG_SHAPES : SHAPES)[mask];
 	}
 }

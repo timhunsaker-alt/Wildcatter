@@ -124,6 +124,7 @@ public class WildcatterNeoForgeGameTests {
 		QUEST_SCENES.putAll(Bfs04Scenes.scenes());   // Built From Scratch ep 4: the episode's crafting grids
 		QUEST_SCENES.putAll(Bfs05Scenes.scenes());   // Built From Scratch ep 5: the episode's crafting grids
 		QUEST_SCENES.putAll(RecipeScenes.scenes());   // no two crafting recipes give different things for the same grid
+		QUEST_SCENES.putAll(PipeShapeScenes.scenes());   // a pipe's states share their shapes, and each is the shape its sides give
 	}
 	/** Phase 21.2's milestone scenes (QuestScenes.machineScenes): a plant each, so room round them and time for a set to start. */
 	private static final java.util.Map<String, Consumer<GameTestHelper>> QUEST_MACHINE_SCENES = QuestScenes.machineScenes();
