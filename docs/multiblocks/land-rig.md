@@ -46,6 +46,11 @@ z  7   D  .     .  .  .    .  .    .  .  .     .
 - Power limit (a rig's power management system): the drives trim their load to keep the island at or above 99.2 % of the
   standard frequency (59.5 Hz, IEC 49.6 Hz). An underpowered rig drills slower instead of tripping the plant. Below 90 % voltage
   the drives stop on undervoltage, and they start again when it comes back.
+- When the rig wants more power (drilling starts: 100 kW to 1.9 MW; a connection ends: 850 kW to 1.9 MW), the drives carry on at the
+  power they had and climb from there, 10 % of what the rig now wants a second (190 kW a second drilling) while the frequency holds.
+  The plant never sees the new demand as one step (**DECIDED, Tim 2026-12-17**). On a plant with power to spare the rig is at full
+  power 9.5 s after drilling starts and 5.5 s after a connection. When it wants less, it keeps the power it had, up to the new figure.
+  This is the rig's alone: the other drive loads (crane, header house, frequency converter, rectifiers) are as they were.
 - Drilling: 4 ticks a block at full power (the small rig takes 20), slower in proportion to the power it gets. It drills a 27 m
   stand (three 9 m joints), then makes a 15 s connection: the pumps stop and the drawworks hoists. Its depth has no limit: it
   drills to the first field under the hole, or to bedrock.
@@ -91,3 +96,6 @@ naming what is missing until it forms; the top drive clicked in; a pump filling 
 substation run backward to 4.16 kV. The rig power-limits (the frequency stays up), drills, makes a connection, strikes and
 leaves an oil wellhead under the floor. Removing a mud pump stops it; with no water it says NO MUD. In `wells`, a small rig
 stops TOO DEEP.
+
+`rig_own_set` (NeoForge): the rig alone on its own 500 kW set drills through two connections and on into the third stand. The set
+stays on line, and the frequency stays over the generators' low limit (57 Hz, IEC 47.5 Hz) at the start and after each connection.
