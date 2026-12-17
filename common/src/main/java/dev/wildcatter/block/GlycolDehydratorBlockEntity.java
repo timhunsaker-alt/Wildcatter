@@ -40,6 +40,12 @@ public class GlycolDehydratorBlockEntity extends UnitMotorBlockEntity {
 		return out;
 	}
 
+	/** Its gas inlets: a slurry pipe, which carries no gas, does not join them (Phase 25a). */
+	@Override
+	protected java.util.List<Lines.Face> gasInlets() {
+		return inlet();
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return side == Direction.SOUTH && at[2] == 2 && at[1] == 0 ? Product.PIPELINE_GAS : null;

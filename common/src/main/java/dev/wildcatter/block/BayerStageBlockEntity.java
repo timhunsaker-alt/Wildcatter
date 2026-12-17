@@ -75,6 +75,12 @@ public class BayerStageBlockEntity extends UnitMotorBlockEntity implements Hoppe
 		};
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet(), east());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		AluminaPartBlock.Part p = part();

@@ -22,7 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Wires, cables and pipes that read as connected (2026-11-27), for a look (run alone with WILDCATTER_ONLY=wireLook; the shots go to
  * $WILDCATTER_SHOTS, else run/screenshots): a turbine and a lamp on single-phase cable through a breaker; wire and cable of each
- * gauge side by side, each landing on a lamp; a pipe run into a boiler and a turbine; a receptacle with its plug.
+ * gauge side by side, each landing on a lamp; a pipe run into a boiler and a turbine; a receptacle with its plug; the later plants'
+ * nozzles (Phase 25a).
  */
 final class WireLookClientScenes {
 	private final ClientGameTestContext context;
@@ -88,8 +89,8 @@ final class WireLookClientScenes {
 		server.runCommand("effect give @p minecraft:night_vision 900 0 true");
 		server.runCommand("tp @p 6 " + (up + 3) + " " + (z0 + 4));
 		context.waitTicks(20);
-		for (int z = -4; z <= 34; z += 6) {
-			server.runCommand("fill -6 " + (up - 1) + " " + (z0 + z) + " 30 " + (up + 8) + " " + (z0 + z + 5) + " minecraft:air");
+		for (int z = -4; z <= 58; z += 6) {
+			server.runCommand("fill -6 " + (up - 1) + " " + (z0 + z) + " 30 " + (up + (z >= 38 ? 16 : 8)) + " " + (z0 + z + 5) + " minecraft:air");
 			server.runCommand("fill -6 " + (up - 1) + " " + (z0 + z) + " 30 " + (up - 1) + " " + (z0 + z + 5) + " minecraft:smooth_stone");
 		}
 		server.runCommand("gamerule send_command_feedback false");
@@ -99,6 +100,7 @@ final class WireLookClientScenes {
 		pipes();
 		plug();
 		ports();
+		plantNozzles();
 		server.runCommand("gamemode creative @p");
 	}
 
@@ -243,6 +245,61 @@ final class WireLookClientScenes {
 		shot("ports-pump-turbine", 3.0, 3.4, z + 4.5, 2.5, 1.0, z + 0.8);
 		shot("ports-terminal-box-close", 2.6, 2.0, z + 1.8, 1.8, 1.3, z + 0.5);
 		shot("ports-blind-tee", 9.5, 1.6, z + 3.6, 9.5, 0.4, z + 1.0);
+	}
+
+	/** Places a big part facing north with its main cell at (x, dy, z), and grows it. */
+	private void part(String id, int x, int dy, int z) {
+		on(level -> {
+			BlockState state = block(id);
+			if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)) {
+				state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+			}
+			level.setBlock(at(x, dy, z), state, 3);
+			dev.wildcatter.multiblock.BigParts.grow(level, at(x, dy, z), state);
+		});
+	}
+
+	private dev.wildcatter.block.PipeBlock.End end(int x, int dy, int z, Direction side) {
+		return server.computeOnServer(srv -> dev.wildcatter.block.PipeBlock.end(srv.overworld().getBlockState(at(x, dy, z)), side));
+	}
+
+	/**
+	 * Phase 25a (docs/phase25-real-nozzles.md): the later plants' parts draw arms at their real nozzles. The acid plant's converter
+	 * (facing north) with steel pipe on its burner gas inlet (the north face of its bottom front cells), and one against its west
+	 * shell, which draws no arm; the alumina digester with 600 mm slurry pipe on its bauxite slurry inlet (north) and steel pipe on its
+	 * steam and caustic inlet (east).
+	 */
+	private void plantNozzles() {
+		int z = 46;
+		part("converter", 0, 0, z);
+		for (int k = 1; k <= 3; k++) {
+			put("gas_line", 2, 0, z - k);
+		}
+		put("gas_line", -1, 0, z + 2);
+		put("gas_line", -2, 0, z + 2);
+		part("digester", 8, 0, z);
+		for (int k = 1; k <= 3; k++) {
+			put("slurry_pipe", 10, 0, z - k);
+		}
+		put("gas_line", 13, 0, z + 2);
+		put("gas_line", 14, 0, z + 2);
+		context.waitTicks(20);
+		if (end(2, 0, z - 1, Direction.SOUTH) == dev.wildcatter.block.PipeBlock.End.NONE) {
+			throw new AssertionError("steel pipe should draw its arm into the converter's burner gas inlet");
+		}
+		if (end(-1, 0, z + 2, Direction.EAST) != dev.wildcatter.block.PipeBlock.End.NONE) {
+			throw new AssertionError("a pipe against the converter's shell should draw no arm");
+		}
+		if (end(10, 0, z - 1, Direction.SOUTH) == dev.wildcatter.block.PipeBlock.End.NONE) {
+			throw new AssertionError("the slurry pipe should draw its arm into the digester's slurry inlet");
+		}
+		if (end(13, 0, z + 2, Direction.WEST) == dev.wildcatter.block.PipeBlock.End.NONE) {
+			throw new AssertionError("steel pipe should draw its arm into the digester's steam and caustic inlet");
+		}
+		System.out.println("[wire-look] plant nozzles: arms drawn to the converter's and the digester's inlets, none to the shell");
+		shot("ports-plant-nozzles", 6.0, 7.0, z - 9.0, 6.0, 1.0, z + 1.0);
+		shot("ports-converter-inlet", 4.5, 2.2, z - 4.0, 2.0, 0.5, z);
+		shot("ports-digester-inlets", 15.5, 2.5, z - 3.0, 11.0, 0.5, z + 1.0);
 	}
 
 	/** A receptacle on a wall, fed by wire, and its plug adapter set against it. */

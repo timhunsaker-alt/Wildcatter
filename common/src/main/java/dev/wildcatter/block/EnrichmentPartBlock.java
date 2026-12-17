@@ -22,7 +22,27 @@ import net.minecraft.world.phys.BlockHitResult;
  * feed station and the product and tails take-offs, all on one header of steel pipe. The centrifuge is the one part a player sets
  * many of: a cascade's output is its count of machines (ROADMAP, Phase 7).
  */
-public class EnrichmentPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder {
+public class EnrichmentPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder, PipeBlock.Nozzles {
+	/**
+	 * Real ports (docs/ports.md, Phase 25a): each part's own outlets and the inlet faces its block entity draws on, as it names them
+	 * ({@link PipePorts#at}); no other face takes a pipe or draws an arm.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
+	/**
+	 * Pump water as before real ports, until Phase 25b: a part that uses it takes it on any face of any cell, with no arm drawn
+	 * (DECIDED A (a) gives it one water nozzle in 25b); a part found by adjacency keeps any face until 25c ({@link PipePorts#anyFace}).
+	 */
+	@Override
+	public boolean anyFace(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			PipeBlock.Kind kind) {
+		return PipePorts.anyFace(level, pos, state, kind);
+	}
+
 	public enum Part {
 		CENTRIFUGE("centrifuge", Footprint.box(1, 6, 1, 0, 0)),
 		FREQUENCY_CONVERTER("frequency_converter", Footprint.box(3, 3, 6, 0, 0)),
@@ -124,7 +144,7 @@ public class EnrichmentPartBlock extends BigPartBlock implements net.minecraft.w
 		if (entity instanceof dev.wildcatter.energy.Inspectable machine) {
 			boolean shocked = entity instanceof UnitMotorBlockEntity motor && Shock.touch((ServerLevel) level, pos, player, motor.motor().voltage(), motor.isLive());
 			if (!shocked) {
-				player.sendOverlayMessage(machine.inspect());
+				player.sendOverlayMessage(PipePorts.named((BlockEntity) machine, machine.inspect()));
 			}
 		}
 		return InteractionResult.SUCCESS;

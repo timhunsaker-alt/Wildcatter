@@ -153,4 +153,10 @@ public class PastePlantBlockEntity extends UnitMotorBlockEntity implements Hoppe
 		butts = input.getDoubleOr("butts", 0);
 		paste = input.getDoubleOr("paste", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), east());
+	}
 }

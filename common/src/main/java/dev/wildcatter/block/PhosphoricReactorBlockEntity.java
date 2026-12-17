@@ -39,6 +39,12 @@ public class PhosphoricReactorBlockEntity extends UnitMotorBlockEntity {
 		return faces(at -> at[2] == 7 && at[1] == 0, Direction.SOUTH);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), slurryIn(), acidIn());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return null;

@@ -71,6 +71,12 @@ public class HeaderHouseBlockEntity extends PlantUnitBlockEntity implements Circ
 		return faces(at -> at[2] == 9 && at[1] == 0 && at[0] >= 2, Direction.SOUTH);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), wells(), injection(), bleedFaces(), fromIx());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (side == Direction.SOUTH && at[2] == 9 && at[1] == 1) {

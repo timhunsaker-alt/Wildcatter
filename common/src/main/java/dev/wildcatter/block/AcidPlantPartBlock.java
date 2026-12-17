@@ -21,7 +21,27 @@ import net.minecraft.world.phys.BlockHitResult;
  * One part of the sulfuric acid plant at true size (docs/multiblocks/acid-plant.md): the sulfur melter, drying tower, main blower,
  * sulfur furnace and waste heat boiler that make burner gas; the converter and its two absorbers that make the acid.
  */
-public class AcidPlantPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder {
+public class AcidPlantPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder, PipeBlock.Nozzles {
+	/**
+	 * Real ports (docs/ports.md, Phase 25a): each part's own outlets and the inlet faces its block entity draws on, as it names them
+	 * ({@link PipePorts#at}); no other face takes a pipe or draws an arm.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
+	/**
+	 * Pump water as before real ports, until Phase 25b: a part that uses it takes it on any face of any cell, with no arm drawn
+	 * (DECIDED A (a) gives it one water nozzle in 25b); a part found by adjacency keeps any face until 25c ({@link PipePorts#anyFace}).
+	 */
+	@Override
+	public boolean anyFace(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			PipeBlock.Kind kind) {
+		return PipePorts.anyFace(level, pos, state, kind);
+	}
+
 	public enum Part {
 		SULFUR_MELTER("sulfur_melter", Footprint.box(4, 3, 8, 0, 0)),
 		DRYING_TOWER("drying_tower", Footprint.box(3, 12, 3, 0, 0)),
@@ -105,7 +125,7 @@ public class AcidPlantPartBlock extends BigPartBlock implements net.minecraft.wo
 			boolean shocked = entity instanceof UnitMotorBlockEntity motor && Shock.touch((ServerLevel) level, pos, player, motor.motor().voltage(), motor.isLive())
 					|| entity instanceof GasCompressorBlockEntity c && Shock.touch((ServerLevel) level, pos, player, c.motor().voltage(), c.isLive());
 			if (!shocked) {
-				player.sendOverlayMessage(machine.inspect());
+				player.sendOverlayMessage(PipePorts.named((BlockEntity) machine, machine.inspect()));
 			}
 		}
 		return InteractionResult.SUCCESS;

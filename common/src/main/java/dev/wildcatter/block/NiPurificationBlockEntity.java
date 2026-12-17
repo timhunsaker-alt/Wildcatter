@@ -76,6 +76,12 @@ public class NiPurificationBlockEntity extends UnitMotorBlockEntity implements H
 		return faces(at -> at[1] == 0, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), keroseneInlet());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return null;

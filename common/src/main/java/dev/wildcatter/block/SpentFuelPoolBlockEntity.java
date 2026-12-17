@@ -51,6 +51,17 @@ public class SpentFuelPoolBlockEntity extends UnitMotorBlockEntity implements Wa
 		super(WildcatterBlocks.SPENT_FUEL_POOL_ENTITY, pos, state);
 	}
 
+	/** The cooling water: the west face of its bottom cells. */
+	private List<Lines.Face> coolingWater() {
+		return faces(at -> at[1] == 0, Direction.WEST);
+	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), coolingWater());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[1] == 0 && side == Direction.EAST ? Product.COOLING_WATER : null;
@@ -190,7 +201,7 @@ public class SpentFuelPoolBlockEntity extends UnitMotorBlockEntity implements Wa
 		if (heat > 0) {
 			double strength = drive(level);
 			double[] mix = new double[5];
-			double cw = strength > 0 ? pullMixed(level, faces(at -> at[1] == 0, Direction.WEST), Product.COOLING_WATER, Tuning.POOL_CW_KGS * dt * strength, mix) : 0;
+			double cw = strength > 0 ? pullMixed(level, coolingWater(), Product.COOLING_WATER, Tuning.POOL_CW_KGS * dt * strength, mix) : 0;
 			double inC = cw > 0 && mix[0] > 0.1 ? mix[0] : Tuning.LAKE_C;
 			if (cw > 0) {
 				double dT = Math.max(0, tempC - inC);

@@ -225,4 +225,10 @@ public class MudMillBlockEntity extends UnitMotorBlockEntity implements HopperFe
 		second = input.getBooleanOr("second", false);
 		lime = input.getDoubleOr("lime", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), ammonia(), burner());
+	}
 }

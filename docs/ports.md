@@ -55,6 +55,23 @@ The lease parts already pulled and gave only on these faces (docs/multiblocks/le
 
 Instrument air tubing draws its arm to an air-actuated valve again (the arm check had made that case unreachable).
 
+## The later plants (Phase 25a, approved by Tim 2026-12-15, branch `phase25`; spec docs/phase25-real-nozzles.md)
+| Machine | Pipe nozzles | Basis |
+|---|---|---|
+| Every part of the acid, ammonia, alumina, boron, carbon, chemical (chlor-alkali, titanium, lithium, graphite, cell), conversion, enrichment, ferroalloy, fuel, fuel handling, uranium mill, mud, nickel, oilfield, phosphate, potline, reactor, turbine island, wellfield, zirconium, BESS, containment and fuel storage blocks, and the natural-draft tower | Steel and slurry pipe: the part's outlets (`nozzle`) and every inlet face its block entity draws on, now all listed in `pipeInlets()` (DECIDED B (a): the code's faces kept, even where wider than the drawn stub). No other face. | The faces each spec and entity already flowed on; a nozzle schedule pipes a vessel only at its flanges. |
+| Turbine valve chest | Main steam (steel): the top of its top cells, where the HP turbine draws it. | The main steam lead to the stop valves. |
+| Slurry pipe on any process part (all phases) | Joins an outlet of a liquid or slurry and an inlet that takes one; never a gas outlet or an inlet that takes only gases (`gasInlets()`). Steel pipe joins every nozzle as before. | The 600 mm slurry pipe carries no gas (docs/questions/answers-grid.md 4). |
+
+- **Pump water, unchanged until 25b:** a part that uses pump water (`WaterUser`: 27 parts, and the BESS container's sprinkler, the
+  spent fuel pool and the natural-draft tower's make-up) still takes it on any face of any cell, with no arm drawn
+  (`PipeBlock.Nozzles#anyFace`). DECIDED A (a) gives each one water nozzle in 25b, from a face table still to be approved. The
+  cracking furnace (Phase 24a) keeps its water on any face with arms, as before.
+- **Any face until 25c:** the enrichment centrifuges, the product and tails take-offs, the cascade cooling skid, the choke manifold,
+  the BOP stack and the sulfur vat (`PipePorts.AnyFace`): every pipe kind on every face, no arm, as before.
+- **Readout:** a part's readout ends "ports: north inlet; south sulfuric acid" (each face with an outlet, named by its product, or an
+  inlet), then "pump water: any face" or "pipes: any face" where that still holds (`PipePorts.named`).
+- **Existing worlds:** a steel or slurry pipe on a face that is not an outlet or inlet stops connecting; it carried nothing there.
+
 ## Not changed yet (still join on every face)
 - **Cables:** lamps, heaters, the three-phase heater and receptacles are wall, floor or ceiling gear: the run is carried across their
   cell to their box from any side, as a box with knockouts on every side takes it.

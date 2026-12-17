@@ -37,6 +37,18 @@ public class TiCl4OxidiserBlockEntity extends ProcessPartBlockEntity {
 		return faces(at -> at[0] == 2 && at[2] <= 1 && at[1] == 0, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), oxygenIn(), gasIn());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), oxygenIn());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[0] == 0 && at[2] == 9 && at[1] == 0 && side == Direction.WEST ? Product.CHLORINE : null;

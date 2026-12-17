@@ -38,6 +38,18 @@ public class HclSynthesisBlockEntity extends ProcessPartBlockEntity implements W
 		return faces(at -> at[0] == 1 && at[1] == 0, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), hydrogenIn(), chlorineIn());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), hydrogenIn(), chlorineIn());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (at[1] != 0 || at[2] != 1) {

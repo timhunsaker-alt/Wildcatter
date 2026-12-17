@@ -386,4 +386,10 @@ public class BoronLineBlockEntity extends UnitMotorBlockEntity implements Hopper
 		sulfate = input.getDoubleOr("sulfate", 0);
 		co = input.getDoubleOr("co", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), sulfuric());
+	}
 }

@@ -60,6 +60,12 @@ public class LithiumLeachBlockEntity extends UnitMotorBlockEntity implements Hop
 		return Direction.NORTH;
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), co2In());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[0] == 1 && at[2] == 5 && at[1] == 0 && side == Direction.SOUTH ? Product.TAILS_SLURRY : null;

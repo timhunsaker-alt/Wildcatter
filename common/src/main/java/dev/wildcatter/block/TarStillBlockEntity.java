@@ -32,6 +32,12 @@ public class TarStillBlockEntity extends UnitMotorBlockEntity {
 		return product == Product.PITCH ? Tuning.PITCH_PER_TAR : Carbon.tarOilLitres();
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet(), east());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (at[1] != 0 || side != Direction.SOUTH || at[2] != 2) {

@@ -90,4 +90,16 @@ public class StorageCompressorBlockEntity extends UnitMotorBlockEntity {
 		return Component.literal(String.format("Storage compressor (two-stage reciprocating, %.0f Sm3/s, %.1f MW): %s; %,.0f Sm3 put in; ", Tuning.STORAGE_RATE_SM3S,
 				Tuning.STORAGE_COMPRESSOR_WATTS / 1e6, unit, made) + describe());
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlet(), outlet());
+	}
+
+	/** Its inlets that take only gases: a slurry pipe does not join them. */
+	@Override
+	protected List<Lines.Face> gasInlets() {
+		return join(super.gasInlets(), inlet(), outlet());
+	}
 }

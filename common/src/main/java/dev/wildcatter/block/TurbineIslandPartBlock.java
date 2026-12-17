@@ -24,7 +24,31 @@ import org.jspecify.annotations.Nullable;
  * reheater and LP turbine, the condenser and its condensate pumps, the deaerator, feed pumps and HP heaters, and the circulating
  * water pumps at the intake. They work by touching; the HP turbine is the controller.
  */
-public class TurbineIslandPartBlock extends BigPartBlock {
+public class TurbineIslandPartBlock extends BigPartBlock implements PipeBlock.Nozzles {
+	/**
+	 * Real ports (docs/ports.md, Phase 25a): each part's own outlets and the inlet faces its block entity draws on, as it names them
+	 * ({@link PipePorts#at}); no other face takes a pipe or draws an arm.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		if (part == Part.TURBINE_VALVE_CHEST) {   // main steam: the top of its top cells, where the HP turbine draws it (HpTurbineBlockEntity)
+			return kind == PipeBlock.Kind.GAS && face == net.minecraft.core.Direction.UP
+					&& LeasePartBlock.local(dev.wildcatter.multiblock.BigParts.main(pos, state), state, pos)[1] == 3;
+		}
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
+	/**
+	 * Pump water as before real ports, until Phase 25b: a part that uses it takes it on any face of any cell, with no arm drawn
+	 * (DECIDED A (a) gives it one water nozzle in 25b); a part found by adjacency keeps any face until 25c ({@link PipePorts#anyFace}).
+	 */
+	@Override
+	public boolean anyFace(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			PipeBlock.Kind kind) {
+		return PipePorts.anyFace(level, pos, state, kind);
+	}
+
 	public enum Part {
 		TURBINE_VALVE_CHEST("turbine_valve_chest", Footprint.box(3, 4, 3, 0, 0)),
 		HP_TURBINE("hp_turbine", Footprint.box(4, 4, 6, 0, 0)),
@@ -116,11 +140,11 @@ public class TurbineIslandPartBlock extends BigPartBlock {
 		if (entity instanceof dev.wildcatter.energy.Inspectable machine) {
 			boolean shocked = entity instanceof UnitMotorBlockEntity motor && Shock.touch((ServerLevel) level, pos, player, motor.motor().voltage(), motor.isLive());
 			if (!shocked) {
-				player.sendOverlayMessage(machine.inspect());
+				player.sendOverlayMessage(PipePorts.named((BlockEntity) machine, machine.inspect()));
 			}
 		} else if (entity instanceof BigPartBlockEntity) {
 			player.sendOverlayMessage(Component.literal(switch (part) {
-				case TURBINE_VALVE_CHEST -> "Turbine valve chest: main stop and governor valves; steam in on its top";
+				case TURBINE_VALVE_CHEST -> "Turbine valve chest: main stop and governor valves; ports: top main steam (the top of its top cells)";
 				case MOISTURE_SEPARATOR_REHEATER -> "Moisture separator reheater: chevron separators and a live-steam reheat bundle";
 				case LP_TURBINE -> "LP turbine: double-flow, exhausting into the condenser";
 				default -> part.id();

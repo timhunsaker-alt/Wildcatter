@@ -31,6 +31,12 @@ public class AnNeutraliserBlockEntity extends PlantUnitBlockEntity {
 		return faces(at -> at[1] == 0, Direction.EAST);
 	}
 
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), inlets());
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return at[2] == 2 && at[1] == 0 && side == Direction.SOUTH ? Product.AN_SOLUTION : null;

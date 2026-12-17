@@ -22,7 +22,27 @@ import net.minecraft.world.phys.BlockHitResult;
  * One part of Phase 20 at true size (docs/multiblocks/chlor-alkali-plant.md, titanium-pigment.md, lithium.md): the chlor-alkali plant,
  * the titanium pigment plant and the lithium hydroxide plant. Joined by steel pipe, or by touching where the spec says so.
  */
-public class ChemPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder {
+public class ChemPartBlock extends BigPartBlock implements net.minecraft.world.WorldlyContainerHolder, PipeBlock.Nozzles {
+	/**
+	 * Real ports (docs/ports.md, Phase 25a): each part's own outlets and the inlet faces its block entity draws on, as it names them
+	 * ({@link PipePorts#at}); no other face takes a pipe or draws an arm.
+	 */
+	@Override
+	public boolean nozzleAt(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.Direction face, PipeBlock.Kind kind) {
+		return PipePorts.at(level, pos, state, face, kind);
+	}
+
+	/**
+	 * Pump water as before real ports, until Phase 25b: a part that uses it takes it on any face of any cell, with no arm drawn
+	 * (DECIDED A (a) gives it one water nozzle in 25b); a part found by adjacency keeps any face until 25c ({@link PipePorts#anyFace}).
+	 */
+	@Override
+	public boolean anyFace(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+			PipeBlock.Kind kind) {
+		return PipePorts.anyFace(level, pos, state, kind);
+	}
+
 	public enum Part {
 		// 20a, the chlor-alkali plant
 		BRINE_SATURATOR("brine_saturator", Footprint.box(4, 5, 4, 0, 0), BrineSaturatorBlockEntity::new),
@@ -147,7 +167,7 @@ public class ChemPartBlock extends BigPartBlock implements net.minecraft.world.W
 		if (entity instanceof dev.wildcatter.energy.Inspectable machine) {
 			boolean shocked = entity instanceof UnitMotorBlockEntity motor && Shock.touch((ServerLevel) level, pos, player, motor.motor().voltage(), motor.isLive());
 			if (!shocked) {
-				player.sendOverlayMessage(machine.inspect());
+				player.sendOverlayMessage(PipePorts.named((BlockEntity) machine, machine.inspect()));
 			}
 		}
 		return InteractionResult.SUCCESS;

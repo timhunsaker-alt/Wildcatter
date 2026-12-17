@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
  * The sulfur vat (docs/multiblocks/oilfield-follow-ons.md, 23d): a 6 x 6 pour vat where molten sulfur off steel pipe (any side of its
  * bottom cells) sets solid and is broken out as sulfur, a block's worth at a time, for a hopper under it (the item the acid plant takes).
  */
-public class SulfurVatBlockEntity extends ProcessPartBlockEntity implements HopperFed {
+// Phase 25a: still takes a pipe on any face (found by adjacency or on every side) until 25c proposes its nozzles.
+public class SulfurVatBlockEntity extends ProcessPartBlockEntity implements HopperFed, PipePorts.AnyFace {
 	private final NonNullList<ItemStack> slots = NonNullList.withSize(1, ItemStack.EMPTY);
 	private double setting;   // kg of sulfur setting toward the next block
 	private double poured;

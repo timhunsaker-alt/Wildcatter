@@ -110,6 +110,12 @@ public class GasCompressorBlockEntity extends PlantUnitBlockEntity implements Ci
 		return refrigeration() ? java.util.List.of() : suction();
 	}
 
+	/** Its gas inlets: a slurry pipe, which carries no gas, does not join them (Phase 25a). */
+	@Override
+	protected java.util.List<Lines.Face> gasInlets() {
+		return pipeInlets();
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		return !refrigeration() && at[2] == (cracked() ? 7 : 8) && at[1] == 0 && side == Direction.SOUTH ? dischargeProduct() : null;

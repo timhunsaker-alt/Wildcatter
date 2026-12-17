@@ -57,6 +57,15 @@ public class PipeBlock extends Block {
 	 */
 	public interface Nozzles {
 		boolean nozzleAt(BlockGetter level, BlockPos pos, BlockState state, Direction face, Kind kind);
+
+		/**
+		 * True where a pipe of {@code kind} still joins this machine on any face, as before real ports, and draws no arm: pump water
+		 * to the later plants' parts until Phase 25b, and the any-face and adjacency machines until 25c
+		 * (docs/phase25-real-nozzles.md). Only the flow asks it ({@link #port}); the arm asks {@link #nozzleAt} alone.
+		 */
+		default boolean anyFace(BlockGetter level, BlockPos pos, BlockState state, Kind kind) {
+			return false;
+		}
 	}
 
 	/**
@@ -65,7 +74,7 @@ public class PipeBlock extends Block {
 	 */
 	public static boolean port(BlockGetter level, BlockPos pos, Direction face, Kind kind) {
 		BlockState state = level.getBlockState(pos);
-		return !(state.getBlock() instanceof Nozzles nozzles) || nozzles.nozzleAt(level, pos, state, face, kind);
+		return !(state.getBlock() instanceof Nozzles nozzles) || nozzles.nozzleAt(level, pos, state, face, kind) || nozzles.anyFace(level, pos, state, kind);
 	}
 
 	/** How a face reads in a machine's readout: "top", "bottom" or the compass side. */

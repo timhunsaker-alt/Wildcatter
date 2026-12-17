@@ -29,6 +29,12 @@ public class QuenchTowerBlockEntity extends PlantUnitBlockEntity {
 		return inlet();
 	}
 
+	/** Its gas inlets: a slurry pipe, which carries no gas, does not join them (Phase 25a). */
+	@Override
+	protected java.util.List<Lines.Face> gasInlets() {
+		return pipeInlets();
+	}
+
 	@Override
 	protected @Nullable Product nozzle(int[] at, Direction side) {
 		if (at[1] != 0) {

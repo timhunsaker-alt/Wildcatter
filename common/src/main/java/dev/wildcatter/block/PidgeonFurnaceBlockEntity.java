@@ -215,4 +215,10 @@ public class PidgeonFurnaceBlockEntity extends UnitMotorBlockEntity implements H
 		slag = input.getDoubleOr("slag", 0);
 		cycles = input.getIntOr("cycles", 0);
 	}
+
+	/** Every inlet face it draws on (docs/ports.md, Phase 25a): with its outlets, the only faces a pipe joins. */
+	@Override
+	protected List<Lines.Face> pipeInlets() {
+		return join(super.pipeInlets(), gas());
+	}
 }

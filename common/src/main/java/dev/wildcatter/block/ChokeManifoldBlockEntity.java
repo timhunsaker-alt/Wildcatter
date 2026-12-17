@@ -14,7 +14,8 @@ import org.jspecify.annotations.Nullable;
  * drilling choke worked from the remote panel, a manual adjustable choke, gauges and a buffer chamber, joined to the BOP stack's choke
  * line by steel pipe within 12 blocks of the substructure. The rig finds it by that pipe; the mud-gas separator stands against it.
  */
-public class ChokeManifoldBlockEntity extends ProcessPartBlockEntity implements dev.wildcatter.kinetic.Sounding {
+// Phase 25a: still takes a pipe on any face (found by adjacency or on every side) until 25c proposes its nozzles.
+public class ChokeManifoldBlockEntity extends ProcessPartBlockEntity implements dev.wildcatter.kinetic.Sounding, PipePorts.AnyFace {
 	private @Nullable BlockPos rigAt;
 	private long rigSeen = -1000;
 	/** When kill flow last went through its chokes (the rig tells it each tick of a kill): its running loop plays while it does. */
