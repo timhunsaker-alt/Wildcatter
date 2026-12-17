@@ -1,8 +1,8 @@
 # Land rig (APPROVED 2026-10-31 with the Phase 4.5h plan)
 
 The late-game drilling rig: a 1,000 hp AC land rig built from distinct true-size parts (README, "Big parts"), fed 4.16 kV
-three-phase. It drills five times faster than the small mast rig (docs/multiblocks/well-site.md) and is the only rig that
-reaches the deep fields. Values are approximate, drawn from typical rigs of this class (rated for about 3,000 to 3,700 m).
+three-phase. At full power it drills five times faster than the small mast rig (docs/multiblocks/well-site.md), and it is the only
+rig that reaches the deep fields. Values are approximate, drawn from typical rigs of this class (rated for about 3,000 to 3,700 m).
 
 ## Parts
 | Part | Cells (W x H x L) | Real-world basis |
@@ -48,12 +48,18 @@ z  7   D  .     .  .  .    .  .    .  .  .     .
   the drives stop on undervoltage, and they start again when it comes back.
 - When the rig wants more power (drilling starts: 100 kW to 1.9 MW; a connection ends: 850 kW to 1.9 MW), the drives carry on at the
   power they had and climb from there, 10 % of what the rig now wants a second (190 kW a second drilling) while the frequency holds.
-  The plant never sees the new demand as one step (**DECIDED, Tim 2026-12-17**). On a plant with power to spare the rig is at full
+  The plant does not see the new demand as one step (**DECIDED, Tim 2026-12-17**). On a plant with power to spare the rig is at full
   power 9.5 s after drilling starts and 5.5 s after a connection. When it wants less, it keeps the power it had, up to the new figure.
   This is the rig's alone: the other drive loads (crane, header house, frequency converter, rectifiers) are as they were.
-- Drilling: 4 ticks a block at full power (the small rig takes 20), slower in proportion to the power it gets. It drills a 27 m
-  stand (three 9 m joints), then makes a 15 s connection: the pumps stop and the drawworks hoists. Its depth has no limit: it
-  drills to the first field under the hole, or to bedrock.
+  - **What the climb costs:** a 27 m stand takes 5.4 s at full power; with the climb the first takes about 10 s and each one after a
+    connection about 7 s. On a plant with power to spare, 100 m take 75 s instead of 65 s, connections included. On a busy server it
+    costs more: the climb is held to one solve interval's worth (4 ticks) a solve, so with solves 12 ticks apart 100 m take 86 s.
+  - **Still one step:** a demand that comes back from nothing, as there is no power to carry on at. Taking a part out stops the rig,
+    and its power limit climbs meanwhile with nothing drawn; when the part is put back while it is still set to drill, the load lands
+    at once, and a set too small for it can trip. It was so before, and the decision above leaves it so.
+- Drilling: 4 ticks a block at full power (the small rig takes 20), slower in proportion to the power it gets, so also
+  while it climbs to full power. It drills a 27 m stand (three 9 m joints), then makes a 15 s connection: the pumps stop and the
+  drawworks hoists. Its depth has no limit: it drills to the first field under the hole, or to bedrock.
 - Mud: each block drilled takes 80 L of water from the 60,000 L tanks (the 8.5 in hole is about 37 L a metre, plus surface
   losses). A pump on water pipe fills the tanks. With no water it stops: NO MUD.
 - Ports (docs/ports.md): the water pipe joins the mud tanks only at the suction, the west side of the cell at z11; the diesel line
@@ -99,3 +105,7 @@ stops TOO DEEP.
 
 `rig_own_set` (NeoForge): the rig alone on its own 500 kW set drills through two connections and on into the third stand. The set
 stays on line, and the frequency stays over the generators' low limit (57 Hz, IEC 47.5 Hz) at the start and after each connection.
+
+`bfs06_plant_rig` (NeoForge, long): the rig on a steam plant that gives 750 kW uncooled. On the plant alone it drills slower, through
+two connections and on into the third stand, and takes nothing off line. With a 1 MW gas set beside the plant it draws more than the
+plant could give, drills to its casing point and runs casing.
