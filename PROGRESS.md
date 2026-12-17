@@ -2688,7 +2688,11 @@ on 2026-12-15, in the switchgear lineup. Scene `relay_asks_another_circuit`.
 
 **And typing in the PLC code editor (Tim, popup 2026-12-17: "Add to 0.11.1").** Minecraft 26.3 asks SDL for typed letters only while something
 has text input on (`TextInputManager`); `EditBox` does that for itself, the code editor did not. `PlcScreen.textInput` keeps it on while the
-editor has the keyboard. The `keys` scene asks SDL whether it is on. Not checked by typing on a real keyboard.
+editor has the keyboard. The `keys` scene asks SDL whether it is on. Also checked on the release jars of both loaders on a Mac (2026-12-17): two
+lines of code, Enter, Backspace and Escape, sent as the system's own key events (by key code, into the game's event queue, so SDL and
+Minecraft handle them as a keyboard's), came out exactly; with 0.11.0 the same keys typed nothing. The test window was told it had the
+keyboard, as it was not the front app. Still to do: a line typed by hand.
+
 - **Pipe shapes** (`PipeBlock.getShape`): the outline depends only on which sides are connected, so 64 shapes per pipe size are built once
   (`SHAPES`, `BIG_SHAPES`, a bit per `Direction` ordinal) and shared by all 4,096 states. Before, `Shapes.or` ran on every call, and the
   game asks about 20 times a state when a block is registered.
@@ -2699,5 +2703,3 @@ editor has the keyboard. The `keys` scene asks SDL whether it is on. Not checked
   `shortcutKey()` (the layout's letter) with Ctrl or Cmd of either side.
 - **Tests:** NeoForge `pipe_shapes` (every state of every pipe block against a box-by-box rebuild, and shapes shared); Fabric client
   `keys` (presses the keys through `KeyboardHandler.keyPress` in all three screens).
-- **Not changed:** `PlcScreen` never starts Minecraft's text input (`TextInputManager`), so SDL's text input is off while the code editor is
-  open.
