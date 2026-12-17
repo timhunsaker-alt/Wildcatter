@@ -710,3 +710,17 @@ nozzle per part (face table to be approved); 25c the any-face and adjacency mach
 - Fuel: the kiln's HF back to the conversion plant; zinc stearate lubricant and pore formers; a nickel smelter for real Inconel and
   stainless hardware; pellet inspection, rod X-ray and helium leak tests; IFBA and gadolinia burnable absorbers; rejects and scrap.
 - Reactor (the rest of Phase 19, planned above): silver-indium-cadmium rods (waits for a zinc refinery); RCCA swaps at the refuelling machine and RCCA records in the pool (19d left them out). Raised by 19a: containment spray and fan coolers; a relief tank's cover gas and drain tank; the reactor rules stored per world, so they can be on for new worlds only. Raised by 19b: a crawler transporter for the transfer cask; the washer as a placed skid on the circuit; contamination spreading with water; nuclide-by-nuclide coolant activity.
+- **Asked for by Timbers** (the logging and lumber mod; its docs/VISION.md, "Wildcatter needs", decided by Tim 2026-12-02; filed
+  2026-12-17). Nothing here is designed or approved: each needs its real basis and a spec first. Timbers' own decision number is in
+  brackets.
+  - **Wood preservative:** chromic acid for CCA (chromated copper arsenate), from the chromate kiln's sodium chromate through
+    dichromate (T12). Its arsenic is asked of Tailings. Timbers uses a placeholder CCA concentrate until both exist, and creosote comes
+    first.
+  - **Resins for plywood, OSB and glulam:** methanol from synthesis gas, formaldehyde, and phenol from benzene (T19). A placeholder
+    resin until then.
+  - **A back-pressure turbine with process-steam extraction,** for a pulp mill's recovery boiler (T18); also left out of
+    docs/multiblocks/acid-plant-steam.md. Process steam only until it exists.
+  - **Sodium chlorate** for chlorine dioxide, later (T16: unbleached kraft first).
+  - **A timber-framed cooling tower** with wood splash fill, built from Timbers' treated timber (T11). Today's tower
+    (docs/multiblocks/cooling-tower.md) has no timber part.
+  - Timbers would also buy the sodium sulfate that is dumped in a lined cell today; that needs nothing built here.
