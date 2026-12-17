@@ -36,7 +36,7 @@ public final class Tuning {
 	public static final double PROCESS_PUMP_WATTS = 37_000.0;  // 480 V three-phase (docs/multiblocks/tailings-cell.md, proposed)
 	public static final double MILL_TAILS_SOLIDS = 0.50;       // the thickener's underflow (proposed)
 	public static final double CELL_KG_PER_BLOCK = 2_200.0;    // settled tails, dry (proposed)
-	public static final double CELL_SLURRY_SOLIDS = 0.40;      // what the tower takes tails as (proposed)
+	public static final double CELL_SLURRY_SOLIDS = 0.40;      // what the tower takes tails as when they do not say (proposed; SlurryAssay.solids)
 	// ---- Guy wires (protection-gaps 20; Tim, 2026-11-10: answer 16) -----------------------------------------------------------------
 	/** A span pulls on its insulators at this share of its conductor's rated breaking strength (initial tension, proposed). */
 	public static final double SPAN_TENSION_SHARE = 0.25;

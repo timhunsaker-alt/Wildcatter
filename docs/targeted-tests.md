@@ -52,7 +52,7 @@ maclock.sh "<agent>: <what>" <log> WILDCATTER_ONLY=<list> -- <worktree> :neoforg
 | `quests` | QuestScenes, Bfs01Scenes to Bfs05Scenes, RecipeScenes | questBook, dryType |
 | `plc` | PlcLimitScenes, PlcPlantScenes, PlcPowerScenes, WaveAScenes | plc, plcSfc, hoaOverlay, plcAnalog, plcPower, plcNetwork |
 | `nuclear` | ReactorExtensionScenes, FuelExtensionScenes, RodScenes, UraniumScenes, ZirconiumScenes | boron, reactor, turbineIsland, coolingTower, reactorSafety, fuelHandling, reactorContainment, uraniumMill, isrWellfield, conversion, aduYellowcake, cascade, cascadeCrash, pidgeon, zirconium, fuel, fuelInspection, tailingsCell |
-| `plants` | AmmoniaPlantScenes, PhosphateScenes, FerroalloyScenes, NickelScenes, CraneScenes, decant_rate, slurry_pipe, air_header, zircon_feed, cog_derate, aero_lean_gas | ammoniaPlant, phosphatePlant, acidPlant, ferroalloys, nickelSmelter, coker, cokeOvens, anodes, alf3Lime, bayer, potline, cranes, heavyLift, ringTravel |
+| `plants` | AmmoniaPlantScenes, PhosphateScenes, FerroalloyScenes, NickelScenes, CraneScenes, decant_rate, slurry_pipe, thick_tails_cell, air_header, zircon_feed, cog_derate, aero_lean_gas | ammoniaPlant, phosphatePlant, acidPlant, ferroalloys, nickelSmelter, coker, cokeOvens, anodes, alf3Lime, bayer, potline, cranes, heavyLift, ringTravel |
 | `multiblocks` | bfs03_big_part_grounded, bfs03_meter_on_terminal_box | bigParts, buildingGear, blueprints |
 | `ports` | PortScenes, WrenchScenes, power_meter_sneak_pickup | - |
 | `rules` | RuleScenes, ResidenceScenes | - |

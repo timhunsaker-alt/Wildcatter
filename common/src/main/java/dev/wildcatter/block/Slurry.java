@@ -5,6 +5,7 @@ import dev.wildcatter.fluid.Product;
 import dev.wildcatter.fluid.SlurryAssay;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
@@ -24,18 +25,33 @@ public final class Slurry {
 
 	/** Takes up to {@code maxKg} of {@code product} from the runs on {@code faces}, never from {@code self}. */
 	public static Taken take(Level level, Collection<Lines.Face> faces, Product product, double maxKg, @Nullable Object self) {
+		return take(level, faces, product, maxKg, self, part -> {
+		});
+	}
+
+	/**
+	 * As above, telling {@code each} what every source gave, before the blend: for a figure only some sources state, such as the solids
+	 * share, which a blend with a source that does not state it would water down.
+	 */
+	public static Taken take(Level level, Collection<Lines.Face> faces, Product product, double maxKg, @Nullable Object self, Consumer<Taken> each) {
 		Taken got = Taken.NONE;
 		for (Lines.Line line : Lines.lines(level, faces)) {
 			if (got.kg() >= maxKg) {
 				break;
 			}
-			got = add(got, take(line, product, maxKg - got.kg(), self));
+			got = add(got, take(line, product, maxKg - got.kg(), self, each));
 		}
 		return got;
 	}
 
 	/** Takes up to {@code maxKg} of {@code product} from one run, shared among its sources as {@link Lines#pull} shares it. */
 	public static Taken take(Lines.Line line, Product product, double maxKg, @Nullable Object self) {
+		return take(line, product, maxKg, self, part -> {
+		});
+	}
+
+	/** As above, telling {@code each} what every source gave, before the blend. */
+	public static Taken take(Lines.Line line, Product product, double maxKg, @Nullable Object self, Consumer<Taken> each) {
 		List<Lines.Port> sources = Lines.sources(line, product, FluidNode.Pull.MACHINE, self);
 		double[] available = new double[sources.size()];
 		for (int i = 0; i < available.length; i++) {
@@ -49,7 +65,11 @@ public final class Slurry {
 				Lines.Port p = sources.get(i);
 				SlurryAssay assay = p.node() instanceof Assayed a ? a.assayOf(product) : SlurryAssay.EMPTY;
 				double kg = p.node().take(p.cell(), p.side(), product, share[i], FluidNode.Pull.MACHINE);
-				got = add(got, new Taken(kg, assay));
+				Taken part = new Taken(kg, assay);
+				if (kg > 0) {
+					each.accept(part);
+				}
+				got = add(got, part);
 			}
 		}
 		Lines.use(line, got.kg());

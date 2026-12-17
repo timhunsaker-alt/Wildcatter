@@ -189,12 +189,15 @@ public class DecantTowerBlockEntity extends BlockEntity implements Inspectable, 
 			tower.status = String.format("FULL: %.0f t of tails", tower.settledKg / 1000);
 			return;
 		}
-		Slurry.Taken got = Slurry.take(level, Lines.faces(List.of(pos)), Product.TAILS_SLURRY, Math.min(tower.ratePerTick(), room / Tuning.CELL_SLURRY_SOLIDS), tower);
+		// each source's solids at the share its slurry says it carries, 40 % if it does not say; a thick last pull can settle a few kg past full
+		Slurry.Taken got = Slurry.take(level, Lines.faces(List.of(pos)), Product.TAILS_SLURRY, Math.min(tower.ratePerTick(), room / Tuning.CELL_SLURRY_SOLIDS), tower, part -> {
+			double solids = part.assay().solids(Tuning.CELL_SLURRY_SOLIDS);
+			tower.settledKg += part.kg() * solids;
+			tower.reclaimed += part.kg() * (1 - solids) * Tuning.CELL_RECLAIM;
+		});
 		if (got.kg() > 0) {
-			tower.settledKg += got.kg() * Tuning.CELL_SLURRY_SOLIDS;
 			tower.gypsumKg += got.assay().kg(PanFilterBlockEntity.GYPSUM, got.kg());
 			tower.saltKg += got.assay().kg(PotashDissolverBlockEntity.SALT, got.kg());
-			tower.reclaimed += got.kg() * (1 - Tuning.CELL_SLURRY_SOLIDS) * Tuning.CELL_RECLAIM;
 			tower.setChanged();
 		}
 		if (now % Tuning.PLUMBING_INTERVAL == 0) {

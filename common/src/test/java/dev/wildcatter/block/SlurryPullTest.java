@@ -28,6 +28,11 @@ class SlurryPullTest {
 			hold.offer(product, kg, SlurryAssay.of(Map.of(GALENA, galena)));
 		}
 
+		Source(Product product, SlurryAssay assay, double kg) {
+			this.product = product;
+			hold.offer(product, kg, assay);
+		}
+
 		@Override
 		public Product offers(BlockPos cell, Direction side) {
 			return product;
@@ -74,6 +79,22 @@ class SlurryPullTest {
 		Slurry.Taken got = Slurry.take(run(rich, lean), Product.FINES_SLURRY, 400, null);
 		assertEquals(400, got.kg(), 1e-9);
 		assertEquals(0.03, got.assay().get(GALENA), 1e-12);
+	}
+
+	@Test
+	void eachSourceIsToldBeforeTheBlend() {
+		Source plain = new Source(Product.FINES_SLURRY, SlurryAssay.EMPTY, 100);
+		Source marked = new Source(Product.FINES_SLURRY, SlurryAssay.of(Map.of(SlurryAssay.SOLIDS, 0.60)), 300);
+		double[] solids = {0};
+		List<Double> parts = new java.util.ArrayList<>();
+		Slurry.Taken got = Slurry.take(run(marked, plain), Product.FINES_SLURRY, 400, null, part -> {
+			parts.add(part.kg());
+			solids[0] += part.kg() * part.assay().solids(0.40);
+		});
+		assertEquals(400, got.kg(), 1e-9);
+		assertEquals(List.of(300.0, 100.0), parts);
+		assertEquals(300 * 0.60 + 100 * 0.40, solids[0], 1e-9, "each at its own share: 60 % marked, 40 % for the one that does not say");
+		assertEquals(0.45, got.assay().get(SlurryAssay.SOLIDS), 1e-12, "the blend alone would read 45 %, 180 kg: the unmarked tonnes as water");
 	}
 
 	@Test

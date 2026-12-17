@@ -4,6 +4,7 @@ import dev.wildcatter.Tuning;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.fluid.Mill;
 import dev.wildcatter.fluid.Product;
+import dev.wildcatter.fluid.SlurryAssay;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * solids off a pump. The solids settle to the tailings at 50 % solids; the overflow, the pregnant liquor with the uranium, leaves the
  * south face of its back cells.
  */
-public class CcdThickenerBlockEntity extends UnitMotorBlockEntity implements WaterUser {
+public class CcdThickenerBlockEntity extends UnitMotorBlockEntity implements WaterUser, Assayed {
 	private double water;
 	private double tailings;   // tonnes of solids sent to the tailings
 	private String unit = "starting";
@@ -53,6 +54,12 @@ public class CcdThickenerBlockEntity extends UnitMotorBlockEntity implements Wat
 			return Product.TAILS_SLURRY;   // a tails outlet for a lined cell (docs/multiblocks/tailings-cell.md); no pipe, no tails held
 		}
 		return at[2] == 11 && at[1] == 0 && side == Direction.SOUTH ? Product.PREGNANT_LIQUOR : null;
+	}
+
+	/** Its tails are marked with their solids, so a lined cell settles what is in them (docs/multiblocks/tailings-cell.md). */
+	@Override
+	public SlurryAssay assayOf(Product product) {
+		return product == Product.TAILS_SLURRY ? SlurryAssay.of(java.util.Map.of(SlurryAssay.SOLIDS, Tuning.MILL_TAILS_SOLIDS)) : SlurryAssay.EMPTY;
 	}
 
 	@Override

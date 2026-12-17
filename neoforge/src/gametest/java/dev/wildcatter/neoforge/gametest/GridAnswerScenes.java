@@ -29,6 +29,7 @@ import dev.wildcatter.energy.ConductorSize;
 import dev.wildcatter.energy.Voltage;
 import dev.wildcatter.fluid.FireboxFuel;
 import dev.wildcatter.fluid.Product;
+import dev.wildcatter.fluid.SlurryAssay;
 import dev.wildcatter.item.GuyStrandItem;
 import dev.wildcatter.item.SpoolItem;
 import java.util.LinkedHashMap;
@@ -56,6 +57,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * <li>{@code decant_rate}: a small cell takes today's 20 kg a tick; a 32 x 32 cell 80; a 32 x 32 cell from an older save 20 (answer 12).</li>
  * <li>{@code slurry_pipe}: the 600 mm slurry pipe passes its rated 1 m3/s (75 kg a tick of slurry) to a cell that would take 80, and
  * carries no gas (answer 12).</li>
+ * <li>{@code thick_tails_cell}: cells fed thickened tails, paste, unmarked tails, and thickened with unmarked tails on one pipe settle each
+ * slurry at the solids it says it carries, 40 % if it does not say (docs/multiblocks/tailings-cell.md).</li>
  * <li>{@code air_header}: a run of 600 mm air header is its own network, apart from instrument air tubing (answer 12).</li>
  * <li>{@code zircon_feed}: a chlorinator takes a tagged zircon concentrate by a hopper at its kg file's figure, with no separator
  * (answer 9).</li>
@@ -74,6 +77,7 @@ final class GridAnswerScenes {
 		scenes.put("pole_unit_facing", GridAnswerScenes::poleUnitFacing);
 		scenes.put("decant_rate", GridAnswerScenes::decantRate);
 		scenes.put("slurry_pipe", GridAnswerScenes::slurryPipe);
+		scenes.put("thick_tails_cell", GridAnswerScenes::thickTails);
 		scenes.put("air_header", GridAnswerScenes::airHeader);
 		scenes.put("zircon_feed", GridAnswerScenes::zirconFeed);
 		return scenes;
@@ -312,6 +316,50 @@ final class GridAnswerScenes {
 			check(helper, Lines.capacityPerTick(line, Product.BIOGAS) == 0, "a slurry pipe carries no gas");
 			check(helper, PipeBlock.joined(helper.getLevel().getBlockState(pipe), Direction.SOUTH), "the slurry pipe draws its arm into the tower's spigot");
 			log("slurry_pipe", "ok");
+			helper.succeed();
+		});
+	}
+
+	// ---- thick_tails_cell ------------------------------------------------------------------------------------------------------------
+	/** The source over {@code cell}'s tower, carrying {@code solids} (0: it does not say). */
+	private static TestGasSource.SourceEntity feed(GameTestHelper helper, BlockPos tower, double solids) {
+		TestGasSource.SourceEntity s = (TestGasSource.SourceEntity) helper.getLevel().getBlockEntity(abs(helper, tower.getX(), U + 5, tower.getZ() - 1));
+		s.assay = solids > 0 ? SlurryAssay.of(Map.of(SlurryAssay.SOLIDS, solids)) : SlurryAssay.EMPTY;
+		return s;
+	}
+
+	static void thickTails(GameTestHelper helper) {
+		floor(helper, -1, -1, 30, 8);
+		double[] want = {0.60, 0.78, 0.40, (0.60 + 0.40) / 2};   // Tailings' thickener underflow, its paste, one that does not say, and a mix
+		BlockPos[] towers = new BlockPos[4];
+		TestGasSource.SourceEntity[] feeds = new TestGasSource.SourceEntity[5];
+		for (int i = 0; i < 4; i++) {
+			towers[i] = cell(helper, i * 7, 3, "gas_line", 100);   // 5 kg a tick, under the tower's 20
+			feeds[i] = feed(helper, towers[i], i == 3 ? 0.60 : i == 2 ? 0 : want[i]);
+		}
+		// the fourth cell's pipe carries a second source, as much again, that does not say its solids
+		feeds[4] = source(helper, towers[3].getX() + 1, U + 4, towers[3].getZ() - 1, Product.TAILS_SLURRY, 100);
+		double[] settled = new double[4], taken = new double[5];
+		helper.runAfterDelay(20, () -> {
+			for (int i = 0; i < 4; i++) {
+				settled[i] = tower(helper, towers[i]).settledKg();
+			}
+			for (int i = 0; i < 5; i++) {
+				taken[i] = feeds[i].taken;
+			}
+		});
+		helper.runAfterDelay(120, () -> {
+			for (int i = 0; i < 4; i++) {
+				double solids = tower(helper, towers[i]).settledKg() - settled[i];
+				double slurry = feeds[i].taken - taken[i] + (i == 3 ? feeds[4].taken - taken[4] : 0);
+				log("thick_tails_cell", String.format("cell %d: %.1f kg of slurry settled %.1f kg, %.3f (want %.2f)", i, slurry, solids, solids / slurry, want[i]));
+				check(helper, slurry > 400, "cell " + i + " should have taken its slurry: " + slurry);
+				check(helper, Math.abs(solids / slurry - want[i]) < 0.002, "cell " + i + " should settle " + want[i] + " of its slurry: " + solids / slurry);
+			}
+			check(helper, feeds[4].taken > taken[4] + 200, "both sources on the fourth cell's pipe should give: " + (feeds[4].taken - taken[4]));
+			SlurryAssay mill = new dev.wildcatter.block.CcdThickenerBlockEntity(BlockPos.ZERO, WildcatterBlocks.CCD_THICKENER.defaultBlockState()).assayOf(Product.TAILS_SLURRY);
+			check(helper, mill.solids(Tuning.CELL_SLURRY_SOLIDS) == Tuning.MILL_TAILS_SOLIDS, "the uranium mill's thickener marks its tails: " + mill);
+			log("thick_tails_cell", "ok");
 			helper.succeed();
 		});
 	}

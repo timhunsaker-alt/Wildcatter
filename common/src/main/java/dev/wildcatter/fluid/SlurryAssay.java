@@ -15,6 +15,11 @@ import java.util.TreeMap;
  */
 public final class SlurryAssay {
 	public static final SlurryAssay EMPTY = new SlurryAssay(Map.of());
+	/**
+	 * The kg of solids in a kg of slurry, of any mineral or none: Tailings marks its thickened tails and its paste with it, the uranium
+	 * mill's thickener its own. The lined tailings cell reads it (docs/multiblocks/tailings-cell.md). The key is Tailings' own.
+	 */
+	public static final String SOLIDS = "tailings:solids";
 
 	private final Map<String, Double> shares;
 
@@ -49,6 +54,12 @@ public final class SlurryAssay {
 	/** The kg of {@code mineral} in {@code slurryKg} of slurry. */
 	public double kg(String mineral, double slurryKg) {
 		return get(mineral) * slurryKg;
+	}
+
+	/** The kg of solids in each kg of this slurry, if it says ({@link #SOLIDS}); {@code unmarked} if it does not. */
+	public double solids(double unmarked) {
+		double marked = get(SOLIDS);
+		return marked > 0 ? marked : unmarked;
 	}
 
 	public Set<String> minerals() {

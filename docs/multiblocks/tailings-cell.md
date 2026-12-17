@@ -24,7 +24,7 @@ A cell is any shape the player lays. This one, 3 high, seen from the side and fr
 There is no controller but the tower, and any rotation works. It forms when the tower's scan closes; removing a liner block breaches it.
 
 - **The basin** is found from the tower: every open cell on its layer it can reach, with a liner floor under each and liner walls around them, at most 4,096 cells *(proposed)*. The walls' lowest point sets the height.
-- **It holds** 2.2 t of settled solids a block *(proposed, dry density of settled tails is 1.4 to 2.2)*. Slurry is taken as 40 % solids *(proposed)*.
+- **It holds** 2.2 t of settled solids a block *(proposed, dry density of settled tails is 1.4 to 2.2)*. The tower counts the solids its slurry says it carries: Tailings' thickener underflow at 60 % and its paste at 78 % settle as that much, and give back only the water they hold (**DECIDED, Tim 2026-12-17**). A slurry that does not say is taken as 40 % solids *(proposed)*. With several sources on one pipe, each source's kg counts at its own share.
 - **The fill is visible:** a `settled_tails` block appears for each 2.2 t, layer by layer from the tower outward.
 - **Decant:** three quarters of the slurry's water *(proposed)* goes back on a water pipe to any water user on it. It runs by gravity and has no motor *(a game choice)*. Water with nowhere to go is lost.
 - **What stops it:**
@@ -41,7 +41,7 @@ A pond settles at a set overflow rate, so a bigger cell takes more: the tower ta
 blower air for flotation cells, its own network. Decisions: `docs/questions/answers-grid.md` 4-6.
 
 ## The uranium mill
-`ccd_thickener` gets a tails outlet: the west face of its third row, bottom layer. With a pipe on it, the washed solids leave as tails slurry at 50 % solids, and a full pipe stops the thickener. With no pipe it counts them as before, so built mills go on working.
+`ccd_thickener` gets a tails outlet: the west face of its third row, bottom layer. With a pipe on it, the washed solids leave as tails slurry at 50 % solids, marked so for the cell, and a full pipe stops the thickener. With no pipe it counts them as before, so built mills go on working.
 
 ## The process water pump
 `process_water_pump`, one block: the water pump with a **37 kW, 480 V three-phase** motor *(proposed)*, for plants with no 110 V supply. It lifts the same water, from the water touching it, to the same users.
@@ -51,4 +51,4 @@ blower air for flotation cells, its own network. Decisions: `docs/questions/answ
 - Contaminated ground (Tim, 2026-11-06).
 
 ## Test
-`tailingsCell` (Fabric client scene): a built cell takes tails, shows the fill, reads BREACHED with a floor block broken, and goes on when it is put back. Tailings' scenes take tails over a real pipe.
+`tailingsCell` (Fabric client scene): a built cell takes tails, shows the fill, reads BREACHED with a floor block broken, and goes on when it is put back. Tailings' scenes take tails over a real pipe. `thick_tails_cell` (NeoForge): four cells fed thickened, paste, unmarked, and thickened with unmarked tails on one pipe settle each at its own share; `SlurryTest` and `SlurryPullTest` check the mark and the count per source.

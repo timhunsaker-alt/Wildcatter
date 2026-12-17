@@ -61,6 +61,14 @@ class SlurryTest {
 	}
 
 	@Test
+	void aSlurrySaysItsSolidsOrTakesTheReadersFigure() {
+		assertEquals(0.60, SlurryAssay.of(Map.of(SlurryAssay.SOLIDS, 0.60, GALENA, 0.01)).solids(0.40), 1e-12);
+		assertEquals(0.40, SlurryAssay.of(Map.of(GALENA, 0.01)).solids(0.40), 1e-12, "a slurry that does not say");
+		assertEquals(0.40, SlurryAssay.EMPTY.solids(0.40), 1e-12);
+		assertEquals(0.78, SlurryAssay.load("tailings:solids=0.78").solids(0.40), 1e-12, "the key Tailings marks its paste with");
+	}
+
+	@Test
 	void theMeterNamesTheRichestMinerals() {
 		SlurryAssay a = SlurryAssay.of(Map.of(GALENA, 0.035, GOLD, 0.0001, ZIRCON, 0.002, "wildcatter:sphalerite", 0.05));
 		assertEquals("sphalerite 5.00 %, galena 3.50 %, zircon 0.20 %", a.describe());

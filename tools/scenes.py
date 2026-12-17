@@ -56,7 +56,7 @@ SYSTEMS = {
                  "isrWellfield", "conversion", "aduYellowcake", "cascade", "cascadeCrash", "pidgeon", "zirconium", "fuel",
                  "fuelInspection", "tailingsCell"]),
     "plants": (["AmmoniaPlantScenes", "PhosphateScenes", "FerroalloyScenes", "NickelScenes", "CraneScenes"],
-               ["decant_rate", "slurry_pipe", "air_header", "zircon_feed", "cog_derate", "aero_lean_gas"],
+               ["decant_rate", "slurry_pipe", "thick_tails_cell", "air_header", "zircon_feed", "cog_derate", "aero_lean_gas"],
                ["ammoniaPlant", "phosphatePlant", "acidPlant", "ferroalloys", "nickelSmelter", "coker", "cokeOvens", "anodes",
                 "alf3Lime", "bayer", "potline", "cranes", "heavyLift", "ringTravel"]),
     "multiblocks": ([], ["bfs03_big_part_grounded", "bfs03_meter_on_terminal_box"], ["bigParts", "buildingGear", "blueprints"]),

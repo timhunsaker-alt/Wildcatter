@@ -17,6 +17,11 @@
 - **Triplex service drops.** A house's hots and neutral strung between the same two poles are drawn as one twisted cable: the insulated
   hots wound round the bare neutral. Each span is still its own conductor: one that parts drops out of the bundle.
 
+### Tailings cell: thick slurry counts as thick
+- **The lined tailings cell now settles the solids its slurry really carries.** The thickened tails and paste that the Tailings mod makes used to fill
+  it as if they were 40 % solids; now a 60 % underflow or a 78 % paste settles as that much, and gives back only the water it holds. The
+  uranium mill's thickener sends its tails at 50 %, and the cell counts them so. Other tails are 40 % solids, as before.
+
 ### Floodlight and the flare's light
 - **Floodlight** (LED flood, 187 W): for plant yards, substations and pipe racks. Click it onto a wall, a ceiling, a floor or a steel
   member (it bolts on by its yoke), or onto a pole's side (it aims away from the pole); it comes down when whatever holds it goes.
