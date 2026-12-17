@@ -26,6 +26,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class GenBreakerBlockEntity extends BlockEntity implements CircuitPart, Inspectable, BigPartEntity {
 	private static final Conductor[] CONDUCTORS = {Conductor.A, Conductor.B, Conductor.C, Conductor.N};
 	private final int[] node = new int[4];
+	/** The circuit {@link #node} index into. Another block's relay can ask about a circuit this one was not built into: a pass keeps its groups while the world changes. */
+	private Circuit builtIn;
 	private boolean grown;
 	private double amps;
 
@@ -55,6 +57,7 @@ public class GenBreakerBlockEntity extends BlockEntity implements CircuitPart, I
 
 	@Override
 	public void build(Circuit circuit) {
+		builtIn = circuit;
 		int earth = circuit.node();
 		circuit.ground(earth);
 		for (int k = 0; k < 4; k++) {
@@ -73,6 +76,9 @@ public class GenBreakerBlockEntity extends BlockEntity implements CircuitPart, I
 
 	/** The largest phase current through it in this solve, for the bus relay panel's CTs. */
 	public double phaseAmps(Circuit circuit) {
+		if (builtIn != circuit) {
+			return 0;
+		}
 		double most = 0;
 		for (int k = 0; k < 3; k++) {
 			most = Math.max(most, circuit.through(node[k]));

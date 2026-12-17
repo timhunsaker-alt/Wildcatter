@@ -72,6 +72,8 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 	/** Protective grounds applied here, and their branches in the last build. */
 	private boolean grounded;
 	private int[] clamps = new int[0];
+	/** The circuit {@link #clamps} index into. Another block's relay can ask about a circuit this one was not built into: a pass keeps its groups while the world changes. */
+	private Circuit builtIn;
 	/** The clamps' I²t against their rating (ASTM F855 grade 3), when they went on, and whether the last set burned off. */
 	private final dev.wildcatter.circuit.ClampHeating clampHeat = new dev.wildcatter.circuit.ClampHeating();
 	private long groundedAt;
@@ -146,6 +148,7 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 			}
 		}
 		clamps = new int[0];
+		builtIn = circuit;
 		if (grounded) {
 			int g = node[Conductor.G.ordinal()];
 			clamps = block().singlePhase() ? new int[] {circuit.resistor(node[Conductor.A.ordinal()], g, Tuning.GROUNDING_SET_OHMS)}
@@ -180,6 +183,9 @@ public class MultiCableBlockEntity extends BlockEntity implements CircuitPart, I
 
 	/** The current through the grounds, the largest phase's, in this solve: what flows into a fault here. */
 	public double groundAmps(Circuit circuit) {
+		if (builtIn != circuit) {
+			return 0;
+		}
 		double most = 0;
 		for (int clamp : clamps) {
 			most = Math.max(most, circuit.current(clamp));

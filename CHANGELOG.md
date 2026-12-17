@@ -1,6 +1,11 @@
 # Changelog
 
-## v0.11.1 (2026-12-17): a quicker start, and the keys work again
+## v0.11.1 (2026-12-17): a quicker start, the keys work again, and a server crash fixed
+
+### A server crash fixed
+- **A busy server no longer crashes when a substation, a switchgear lineup or a bus relay panel changes while its power is being worked
+  out.** A relay could ask for the current of a breaker or of grounded cables that were no longer part of the circuit being solved. It
+  now reads 0 A from them until the next solve. Earlier versions, 0.10.2 among them, have this fault too.
 
 ### Starting the game
 - **The game starts much faster than with 0.11.0.** Each pipe, valve and gas line has 4,096 possible states, and the game worked out the

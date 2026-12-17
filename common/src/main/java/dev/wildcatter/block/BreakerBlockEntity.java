@@ -112,6 +112,8 @@ public class BreakerBlockEntity extends BlockEntity implements CircuitPart, Prot
 	private final int[] front = new int[3];
 	/** The closed contacts, one per pole; empty when it is open. */
 	private int[] links = new int[0];
+	/** The circuit {@link #links} index into. Another block's relay can ask about a circuit this one was not built into: a pass keeps its groups while the world changes. */
+	private Circuit builtIn;
 	/** The largest of the pole currents. */
 	private double amps;
 
@@ -292,6 +294,9 @@ public class BreakerBlockEntity extends BlockEntity implements CircuitPart, Prot
 	/** The biggest current through any pole. */
 	/** The largest pole current in this solve: what a relay's CTs on it read. */
 	public double mostAmps(Circuit circuit) {
+		if (builtIn != circuit) {
+			return 0;
+		}
 		double most = 0;
 		for (int link : links) {
 			most = Math.max(most, circuit.current(link));
@@ -303,6 +308,7 @@ public class BreakerBlockEntity extends BlockEntity implements CircuitPart, Prot
 	public void build(Circuit circuit) {
 		int poles = poles();
 		links = closed() ? new int[poles] : new int[0];
+		builtIn = circuit;
 		Conductor[] phases = {Conductor.A, Conductor.B, Conductor.C};
 		for (int k = 0; k < poles; k++) {
 			back[k] = circuit.node();

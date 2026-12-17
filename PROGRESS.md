@@ -2679,6 +2679,12 @@ true 2e-11), which the 1e-60 guard did not catch.
 - Docs: ELECTRICAL_MODEL (Solver: the floating-island rule), grid-performance.md, CHANGELOG.
 
 ## 0.11.1: startup time and key numbers (2026-12-17; branch `release-0.11.1`, from tag v0.11.0)
+
+**Added to 0.11.1 after the fixes above (Tim, popup 2026-12-17: "Add to 0.11.1"): a server crash.** A solve pass keeps its groups while the
+world changes, so a relay could ask `Circuit.current` for branch ids of another circuit (`IndexOutOfBoundsException` in
+`PhasorSolver.current`). `BreakerBlockEntity.mostAmps`, `MultiCableBlockEntity.groundAmps`, `GenBreakerBlockEntity.phaseAmps` and the
+switchgear section's two now read 0 for a circuit the block was not built into. Found by Wave 1's full NeoForge suite (transformer relay) and,
+on 2026-12-15, in the switchgear lineup. Scene `relay_asks_another_circuit`.
 - **Pipe shapes** (`PipeBlock.getShape`): the outline depends only on which sides are connected, so 64 shapes per pipe size are built once
   (`SHAPES`, `BIG_SHAPES`, a bit per `Direction` ordinal) and shared by all 4,096 states. Before, `Shapes.or` ran on every call, and the
   game asks about 20 times a state when a block is registered.

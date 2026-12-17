@@ -146,6 +146,8 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	// 87B on the bus (the main carries the relay; any section can carry grounds on its bus)
 	private boolean grounded;
 	private int[] clamps = new int[0];
+	/** The circuit {@link #links} and {@link #clamps} index into: a section of the lineup built into another one is not read. */
+	private Circuit builtIn;
 	private boolean lockedOut;
 	private String lockout = "";
 	private double busVolts;
@@ -414,6 +416,9 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	}
 
 	private double groundAmps(Circuit circuit) {
+		if (builtIn != circuit) {
+			return 0;
+		}
 		double most = 0;
 		for (int clamp : clamps) {
 			most = Math.max(most, circuit.current(clamp));
@@ -438,6 +443,7 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	public void build(Circuit circuit) {
 		boolean carries = closed && rack == Rack.CONNECTED && rackTarget == null && mains(lineup()) == 1;
 		links = carries ? new int[3] : new int[0];
+		builtIn = circuit;
 		BlockPos busCell = cell(0, 1);
 		Direction left = facing().getClockWise();
 		int busNeutral = circuit.node();
@@ -470,6 +476,9 @@ public class SwitchgearSectionBlockEntity extends BlockEntity implements Circuit
 	}
 
 	private double mostAmps(Circuit circuit) {
+		if (builtIn != circuit) {
+			return 0;
+		}
 		double most = 0;
 		for (int link : links) {
 			most = Math.max(most, circuit.current(link));
