@@ -49,15 +49,15 @@ maclock.sh "<agent>: <what>" <log> WILDCATTER_ONLY=<list> -- <worktree> :neoforg
 | `rectifier` | ConversionLargeScenes, plc_rectifier, chlor_alkali, lithium, nickel_refinery, dc_ground_detector | dcTier, conversion, potline, bayer, nickelSmelter, chlorAlkali, lithium, zirconium, plcPower, substationParts, drives |
 | `chlor-alkali` | ChemicalScenes, cell_plant | chlorAlkali, cellPlant, tiPigment, lithium |
 | `bess` | BessScenes | bessParts |
-| `drilling` | OilfieldScenes, OilfieldFollowOnScenes, bfs03_pumpjack_on_wellhead, bfs03_lease, bfs04_rig_start, plc_rig, dry_type_runs_rig | wells, landRig, lease, chokePanel |
+| `drilling` | OilfieldScenes, OilfieldFollowOnScenes, bfs03_pumpjack_on_wellhead, bfs03_lease, bfs04_rig_start, plc_rig, dry_type_runs_rig | wells, landRig, lease, chokePanel, keys |
 | `drilling-long` | bfs06_land_rig, bfs06_plant_rig (episode 6's rigs, 64,000–164,000 ticks: only when the rig changes) | - |
 | `refining` | bfs06_plastic, bfs06_crude_unit, bfs06_kiln, stabilizer_fuel, cracker_pump | refining, gasPlant, toppingUnit, crudeUnit, cracker |
-| `quests` | QuestScenes, Bfs01Scenes to Bfs05Scenes, RecipeScenes | questBook, dryType |
-| `plc` | PlcLimitScenes, PlcPlantScenes, PlcPowerScenes, WaveAScenes | plc, plcSfc, hoaOverlay, plcAnalog, plcPower, plcNetwork |
+| `quests` | QuestScenes, Bfs01Scenes to Bfs05Scenes, RecipeScenes | questBook, dryType, keys |
+| `plc` | PlcLimitScenes, PlcPlantScenes, PlcPowerScenes, WaveAScenes | plc, plcSfc, hoaOverlay, plcAnalog, plcPower, plcNetwork, keys |
 | `nuclear` | ReactorExtensionScenes, FuelExtensionScenes, RodScenes, UraniumScenes, ZirconiumScenes | boron, reactor, turbineIsland, coolingTower, reactorSafety, fuelHandling, reactorContainment, uraniumMill, isrWellfield, conversion, aduYellowcake, cascade, cascadeCrash, pidgeon, zirconium, fuel, fuelInspection, tailingsCell |
 | `plants` | AmmoniaPlantScenes, PhosphateScenes, FerroalloyScenes, NickelScenes, CraneScenes, decant_rate, slurry_pipe, thick_tails_cell, air_header, zircon_feed, cog_derate, aero_lean_gas | ammoniaPlant, phosphatePlant, acidPlant, ferroalloys, nickelSmelter, coker, cokeOvens, anodes, alf3Lime, bayer, potline, cranes, heavyLift, ringTravel |
 | `multiblocks` | bfs03_big_part_grounded, bfs03_meter_on_terminal_box | bigParts, buildingGear, blueprints |
-| `ports` | PortScenes, WrenchScenes, power_meter_sneak_pickup | toolIcons |
+| `ports` | PortScenes, WrenchScenes, PipeShapeScenes, power_meter_sneak_pickup | toolIcons |
 | `rules` | RuleScenes, ResidenceScenes | - |
 
 The film scenes (bfs01 and later, trailer, shorts, film60) aren't part of the suites, and they aren't listed here.
