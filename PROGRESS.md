@@ -2917,9 +2917,8 @@ true 2e-11), which the 1e-60 guard did not catch.
 - **Runs:** build passes (507 unit tests, `ThinWiresTest` 4/4, `ModelLintTest` 2/2). NeoForge full suite 210/210 (13 min 39 s;
   `ungrounded_mv_ground_bank` passed this time). Fabric client suite passes (17:42 to 21:03, 3 h 21 min); `thinWires` checks the triplex
   (2 hots), duplex after B's span is cut, and the three runs' looks (240 V TWO_HOTS, 120 V ONE_HOT, 208Y/120 CABLE) with all six lamps lit.
-- **Known gaps:** no new placeholders (the strand and per-standard wire textures are the Ludo PVC and copper sources, dyed). Insulator
-  caps and termination bands keep the older marking (A red, B orange, C blue, N black, G green) and their right-click messages name
-  those; recipes still use red and black dye. (Wire block names showed the colour as a raw "%s": fixed in backlog wave 1, below.) A two-phase IEC branch is drawn as the chunky cable (T8 (b)). The triplex is recognized only between racks
+- **Known gaps:** no new placeholders (the strand and per-standard wire textures are the Ludo PVC and copper sources, dyed). (Insulator
+  caps, termination bands, the recipes' dyes and the wire block names' raw "%s": all done in backlog wave 1, below.) A two-phase IEC branch is drawn as the chunky cable (T8 (b)). The triplex is recognized only between racks
   at most 2 blocks apart at each end and only for the low tier; its helix radius, lay and breakout are proposed values. No IEC
   screenshot (the client suite's world is North American).
 
@@ -2958,7 +2957,7 @@ true 2e-11), which the 1e-60 guard did not catch.
   suite passes (3 h 16 min).
 
 ## Backlog wave 1 (2026-12-17, branch `backlog-wave1`)
-Cut from master 771e2643. The four items Tim approved for this repo in wave 1 (2026-12-17); not merged to master.
+Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-12-17, decisions 1 to 13 as recommended); not merged to master.
 
 ### Real nozzles on the later plants merged (`W-25a`)
 - Branch `phase25` (25a) merged; its own section is above. The `wireLook` client scene keeps both sides' rows: the thin-wire gauges and
@@ -3009,6 +3008,46 @@ Cut from master 771e2643. The four items Tim approved for this repo in wave 1 (2
   switch's timers, and the heat models (cable, breaker, clamp and grounding-bank I²t). Each can count up to one solve interval (more
   when deferred) too much.
 
+### Caps, phase tape and recipe dyes in the standard's colours (`W-colours`)
+- **Approved (Tim, 2026-12-17):** insulator caps, termination bands and their messages follow the world's electrical standard from the
+  source the thin wires use; hot wire takes black dye, neutral white. Plan and as built: docs/thin-wires-plan.md §9.
+- **One source:** `ConductorColours`; `Conductor` has no colour of its own any more, and `marked(conductor)` is the one right-click
+  message of the wires, insulators and terminations ("Phase A (black band)"; IEC "Phase A (brown band)").
+- **Insulators** (LV, 12.47 kV, 138 kV) and both **terminations** gain the `colours` state, set when placed; ones from an older save or a
+  command take the world's within a second (insulators) or at the next solve (terminations).
+- **Found while building:** the terminations' message named a band that was never drawn. Phase tape is drawn now, round the 12.47 kV
+  one's cable below its clamp and round the 138 kV one's housing under its flange.
+- **Found while building:** a blueprint compared the wires' `colours` and `look`, so a site surveyed in a North American world never read
+  as built in an IEC one. `Surveys` leaves both out now.
+- **Recipes:** the ten bare wires (five tiers, hot and neutral). Black dye used to make the neutral, so a saved recipe habit makes the
+  other wire now; the changelog says so. The quests ask for wires, never for dyes; the manual's CONDUCTORS page names the dyes.
+- **Art:** `insulator_cap_{a|b|c|n|g}_{na|iec}` from `tools/conductor_art.py` (the Ludo moulded plastic, dyed; IEC's earth striped), models
+  from `tools/insulator_assets.py` and `tools/models/terminations.py`. No placeholders.
+- **Tests:** `ConductorColoursTest`; NeoForge `insulator_colours`; Fabric `terminations` and `lineParts` screenshots. The film takes that
+  craft wire (`Bfs02Episode`, `Bfs04Episode`) use the new dyes.
+
+### The tailings cell reads the slurry's own solids (`T-thickened-tails`, Wildcatter's half)
+- **Approved (Tim, 2026-12-17):** no new product. `DecantTowerBlockEntity` settles each source's kg at the solids share its slurry carries
+  (`SlurryAssay.SOLIDS`, the key Tailings already marks its 60 % underflow and 78 % paste with), 40 % when it carries none, and gives
+  back the water that share leaves. docs/multiblocks/tailings-cell.md; Field Manual TAILINGS CELL.
+- **Per source, before the blend** (`Slurry.take` tells each part): a blend with a slurry that does not say would water the mark down.
+- The uranium mill's `ccd_thickener` marks its tails with the 50 % they already were (`MILL_TAILS_SOLIDS`); the cell took them as 40 %.
+- **Tests:** `SlurryTest`, `SlurryPullTest`; NeoForge `thick_tails_cell` (thickened, paste, unmarked, and the two mixed on one pipe).
+- **Known gaps:** a holding tank that mixes marked and unmarked slurry before the cell still blends the mark down; a thick last pull can
+  settle a few kg past full.
+
+### Timbers' requests (`WC-T0`)
+- Filed under Ideas in docs/ROADMAP.md. Nothing built.
+
+### Docs brought up to date (`W-docs-tidy`)
+- ROADMAP: built ideas struck to one table, exactly one CURRENT phase (25b); docs/ideas-plan.md's clashing Phase 25 (the grid solve) is
+  now Phase 31; spec headers that still said DRAFT though accepted are corrected, with the date each was accepted; the Known gaps section
+  lists only what is still open.
+
+### The 28 water faces (`W-25b`, draft)
+- docs/phase25-real-nozzles.md, marked **DRAFT for approval**: the decided rule settles 13 parts; 15 are exceptions with a proposed face and
+  the reason. No 25b code.
+
 ### Runs (wave 1)
 - Unit tests: 513, 2 skipped (the benchmarks), none failed. `build` passes.
 - NeoForge, targeted (`ports`, `distribution`, `cables`, `protection`, `cable_overload_still_burns`): 69 of 69. The first run failed
@@ -3019,4 +3058,10 @@ Cut from master 771e2643. The four items Tim approved for this repo in wave 1 (2
 - Fabric client, targeted: wireLook, thinWires, poleTransformer, distribution, spans, feederRelay, substationParts, busProtection,
   switchgear, panels, ats, ungrounded; after the follow-up fix, the relay scenes and statorLimit again. All pass; the nozzle and
   thin-wire shots were looked at.
+- After the colours and the tailings cell: `build` passes (519 unit tests, 2 skipped, none failed). NeoForge, targeted (`cables`, `plants`,
+  `quests`, port faces, slurry nozzles): 80 of 80. `insulator_colours`, `thick_tails_cell` (300, 390 and 200 kg settled from 500 kg at
+  60, 78 and 40 %) and `recipes_unique` (795 recipes, no collision) are among them.
+- Fabric client, targeted: terminations, lineParts, spans, thinWires, wireLook, blueprints, tailingsCell, uraniumMill: all pass. The caps
+  and phase tape were looked at, North American colours only: the client suite's world is North American, so the IEC ones were seen only
+  as textures (`insulator_colours` checks their states, `ConductorColoursTest` their models).
 - The full NeoForge and Fabric suites were not run on this branch yet.
