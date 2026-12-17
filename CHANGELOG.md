@@ -17,6 +17,7 @@
 Minecraft 26.3 numbers its keys differently, and three screens still used the old numbers. Keys did nothing there, or the wrong key worked.
 - **PLC editor:** Enter, Tab, Backspace, Delete, the arrows, Home, End, Page Up and Page Down work again, and so do undo, redo, copy, cut,
   paste and select all, with Ctrl or Cmd. In the ladder and block diagrams, Delete and Backspace remove a part and the arrows scroll.
+- **You can type code in the PLC editor again.** On Minecraft 26.3, typed letters and numbers did not reach it.
 - **Quest book:** the left and right arrows turn the page.
 - **Choke panel:** O opens the choke and C closes it. The right arrow and F10 no longer move it by mistake.
 

@@ -117,11 +117,19 @@ final class KeyClientScenes {
 		}
 		press(InputConstants.KEY_ESCAPE);
 		check(context.computeOnClient(client -> client.gui.screen() == null), "Escape should close the PLC editor");
+		textInput(false, "text input should go off with the PLC editor");
 		System.out.println("[wildcatter-test] keys: PLC editor ok");
+	}
+
+	/** Asks SDL itself: typeChars, below, hands the screen its letters whether text input is on or not. */
+	private void textInput(boolean want, String what) {
+		context.waitTicks(2);
+		check(context.computeOnClient(client -> org.lwjgl.sdl.SDLKeyboard.SDL_TextInputActive(client.getWindow().handle())) == want, what);
 	}
 
 	/** The structured text editor, its caret shown by what is typed at it. */
 	private void textKeys() {
+		textInput(true, "the code editor should have the game's text input on, or typed letters never reach it");
 		context.runOnClient(client -> plc(client).replaceForTest("AB\nCD\nEF"));   // the caret at the start
 		press(InputConstants.KEY_END);
 		press(InputConstants.KEY_RETURN);

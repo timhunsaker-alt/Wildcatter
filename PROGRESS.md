@@ -2685,6 +2685,10 @@ world changes, so a relay could ask `Circuit.current` for branch ids of another 
 `PhasorSolver.current`). `BreakerBlockEntity.mostAmps`, `MultiCableBlockEntity.groundAmps`, `GenBreakerBlockEntity.phaseAmps` and the
 switchgear section's two now read 0 for a circuit the block was not built into. Found by Wave 1's full NeoForge suite (transformer relay) and,
 on 2026-12-15, in the switchgear lineup. Scene `relay_asks_another_circuit`.
+
+**And typing in the PLC code editor (Tim, popup 2026-12-17: "Add to 0.11.1").** Minecraft 26.3 asks SDL for typed letters only while something
+has text input on (`TextInputManager`); `EditBox` does that for itself, the code editor did not. `PlcScreen.textInput` keeps it on while the
+editor has the keyboard. The `keys` scene asks SDL whether it is on. Not checked by typing on a real keyboard.
 - **Pipe shapes** (`PipeBlock.getShape`): the outline depends only on which sides are connected, so 64 shapes per pipe size are built once
   (`SHAPES`, `BIG_SHAPES`, a bit per `Direction` ordinal) and shared by all 4,096 states. Before, `Shapes.or` ran on every call, and the
   game asks about 20 times a state when a block is registered.

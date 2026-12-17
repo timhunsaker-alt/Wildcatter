@@ -1663,6 +1663,25 @@ public class PlcScreen extends Screen {
 	@Override
 	public void tick() {
 		blink++;
+		textInput();
+	}
+
+	/**
+	 * Typed letters reach a screen only while something in it has Minecraft's text input on. An {@link EditBox} does that for itself; the
+	 * code editor is drawn by this screen, so the screen does it while the editor has the keyboard (as the sign editor does).
+	 */
+	private void textInput() {
+		if (editing()) {
+			minecraft.textInputManager().startTextInput(this);
+		} else {
+			minecraft.textInputManager().stopTextInput(this);   // only if it is ours: a box that has taken it keeps it
+		}
+	}
+
+	@Override
+	public void removed() {
+		minecraft.textInputManager().stopTextInput(this);
+		super.removed();
 	}
 
 	private boolean editing() {
