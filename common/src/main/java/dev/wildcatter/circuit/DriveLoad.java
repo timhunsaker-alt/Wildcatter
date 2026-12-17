@@ -70,6 +70,20 @@ public final class DriveLoad {
 		demand = Math.max(0, wattsWanted);
 	}
 
+	/**
+	 * As {@link #setDemand}, for the land rig, whose demand steps while its drives run (docs/multiblocks/land-rig.md): they carry on
+	 * at the power they had and climb from there, up to the whole of the new demand. The limit is a share of the demand, so it is
+	 * worked out again for the new one; with {@link #setDemand} the share stays and the power steps with the demand. From or to no
+	 * demand at all there is no power to carry on at, and the share stays.
+	 */
+	public void setDemandKeepingPower(double wattsWanted) {
+		double had = demand;
+		setDemand(wattsWanted);
+		if (had > 0 && demand > 0) {
+			limit = Math.min(1.0, limit * (had / demand));
+		}
+	}
+
 	public double demand() {
 		return demand;
 	}

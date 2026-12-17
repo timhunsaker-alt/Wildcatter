@@ -63,7 +63,7 @@ public class RigDriveHouseBlockEntity extends BlockEntity implements CircuitPart
 	@Override
 	public void build(Circuit circuit) {
 		RigSubstructureBlockEntity rig = rig();
-		load.setDemand(rig != null ? rig.demand() : 0);
+		load.setDemandKeepingPower(rig != null ? rig.demand() : 0);
 		load.build(circuit, worldPosition, List.of(terminalFace()));
 	}
 
