@@ -26,8 +26,11 @@ PATTERN = {"mat_enclosure_louvre": ((0.0, 0.3, 0.45, 0.75), 1.0, 1.0), "mat_filt
 	"mat_container_corrugated": ((0.0, 0.05, 0.2, 0.25), 1.0, 1.0)}
 # a material Ludo drew as tiles too big for any window to miss a grout line: one tile's face, made seamless by blending it
 # with itself offset half a swatch (so no edge is ever cross-faded against a different tone), then held at the tone the
-# swatch had before, so the parts read the same (crop, mean RGB). The brass's tile line (Known gaps, questions 15).
-SEAMLESS = {"mat_brass": ((0.42, 0.44, 0.62, 0.64), (202, 147, 65))}
+# swatch had before, so the parts read the same (crop, mean RGB, contrast). The brass's tile line (Known gaps, questions 15).
+# The dim lamp lens takes the whole picture, darkened to a lamp at part voltage (well under mat_bulb_lit, so dim and bright read
+# apart), and keeps the picture's own contrast.
+SEAMLESS = {"mat_brass": ((0.42, 0.44, 0.62, 0.64), (202, 147, 65), 1.1),
+	"mat_bulb_dim": ((0.0, 0.0, 1.0, 1.0), (143.56, 112.14, 65.27), 1.0)}
 WINDOW = 0.34   # a material swatch is the cleanest window this big (a fraction of the picture)
 DECALS = ("decal_",)
 
@@ -96,9 +99,9 @@ for f in sorted(os.listdir(SRC)):
 		l, t, r, b = CROP.get(name, (0.0, 0.0, 1.0, 1.0))
 		img = img.crop((int(l * img.width), int(t * img.height), int(r * img.width), int(b * img.height)))
 	elif name in SEAMLESS:
-		(l, t, r, b), tone = SEAMLESS[name]
+		(l, t, r, b), tone, contrast = SEAMLESS[name]
 		img = img.crop((int(l * img.width), int(t * img.height), int(r * img.width), int(b * img.height)))
-		img = seamless(ImageEnhance.Contrast(img.resize((SIZE, SIZE), Image.BOX)).enhance(1.1), tone)
+		img = seamless(ImageEnhance.Contrast(img.resize((SIZE, SIZE), Image.BOX)).enhance(contrast), tone)
 		img.convert("RGBA").save(f"{OUT}/{name}.png")
 		print(name, "(seamless)")
 		continue

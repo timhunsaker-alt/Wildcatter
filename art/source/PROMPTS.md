@@ -398,3 +398,14 @@ violet band, fine glossy jet black graphite powder; lfp_cathode_bag bright cyan 
 Sounds (`createSoundEffect`, `art/sound_source/`): contactor_clunk "heavy industrial DC contactor closing inside a steel battery cabinet: a
 single solid mechanical clunk with a short metallic ring" (1.5 s); inverter_whine "large power inverter running under load: a steady
 high-pitched electronic switching whine with a low transformer hum and cooling fans" (4 s, loop).
+
+## Backlog wave 1 (2026-12-17): the last script-drawn pictures
+`createImage`, model klimt, art_style `Photorealistic 3D`, 2 variations each; the letter says which was kept, as chosen from a sheet of
+candidates.
+
+| File | Prompt |
+|---|---|
+| pipe_wrench (item-icon, a) | A single heavy-duty straight pipe wrench at an exact 45 degree diagonal, wide thick flat bright red painted handle at the lower left, big light silver polished steel hook jaw and toothed heel jaw at the upper right with a clear gap between them, a brass adjusting nut, very short and stout toy-like proportions with a broad handle, bright even light, light silver steel that stands out on a mid grey background, strong simple silhouette that reads clearly when very small, generic, no brand, game item icon, plain white background, no readable text (`tools/process_art.py`, with a hard edge) |
+| terminal_screwdriver (item-icon, b) | A single insulated electrician's terminal screwdriver, short and stout, thick red and yellow two-tone insulated handle, red insulated sleeve along the shank, short bare flat steel blade tip, lying diagonally with the handle at the lower left and the tip at the upper right, seen from the side, chunky proportions that read clearly when very small, generic, no brand, game item icon, plain white background, no readable text (`tools/process_art.py`, with a hard edge) |
+| decal_nameplate_delta_wye (asset, a) | A single brushed stainless steel transformer rating nameplate seen straight on, filling the whole frame edge to edge, no background: one rivet in each corner, a thin black engraved border; the upper two thirds show only two very large, thick, bold black engraved winding symbols side by side, on the left an equilateral triangle outline (delta), on the right a three-armed letter Y (wye), with a short black dash between them; below them two or three thick black ruled lines of tiny engraved text. Plain and generic, no brand name, no logo (`tools/process_materials.py`, the whole picture) |
+| mat_bulb_dim (texture, b) | Seamless flat texture, straight-on orthographic view of frosted lamp glass lit weakly from behind by a filament running at half voltage: smooth even dull golden amber glow, medium brightness, slightly mottled milky glass, the same tone from edge to edge, no ribs, no lines, no hot spot, no frame, no border, no text (`tools/process_materials.py` SEAMLESS, darkened to 68 %: it came out too bright for a dim lamp) |

@@ -107,7 +107,8 @@ checked; their expected trip device is updated where 51N now clears first.
 ## Docs
 Field Manual: an UNGROUNDED SYSTEMS page (the delta-wye, the bank, HRG, the lamps, the charging-current rule). PROGRESS.md,
 CHANGELOG, ROADMAP (24c CURRENT). Quest: the distribution chapter gains the delta-wye unit. Art: textures for the bank, the HRG
-cabinet and the detector are `*_placeholder` until the Ludo art is processed.
+cabinet and the detector are `*_placeholder` until the Ludo art is processed. (As built, 2026-12-17: they are drawn in the mod's
+materials; the delta-wye nameplate and the dim lamp lens are Ludo art.)
 
 ## Sources
 - Post Glover, resistance grounding (IEEE Atlanta, 2018): LRG 2.4-35 kV, 200-400 A, shut down in 10 s; HRG resistor table

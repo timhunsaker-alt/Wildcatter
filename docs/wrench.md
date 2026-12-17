@@ -17,8 +17,8 @@ electrician's terminal screwdriver; blinds toggle freely, with no blind-flange i
 | Pipe wrench (`pipe_wrench`) | 18 in (450 mm) heavy-duty straight pipe wrench, used here for the flange bolts | `SS·` / `·S·` / `·I·` (S steel ingot, I iron ingot): three steel, one iron |
 | Terminal screwdriver (`terminal_screwdriver`) | Insulated electrician's screwdriver (IEC 60900, 1,000 V class) for terminal screws | `S` / `C` / `T` (S steel ingot, C copper ingot, T stick) |
 
-Both are single items (stack of 1), with placeholder icons `pipe_wrench_placeholder` and `terminal_screwdriver_placeholder` until
-Ludo art is made. Neither wears out.
+Both are single items (stack of 1), and neither wears out. Their icons are Ludo art (`art/source/pipe_wrench.webp` and
+`terminal_screwdriver.webp`, through `tools/process_art.py`).
 
 ## How they work
 Right-click a pipe (the wrench) or a wire or cable (the screwdriver). The side changed is the one under the crosshair: the arm that
