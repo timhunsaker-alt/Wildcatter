@@ -48,11 +48,14 @@
   the flame.
 
 ### Relays wait their full time
-- **Protection relays no longer trip early.** A relay counted the moment before a fault as if the fault had already been there, longest
-  on a busy server: an MV switchgear feeder's 51N ground element, set to 0.5 s, could open after 0.4 s. Every timed relay element now
-  counts only from when the fault appears: the 51N, the 51 time-overcurrent curves (switchgear, 13.8 kV feeders, substation
-  transformers, the breaker relay cabinet), the generators' 51V and stator overcurrent trips, and the 50BF breaker-failure timer
-  (0.15 s).
+- **Overcurrent and ground relays no longer trip early.** A relay counted the moment before a fault as if the fault had already been
+  there, longest on a busy server: an MV switchgear feeder's 51N ground element, set to 0.5 s, could open after 0.4 s. These elements now
+  count only from when the fault appears:
+  - MV switchgear: the 51N, the 51 time-overcurrent curve and the 50BF breaker-failure timer (0.15 s).
+  - Generator bus relay panel (13.8 kV): the generators' 51V, the feeders' 51 and the 50BF.
+  - Substation transformer: its 51, and the 51 of its feeder relay.
+  - Breaker relay cabinet: the 51.
+  - Generators: the stator overcurrent trip.
 - The breaker relay cabinet's 50 opens its breaker its 5 cycles (0.1 s) after the fault appears, instead of in the same instant, and its
   under-frequency trip (81U) leaves a fault the 50 has picked up to the 50.
 
