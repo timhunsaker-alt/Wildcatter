@@ -462,6 +462,11 @@ final class OilfieldFollowOnScenes {
 					default -> {
 					}
 				}
+				if (at == 5800 && step[0] != 99) {   // the last look: say why it stalled, instead of only timing out
+					check(helper, false, "the scene stalled at step " + step[0] + (kickAt[0] < 0 ? ", no kick" : ", kick at " + kickAt[0]) + ": " + now
+							+ " | " + read(helper, 24, y, 7) + " | the rig's set " + read(helper, 10, y, 7) + " | the unit's set " + read(helper, -8, y, -12)
+							+ " | forced field top y " + field[0].topY() + " | hole " + hole.toShortString() + " " + OilfieldScenes.holeColumn(helper, hole));
+				}
 			});
 		}
 	}

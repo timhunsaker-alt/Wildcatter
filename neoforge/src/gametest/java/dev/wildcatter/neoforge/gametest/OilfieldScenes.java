@@ -620,7 +620,7 @@ final class OilfieldScenes {
 	}
 
 	/** What the hole meets below its bottom, and the field and region the rig reads there: for a stalled scene's message. */
-	private static String holeColumn(GameTestHelper helper, BlockPos hole) {
+	static String holeColumn(GameTestHelper helper, BlockPos hole) {
 		StringBuilder out = new StringBuilder();
 		Reservoir field = dev.wildcatter.block.Drilling.field(level(helper), hole);
 		out.append("field ").append(field == null ? "none" : field.key() + (field.deep() ? " deep" : "") + " top y " + field.topY());

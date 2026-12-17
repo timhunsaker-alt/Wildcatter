@@ -2566,7 +2566,8 @@ From filming episode 3; decisions in `docs/questions/bfs-fixes2.md`.
   (both loaders).
 - **Tests:** NeoForge `recipes_unique` (44 colliding pairs before, none after) and `bfs03_big_part_grounded`; Fabric client `readout`.
 - **Known gaps:** `casing_lot`, `well_control`, `blowout` and `oil_mud` still search seeds for a deep field under a fixed hole and can fail when the
-  hole is near a deep cell's edge (rerun).
+  hole is near a deep cell's edge (rerun). (Corrected 2026-12-17: not why `oil_mud` times out. The scenes have since read the field over
+  the middle of the deep cell, wherever the hole is; see "`oil_mud`'s timeout: the rig trips its generator set" at the end.)
 
 ## Wire, cable and pipe look (2026-11-27; branch `wire-look`)
 Tim's four changes; the details in `docs/phase4-conductors.md` ("How conductors look and the single-phase cable").
@@ -3080,3 +3081,23 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
   (docs/targeted-tests.md); with it in the list they pass.
 - **Still to run before this goes to master:** the full NeoForge and Fabric suites. They have not been run on this branch, and
   docs/phase25-real-nozzles.md makes both the done condition for 25a.
+
+## `oil_mud`'s timeout: the rig trips its generator set (2026-12-17; branch `oil-mud-check`)
+`oil_mud` timed out now and then from 0.10.2 on and was noted as flaky. Repeated with a timeline, it is a fault in the mod, **not fixed
+here: the remedy changes how the rig behaves, so it waits for a decision**.
+- **Cause:** the drive house's power limit (`DriveLoad.limit`) is a share of what the rig wants, not kW. When a connection ends the rig
+  wants 1,900 kW instead of 850 kW and the share stays, so the load more than doubles in one solve: 342 kW to 690 and 750 kW on the
+  scene's 500 kW set. The island falls to about 51 Hz and stays under 57 Hz for up to 0.8 s until the limit has shed enough. The set
+  trips after 1.0 s under 57 Hz (`GENERATOR_TRIP_SECONDS`), so a slightly longer dip trips it ("TRIPPED on frequency"), the drives stop
+  on UNDERVOLTAGE and the rig stands. docs/multiblocks/land-rig.md says an underpowered rig drills slower instead of tripping the plant.
+- **Since:** the land rig itself (Phase 4.5h). `DriveLoad` is the same file in v0.11.0, 0.11.1 and backlog wave 1: no regression of
+  wave 1.
+- **Shown:** of 41 copies of the scene beside its batch, 7 failed, all with the rig's set tripped in the first metres after the first
+  connection. Every copy that passed had dipped to about 51 Hz too. The older timeouts (0.10.2, two on 2026-12-13, wave 1's full run)
+  printed nothing after the salt, so the same cause is likely for them, not shown.
+- **Not the same:** `blowout`'s two logged failures had the rig powered (4,120 V, 59.8 Hz) and the well flowing, but not on fire yet.
+  No log of a failed `casing_lot` or `well_control` was left to compare.
+- **Kept:** `oil_mud` now fails at its last look (tick 5800) with the rig, the drive house, both generator sets, the field and the
+  regions over the hole. It can still fail, with that message, until the mod is fixed.
+- **Reading a failed test's position:** the log prints the test block; the scene's origin is that plus the padding (160 here) on each
+  axis, and 1 more in y and z.
