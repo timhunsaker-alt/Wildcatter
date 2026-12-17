@@ -56,6 +56,7 @@
   and fuel storage plants, and the natural-draft tower, only at their outlets and the inlet faces they draw on, and draw an arm there
   (they drew none before). The turbine valve chest takes main steam on its top.
 - **Slurry pipe** no longer joins a gas nozzle or a gas inlet on any process part (it carries no gas, so it carried nothing there).
+  Steel pipe still joins slurry nozzles, so steel runs already on them stay connected.
 - Right-click a part (empty hand or Power Meter): its readout ends with its ports, "ports: north inlet; south sulfuric acid".
 - **Existing worlds:** a steel or slurry pipe on a face of these parts that is not an outlet or inlet stops connecting; it carried
   nothing there. Pump water is unchanged: it still reaches a part that uses it on any face (one water nozzle per part comes later).

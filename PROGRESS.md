@@ -2955,8 +2955,8 @@ true 2e-11), which the 1e-60 guard did not catch.
   readout names the ports. Fabric client `wireLook` gains `plantNozzles`: the converter's burner gas inlet and the digester's slurry and
   steam inlets with arms, a pipe on the converter's shell with none (shots `ports-plant-nozzles`, `ports-converter-inlet`,
   `ports-digester-inlets`).
-- **Not done (needs Tim):** the brief's "steel pipe on a slurry nozzle joins nothing": steel pipe carries slurries in existing scenes
-  and the decant tower spigot takes steel or slurry (DECIDED), so 25a leaves steel joining slurry nozzles.
+- **DECIDED C (Tim, 2026-12-17):** steel pipe keeps joining slurry nozzles, as built (it carries slurries in existing plants, and the
+  decant tower's spigot takes steel or slurry). Merged into branch `backlog-wave1` on 2026-12-17.
 - **Runs:** `./gradlew build` passes. NeoForge full suite 200/200 on the second run (the first failed only
   `ungrounded_mv_ground_bank`, "51N is definite time, 0.5 s: 0.4", an electrical timing flake that passed alone). Fabric full client
   suite passes (3 h 16 min).

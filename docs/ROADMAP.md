@@ -653,7 +653,7 @@ Spec: docs/phase24-ports-terminations-substations.md; 24a's build plan: docs/pha
 machines (genset and decant tower nozzles to be approved first), then 24c ungrounded systems, then 24b terminations and riser guard.
 24c's build plan: docs/phase24c-build-plan.md (approved 2026-12-14). 24b's build plan: docs/phase24b-build-plan.md (approved 2026-12-14).
 
-## Phase 25 — Real nozzles on the later plants — CURRENT: 25a built 2026-12-15 (approved by Tim 2026-12-15, branch `phase25`); next: 25b's water face table, for approval
+## Phase 25 — Real nozzles on the later plants — CURRENT: 25a built 2026-12-15 (approved by Tim 2026-12-15; on branch `backlog-wave1` since 2026-12-17); next: 25b's water face table, for approval
 Spec: docs/phase25-real-nozzles.md. 25a arms and ports for the 30 plant part classes and the gas/slurry pipe mix-up; 25b one water
 nozzle per part (face table to be approved); 25c the any-face and adjacency machines (each proposed for approval).
 

@@ -43,6 +43,11 @@ stub on one cell.
 - **(a)** Keep the code's faces and draw an arm on any of them (no existing world or scene breaks; the stub is one of several).
 - **(b)** Narrow to the drawn stub's cell (what is drawn is what flows; runs on the other cells stop connecting; scenes move).
 
+## DECIDED C (Tim, 2026-12-17): steel pipe on slurry nozzles
+**Steel pipe may keep joining slurry nozzles**, as built in 25a and as it did before. The steel pipe carries slurries in the plants
+already, and the decant tower's spigot takes either pipe (DECIDED, docs/ports.md), so existing steel runs on those nozzles stay
+connected. Only the other way round is refused: the 600 mm slurry pipe carries no gas, so it never joins a gas nozzle or a gas inlet.
+
 ## Tests
 - `PortScenes.machine_port_faces` gains one part of each of the 30 classes: every face of every cell, so only its nozzles take a pipe.
 - A scene for the gas/slurry mix-up: a slurry pipe on a gas nozzle joins nothing.
