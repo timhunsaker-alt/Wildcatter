@@ -6,12 +6,22 @@ so this joins CHANGELOG.md's 0.11.1 and 0.11.0 sections for players who never ha
 This version also has everything from 0.11.0, which was not on CurseForge. Farmings 0.3.2 and Tailings 0.3.2 go with it.
 
 ### In a world from 0.10.2
-- **Some pipes and cables need moving.** Several machines now take pipes only at their real nozzles and cables only at their terminal box
-  (the list is below), and a run on any other face stops connecting. Right-click the machine to see its ports.
-- **Injection pump:** a pipe on its other column stops connecting. Move it one block over.
-- **Small steam turbine:** its hot and neutral now leave together. Run single-phase cable from its terminal box and split it further on.
-- **Gensets beside a dry-type transformer:** if a genset was synchronised at 0 degrees onto a bus that a dry-type feeds, open and reclose its
-  breaker so it synchronises again.
+- **Some pipes and cables need moving.** Several machines now take pipes only at their real nozzles and cables only at their terminal box,
+  and a run on any other face stops connecting. The machines and their ports are listed below, under "Real ports only". Right-click a water
+  pump, a process water pump, a small steam turbine or a boiler, and its readout names its ports too.
+- **Injection pump:** a pipe on its other column stops connecting. Move it one block over, to where the nozzle is drawn now.
+- **Small steam turbine and water pump:** hot and neutral now share the terminal box, so separate wires on two faces no longer work. Run
+  single-phase cable to the box and split it into wires further on.
+- **Substation:** the 12.47 kV feeder breaker now has its own overcurrent relay. It is set at the breaker's rating, which is 200 A (about
+  4.3 MVA) unless you changed it, so a heavier feeder now trips. Sneak and right-click the feeder breaker with an empty hand to raise the
+  rating (400, 600 or 1,200 A), but not above what the feeder's cable or line carries. If it has tripped, then right-click the relay panel
+  to reset it.
+- **Dry-type transformer:** a placed one becomes delta-wye when the world loads.
+  - If a genset was synchronised at 0 degrees onto a bus that a dry-type feeds, open and reclose its breaker so it synchronises again.
+  - If a steam set feeds your 480 V bus through a dry-type, read "Fed backwards" and "30 degrees" under Transformers below. What changes for
+    277 V loads and for running beside a genset is there.
+- **Crossarm pins:** two pins on the same pole and crossarm, the pole-top pin included, no longer join by touching. If your line passed from
+  one to the other, tie them with a span or a lead.
 
 ### A server crash fixed
 - **A busy server no longer crashes when a substation, a switchgear lineup or a bus relay panel changes while its power is being worked
@@ -20,9 +30,10 @@ This version also has everything from 0.11.0, which was not on CurseForge. Farmi
 
 ### Keys
 Minecraft 26.3 numbers its keys differently, and three screens still used the old numbers. Keys did nothing there, or the wrong key worked.
-- **PLC editor:** Enter, Tab, Backspace, Delete, the arrows, Home, End, Page Up and Page Down work again, and so do undo, redo, copy, cut,
-  paste and select all, with Ctrl or Cmd. In the ladder and block diagrams, Delete and Backspace remove a part and the arrows scroll.
-- **You can type code in the PLC editor again.** On Minecraft 26.3, typed letters and numbers did not reach it.
+- **PLC editor:** Enter, Tab, Backspace, Delete, the arrows, Home, End, Page Up and Page Down now work, and so do undo, redo, copy, cut,
+  paste and select all, with Ctrl or Cmd. Esc closes the editor while you are typing code, where it did nothing before. In the ladder and
+  block diagrams, Delete and Backspace remove a part and the arrows scroll.
+- **You can now type code in the PLC editor.** On Minecraft 26.3, typed letters and numbers did not reach it.
 - **Quest book:** the left and right arrows turn the page.
 - **Choke panel:** O opens the choke and C closes it. The right arrow and F10 no longer move it by mistake.
 
@@ -33,7 +44,7 @@ Minecraft 26.3 numbers its keys differently, and three screens still used the ol
   The Power Meter says `blind: east` or `not landed: north`. Field Manual: PIPE WRENCH AND SCREWDRIVER.
 - **Real ports only:** these machines take a pipe only at a real nozzle and a cable only at the terminal box, and what is drawn is what
   flows. Field Manual: PORTS.
-  - **Water pump:** discharge on top, terminal box on its right.
+  - **Water pump and process water pump:** discharge on top, terminal box on its right.
   - **Small steam turbine:** exhaust and drain on its left, terminal box on its right (a conduit is drawn to the box).
   - **Boiler:** feedwater on the left of its bottom block.
   - **The lease's parts:** their own nozzles, as before for flow; now the drawn pipes agree.
@@ -161,7 +172,7 @@ Minecraft 26.3 numbers its keys differently, and three screens still used the ol
 ### Readouts and the Power Meter
 - **Long readouts wrap and stay up:** a readout wider than the screen ran off both edges and faded after three seconds. It is now drawn on
   several centred lines over a dark band and held 2 s plus 40 ms a character (at most 12 s).
-- **The Power Meter's sneak-click settings reach their block again:** the pickup and frame of switchgear, and the settings of a relay
+- **The Power Meter's sneak-click settings now reach their block:** the pickup and frame of switchgear, and the settings of a relay
   cabinet, an MCC bucket, a soft starter and a transfer switch, could not be stepped.
 - **The Power Meter reads a big machine from any of its blocks:** on the drilling rig's or the pumpjack's terminal box it took the click
   and showed nothing.
