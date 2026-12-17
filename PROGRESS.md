@@ -3070,4 +3070,13 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
 - Fabric client, targeted: terminations, lineParts, spans, thinWires, wireLook, blueprints, tailingsCell, uraniumMill: all pass. The caps
   and phase tape were looked at, North American colours only: the client suite's world is North American, so the IEC ones were seen only
   as textures (`insulator_colours` checks their states, `ConductorColoursTest` their models).
-- The full NeoForge and Fabric suites were not run on this branch yet.
+- After the review fix (a cleared fault no longer trips the stator): `build` passes (521 unit tests, 2 skipped, none failed).
+  `feeder_51_then_deferred_solve` and three unit tests fail on the code before it. NeoForge, targeted (`protection`, `power`, `motors`,
+  `distribution`, `drilling`): 81 of 81; the feeder's 51 opened after 19 ticks, the solve was put off for 12, and the turbine stayed on.
+- Fabric client, targeted, over two runs: transformerChain, frequency, feederRelay, threePhase, industrial, motors, motorControlCenter,
+  motorStarter, statorLimit, gensets, synchronizing, steamPlant; then bigParts, gensetParts, towerParts, substationParts, lineParts,
+  buildingGear, landRig, gasTurbine, peaker, busProtection, switchgear, panels, ats, ungrounded. Each passes. The first run stopped at
+  gensetParts and three more at substationParts, because their lists left out `lowVoltageLoop` and the test player died of its camera falls
+  (docs/targeted-tests.md); with it in the list they pass.
+- **Still to run before this goes to master:** the full NeoForge and Fabric suites. They have not been run on this branch, and
+  docs/phase25-real-nozzles.md makes both the done condition for 25a.

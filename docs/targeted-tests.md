@@ -19,6 +19,9 @@ WILDCATTER_ONLY=<FABRIC_ONLY list> ./gradlew :fabric:runClientGameTest
 - On NeoForge (`WildcatterNeoForgeGameTests.only`), it registers just the named scenes, each in its usual batch and environment.
 - On Fabric (`WildcatterClientGameTest.only`), it runs just the named client scenes, in the usual order, in one test world.
 - A name that one loader doesn't know is ignored by it.
+- On Fabric, put `lowVoltageLoop` in a list that has any of the scenes after it. It leaves the test player in creative mode; without it the
+  player stays in survival, its falls from the camera spots add up, and once it is dead `gensetParts` or `substationParts`
+  fails on something unrelated ("That position is not loaded", a missing part). "Player0 fell from a high place" in the log is the sign.
 
 On the Mac, run Gradle through `/Volumes/KINGSTON/home/minecraft-mods/tools/maclock.sh`. It queues for the shared test lock first come, first served, and sets JDK 25, the client heap and caffeinate (see the README next to it):
 
