@@ -62,6 +62,8 @@
 ### Land rig: easier on its generator
 - **A land rig short of power no longer trips its generator when it starts to drill or finishes a connection.** Its load used to jump in an
   instant; now the rig carries on at the power it had and climbs from there, to full power in up to 10 seconds where there is enough.
+  With plenty of power that adds about 5 seconds to a hole's first 27 m stand and 2 seconds to each later one. The Field Manual's LAND
+  RIG page tells of the climb.
 
 ### Transformers arc as they burn out
 - **A transformer that burns out from overload now arcs:** an arc flash (its crack, a blue-white glare, sparks and a moment of light),
