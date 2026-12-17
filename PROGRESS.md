@@ -3090,11 +3090,12 @@ here: the remedy changes how the rig behaves, so it waits for a decision**.
   scene's 500 kW set. The island falls to about 51 Hz and stays under 57 Hz for up to 0.8 s until the limit has shed enough. The set
   trips after 1.0 s under 57 Hz (`GENERATOR_TRIP_SECONDS`), so a slightly longer dip trips it ("TRIPPED on frequency"), the drives stop
   on UNDERVOLTAGE and the rig stands. docs/multiblocks/land-rig.md says an underpowered rig drills slower instead of tripping the plant.
-- **Since:** the land rig itself (Phase 4.5h). `DriveLoad` is the same file in v0.11.0, 0.11.1 and backlog wave 1: no regression of
-  wave 1.
-- **Shown:** of 41 copies of the scene beside its batch, 7 failed, all with the rig's set tripped in the first metres after the first
-  connection. Every copy that passed had dipped to about 51 Hz too. The older timeouts (0.10.2, two on 2026-12-13, wave 1's full run)
-  printed nothing after the salt, so the same cause is likely for them, not shown.
+- **Since:** the land rig itself (Phase 4.5h, 9887b0ea). `DriveLoad` is the same file in v0.11.0, 0.11.1 and backlog wave 1: no
+  regression of wave 1.
+- **Shown:** of 41 copies of the scene beside its batch, 7 failed on backlog wave 1 and 1 on release-0.11.1, all with the rig's set
+  tripped in the first metres after a connection (the first on wave 1, the third on the release). Every copy that passed had dipped to
+  about 51 Hz too. The older timeouts (0.10.2, two on 2026-12-13, wave 1's full run) printed nothing after the salt, so the same cause is
+  likely for them, not shown.
 - **Not the same:** `blowout`'s two logged failures had the rig powered (4,120 V, 59.8 Hz) and the well flowing, but not on fire yet.
   No log of a failed `casing_lot` or `well_control` was left to compare.
 - **Kept:** `oil_mud` now fails at its last look (tick 5800) with the rig, the drive house, both generator sets, the field and the
