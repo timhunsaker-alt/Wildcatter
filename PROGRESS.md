@@ -2962,6 +2962,13 @@ true 2e-11), which the 1e-60 guard did not catch.
   suite passes (3 h 16 min).
 
 ## Backlog wave 1 (2026-12-17, branch `backlog-wave1`)
+Cut from master 771e2643. The four items Tim approved for this repo in wave 1 (2026-12-17); not merged to master.
+
+### Real nozzles on the later plants merged (`W-25a`)
+- Branch `phase25` (25a) merged; its own section is above. The `wireLook` client scene keeps both sides' rows: the thin-wire gauges and
+  the plant nozzles share one longer pad.
+- **DECIDED C (Tim, 2026-12-17):** steel pipe keeps joining slurry nozzles (docs/phase25-real-nozzles.md).
+
 ### Transformer burnout arc (`W-burnout-arc`)
 - **Approved (Tim, 2026-12-17, backlog decision 4).** Brought over from branch `transformer-loop` (commits 6cc536ef and 3c3ddf2a: the mod
   code and its scene only, none of the filming code).
@@ -3005,3 +3012,15 @@ true 2e-11), which the 1e-60 guard did not catch.
   undervoltage, loss-of-grid and reclose timers, the rectifiers' overcurrent (`DcSupply`), motor starters and drives, the transfer
   switch's timers, and the heat models (cable, breaker, clamp and grounding-bank I²t). Each can count up to one solve interval (more
   when deferred) too much.
+
+### Runs (wave 1)
+- Unit tests: 513, 2 skipped (the benchmarks), none failed. `build` passes.
+- NeoForge, targeted (`ports`, `distribution`, `cables`, `protection`, `cable_overload_still_burns`): 69 of 69. The first run failed
+  `cabinet_reclose` and `feeder_51_clears_before_cable`, the two knock-on effects above.
+- `ungrounded_mv_ground_bank` and `ungrounded_51n_deferred_solve` with 30 other electrical and PLC scenes, five servers in a row: 5 of 5.
+  51N tripped after 0.60 to 0.80 s every time, though the busy world put solves off on 4 to 6 ticks across each `ungrounded_mv_ground_bank`
+  fault.
+- Fabric client, targeted: wireLook, thinWires, poleTransformer, distribution, spans, feederRelay, substationParts, busProtection,
+  switchgear, panels, ats, ungrounded; after the follow-up fix, the relay scenes and statorLimit again. All pass; the nozzle and
+  thin-wire shots were looked at.
+- The full NeoForge and Fabric suites were not run on this branch yet.
