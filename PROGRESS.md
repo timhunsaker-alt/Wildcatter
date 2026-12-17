@@ -2917,7 +2917,9 @@ true 2e-11), which the 1e-60 guard did not catch.
   `thin_gauge`, `service_drop_bundle`. Fabric client `thinWires` (120 V, 240 V and 208Y/120 V runs side by side with a tee, bends up
   and down and lamps, and a triplex from a pole transformer to the house, then duplex once B's span is cut; shots at noon), and
   `wireLook` gains `wire-look-gauges-one-hot` and `-two-hots`.
-- **Runs:** RUNS_PLACEHOLDER
+- **Runs:** build passes (507 unit tests, `ThinWiresTest` 4/4, `ModelLintTest` 2/2). NeoForge full suite 210/210 (13 min 39 s;
+  `ungrounded_mv_ground_bank` passed this time). Fabric client suite passes (17:42 to 21:03, 3 h 21 min); `thinWires` checks the triplex
+  (2 hots), duplex after B's span is cut, and the three runs' looks (240 V TWO_HOTS, 120 V ONE_HOT, 208Y/120 CABLE) with all six lamps lit.
 - **Known gaps:** no new placeholders (the strand and per-standard wire textures are the Ludo PVC and copper sources, dyed). Insulator
   caps and termination bands keep the older marking (A red, B orange, C blue, N black, G green) and their right-click messages name
   those; recipes still use red and black dye. Wire block names (as opposed to item names) show the colour as "%s" where the game names
