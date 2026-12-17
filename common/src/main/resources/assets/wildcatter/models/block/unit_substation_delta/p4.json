@@ -44,8 +44,8 @@
   "relays": "wildcatter:block/mat/decal_relays",
   "pushbuttons": "wildcatter:block/mat/decal_pushbuttons",
   "bulb": "wildcatter:block/mat/mat_bulb_lit",
-  "deltaplate": "wildcatter:block/mat/decal_nameplate_delta_wye_placeholder",
-  "dim": "wildcatter:block/mat/mat_bulb_dim_placeholder",
+  "deltaplate": "wildcatter:block/mat/decal_nameplate_delta_wye",
+  "dim": "wildcatter:block/mat/mat_bulb_dim",
   "particle": "wildcatter:block/mat/mat_paint_ansi61"
  },
  "elements": [

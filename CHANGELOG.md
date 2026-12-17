@@ -33,6 +33,13 @@
   it as if they were 40 % solids; now a 60 % underflow or a 78 % paste settles as that much, and gives back only the water it holds. The
   uranium mill's thickener sends its tails at 50 %, and the cell counts them so. Other tails are 40 % solids, as before.
 
+### New pictures for two tools, a nameplate and a lamp
+- **The pipe wrench and the terminal screwdriver have finished icons:** a red cast-iron wrench with a steel hook jaw, and a stout
+  red-and-yellow insulated screwdriver.
+- **The delta-wye unit substation's nameplate** is brushed steel, marked with a delta and a wye.
+- **The ground detector's lamps glow a dull amber when dim,** as they do on a healthy system, so a dim lamp is easy to tell from a bright
+  one or a dark one.
+
 ### Floodlight and the flare's light
 - **Floodlight** (LED flood, 187 W): for plant yards, substations and pipe racks. Click it onto a wall, a ceiling, a floor or a steel
   member (it bolts on by its yoke), or onto a pole's side (it aims away from the pole); it comes down when whatever holds it goes.

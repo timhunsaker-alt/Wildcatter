@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Phase 24c, ungrounded systems (docs/phase24c-build-plan.md): loot, tags, recipes and names for the delta-wye unit substation, the
-grounding bank, the HRG cabinet and the ground detector. Their models and the two placeholder textures come from
-tools/models/ungrounded.py. Run from the repo root (make_assets.py runs it too). The recipes are *(proposed)*: each is built from
-the parts the real one is (a transformer, a resistor, a relay, lamps)."""
+grounding bank, the HRG cabinet and the ground detector. Their models come from tools/models/ungrounded.py. Run from
+the repo root (make_assets.py runs it too). The recipes are *(proposed)*: each is built from the parts the real one is (a
+transformer, a resistor, a relay, lamps)."""
 import json, os
 
 ROOT = "common/src/main/resources"

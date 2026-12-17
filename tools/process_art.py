@@ -343,6 +343,13 @@ GRID_ICONS = ("branch_breaker", "gfci_breaker", "panelboard_breaker", "fuse_clas
 for name in GRID_ICONS:
 	if os.path.exists(f"{SRC}/{name}.webp"):
 		icon(name).save(f"{OUT}/{name}.png")
+# the wrench pair (docs/wrench.md): held in the hand, where the game gives the icon a thickness, so every pixel is either solid or
+# clear: a half-clear edge would show as a fringe round the tool
+for name in ("pipe_wrench", "terminal_screwdriver"):
+	if os.path.exists(f"{SRC}/{name}.webp"):
+		img = icon(name)
+		solid = img.getchannel("A").point(lambda v: 255 if v >= 96 else 0)
+		Image.composite(Image.merge("RGBA", (*img.split()[:3], solid)), Image.new("RGBA", img.size, (0, 0, 0, 0)), solid).save(f"{OUT}/{name}.png")
 GENSET_PART_ICONS = ("engine_block_casting", "piston", "crankshaft", "cylinder_head", "fuel_injector", "spark_plug", "stator_winding", "rotor_field", "exciter")
 for name in GENSET_PART_ICONS:
 	if os.path.exists(f"{SRC}/{name}.webp"):
