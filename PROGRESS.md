@@ -3152,7 +3152,8 @@ built for the next release (Tim, 2026-12-17: not in 0.11.1), not yet tested in t
   - New scene `rig_own_set` (NeoForge): a rig on its own 500 kW set through two connections, the frequency read every tick.
     Compiled, not run. In a simulation of it none of 902 runs would pass without the fix and all 902 would with it.
   - **Still to run:** the build, `rig_own_set`, every scene with a `DriveLoad`, `oil_mud` with 80 copies or more, and both with
-    the fix taken out, which must fail.
+    the fix taken out, which must fail. The frequency converter and the electric tower crane have no NeoForge scene, only the
+    Fabric client's `cascade` and `cranes`.
   - **Left as it was:** from no demand at all to full the load still steps, so a rig whose missing part is put back while it is
     drilling can still take its set down (by reading, not seen); and a set that has tripped stays off until it is reset by hand.
 - **Reading a failed test's position:** the log prints the test block; the scene's origin is that plus the padding (160 here) on each
