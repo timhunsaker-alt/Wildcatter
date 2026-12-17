@@ -81,10 +81,6 @@
 - Recipe: an electric lamp, three iron ingots, a copper ingot and a glass pane. Field Manual: POLES AND ARMS. Quest: "Light the street"
   (distribution).
 
-### Filming
-- While a 60 fps film records, turning and easing parts (rotors, valve stems, tank levels, rod banks, a rig's top drive) follow the
-  film's frames instead of the wall clock, so they keep step with the rest of a take that runs slower than real time. Play is unchanged.
-
 ### Real nozzles on the later plants
 - **Pipes** now join the parts of the acid, ammonia, alumina, boron, carbon, chemical, conversion, enrichment, ferroalloy, fuel, fuel
   handling, uranium mill, mud, nickel, oilfield, phosphate, potline, reactor, turbine island, wellfield, zirconium, BESS, containment
@@ -122,7 +118,7 @@
 
 ### Real ports on the remaining machines
 - **Existing worlds:** a pipe or cable on a face that is no longer a port stops connecting. Right-click the machine (empty hand or
-  Power Meter) and it names its ports; move the run there.
+  Power Meter): most of them name their ports. Move the run there, or look at the list below.
 - **Pipes** now join only at: the firebox's back; the burner's front (bottom west cell); the condenser's two ends; each wellhead's
   front; the mud tanks' water suction (west side, near the south end) and, one cell over, their
   oil-mud diesel fill nozzle; the gas genset engine's gas train (the front of its block at the radiator end); the genset fuel tank's
@@ -137,7 +133,7 @@
 - **Cap and unplug:** the pipe wrench caps a side of instrument air tubing; the terminal screwdriver unplugs a network cable's port.
 - The oil and gas wellhead, mud tank (water suction and diesel fill), genset gas engine, genset fuel tank, burner, compressor, 24 V supply and valve models show where their ports are.
 
-## v0.11.1 (2026-12-17): a quicker start, the keys work again, and a server crash fixed
+## v0.11.1 (2026-12-17): a quicker start, working keys, and a server crash fixed
 
 ### A server crash fixed
 - **A busy server no longer crashes when a substation, a switchgear lineup or a bus relay panel changes while its power is being worked
@@ -152,9 +148,9 @@
 
 ### Keys
 Minecraft 26.3 numbers its keys differently, and three screens still used the old numbers. Keys did nothing there, or the wrong key worked.
-- **PLC editor:** Enter, Tab, Backspace, Delete, the arrows, Home, End, Page Up and Page Down work again, and so do undo, redo, copy, cut,
+- **PLC editor:** Enter, Tab, Backspace, Delete, the arrows, Home, End, Page Up and Page Down now work, and so do undo, redo, copy, cut,
   paste and select all, with Ctrl or Cmd. In the ladder and block diagrams, Delete and Backspace remove a part and the arrows scroll.
-- **You can type code in the PLC editor again.** On Minecraft 26.3, typed letters and numbers did not reach it.
+- **You can now type code in the PLC editor.** On Minecraft 26.3, typed letters and numbers did not reach it.
 - **Quest book:** the left and right arrows turn the page.
 - **Choke panel:** O opens the choke and C closes it. The right arrow and F10 no longer move it by mistake.
 
@@ -169,15 +165,15 @@ Worlds from 0.11.0 load as they are.
   The Power Meter says `blind: east` or `not landed: north`. Field Manual: PIPE WRENCH AND SCREWDRIVER.
 - **Real ports only:** these machines take a pipe only at a real nozzle and a cable only at the terminal box, and what is drawn is what
   flows. Field Manual: PORTS.
-  - **Water pump:** discharge on top, terminal box on its right.
+  - **Water pump and process water pump:** discharge on top, terminal box on its right.
   - **Small steam turbine:** exhaust and drain on its left, terminal box on its right (a conduit is drawn to the box).
   - **Boiler:** feedwater on the left of its bottom block.
   - **The lease's parts:** their own nozzles, as before for flow; now the drawn pipes agree.
   - **Injection pump:** suction at the back end and discharge on top by the thrust chamber, both at the centre of its main column's block.
     They were drawn on the seam between its two columns, half a block off from any pipe.
-- **Existing worlds:** a pipe or cable on a face that is not a port stops connecting. Right-click the machine to see its ports and move
-  the run. On the injection pump, move a pipe on the other column one block over. A turbine's hot and neutral now leave together: run
-  single-phase cable from its terminal box and split it further on.
+- **Existing worlds:** a pipe or cable on a face that is not a port stops connecting. Move the run to a port in the list above.
+  On the injection pump, move a pipe on the other column one block over. Hot and neutral now share the terminal box of the small steam
+  turbine and the water pump: run single-phase cable to it and split it further on.
 
 ### Cable short circuits
 - **A short no longer burns a big cable in a fraction of a second.**
@@ -302,7 +298,7 @@ Worlds from 0.11.0 load as they are.
 ### Readouts and the Power Meter
 - **Long readouts wrap and stay up:** a readout wider than the screen ran off both edges and faded after three seconds. It is now drawn on
   several centred lines over a dark band and held 2 s plus 40 ms a character (at most 12 s).
-- **The Power Meter's sneak-click settings reach their block again:** the pickup and frame of switchgear, and the settings of a relay
+- **The Power Meter's sneak-click settings now reach their block:** the pickup and frame of switchgear, and the settings of a relay
   cabinet, an MCC bucket, a soft starter and a transfer switch, could not be stepped.
 - **The Power Meter reads a big machine from any of its blocks:** on the drilling rig's or the pumpjack's terminal box it took the click
   and showed nothing.
