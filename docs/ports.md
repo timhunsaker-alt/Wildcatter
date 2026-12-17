@@ -11,7 +11,7 @@ worlds fixed to match.
   that machine.
 - **Cables and wires** land on a machine only at its terminal box face (`CircuitPart#hasPortAt` and the terminals it builds). A
   routed conduit is drawn from the cell face to the box (`TerminalBox`, `client/TerminalRenderer`).
-- **Existing worlds:** a pipe or cable on a face that is not a port stops connecting. The machine's readout names its ports
+- **Existing worlds:** a pipe or cable on a face that is not a port stops connecting. Most machines' readouts name their ports
   ("discharge: top", "terminal box: east"), so the run can be moved.
 
 Faces below are written for the machine facing north (its front to the north): left is west, right is east. They turn with it.

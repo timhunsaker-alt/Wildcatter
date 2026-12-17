@@ -3093,6 +3093,11 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
   all pass. Looked at: both icons in the hand, the hotbar and the inventory; the nameplate close up; the detector healthy (three amber
   lenses) and with A grounded (one dark, two bright). Every texture and model a Wildcatter model names is there, and neither jar has a
   `*_placeholder` file.
+- After `release-0.11.1` was merged in (2026-12-17; its own section is below): `build` passes (521 unit tests, 2 skipped, none failed).
+  NeoForge, targeted (`ports`, `protection`, `registers`): all 43 pass, `pipe_shapes` and `relay_asks_another_circuit` among them. Fabric
+  client, targeted: lowVoltageLoop, plc, plcSfc, questBook, chokePanel, toolIcons, terminations, flareAtNight, keys: all pass.
+  - Searched for what Wave 1 might add of the same faults: no screen compares with a raw key number, and the new blocks' shapes (thin wires,
+    terminations, street light, floodlight) are tables made once. The ground detector builds one box a call for its 108 states: left alone.
 - **Still to run before this goes to master:** the full NeoForge and Fabric suites. They have not been run on this branch, and
   docs/phase25-real-nozzles.md makes both the done condition for 25a.
 
