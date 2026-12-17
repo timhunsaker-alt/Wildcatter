@@ -3123,22 +3123,37 @@ keyboard, as it was not the front app. Still to do: a line typed by hand.
   `keys` (presses the keys through `KeyboardHandler.keyPress` in all three screens).
 
 ## `oil_mud`'s timeout: the rig trips its generator set (2026-12-17; branch `oil-mud-check`)
-`oil_mud` timed out now and then from 0.10.2 on and was noted as flaky. Repeated with a timeline, it is a fault in the mod, **not fixed
-here: the remedy changes how the rig behaves, so it waits for a decision**.
-- **Cause:** the drive house's power limit (`DriveLoad.limit`) is a share of what the rig wants, not kW. When a connection ends the rig
-  wants 1,900 kW instead of 850 kW and the share stays, so the load more than doubles in one solve: 342 kW to 690 and 750 kW on the
-  scene's 500 kW set. The island falls to about 51 Hz and stays under 57 Hz for up to 0.8 s until the limit has shed enough. The set
-  trips after 1.0 s under 57 Hz (`GENERATOR_TRIP_SECONDS`), so a slightly longer dip trips it ("TRIPPED on frequency"), the drives stop
-  on UNDERVOLTAGE and the rig stands. docs/multiblocks/land-rig.md says an underpowered rig drills slower instead of tripping the plant.
+`oil_mud` timed out now and then from 0.10.2 on and was noted as flaky. Repeated with a timeline, it is a fault in the mod. **Fix
+built for the next release (Tim, 2026-12-17: not in 0.11.1), not yet tested in the game:** see "Fix" below.
+- **Cause:** the drive house's power limit (`DriveLoad.limit`) is a share of what the rig wants, not kW. When a connection ends
+  the rig wants 1,900 kW instead of 850 kW and the share stays, so the load more than doubles in one solve: 342 kW to 690 and 750
+  kW on the scene's 500 kW set. The island falls to about 52 Hz (52.0 to 52.3 Hz in the eight sets that tripped) and stays under
+  57 Hz for up to 0.8 s until the limit has shed enough. The set trips after 1.0 s under 57 Hz (`GENERATOR_TRIP_SECONDS`), so a
+  slightly longer dip trips it ("TRIPPED on frequency"), the drives stop on UNDERVOLTAGE and the rig stands.
+  docs/multiblocks/land-rig.md says an underpowered rig drills slower instead of tripping the plant.
 - **Since:** the land rig itself (Phase 4.5h, 9887b0ea). `DriveLoad` is the same file in v0.11.0, 0.11.1 and backlog wave 1: no
   regression of wave 1.
-- **Shown:** of 41 copies of the scene beside its batch, 7 failed on backlog wave 1 and 1 on release-0.11.1, all with the rig's set
-  tripped in the first metres after a connection (the first on wave 1, the third on the release). Every copy that passed had dipped to
-  about 51 Hz too. The older timeouts (0.10.2, two on 2026-12-13, wave 1's full run) printed nothing after the salt, so the same cause is
-  likely for them, not shown.
+- **Shown:** of 41 copies of the scene beside its batch, 7 failed on backlog wave 1 and 1 on release-0.11.1, all with the rig's
+  set tripped in the first metres after a connection (the first on wave 1, the third on the release). The dip to about 51 Hz (50.7
+  to 51.2 Hz) is another one: every copy had it, passed or not, when drilling started and the rig wanted 1,900 kW instead of 100
+  kW; it lasted 0.4 s at most. The older timeouts (0.10.2, two on 2026-12-13, wave 1's full run) printed nothing after the salt,
+  so the same cause is likely for them, not shown.
 - **Not the same:** `blowout`'s two logged failures had the rig powered (4,120 V, 59.8 Hz) and the well flowing, but not on fire yet.
   No log of a failed `casing_lot` or `well_control` was left to compare.
 - **Kept:** `oil_mud` now fails at its last look (tick 5800) with the rig, the drive house, both generator sets, the field and the
-  regions over the hole. It can still fail, with that message, until the mod is fixed.
+  regions over the hole. That message has been seen only in a trial copy of the scene, not yet in the committed one.
+- **Fix (built, not yet tested in the game):** when the rig wants more power its drives carry on at the power they had and climb from
+  there (docs/multiblocks/land-rig.md). `RigDriveHouseBlockEntity` calls the new `DriveLoad.setDemandKeepingPower`; the crane, the
+  header house, the frequency converter, the pots' auxiliaries and the rectifiers still call `setDemand`, which is unchanged: carried
+  over, a crane or a header house would start at a few percent and climb for seconds.
+  - A trial of the same rule on every load that ramps up: 49 copies of `oil_mud`, none failed, lowest frequency 58.0 Hz.
+  - Unit tests (`DriveLoadLimitTest`): both steps up, a step down, a step from nothing, full share, and a load that only calls
+    `setDemand`. They pass, run outside Gradle; three of them fail with the fix taken out.
+  - New scene `rig_own_set` (NeoForge): a rig on its own 500 kW set through two connections, the frequency read every tick.
+    Compiled, not run. In a simulation of it none of 902 runs would pass without the fix and all 902 would with it.
+  - **Still to run:** the build, `rig_own_set`, every scene with a `DriveLoad`, `oil_mud` with 80 copies or more, and both with
+    the fix taken out, which must fail.
+  - **Left as it was:** from no demand at all to full the load still steps, so a rig whose missing part is put back while it is
+    drilling can still take its set down (by reading, not seen); and a set that has tripped stays off until it is reset by hand.
 - **Reading a failed test's position:** the log prints the test block; the scene's origin is that plus the padding (160 here) on each
   axis, and 1 more in y and z.

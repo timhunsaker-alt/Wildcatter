@@ -59,6 +59,10 @@
 - The breaker relay cabinet's 50 opens its breaker its 5 cycles (0.1 s) after the fault appears, instead of in the same instant, and its
   under-frequency trip (81U) leaves a fault the 50 has picked up to the 50.
 
+### Land rig: easier on its generator
+- **A land rig short of power no longer trips its generator when it starts to drill or finishes a connection.** Its load used to jump in an
+  instant; now the rig carries on at the power it had and climbs from there, to full power in up to 10 seconds where there is enough.
+
 ### Transformers arc as they burn out
 - **A transformer that burns out from overload now arcs:** an arc flash (its crack, a blue-white glare, sparks and a moment of light),
   then the bang and smoke as before. A real one fails the same way: the overload cooks the winding insulation until it breaks down into
