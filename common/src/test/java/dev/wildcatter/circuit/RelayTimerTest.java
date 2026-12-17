@@ -96,6 +96,26 @@ class RelayTimerTest {
 		assertEquals(0, generator.progress());
 	}
 
+	/** The stator trip is coordinated with the feeders' 51s: it counts the same way, and cools the same way. */
+	@Test
+	void theStatorTripCountsFromTheSolveThatShowsTheFault() {
+		StatorHeating stator = new StatorHeating();
+		double[] load = {50, 50, 50};
+		double[] fault = {590, 590, 590};                 // 5.9 x the 100 A rating
+		double toTrip = Tuning.STATOR_I2T_SECONDS / (5.9 * 5.9 - 1);
+		assertFalse(stator.step(load, 100, 0.2));
+		assertFalse(stator.step(fault, 100, toTrip * 2), "the fault was not there for those seconds");
+		assertEquals(0, stator.level());
+		assertFalse(stator.step(fault, 100, toTrip * 0.95));
+		assertTrue(stator.step(fault, 100, toTrip * 0.1));
+		stator.reset();
+		assertFalse(stator.step(fault, 100, toTrip * 2));
+		stator.step(load, 100, toTrip * 0.5);              // it heated until the solve that shows the fault gone
+		assertEquals(0.5, stator.level(), 1e-9);
+		stator.step(load, 100, Tuning.STATOR_COOL_SECONDS * 0.5);
+		assertEquals(0, stator.level(), 1e-9);
+	}
+
 	/** A load a little over pickup, then a fault: the time before the fault runs at the load's rate, not the fault's. */
 	@Test
 	void timeBeforeAChangeRunsAtTheCurrentThatFlowedThen() {

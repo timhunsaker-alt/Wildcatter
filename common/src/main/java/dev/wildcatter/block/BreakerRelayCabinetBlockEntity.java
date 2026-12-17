@@ -162,8 +162,9 @@ public class BreakerRelayCabinetBlockEntity extends BlockEntity implements Circu
 	/**
 	 * 50, then 81U on a 12.47 kV breaker, then 51. 50 picks up at 8 x the pickup on the solve the fault appears in, and the breaker opens after
 	 * the relay's operate time and its own interrupting time ({@link Tuning#FAULT_CLEARING_CYCLES}, 5 cycles: 83 ms at 60 Hz, 100 ms at 50
-	 * Hz), at the first solve past it. The fault current flows for that long, so a reclose onto a standing fault is seen: the breaker closes,
-	 * the fault draws, and it opens again (Wave A). If the fault goes first, 50 drops out.
+	 * Hz); while it is picked up the circuit solves every tick, so that comes out as 2 ticks. The fault current flows for that long, so a
+	 * reclose onto a standing fault is seen: the breaker closes, the fault draws, and it opens again (Wave A). If the fault goes first, 50
+	 * drops out. 81U does not act on a fault 50 has picked up: its trip is already on the way, and 79 may reclose it.
 	 */
 	@Override
 	public void apply(Circuit circuit, int ticks) {
@@ -209,8 +210,11 @@ public class BreakerRelayCabinetBlockEntity extends BlockEntity implements Circu
 			trip(b, String.format("50 instantaneous, %,.0f A", seen), true);
 			return;
 		}
+		if (heavy && level != null) {
+			CircuitManager.markDirty(level);   // its time is less than a solve interval
+		}
 		double shed = ElectricalStandard.active().loadShedHertz();
-		if (distribution(b) && hertz < shed) {
+		if (distribution(b) && !heavy && hertz < shed) {
 			trip(b, String.format("81U under-frequency, the island fell to %.1f Hz, below %.1f Hz", hertz, shed), false);
 		} else if (element.step(amps, pickup(), settings.curve(), settings.dial(), dt)) {
 			trip(b, String.format("51 time overcurrent, %,.0f A on a %,d A pickup", amps, pickup()), true);

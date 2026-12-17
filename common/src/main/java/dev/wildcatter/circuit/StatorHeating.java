@@ -9,6 +9,8 @@ import dev.wildcatter.Tuning;
  */
 public final class StatorHeating {
 	private final double[] heat = new double[3];
+	/** Each phase's multiple of rating at the last solve. */
+	private final double[] last = new double[3];
 	private int hottest;
 	private double hottestRatio;
 
@@ -20,17 +22,22 @@ public final class StatorHeating {
 		return ratedWatts / Tuning.GENERATOR_RATED_PF / (3.0 * voltsToNeutral) * (testRatingScale != null ? testRatingScale : 1.0);
 	}
 
-	/** Heats or cools each phase for {@code seconds}; true once a phase has reached its limit. */
+	/**
+	 * After a solve that found {@code phaseAmps}, {@code seconds} after the last one; true once a phase has reached its limit. Each phase
+	 * heats or cools for those seconds at the last solve's current, so a fault counts no time from before the solve that first shows it, as
+	 * the feeder relays it is coordinated with ({@link RelayTimer}).
+	 */
 	public boolean step(double[] phaseAmps, double ratedPhaseAmps, double seconds) {
 		boolean over = false;
 		hottestRatio = 0;
 		for (int k = 0; k < 3; k++) {
 			double r = phaseAmps[k] / ratedPhaseAmps;
-			if (r > 1.0) {
-				heat[k] += (r * r - 1.0) * seconds / Tuning.STATOR_I2T_SECONDS;
+			if (last[k] > 1.0) {
+				heat[k] += (last[k] * last[k] - 1.0) * seconds / Tuning.STATOR_I2T_SECONDS;
 			} else {
 				heat[k] = Math.max(0, heat[k] - seconds / Tuning.STATOR_COOL_SECONDS);
 			}
+			last[k] = r;
 			if (r > hottestRatio) {
 				hottestRatio = r;
 			}
@@ -59,5 +66,6 @@ public final class StatorHeating {
 
 	public void reset() {
 		java.util.Arrays.fill(heat, 0);
+		java.util.Arrays.fill(last, 0);
 	}
 }

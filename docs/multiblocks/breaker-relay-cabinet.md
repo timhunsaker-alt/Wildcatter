@@ -60,9 +60,11 @@ layer 0   layer 1
 - Breaking the cabinet drops it. The breaker is left as it stands: closed, it stays closed, but nothing will trip it.
 
 ## Timing
-- 50 opens the breaker at the first solve at or after its 5 cycles (83 ms at 60 Hz, 100 ms at 50 Hz), counted from the solve that shows
-  the fault, as 51 and 79's reset time are (`docs/grid-performance.md`). Solves are 0.2 s apart on a steady circuit, so the fault
-  current flows for one solve interval.
+- 50 opens the breaker 5 cycles (83 ms at 60 Hz, 100 ms at 50 Hz: the relay's operate time and the breaker's interrupting time) after
+  the solve that shows the fault; 51 and 79's reset time count from there too (`docs/grid-performance.md`). While 50 is picked up the
+  circuit solves every tick instead of every 4, so the breaker opens 2 ticks (0.1 s) after the fault.
+- 81U does not act while 50 is picked up: a heavy fault drags the island's frequency down at once, and 50's trip, which 79 may reclose,
+  is already on the way.
 
 ## Left out (Known gaps)
 - No 81U restoration: it is reset by hand (decided with Tim).

@@ -104,7 +104,8 @@ A relay's timer has one more rule: it counts only from the solve that first show
 since the group's last solve, and through them the circuit stood as that last solve found it. A fault placed between two solves, or just
 before a solve the budget put off, was not there for that time. So `circuit/RelayTimer` (51N, 50's operate time, 62BF) counts nothing on
 the first solve that shows its condition, and the inverse-time elements (`RelaySettings.Element`, `BusProtection.TimeElement`) run each
-interval at the current the solve before it found. Before 2026-12-17 they counted the whole interval at the new current: a feeder's 51N
+interval at the current the solve before it found, as does the generators' stator overcurrent trip (`StatorHeating`), which the
+feeders' 51s are coordinated with. Before 2026-12-17 they counted the whole interval at the new current: a feeder's 51N
 set to 0.5 s tripped after 0.40 s when its group's solve was deferred across the fault. A relay now trips at the first solve at or after
 its set time, never before it. `CircuitManager.deferPos` is the tests' hook that puts one group off as a busy server would
 (`ungrounded_51n_deferred_solve`).

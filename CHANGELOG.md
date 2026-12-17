@@ -35,8 +35,10 @@
 - **Protection relays no longer trip early.** A relay counted the moment before a fault as if the fault had already been there, longest
   on a busy server: an MV switchgear feeder's 51N ground element, set to 0.5 s, could open after 0.4 s. Every timed relay element now
   counts only from when the fault appears: the 51N, the 51 time-overcurrent curves (switchgear, 13.8 kV feeders, substation
-  transformers, the breaker relay cabinet), the generators' 51V, and the 50BF breaker-failure timer (0.15 s).
-- The breaker relay cabinet's 50 opens its breaker its 5 cycles after the fault appears, instead of in the same instant.
+  transformers, the breaker relay cabinet), the generators' 51V and stator overcurrent trips, and the 50BF breaker-failure timer
+  (0.15 s).
+- The breaker relay cabinet's 50 opens its breaker its 5 cycles (0.1 s) after the fault appears, instead of in the same instant, and its
+  under-frequency trip (81U) leaves a fault the 50 has picked up to the 50.
 
 ### Transformers arc as they burn out
 - **A transformer that burns out from overload now arcs:** an arc flash (its crack, a blue-white glare, sparks and a moment of light),

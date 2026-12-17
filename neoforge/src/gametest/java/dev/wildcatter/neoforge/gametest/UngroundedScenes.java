@@ -256,7 +256,7 @@ final class UngroundedScenes {
 			wire(helper, WildcatterBlocks.MV_WIRE_HOT, 18, U + 3, -2, Conductor.G);   // the bare ground against the A wire
 			long at = helper.getLevel().getGameTime();
 			if (withGround) {
-				watchTrip(helper, scene, feeder, main, at, new double[1]);
+				watchTrip(helper, scene, feeder, main, at, CircuitManager.deferredTicks, new double[1]);
 			} else {
 				watchOverduty(helper, scene, feeder, at, new double[1]);
 			}
@@ -292,7 +292,7 @@ final class UngroundedScenes {
 				log(scene, "feeder 3 closed onto the ground after the circuit's solve was put off on " + waited + " ticks");
 				check(helper, closed && feeder.closed(), "feeder 3 should close: " + read(helper, 21, U, -3));
 				check(helper, waited >= DEFERRED_TICKS - Tuning.SOLVE_INTERVAL, "the solve should have been put off: " + waited + " ticks");
-				watchTrip(helper, scene, feeder, main, at, new double[1]);
+				watchTrip(helper, scene, feeder, main, at, CircuitManager.deferredTicks, new double[1]);
 			});
 		}));
 	}
@@ -320,18 +320,22 @@ final class UngroundedScenes {
 		CircuitManager.markDirty(helper.getLevel());
 	}
 
-	/** Every 2 ticks until feeder 3 trips (at most 3 s): it should be its 51N, after its full 0.5 s and within a solve or two of it. */
-	private static void watchTrip(GameTestHelper helper, String scene, SwitchgearSectionBlockEntity feeder, SwitchgearSectionBlockEntity main, long at, double[] most) {
+	/**
+	 * Every 2 ticks until feeder 3 trips (at most 3 s): it should be its 51N, after its full 0.5 s and within a solve or two of it, later by
+	 * the ticks on which a busy world's solves were put off ({@code deferred}: the count at the fault).
+	 */
+	private static void watchTrip(GameTestHelper helper, String scene, SwitchgearSectionBlockEntity feeder, SwitchgearSectionBlockEntity main, long at, long deferred, double[] most) {
 		helper.runAfterDelay(2, () -> {
 			GroundingBankBlockEntity bank = bankAt(helper);
 			most[0] = Math.max(most[0], bank.neutralAmps());
 			double seconds = (helper.getLevel().getGameTime() - at) / 20.0;
 			if (feeder.tripped()) {
 				String f = read(helper, 21, U, -3);
-				log(scene, String.format("tripped after %.2f s, bank neutral peak %.0f A | %s | main %s", seconds, most[0], f, read(helper, 22, U, -3)));
+				long late = CircuitManager.deferredTicks - deferred;
+				log(scene, String.format("tripped after %.2f s (solves put off on %d ticks), bank neutral peak %.0f A | %s | main %s", seconds, late, most[0], f, read(helper, 22, U, -3)));
 				check(helper, f.contains("51N ground"), "feeder 3's 51N should trip it: " + f);
 				check(helper, near(most[0], Tuning.GROUNDING_BANK_AMPS, 0.10), "about 400 A in the bank's neutral: " + most[0]);
-				check(helper, seconds >= Tuning.RELAY_51N_SECONDS && seconds <= Tuning.RELAY_51N_SECONDS + 0.5, "51N is definite time, 0.5 s: " + seconds);
+				check(helper, seconds >= Tuning.RELAY_51N_SECONDS && seconds <= Tuning.RELAY_51N_SECONDS + 0.5 + late / 20.0, "51N is definite time, 0.5 s: " + seconds + " s, solves put off on " + late + " ticks");
 				helper.runAfterDelay(20, () -> {
 					String bus = read(helper, 19, U, 0);
 					double[] v = phases(bus);
@@ -348,7 +352,7 @@ final class UngroundedScenes {
 			} else if (seconds > 3) {
 				check(helper, false, "feeder 3 should have tripped on 51N within 0.5 s: " + read(helper, 21, U, -3) + " | bank " + bank.inspect().getString());
 			} else {
-				watchTrip(helper, scene, feeder, main, at, most);
+				watchTrip(helper, scene, feeder, main, at, deferred, most);
 			}
 		});
 	}

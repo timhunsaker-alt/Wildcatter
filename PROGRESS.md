@@ -2990,7 +2990,13 @@ true 2e-11), which the 1e-60 guard did not catch.
 - **Fixed with it:** MV switchgear 51N, 51 and 50BF; breaker relay cabinet 51, 50's 5-cycle operate time (it was started and run out in
   the same solve, so it opened at once) and 79's reset time (it counted the interval before the reclose); bus relay panel 51V, the
   feeders' 51 and 50BF (which now reads this solve's current, whichever part is applied first); substation transformer 51 and its feeder
-  relay's 51.
+  relay's 51; the generators' stator overcurrent trip (`StatorHeating`).
+- **Two scenes found knock-on effects** in the first targeted run:
+  - `feeder_51_clears_before_cable`: the feeder's 51 (0.86 s at 5.6 kA) now took its full time, and the turbine's stator trip (1.11 s at
+    5.9 x), still credited early, tied with it. The stator now counts the same way.
+  - `cabinet_reclose`: with 50 no longer instant, 81U could trip first on the dip the fault itself causes (57 Hz on a 500 kW set), and 79
+    never recloses an 81U trip. While 50 is picked up the cabinet asks for a solve every tick (so 5 cycles come out as 2 ticks, not a
+    4-tick interval), and 81U waits for it.
 - **Tests:** `RelayTimerTest` (every fault tick against every deferral up to 2 s; the inverse elements through a deferred `SolvePass`;
   a load over pickup, then a fault); `BusProtectionTest`. NeoForge `ungrounded_51n_deferred_solve`, in a batch of its own: the new hook
   `CircuitManager.deferPos` puts the feeder's circuit off for 12 ticks, then the feeder closes onto a standing ground. On the old relay
