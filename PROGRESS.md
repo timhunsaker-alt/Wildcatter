@@ -3098,8 +3098,10 @@ Cut from master 771e2643. The items Tim approved for this repo in wave 1 (2026-1
   client, targeted: lowVoltageLoop, plc, plcSfc, questBook, chokePanel, toolIcons, terminations, flareAtNight, keys: all pass.
   - Searched for what Wave 1 might add of the same faults: no screen compares with a raw key number, and the new blocks' shapes (thin wires,
     terminations, street light, floodlight) are tables made once. The ground detector builds one box a call for its 108 states: left alone.
-- **Still to run before this goes to master:** the full NeoForge and Fabric suites. They have not been run on this branch, and
-  docs/phase25-real-nozzles.md makes both the done condition for 25a.
+- **Full suites (2026-12-17, at `a4d1476f`, which also has the rig fix below):** NeoForge 220 of 220 (219 of Wildcatter's own and
+  vanilla's `always_pass`), and the Fabric client's plain run (all 110 scenes) passed in 3 h 19 min. That is 25a's done condition in
+  docs/phase25-real-nozzles.md. Three separate checks of the logs found every scene ran on that commit and none failed.
+  Merged into master 2026-12-20 (Tim, popup: "Merge all three"), local only.
 
 ## 0.11.1: startup time and key numbers (2026-12-17; branch `release-0.11.1`, from tag v0.11.0)
 
@@ -3129,7 +3131,7 @@ keyboard, as it was not the front app. Still to do: a line typed by hand.
 
 ## `oil_mud`'s timeout: the rig trips its generator set (2026-12-17; branch `oil-mud-check`)
 `oil_mud` timed out now and then from 0.10.2 on and was noted as flaky. Repeated with a timeline, it is a fault in the mod. **Fix
-built for the next release (Tim, 2026-12-17: not in 0.11.1), not yet tested in the game:** see "Fix" below.
+built for the next release (Tim, 2026-12-17: not in 0.11.1) and tested in the game on 2026-12-17:** see "Fix" below.
 - **Cause:** the drive house's power limit (`DriveLoad.limit`) is a share of what the rig wants, not kW. When a connection ends
   the rig wants 1,900 kW instead of 850 kW and the share stays, so the load more than doubles in one solve: 342 kW to 690 and 750
   kW on the scene's 500 kW set. The island falls to about 52 Hz (52.0 to 52.3 Hz in the eight sets that tripped) and stays under
@@ -3147,7 +3149,7 @@ built for the next release (Tim, 2026-12-17: not in 0.11.1), not yet tested in t
   No log of a failed `casing_lot` or `well_control` was left to compare.
 - **Kept:** `oil_mud` now fails at its last look (tick 5800) with the rig, the drive house, both generator sets, the field and the
   regions over the hole. That message has been seen only in a trial copy of the scene, not yet in the committed one.
-- **Fix (built, not yet tested in the game):** when the rig wants more power its drives carry on at the power they had and climb from
+- **Fix (built; tested 2026-12-17, see "Run" below):** when the rig wants more power its drives carry on at the power they had and climb from
   there (docs/multiblocks/land-rig.md). `RigDriveHouseBlockEntity` calls the new `DriveLoad.setDemandKeepingPower`; the crane, the
   header house, the frequency converter, the pots' auxiliaries and the rectifiers still call `setDemand`, which is unchanged: carried
   over, a crane or a header house would start at a few percent and climb for seconds.
@@ -3167,8 +3169,10 @@ built for the next release (Tim, 2026-12-17: not in 0.11.1), not yet tested in t
     the rig" if it is run again. Nothing in the episode or its script is changed here.
   - **What it costs:** on a plant with power to spare 100 m take 75 s instead of 65 s (land-rig.md; by simulation, 86 s with solves
     12 ticks apart). The Field Manual now says that the rig climbs to its power, and "5 times as fast" at full power.
-  - **Still to run:** the build; `rig_own_set`, `bfs06_plant_rig` and every other scene with a `DriveLoad`; `oil_mud` with 80 copies or
-    more; and those three with the fix taken out, where the rig must trip its supply. The frequency converter and the electric tower
+  - **Run (2026-12-17, at `a4d1476f`; all as expected):** the build (526 unit tests, none failed, 8 of them in `DriveLoadLimitTest`);
+    all 25 NeoForge scenes with a `DriveLoad` (11 with a rig); 81 copies of `oil_mud` and 14 of `rig_own_set`, none failed, the lowest
+    frequency 57.79 Hz. With the fix taken out: `rig_own_set` failed 13 of 13 (lowest 51.81 Hz), 16 of 81 `oil_mud` copies tripped the
+    rig's set, and `bfs06_plant_rig` took the steam plant off line (55.1 Hz). The full suites passed afterwards (above). The frequency converter and the electric tower
     crane have no NeoForge scene, only the Fabric client's `cascade` and `cranes`.
   - **Left as it was:** from no demand at all to full the load still steps, so a rig whose missing part is put back while it is
     drilling can still take its set down (by reading, not seen); and a set that has tripped stays off until it is reset by hand.
