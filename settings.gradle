@@ -22,6 +22,25 @@ plugins {
 
 // One codebase, two jars (Phase 9b): common holds nearly everything; fabric and neoforge hold each loader's entry points.
 rootProject.name = 'wildcatter'
+
+// Which Minecraft line to build: ./gradlew -Pmc=26.4 ... reads versions/26.4.properties and compiles common/src/mc26_4 beside
+// common/src/main. With no -Pmc the line is 26.3 and the jars are named as before; with it they are named <mod version>+<line>.
+// Every line's numbers live only in versions/, so gradle.properties holds none of them.
+def mcGiven = providers.gradleProperty('mc')
+def mcLine = mcGiven.getOrElse('26.3')
+def mcFile = file("versions/${mcLine}.properties")
+if (!mcFile.isFile()) {
+	throw new GradleException("-Pmc=${mcLine}: no versions/${mcLine}.properties; the lines are " +
+			file('versions').list().findAll { it.endsWith('.properties') }.collect { it - '.properties' }.sort().join(', '))
+}
+def mcProps = new Properties()
+mcFile.withInputStream { mcProps.load(it) }
+gradle.beforeProject { p ->
+	mcProps.each { k, v -> p.ext.set(k as String, v as String) }
+	p.ext.set('mc_line', mcLine)
+	p.ext.set('mc_line_dir', 'mc' + mcLine.replace('.', '_'))
+	p.ext.set('mc_line_given', mcGiven.isPresent())
+}
 includeBuild('build-logic')
 include('common')
 include('fabric')

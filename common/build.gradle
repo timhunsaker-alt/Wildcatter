@@ -26,6 +26,8 @@ test {
 	def bench = providers.systemProperty('wildcatter.bench').getOrElse('false')
 	systemProperty 'wildcatter.bench', bench
 	testLogging.showStandardStreams = bench == 'true'
+	// McLineTest: the line folder compiled in is the one the build was asked for
+	systemProperty 'wildcatter.mcLine', mc_line
 }
 
 configurations {
@@ -39,9 +41,15 @@ configurations {
 	}
 }
 
+// The line's own code and data (settings.gradle): what differs between Minecraft lines lives in common/src/mc26_x, compiled beside
+// src/main, so the shared code stays plain Java written for 26.3 (MULTIVERSION-PLAN.md in the workspace root).
+sourceSets.main.java.srcDir("src/${mc_line_dir}/java")
+sourceSets.main.resources.srcDir("src/${mc_line_dir}/resources")
+
+// the loaders compile common's sources themselves: hand them every source folder, the line's among them
 artifacts {
-	commonJava sourceSets.main.java.sourceDirectories.singleFile
-	commonResources sourceSets.main.resources.sourceDirectories.singleFile
+	sourceSets.main.java.srcDirs.each { commonJava it }
+	sourceSets.main.resources.srcDirs.each { commonResources it }
 }
 
 // The solver package must stay plain Java (no Minecraft or loader imports). See CLAUDE.md.

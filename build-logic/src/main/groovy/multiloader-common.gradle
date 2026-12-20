@@ -33,6 +33,13 @@ tasks.withType(Jar).configureEach {
     }
 }
 
+// A build for a named line (-Pmc=26.4) names its jars <version>+<line>; a plain build keeps the old names (settings.gradle)
+if (mc_line_given) {
+    tasks.withType(Jar).configureEach {
+        archiveVersion = "${project.version}+${mc_line}"
+    }
+}
+
 jar {
 
     manifest {
@@ -54,6 +61,7 @@ processResources {
             'group'                        : project.group, //Else we target the task's group.
             'minecraft_version'            : minecraft_version,
             'minecraft_version_range'      : minecraft_version_range,
+            'mc_line'                      : mc_line,
             'fabric_version'               : fabric_version,
             'fabric_loader_version'        : fabric_loader_version,
             'mod_name'                     : mod_name,

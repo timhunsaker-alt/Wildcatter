@@ -3178,3 +3178,23 @@ built for the next release (Tim, 2026-12-17: not in 0.11.1) and tested in the ga
     drilling can still take its set down (by reading, not seen); and a set that has tripped stays off until it is reset by hand.
 - **Reading a failed test's position:** the log prints the test block; the scene's origin is that plus the padding (160 here) on each
   axis, and 1 more in y and z.
+
+## Every Minecraft 26 line, groundwork (2026-12-20, branch `multiversion`; plan `MULTIVERSION-PLAN.md` in the workspace root)
+Tim's choices (popups 2026-12-20): build for every 26 line (26.1.x, 26.2, 26.3, 26.4.x) from this one codebase, through a small
+compatibility layer, 26.4.x first, then 26.2 and 26.1.x; full suites on all four lines at each release, 26.3 day to day. This step only adds the
+switch; no line but 26.3 builds yet.
+- **`versions/<line>.properties`** holds each line's Minecraft, NeoForm, Fabric API, NeoForge and JEI versions; gradle.properties holds
+  none of them now. A line is compiled against its newest patch (26.1.2, 26.2, 26.3, 26.4.1) and declares the whole line: NeoForge
+  `[26.4, 26.5)`, Fabric `~26.4`.
+- **`-Pmc=26.4`** (settings.gradle) picks a line; with no `-Pmc` the build is 26.3 and names its jars as before. With it, the jars are
+  `wildcatter-<loader>-<version>+<line>.jar`. An unknown line stops the build with the list of lines.
+- **`common/src/mc26_x/java` and `/resources`** are compiled beside `common/src/main` for that line only, and the loaders get them with
+  the rest of common's sources. For now each holds only `dev.wildcatter.mc.McLine` (the line's name); code that differs between lines will
+  go beside it.
+- **Checked:** the plain build passes with all 527 unit tests (2 skipped), `McLineTest` among them, and its Fabric and NeoForge jars hold
+  exactly master's files, byte for byte, plus `dev/wildcatter/mc/McLine.class`. `-Pmc=26.3` gives the same files under the new names (only
+  the manifest's version reads `0.11.1+26.3`). `-Pmc=26.4`, `26.2` and `26.1` compile common against their own Minecraft and stop on the
+  errors the plan lists (javac shows the first 100).
+- **Still to do for the other lines:** the changes themselves (the plan's steps 2 to 4), the test code, the Fabric and NeoForge parts,
+  and the data kit (`dist/wildcatter_kit/pack.mcmeta` has one pack format). NeoForge declares `[<the build's NeoForge>,)`, so a 26.1.x jar
+  built on 26.1.2's NeoForge would not load on 26.1 or 26.1.1's NeoForge (beta only): to be settled in the 26.1.x step.
