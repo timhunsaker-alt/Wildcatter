@@ -3195,6 +3195,12 @@ switch; no line but 26.3 builds yet.
   exactly master's files, byte for byte, plus `dev/wildcatter/mc/McLine.class`. `-Pmc=26.3` gives the same files under the new names (only
   the manifest's version reads `0.11.1+26.3`). `-Pmc=26.4`, `26.2` and `26.1` compile common against their own Minecraft and stop on the
   errors the plan lists (javac shows the first 100).
+- **Full 26.3 suites on this branch (2026-12-20, 46d03767):** NeoForge, all 220 required tests passed (14 min). Fabric ran 95 scenes,
+  then stopped at busProtection's 50BF step: the turbine's own stator overcurrent (19.7x) tripped before the 0.15 s 50BF timer, so the
+  panel never reached 50BF. It passed there in all 7 earlier runs, and that code is the same on master: likely the stator heats by each
+  solve's elapsed ticks, and under load one solve covers several (`W-busprot-race` in the workspace BACKLOG.md). Rerun of busProtection and
+  the 14 scenes after it (`WILDCATTER_ONLY`): all passed, 50BF included, and the Field Manual check (10 min). Every scene has passed on this
+  branch, though not in one run.
 - **Still to do for the other lines:** the changes themselves (the plan's steps 2 to 4), the test code, the Fabric and NeoForge parts,
   and the data kit (`dist/wildcatter_kit/pack.mcmeta` has one pack format). NeoForge declares `[<the build's NeoForge>,)`, so a 26.1.x jar
   built on 26.1.2's NeoForge would not load on 26.1 or 26.1.1's NeoForge (beta only): to be settled in the 26.1.x step.
