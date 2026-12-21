@@ -120,7 +120,7 @@ public class ReactorConsoleBlockEntity extends PlantUnitBlockEntity {
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putDouble("rpiShutdown", shownShutdown);
 		tag.putDouble("rpiBankD", shownBankD);

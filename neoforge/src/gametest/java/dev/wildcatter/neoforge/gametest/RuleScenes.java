@@ -193,21 +193,12 @@ final class RuleScenes {
 
 			// the command
 			int ok;
-			try {
-				ok = server.getCommands().getDispatcher().execute("wildcatter rule mudGel true", server.createCommandSourceStack().withSuppressedOutput());
-			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-				ok = -1;
-			}
+			ok = run(server, "wildcatter rule mudGel true", server.createCommandSourceStack().withSuppressedOutput());
 			check(helper, ok == 1 && Rules.mudGel() && data.saved(Rule.MUD_GEL), "the command should turn mudGel on and save it with the world");
 			int list;
 			int bad;
-			try {
-				list = server.getCommands().getDispatcher().execute("wildcatter rule", server.createCommandSourceStack().withSuppressedOutput());
-				bad = server.getCommands().getDispatcher().execute("wildcatter rule noSuchRule true", server.createCommandSourceStack().withSuppressedOutput());
-			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-				list = -1;
-				bad = -1;
-			}
+			list = run(server, "wildcatter rule", server.createCommandSourceStack().withSuppressedOutput());
+			bad = run(server, "wildcatter rule noSuchRule true", server.createCommandSourceStack().withSuppressedOutput());
 			check(helper, list == Rule.values().length && bad == 0, "the command should list " + Rule.values().length + " rules (" + list + ") and refuse an unknown one (" + bad + ")");
 			rule(helper, "mudGel", false);
 			check(helper, !Rules.mudGel() && !data.saved(Rule.MUD_GEL), "the command should turn mudGel off again");
@@ -216,13 +207,8 @@ final class RuleScenes {
 			check(helper, dev.wildcatter.TimeScale.scale() == 1, "the test world should load at 1:1, not " + dev.wildcatter.TimeScale.scale());
 			int fifty;
 			int seven;
-			try {
-				fifty = server.getCommands().getDispatcher().execute("wildcatter rule timeScale 50", server.createCommandSourceStack().withSuppressedOutput());
-				seven = server.getCommands().getDispatcher().execute("wildcatter rule timeScale 7", server.createCommandSourceStack().withSuppressedOutput());
-			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-				fifty = -1;
-				seven = -1;
-			}
+			fifty = run(server, "wildcatter rule timeScale 50", server.createCommandSourceStack().withSuppressedOutput());
+			seven = run(server, "wildcatter rule timeScale 7", server.createCommandSourceStack().withSuppressedOutput());
 			check(helper, fifty == 50 && seven == 0 && dev.wildcatter.TimeScale.scale() == 50, "the command should set 50:1 (" + fifty + ") and refuse 7 (" + seven + "), scale " + dev.wildcatter.TimeScale.scale());
 			check(helper, dev.wildcatter.TimeScale.scaled(3600) == 72, "an hour's wait at 50:1 should be 72 s");
 			Rules.set(Rule.REACTOR_REAL_HEATUP, true);
@@ -319,5 +305,12 @@ final class RuleScenes {
 		}
 		log(scene, "ok");
 		helper.succeed();
+	}
+
+	/** Runs a command as typed in the chat and returns its result (0 when it fails or can't be read). */
+	private static int run(net.minecraft.server.MinecraftServer server, String command, net.minecraft.commands.CommandSourceStack source) {
+		int[] out = {0};
+		server.getCommands().performPrefixedCommand(source.withCallback((ok, result) -> out[0] = result), command);
+		return out[0];
 	}
 }

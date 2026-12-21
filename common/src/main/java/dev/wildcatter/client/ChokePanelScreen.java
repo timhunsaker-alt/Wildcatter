@@ -2,13 +2,13 @@ package dev.wildcatter.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.wildcatter.control.PlcNet;
+import dev.wildcatter.mc.McScreen;
 import dev.wildcatter.platform.Platform;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -19,7 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
  * gauges, the choke's position, the pump, and the drill pipe pressure against its schedule as a chart. The choke lever is held: press
  * and hold OPEN or CLOSE (or the keys O and C) and the hydraulic choke moves 10 % a second.
  */
-public class ChokePanelScreen extends Screen {
+public class ChokePanelScreen extends McScreen {
 	private static final int BACK = 0xF0303438;
 	private static final int PANEL = 0xFF3C4147;
 	private static final int TEXT = 0xFFE4E6E8;
@@ -142,7 +142,7 @@ public class ChokePanelScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	protected void drawBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		graphics.fill(0, 0, width, height, BACK);
 	}
 
@@ -199,8 +199,8 @@ public class ChokePanelScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-		super.extractRenderState(graphics, mouseX, mouseY, partial);
+	protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+		super.draw(graphics, mouseX, mouseY, partial);
 		int lw = leftW();
 		graphics.text(font, "REMOTE CHOKE PANEL", MARGIN, 8, TEXT, false);
 		String note = state.getStringOr("note", "");

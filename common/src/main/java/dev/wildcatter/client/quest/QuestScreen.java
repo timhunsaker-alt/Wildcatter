@@ -1,6 +1,7 @@
 package dev.wildcatter.client.quest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.wildcatter.mc.McScreen;
 import dev.wildcatter.quest.QuestBook;
 import dev.wildcatter.quest.QuestBook.Chapter;
 import dev.wildcatter.quest.QuestBook.Quest;
@@ -18,7 +19,6 @@ import java.util.Locale;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,7 +37,7 @@ import net.minecraft.world.item.Items;
  * The quest screen (docs/quests.md, "The book"), ported from Farmings' manual screen: chapters and their quests (or search hits) on the
  * left page, the chosen quest on the right, split into sheets. Drawn as filled shapes, no texture.
  */
-public class QuestScreen extends Screen {
+public class QuestScreen extends McScreen {
 	private int bookW = 300;
 	private int bookH = 196;
 	private int pageW = 128;
@@ -341,7 +341,7 @@ public class QuestScreen extends Screen {
 	// ---- drawing ----
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
+	protected void draw(GuiGraphicsExtractor g, int mx, int my, float partial) {
 		if (seenVersion != QuestClient.version()) {
 			if (questId == null || QuestClient.book().quest(questId) == null) {
 				questId = null;
@@ -355,7 +355,7 @@ public class QuestScreen extends Screen {
 		g.fill(left + bookW / 2 - 2, top, left + bookW / 2 + 2, top + bookH, SPINE);
 		contents(g, mx, my);
 		rightPage(g, mx, my);
-		super.extractRenderState(g, mx, my, partial);
+		super.draw(g, mx, my, partial);
 	}
 
 	/** A row of the left page: a chapter header or a quest. */

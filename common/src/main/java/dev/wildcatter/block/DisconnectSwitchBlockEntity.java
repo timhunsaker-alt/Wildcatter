@@ -12,6 +12,7 @@ import dev.wildcatter.energy.Voltage;
 import dev.wildcatter.kinetic.Kinetic;
 import dev.wildcatter.kinetic.RotorBlock;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.safety.Shock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -26,7 +27,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -37,7 +37,7 @@ import org.joml.Vector3f;
  * The inside of a disconnect switch: three blades that close the phases straight through, with neutral and ground passing
  * unswitched. Opened while carrying load it draws an arc: a flash and a crack, and anyone close is burned. The blades swing.
  */
-public class DisconnectSwitchBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Kinetic, dev.wildcatter.multiblock.BigPartEntity {
+public class DisconnectSwitchBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, Kinetic, dev.wildcatter.multiblock.BigPartEntity {
 	/** A true-size part has grown into its cells (see BigParts). */
 	private boolean grown;
 
@@ -196,7 +196,7 @@ public class DisconnectSwitchBlockEntity extends BlockEntity implements CircuitP
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		return new CompoundTag();
 	}
 

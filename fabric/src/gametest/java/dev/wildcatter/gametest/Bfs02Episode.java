@@ -334,7 +334,7 @@ final class Bfs02Episode {
 		}
 		hooked = true;
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) ->
-				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, g, mx, my, partial) -> {
+				TestLine.afterDraw(screen, (g, mx, my, partial) -> {
 					if (!cursorOn) {
 						return;
 					}

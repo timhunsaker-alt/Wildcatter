@@ -1,5 +1,6 @@
 package dev.wildcatter;
 
+import dev.wildcatter.mc.BlockSounds;
 import static dev.wildcatter.BlockFactory.*;
 
 import dev.wildcatter.block.CasingBlock;
@@ -8,23 +9,22 @@ import dev.wildcatter.block.GasWellheadBlock;
 import dev.wildcatter.block.PumpjackBlock;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 
 /** Drilling, wells, the lease, the gas plant, the refinery and the petrochemical plant. Reached through {@link WildcatterBlocks}, which registers them. */
 public interface OilGasBlocks {
 	/** Sinks a cased hole straight down. On a strike it rigs down and leaves an oil wellhead or a gas wellhead. */
 	Block DRILLING_RIG = block("drilling_rig", props -> new DrillingRigBlock(props.mapColor(MapColor.COLOR_YELLOW)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL).requiresCorrectToolForDrops()));
 	/** Steel casing cemented in the hole: it cannot be broken (like bedrock), so a miner who meets one knows it is a well. */
 	Block CASING = block("casing", props -> new CasingBlock(props.mapColor(MapColor.METAL)
-			.strength(-1.0F, 3_600_000.0F).noLootTable().sound(SoundType.NETHERITE_BLOCK)));
+			.strength(-1.0F, 3_600_000.0F).noLootTable().sound(BlockSounds.NETHERITE_BLOCK)));
 	Block PUMPJACK = block("pumpjack", props -> new PumpjackBlock(props.mapColor(MapColor.COLOR_BLACK)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL).requiresCorrectToolForDrops()));
 	Block GAS_WELLHEAD = block("gas_wellhead", props -> new GasWellheadBlock(props.mapColor(MapColor.COLOR_ORANGE)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL).requiresCorrectToolForDrops()));
 	/** The rod-pumping wellhead a strike leaves on an oil well; a pumpjack sets its horsehead over it (docs/multiblocks/well-site.md). */
 	Block OIL_WELLHEAD = block("oil_wellhead", props -> new dev.wildcatter.block.OilWellheadBlock(props.mapColor(MapColor.COLOR_GREEN)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL).requiresCorrectToolForDrops()));
 	// the 1,000 hp land rig (docs/multiblocks/land-rig.md)
 	Block RIG_SUBSTRUCTURE = rigPart(dev.wildcatter.block.RigPartBlock.Part.SUBSTRUCTURE);
 	Block RIG_MAST = rigPart(dev.wildcatter.block.RigPartBlock.Part.MAST);
@@ -39,7 +39,7 @@ public interface OilGasBlocks {
 	Block FLARE_STACK = flareStack();
 	Block INJECTION_PUMP = leasePart(dev.wildcatter.block.LeasePartBlock.Part.INJECTION_PUMP);
 	Block DISPOSAL_WELLHEAD = block("disposal_wellhead", props -> new dev.wildcatter.block.DisposalWellheadBlock(props.mapColor(MapColor.COLOR_GREEN)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL).requiresCorrectToolForDrops()));
 	/** The gas plant (docs/multiblocks/gas-plant.md). */
 	Block GAS_COMPRESSOR = gasPlantPart(dev.wildcatter.block.GasPlantPartBlock.Part.GAS_COMPRESSOR);
 	Block TEG_DEHYDRATOR = gasPlantPart(dev.wildcatter.block.GasPlantPartBlock.Part.TEG_DEHYDRATOR);
@@ -59,12 +59,12 @@ public interface OilGasBlocks {
 	Block STORAGE_COMPRESSOR = oilfieldPart(dev.wildcatter.block.OilfieldPartBlock.Part.STORAGE_COMPRESSOR);
 	Block GLYCOL_DEHYDRATOR = oilfieldPart(dev.wildcatter.block.OilfieldPartBlock.Part.GLYCOL_DEHYDRATOR);
 	Block STORAGE_WELLHEAD = block("storage_wellhead", props -> new dev.wildcatter.block.StorageWellheadBlock(props.mapColor(MapColor.COLOR_LIGHT_GRAY)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL)));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL)));
 	Block FRASCH_WATER_HEATER = oilfieldPart(dev.wildcatter.block.OilfieldPartBlock.Part.FRASCH_WATER_HEATER);
 	Block LIFT_AIR_COMPRESSOR = oilfieldPart(dev.wildcatter.block.OilfieldPartBlock.Part.LIFT_AIR_COMPRESSOR);
 	Block SULFUR_VAT = oilfieldPart(dev.wildcatter.block.OilfieldPartBlock.Part.SULFUR_VAT);
 	Block FRASCH_WELLHEAD = block("frasch_wellhead", props -> new dev.wildcatter.block.FraschWellheadBlock(props.mapColor(MapColor.COLOR_YELLOW)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL)));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL)));
 	/** Phase 23's true-size parts, for registration. */
 	Block[] OILFIELD_PARTS = {CALCIUM_CHLORIDE_UNIT, CHOKE_MANIFOLD, REMOTE_CHOKE_PANEL, MUD_GAS_SEPARATOR, STORAGE_COMPRESSOR, GLYCOL_DEHYDRATOR,
 			FRASCH_WATER_HEATER, LIFT_AIR_COMPRESSOR, SULFUR_VAT};

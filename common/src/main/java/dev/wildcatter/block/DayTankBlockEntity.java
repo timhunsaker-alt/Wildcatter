@@ -5,12 +5,12 @@ import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.control.Measurable;
 import dev.wildcatter.control.ValveBlockEntity;
 import dev.wildcatter.energy.Inspectable;
+import dev.wildcatter.mc.McBlockEntity;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * Water in, through a pump's pipes; water out through each valve touching it, with the valve's opening and the square root of the head.
  * Its level goes to the client, which draws it in the tank's sight glass (DayTankRenderer).
  */
-public class DayTankBlockEntity extends BlockEntity implements WaterUser, Inspectable, Measurable {
+public class DayTankBlockEntity extends McBlockEntity implements WaterUser, Inspectable, Measurable {
 	/** The client is told when the level has moved this far (a 2 L step of the 1,000 L tank) since it was last told. */
 	private static final double SYNC_STEP = 0.002;
 	private double litres;
@@ -77,7 +77,7 @@ public class DayTankBlockEntity extends BlockEntity implements WaterUser, Inspec
 
 	/** Only what the client draws: the water in it. */
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putDouble("litres", litres);
 		return tag;

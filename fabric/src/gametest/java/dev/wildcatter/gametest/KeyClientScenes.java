@@ -62,7 +62,7 @@ final class KeyClientScenes {
 		boolean letter = key >= InputConstants.KEY_A && key <= InputConstants.KEY_Z;
 		context.runOnClient(client -> {
 			int types = letter ? InputConstants.KEYCODE_A + key - InputConstants.KEY_A : SDLKeyboard.SDL_GetKeyFromScancode(key, (short) 0, true);
-			KeyEvent event = new KeyEvent(key, types, modifiers);
+			KeyEvent event = TestLine.key(key, types, modifiers);
 			client.keyboardHandler.keyPress(client.getWindow().handle(), InputConstants.PRESS, event);
 			client.keyboardHandler.keyPress(client.getWindow().handle(), InputConstants.RELEASE, event);
 		});

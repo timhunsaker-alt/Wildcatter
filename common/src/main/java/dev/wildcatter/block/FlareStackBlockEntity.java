@@ -5,6 +5,7 @@ import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.WildcatterSounds;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.fluid.Product;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -12,7 +13,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * at the bottom cell. It burns only what a separator's or a gas plant part's back-pressure valve lets go when it is three quarters
  * full: the gas no burner, engine or plant is taking. It never takes a gas well's own gas.
  */
-public class FlareStackBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding, PipePorts {
+public class FlareStackBlockEntity extends McBlockEntity implements Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding, PipePorts {
 	/** The knockout pot's inlet: the side faces of the bottom cell (docs/ports.md). */
 	@Override
 	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
@@ -151,7 +151,7 @@ public class FlareStackBlockEntity extends BlockEntity implements Inspectable, B
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		return running.tag();
 	}
 }

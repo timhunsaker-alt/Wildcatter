@@ -2,6 +2,7 @@ package dev.wildcatter.client;
 
 import dev.wildcatter.energy.ElectricalStandard;
 import dev.wildcatter.energy.StandardData;
+import dev.wildcatter.mc.McWidgets;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -133,10 +134,10 @@ public final class WildcatterClient {
 			return () -> {
 				button.setX(anchor.getX());
 				button.setY(anchor.getY() + 112);
-				button.visible = anchor.visible;   // only on the Game tab
+				McWidgets.setVisible(button, McWidgets.isVisible(anchor));   // only on the Game tab
 				rules.setX(anchor.getX());
 				rules.setY(anchor.getY() + 136);
-				rules.visible = anchor.visible;
+				McWidgets.setVisible(rules, McWidgets.isVisible(anchor));
 				rules.setMessage(rulesLabel());
 			};
 		}

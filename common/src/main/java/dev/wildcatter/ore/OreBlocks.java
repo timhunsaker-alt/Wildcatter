@@ -1,6 +1,7 @@
 package dev.wildcatter.ore;
 
 import dev.wildcatter.Wildcatter;
+import dev.wildcatter.mc.BlockSounds;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** The ore blocks, their mineral items and the four ingots the furnace makes from them (docs/ores.md). */
@@ -33,8 +33,8 @@ public final class OreBlocks {
 			boolean deep = ore.where == Ore.Where.DEEP || ore == Ore.PENTLANDITE || ore == Ore.CHROMITE || ore == Ore.PLATINUM;
 			BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(key);
 			props = switch (ore.tool) {
-				case SHOVEL -> props.strength(0.6F).sound(ore == Ore.HEAVY_MINERAL ? SoundType.SAND : SoundType.GRAVEL);
-				default -> props.strength(deep ? 4.5F : 3.0F, 3.0F).requiresCorrectToolForDrops().sound(deep ? SoundType.DEEPSLATE : SoundType.STONE);
+				case SHOVEL -> props.strength(0.6F).sound(ore == Ore.HEAVY_MINERAL ? BlockSounds.SAND : BlockSounds.GRAVEL);
+				default -> props.strength(deep ? 4.5F : 3.0F, 3.0F).requiresCorrectToolForDrops().sound(deep ? BlockSounds.DEEPSLATE : BlockSounds.STONE);
 			};
 			Block block = new Block(props);
 			Registry.register(BuiltInRegistries.BLOCK, key, block);

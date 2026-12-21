@@ -9,6 +9,7 @@ import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.ConductorSize;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.safety.Shock;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  * One end of overhead spans. It is a node of the circuit; each span joins it to another insulator through a resistance
  * proportional to its length. Spans are stored on both ends, drawn by the client, and dropped if the other end disappears.
  */
-public class InsulatorBlockEntity extends BlockEntity implements CircuitPart, Inspectable {
+public class InsulatorBlockEntity extends McBlockEntity implements CircuitPart, Inspectable {
 	/** A span to another insulator. */
 	public record Span(BlockPos other, int tier, boolean covered, int length, ConductorSize size) {
 		public Span {
@@ -413,7 +413,7 @@ public class InsulatorBlockEntity extends BlockEntity implements CircuitPart, In
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		return saveCustomOnly(registries);
 	}
 

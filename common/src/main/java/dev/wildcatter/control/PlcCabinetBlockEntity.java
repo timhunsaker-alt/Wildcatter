@@ -1,5 +1,6 @@
 package dev.wildcatter.control;
 
+import dev.wildcatter.mc.McBlockEntity;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -34,7 +35,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -43,7 +43,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * A PLC cabinet: the rail of modules, the project, the terminals, and the {@link Cpu} they run on. Each tick, with 24 V, it reads every landed
  * input, scans once and writes every landed output (docs/multiblocks/plc.md).
  */
-public class PlcCabinetBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, PlcRequests {
+public class PlcCabinetBlockEntity extends McBlockEntity implements Inspectable, BigPartEntity, PlcRequests {
 	private String station = "PLC";
 	private List<RemoteIoDropBlockEntity> drops = List.of();
 	private List<RemoteIoDropBlockEntity> reachedDrops = List.of();
@@ -263,7 +263,7 @@ public class PlcCabinetBlockEntity extends BlockEntity implements Inspectable, B
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		CompoundTag tag = new CompoundTag();
 		tag.putBoolean("grown", grown);
 		tag.putString("cpuModule", cpuModule == null ? "" : cpuModule.name());

@@ -1,5 +1,6 @@
 package dev.wildcatter.control;
 
+import dev.wildcatter.mc.McBlockEntity;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -18,7 +19,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -27,7 +27,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * A rack of modules on the network, with its own 24 V and its own control cables. The PLC with this rack on its network scans it as more slots: rack 1's slot 0 is
  * slot 12, so {@code %IX192.0}, and each rack takes 12 slots more (docs/multiblocks/plc.md).
  */
-public class RemoteIoDropBlockEntity extends BlockEntity implements Inspectable, BigPartEntity {
+public class RemoteIoDropBlockEntity extends McBlockEntity implements Inspectable, BigPartEntity {
 	public static final int RACKS = 4;
 	private static final int WALK_TICKS = 10;
 	private final PlcModuleItem.Type[] modules = new PlcModuleItem.Type[PlcCabinetBlockEntity.MODULE_SLOTS];
@@ -88,7 +88,7 @@ public class RemoteIoDropBlockEntity extends BlockEntity implements Inspectable,
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		CompoundTag tag = new CompoundTag();
 		tag.putBoolean("grown", grown);
 		tag.putInt("rack", rack);

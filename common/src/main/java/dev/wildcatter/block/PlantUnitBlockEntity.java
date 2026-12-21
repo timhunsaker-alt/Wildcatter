@@ -3,13 +3,13 @@ package dev.wildcatter.block;
 import dev.wildcatter.Tuning;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.fluid.Product;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * seconds of each at its outlet nozzles for whatever draws on them. Its nozzles are written in the part's own frame (drawn facing
  * north) and turned with it.
  */
-public abstract class PlantUnitBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, FluidNode, Mixed, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable {
+public abstract class PlantUnitBlockEntity extends McBlockEntity implements Inspectable, BigPartEntity, FluidNode, Mixed, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable {
 	/** Its HAND / OFF / AUTO: HAND runs as a unit always has, OFF holds it, and AUTO runs it while a PLC keeps enabling it (docs/multiblocks/plc.md). */
 	protected final dev.wildcatter.control.Remote unitRemote = new dev.wildcatter.control.Remote(1);
 

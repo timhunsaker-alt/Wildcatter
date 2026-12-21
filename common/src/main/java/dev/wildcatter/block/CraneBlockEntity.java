@@ -17,6 +17,7 @@ import dev.wildcatter.crane.Siting;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
 import dev.wildcatter.fluid.Product;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import dev.wildcatter.multiblock.BigParts;
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ import org.jspecify.annotations.Nullable;
  * the industrial voltage at the west face of its switch cabinet; the crawler and ring cranes burn diesel from their own tanks, piped
  * to any cell of their base. The client draws it from the step it is in.
  */
-public class CraneBlockEntity extends BlockEntity implements CircuitPart, Inspectable, BigPartEntity, dev.wildcatter.control.ControlDevice {
+public class CraneBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, BigPartEntity, dev.wildcatter.control.ControlDevice {
 	private final dev.wildcatter.control.Remote remote = new dev.wildcatter.control.Remote(2);
 	/** A PLC's LIFT START has risen and the crane has not yet looked at it (docs/multiblocks/crane-plc-lift.md). */
 	private boolean liftRequested;
@@ -1591,7 +1592,7 @@ public class CraneBlockEntity extends BlockEntity implements CircuitPart, Inspec
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		CompoundTag tag = new CompoundTag();
 		tag.putInt("boom", boom);
 		tag.putDouble("hookDeg", hookDeg);

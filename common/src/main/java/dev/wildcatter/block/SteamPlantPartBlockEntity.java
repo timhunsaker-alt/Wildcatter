@@ -14,6 +14,7 @@ import dev.wildcatter.kinetic.Kinetic;
 import dev.wildcatter.kinetic.RotorBlock;
 import dev.wildcatter.kinetic.Sounding;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +31,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -41,7 +41,7 @@ import org.jspecify.annotations.Nullable;
  * A steam plant part. It remembers its turbine generator (sent to the client for the turning parts and sounds). The burner holds
  * its fuel (one stack, fed by hand or hopper, plus the heat already taken from it); the feed pump is a 480 V three-phase motor.
  */
-public class SteamPlantPartBlockEntity extends BlockEntity implements CircuitPart, Kinetic, Sounding, Inspectable, net.minecraft.world.WorldlyContainer, dev.wildcatter.multiblock.BigPartEntity {
+public class SteamPlantPartBlockEntity extends McBlockEntity implements CircuitPart, Kinetic, Sounding, Inspectable, net.minecraft.world.WorldlyContainer, dev.wildcatter.multiblock.BigPartEntity {
 	private static final Spin STILL = new Spin();
 
 	private @Nullable BlockPos controller;
@@ -376,7 +376,7 @@ public class SteamPlantPartBlockEntity extends BlockEntity implements CircuitPar
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		CompoundTag tag = new CompoundTag();
 		if (controller != null) {
 			tag.putLong("controller", controller.asLong());

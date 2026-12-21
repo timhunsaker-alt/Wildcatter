@@ -38,7 +38,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -258,7 +257,7 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 	 * (the top keeps clear of a phone app's buttons at the bottom and right). Lines starting {@code ^} are titles (amber), {@code !}
 	 * alarms (red), {@code +} good news (green).
 	 */
-	static final class FilmCard extends Screen {
+	static final class FilmCard extends dev.wildcatter.mc.McScreen {
 		static volatile String[] lines = new String[0];
 		/** In a landscape film cut to a vertical short: the card kept inside the frame's middle 9:16. */
 		static volatile boolean narrow;
@@ -273,11 +272,11 @@ public class Films010ClientGameTest extends PlcTrailerClientGameTest {
 		}
 
 		@Override
-		public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+		protected void drawBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		}
 
 		@Override
-		public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+		protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 			String[] now = lines;
 			if (now.length == 0) {
 				return;

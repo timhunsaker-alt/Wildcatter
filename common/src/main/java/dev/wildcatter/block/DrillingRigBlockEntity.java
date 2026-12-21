@@ -9,6 +9,7 @@ import dev.wildcatter.circuit.CircuitPart;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.safety.Bondable;
 import dev.wildcatter.safety.Grounding;
 import dev.wildcatter.well.Reservoir;
@@ -22,7 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -34,7 +34,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * gas wellhead (Christmas tree) on the hole (docs/multiblocks/well-site.md). While drilling its top head turns at
  * {@link Tuning#RIG_ROTARY_RPM} and slides down the mast through each 6 m joint.
  */
-public class DrillingRigBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Bondable, dev.wildcatter.kinetic.Sounding,
+public class DrillingRigBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, Bondable, dev.wildcatter.kinetic.Sounding,
 		dev.wildcatter.multiblock.BigPartEntity, dev.wildcatter.kinetic.Kinetic {
 	/** The top head's carriage at the top of the mast, and how far it travels down through one joint. */
 	private static final float HEAD_TOP = 8.3F;
@@ -334,7 +334,7 @@ public class DrillingRigBlockEntity extends BlockEntity implements CircuitPart, 
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = running.tag();
 		tag.putFloat("rpm", spin.rpm());
 		tag.putInt("depth", depth);

@@ -2,6 +2,8 @@ package dev.wildcatter.client;
 
 import dev.wildcatter.NewWorldSetup;
 import dev.wildcatter.TimeScale;
+import dev.wildcatter.mc.McScreen;
+import dev.wildcatter.mc.McWidgets;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,7 +17,7 @@ import net.minecraft.network.chat.Component;
  * rule of Wildcatter and of the mods that register theirs ({@link NewWorldSetup}) as an on/off button, each starting at its new-world
  * default. The choices go to {@link NewWorldSetup} and into the world when it is made; Done goes back to the Create World screen.
  */
-public class WorldRulesScreen extends Screen {
+public class WorldRulesScreen extends McScreen {
 	private static final int TEXT = 0xFFFFFFFF;
 	private static final int MUTED = 0xFFA0A0A0;
 	private final Screen parent;
@@ -84,7 +86,7 @@ public class WorldRulesScreen extends Screen {
 		for (int i = 0; i < ruleButtons.size(); i++) {
 			int row = ruleRows.get(i) - scroll;
 			Button b = ruleButtons.get(i);
-			b.visible = row >= 0 && row < visibleRows;
+			McWidgets.setVisible(b, row >= 0 && row < visibleRows);
 			b.setY(rulesTop + Math.max(0, row) * step);
 		}
 	}
@@ -130,8 +132,8 @@ public class WorldRulesScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-		super.extractRenderState(graphics, mouseX, mouseY, partial);
+	protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+		super.draw(graphics, mouseX, mouseY, partial);
 		center(graphics, "World Rules", 12, TEXT);
 		center(graphics, "Time scale: " + TimeScale.label(NewWorldSetup.scale()) + " (the long waits only)", 30, MUTED);
 		center(graphics, "Rules (hover for what each does; change later with /wildcatter rule)", rulesTop - 12, MUTED);

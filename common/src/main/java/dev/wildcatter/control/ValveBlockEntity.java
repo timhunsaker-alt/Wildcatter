@@ -8,13 +8,13 @@ import dev.wildcatter.circuit.CircuitPart;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
+import dev.wildcatter.mc.McBlockEntity;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * A valve's actuator and position. An air valve moves on air and its spring takes it to its fail position when air is lost. A motor-operated
  * valve moves only on power, and stays put without it. Every valve starts in HAND, shut.
  */
-public class ValveBlockEntity extends BlockEntity implements ControlDevice, CircuitPart, Inspectable, Measurable {
+public class ValveBlockEntity extends McBlockEntity implements ControlDevice, CircuitPart, Inspectable, Measurable {
 	private final dev.wildcatter.circuit.Motor motor = new dev.wildcatter.circuit.Motor(true, Voltage.INDUSTRIAL, Tuning.VALVE_ACTUATOR_WATTS);
 	private double position;
 	/** Where a hand has set it. */
@@ -134,7 +134,7 @@ public class ValveBlockEntity extends BlockEntity implements ControlDevice, Circ
 
 	/** Only what the client draws: how far open it is. */
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putDouble("position", position);
 		return tag;

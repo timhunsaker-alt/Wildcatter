@@ -8,6 +8,7 @@ import dev.wildcatter.circuit.CircuitPart;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.safety.Bondable;
 import dev.wildcatter.safety.Grounding;
 import java.util.List;
@@ -26,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * A level switch runs its motor only while the boilers need water: it starts below 80 % and stops when they are full.
  * Water pressure follows the motor: it needs most of its voltage, and delivers with the square of it, like a real pump.
  */
-public class PumpBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Bondable, dev.wildcatter.kinetic.Sounding, dev.wildcatter.kinetic.Kinetic, dev.wildcatter.control.Measurable {
+public class PumpBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, Bondable, dev.wildcatter.kinetic.Sounding, dev.wildcatter.kinetic.Kinetic, dev.wildcatter.control.Measurable {
 	private double flow;
 
 	@Override
@@ -181,7 +182,7 @@ public class PumpBlockEntity extends BlockEntity implements CircuitPart, Inspect
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = running.tag();
 		tag.putFloat("rpm", spin.rpm());
 		return tag;

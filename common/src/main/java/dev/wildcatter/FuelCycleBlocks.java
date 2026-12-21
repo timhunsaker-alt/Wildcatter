@@ -1,10 +1,10 @@
 package dev.wildcatter;
 
+import dev.wildcatter.mc.BlockSounds;
 import static dev.wildcatter.BlockFactory.*;
 
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 
 /** The acid plant, uranium mill, ISR wellfield, conversion, enrichment, zirconium and fuel plants. Reached through {@link WildcatterBlocks}, which registers them. */
 public interface FuelCycleBlocks {
@@ -39,9 +39,9 @@ public interface FuelCycleBlocks {
 	// 16d2 (docs/multiblocks/isr-operations.md)
 	Block RO_UNIT = wellfieldPart(dev.wildcatter.block.WellfieldPartBlock.Part.RO_UNIT);
 	Block MONITOR_WELLHEAD = block("monitor_wellhead", props -> new dev.wildcatter.block.MonitorWellheadBlock(props.mapColor(MapColor.COLOR_LIGHT_GRAY)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL)));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL)));
 	Block RESIN_TRAILER = block("resin_trailer", props -> new dev.wildcatter.block.ResinTrailerBlock(props.mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_GRAY)
-			.strength(3.0F, 6.0F).sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+			.strength(3.0F, 6.0F).sound(dev.wildcatter.mc.BlockSounds.METAL).noOcclusion()));
 	// 7d: conversion to UF6 (docs/multiblocks/conversion.md)
 	Block REDUCTION_REACTOR = conversionPart(dev.wildcatter.block.ConversionPartBlock.Part.REDUCTION_REACTOR);
 	Block HYDROFLUORINATOR = conversionPart(dev.wildcatter.block.ConversionPartBlock.Part.HYDROFLUORINATOR);
@@ -185,14 +185,14 @@ public interface FuelCycleBlocks {
 	Block RING_CRANE = cranePart(dev.wildcatter.block.CranePartBlock.Part.RING_CRANE);
 	/** The ring crane's track (docs/multiblocks/ring-crane.md, "Relocation"). */
 	Block CRANE_RAIL = block("crane_rail", props -> new dev.wildcatter.block.CraneRailBlock(props.mapColor(MapColor.METAL).strength(5.0F, 6.0F)
-			.sound(SoundType.METAL).requiresCorrectToolForDrops()));
+			.sound(BlockSounds.METAL).requiresCorrectToolForDrops()));
 	/** A blueprint's site (docs/blueprints.md). */
 	Block SITE_MARKER = block("site_marker", props -> new dev.wildcatter.block.SiteMarkerBlock(props.mapColor(MapColor.COLOR_ORANGE)
-			.strength(0.5F).sound(SoundType.WOOD).noOcclusion()));
+			.strength(0.5F).sound(BlockSounds.WOOD).noOcclusion()));
 	/** Nine aluminium ingots. */
-	Block ALUMINIUM_BLOCK = block("aluminium_block", props -> new Block(props.mapColor(MapColor.METAL).strength(5.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+	Block ALUMINIUM_BLOCK = block("aluminium_block", props -> new Block(props.mapColor(MapColor.METAL).strength(5.0F, 6.0F).sound(BlockSounds.METAL).requiresCorrectToolForDrops()));
 	/** A placed block of red mud filter cake, for a dry stack. */
-	Block RED_MUD = block("red_mud", props -> new Block(props.mapColor(MapColor.TERRACOTTA_RED).strength(0.8F).sound(SoundType.MUD)));
+	Block RED_MUD = block("red_mud", props -> new Block(props.mapColor(MapColor.TERRACOTTA_RED).strength(0.8F).sound(BlockSounds.MUD)));
 	// Phase 20a: the chlor-alkali plant (docs/multiblocks/chlor-alkali-plant.md)
 	Block BRINE_SATURATOR = chemPart(dev.wildcatter.block.ChemPartBlock.Part.BRINE_SATURATOR);
 	Block BRINE_TREATMENT = chemPart(dev.wildcatter.block.ChemPartBlock.Part.BRINE_TREATMENT);
@@ -225,7 +225,7 @@ public interface FuelCycleBlocks {
 	Block COLD_TRAPS_LARGE = conversionPart(dev.wildcatter.block.ConversionPartBlock.Part.COLD_TRAPS_LARGE);
 	Block DISTILLATION_COLUMNS_LARGE = conversionPart(dev.wildcatter.block.ConversionPartBlock.Part.DISTILLATION_COLUMNS_LARGE);
 	Block BRINE_WELLHEAD = block("brine_wellhead", props -> new dev.wildcatter.block.BrineWellheadBlock(props.mapColor(MapColor.COLOR_LIGHT_GRAY)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL)));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL)));
 	Block ISR_WELLHEAD = block("isr_wellhead", props -> new dev.wildcatter.block.IsrWellheadBlock(props.mapColor(MapColor.COLOR_LIGHT_GRAY)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL)));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL)));
 }

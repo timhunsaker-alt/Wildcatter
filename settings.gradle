@@ -23,8 +23,8 @@ plugins {
 // One codebase, two jars (Phase 9b): common holds nearly everything; fabric and neoforge hold each loader's entry points.
 rootProject.name = 'wildcatter'
 
-// Which Minecraft line to build: ./gradlew -Pmc=26.4 ... reads versions/26.4.properties and compiles common/src/mc26_4 beside
-// common/src/main. With no -Pmc the line is 26.3 and the jars are named as before; with it they are named <mod version>+<line>.
+// Which Minecraft line to build: ./gradlew -Pmc=26.4 ... reads versions/26.4.properties and compiles src/mc26_4 beside
+// src/main in each of common, fabric and neoforge. With no -Pmc the line is 26.3 and the jars are named as before; with it they are named <mod version>+<line>.
 // Every line's numbers live only in versions/, so gradle.properties holds none of them.
 def mcGiven = providers.gradleProperty('mc')
 def mcLine = mcGiven.getOrElse('26.3')
@@ -38,7 +38,8 @@ mcFile.withInputStream { mcProps.load(it) }
 gradle.beforeProject { p ->
 	mcProps.each { k, v -> p.ext.set(k as String, v as String) }
 	p.ext.set('mc_line', mcLine)
-	p.ext.set('mc_line_dir', 'mc' + mcLine.replace('.', '_'))
+	// the line's own folders, and any it shares with other lines (mc_shared_dirs in its properties file)
+	p.ext.set('mc_line_dirs', (mcProps.getProperty('mc_shared_dirs', '').tokenize(',')*.trim()) + ['mc' + mcLine.replace('.', '_')])
 	p.ext.set('mc_line_given', mcGiven.isPresent())
 }
 includeBuild('build-logic')

@@ -2,6 +2,7 @@ package dev.wildcatter.blueprint;
 
 import dev.wildcatter.block.MultiCableBlockEntity;
 import dev.wildcatter.block.WireBlockEntity;
+import dev.wildcatter.mc.BlockSounds;
 import dev.wildcatter.multiblock.BigPart;
 import dev.wildcatter.multiblock.BigParts;
 import java.util.ArrayList;
@@ -19,7 +20,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jspecify.annotations.Nullable;
@@ -148,27 +148,27 @@ public final class Surveys {
 		if (key.getNamespace().equals("wildcatter")) {
 			return Masses.Material.WILDCATTER;
 		}
-		SoundType sound = state.getSoundType();
-		if (sound == SoundType.STONE || sound == SoundType.DEEPSLATE || sound == SoundType.DEEPSLATE_BRICKS || sound == SoundType.POLISHED_DEEPSLATE
-				|| sound == SoundType.TUFF || sound == SoundType.TUFF_BRICKS || sound == SoundType.SAND
-				|| sound == SoundType.GRAVEL || sound == SoundType.NETHER_BRICKS || sound == SoundType.MUD_BRICKS || sound == SoundType.CALCITE
-				|| sound == SoundType.BASALT || sound == SoundType.DRIPSTONE_BLOCK) {
+		var sound = BlockSounds.of(state);
+		if (sound == BlockSounds.STONE || sound == BlockSounds.DEEPSLATE || sound == BlockSounds.DEEPSLATE_BRICKS || sound == BlockSounds.POLISHED_DEEPSLATE
+				|| sound == BlockSounds.TUFF || sound == BlockSounds.TUFF_BRICKS || sound == BlockSounds.SAND
+				|| sound == BlockSounds.GRAVEL || sound == BlockSounds.NETHER_BRICKS || sound == BlockSounds.MUD_BRICKS || sound == BlockSounds.CALCITE
+				|| sound == BlockSounds.BASALT || sound == BlockSounds.DRIPSTONE_BLOCK) {
 			return Masses.Material.STONE;
 		}
-		if (sound == SoundType.METAL || sound == SoundType.ANVIL || sound == SoundType.NETHERITE_BLOCK || sound == SoundType.CHAIN || sound == SoundType.IRON) {
+		if (sound == BlockSounds.METAL || sound == BlockSounds.ANVIL || sound == BlockSounds.NETHERITE_BLOCK || sound == BlockSounds.CHAIN || sound == BlockSounds.IRON) {
 			return Masses.Material.METAL;
 		}
-		if (sound == SoundType.COPPER || sound == SoundType.COPPER_BULB || sound == SoundType.COPPER_GRATE) {
+		if (sound == BlockSounds.COPPER || sound == BlockSounds.COPPER_BULB || sound == BlockSounds.COPPER_GRATE) {
 			return Masses.Material.COPPER;
 		}
-		if (sound == SoundType.GLASS) {
+		if (sound == BlockSounds.GLASS) {
 			return Masses.Material.GLASS;
 		}
-		if (sound == SoundType.WOOD || sound == SoundType.BAMBOO_WOOD || sound == SoundType.CHERRY_WOOD || sound == SoundType.NETHER_WOOD) {
+		if (sound == BlockSounds.WOOD || sound == BlockSounds.BAMBOO_WOOD || sound == BlockSounds.CHERRY_WOOD || sound == BlockSounds.NETHER_WOOD) {
 			return Masses.Material.WOOD;
 		}
-		if (sound == SoundType.WOOL || sound == SoundType.GRASS || sound == SoundType.SNOW || sound == SoundType.AZALEA_LEAVES || sound == SoundType.CHERRY_LEAVES
-				|| sound == SoundType.MOSS_CARPET || sound == SoundType.CROP) {
+		if (sound == BlockSounds.WOOL || sound == BlockSounds.GRASS || sound == BlockSounds.SNOW || sound == BlockSounds.AZALEA_LEAVES || sound == BlockSounds.CHERRY_LEAVES
+				|| sound == BlockSounds.MOSS_CARPET || sound == BlockSounds.CROP) {
 			return Masses.Material.LIGHT;
 		}
 		return Masses.Material.OTHER;

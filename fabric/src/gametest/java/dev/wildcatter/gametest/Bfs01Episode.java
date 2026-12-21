@@ -348,10 +348,10 @@ final class Bfs01Episode {
 			s = s * s * (3 - 2 * s);
 			double x = p[0] + (p[2] - p[0]) * s, y = p[1] + (p[3] - p[1]) * s;
 			((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler).invokeOnMove(mc.getWindow().handle(), x, y,
-					x - mc.mouseHandler.xpos(), y - mc.mouseHandler.ypos());
+					x - mouseX(mc), y - mouseY(mc));
 		};
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) ->
-				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, g, mx, my, partial) -> {
+				TestLine.afterDraw(screen, (g, mx, my, partial) -> {
 					if (!cursorOn) {
 						return;
 					}
@@ -1907,5 +1907,14 @@ final class Bfs01Episode {
 		drone(n, "hook_drone", new String[] {"P01b"}, cam(-4, 3.2, -5, 1.5, 0.6, 2.0), cam(6, 3.6, -5.5, 1.5, 0.6, 2.0));
 		survival();
 		log("final inventory: " + inventory());
+	}
+
+	/** Where the mouse is, in screen pixels (the game's own field is private from 26.4; its GUI position is not). */
+	private static double mouseX(net.minecraft.client.Minecraft mc) {
+		return mc.mouseHandler.getScaledXPos(mc.getWindow()) * mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+	}
+
+	private static double mouseY(net.minecraft.client.Minecraft mc) {
+		return mc.mouseHandler.getScaledYPos(mc.getWindow()) * mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight();
 	}
 }

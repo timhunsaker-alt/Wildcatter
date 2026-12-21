@@ -14,6 +14,7 @@ import dev.wildcatter.fluid.Product;
 import dev.wildcatter.kinetic.Kinetic;
 import dev.wildcatter.kinetic.RotorBlock;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import dev.wildcatter.safety.Bondable;
 import dev.wildcatter.safety.Grounding;
@@ -22,7 +23,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -33,7 +33,7 @@ import org.joml.Vector3f;
  * a multistage pump barrel, about 10 L/s at 6 MPa. It draws produced water at its suction (the back end) and pushes it out of its
  * discharge (on top, near the thrust chamber) into a disposal wellhead. The motor runs only while there is water and a disposal well.
  */
-public class InjectionPumpBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Bondable, BigPartEntity, Kinetic, dev.wildcatter.kinetic.Sounding, WaterUser, PipePorts {
+public class InjectionPumpBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, Bondable, BigPartEntity, Kinetic, dev.wildcatter.kinetic.Sounding, WaterUser, PipePorts {
 	/** Its suction at the barrel's end (steel pipe, or a water pump's water pipe) and its discharge on top (docs/ports.md). */
 	@Override
 	public boolean pipePort(BlockPos cell, Direction side, PipeBlock.Kind kind) {
@@ -285,7 +285,7 @@ public class InjectionPumpBlockEntity extends BlockEntity implements CircuitPart
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = running.tag();
 		tag.putFloat("rpm", spin.rpm());
 		return tag;

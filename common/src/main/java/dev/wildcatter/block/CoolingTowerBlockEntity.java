@@ -8,6 +8,7 @@ import dev.wildcatter.circuit.CircuitPart;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.safety.Bondable;
 import dev.wildcatter.safety.Grounding;
 import net.minecraft.core.BlockPos;
@@ -15,7 +16,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * the column below for the drift eliminators, the fill and the cold-water basin. Built, it runs its 7.5 kW 480 V three-phase fan
  * motor and cools the condensate of the steam machines whose water pipes reach the basin. The 3 m fan turns and whirs.
  */
-public class CoolingTowerBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Bondable, dev.wildcatter.kinetic.Kinetic, dev.wildcatter.kinetic.Sounding,
+public class CoolingTowerBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, Bondable, dev.wildcatter.kinetic.Kinetic, dev.wildcatter.kinetic.Sounding,
 		dev.wildcatter.multiblock.BigPartEntity {
 	/** A tower fan turns slowly: about 200 rpm for a fan of this kind. */
 	private static final float FAN_RPM = 200.0F;
@@ -147,7 +147,7 @@ public class CoolingTowerBlockEntity extends BlockEntity implements CircuitPart,
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putFloat("rpm", spin.rpm());
 		return tag;

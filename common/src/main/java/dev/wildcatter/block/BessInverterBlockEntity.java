@@ -16,6 +16,7 @@ import dev.wildcatter.energy.BessCells;
 import dev.wildcatter.energy.ElectricalStandard;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import dev.wildcatter.solver.Complex;
 import java.util.ArrayList;
@@ -26,7 +27,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -46,7 +46,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * </ul>
  * The cells (containers, or the cabinet's own) are stepped at each solve with what it delivered plus its chillers' draw.
  */
-public abstract class BessInverterBlockEntity extends BlockEntity implements CircuitPart, Generator, Inspectable, BigPartEntity, ControlDevice, Measurable,
+public abstract class BessInverterBlockEntity extends McBlockEntity implements CircuitPart, Generator, Inspectable, BigPartEntity, ControlDevice, Measurable,
 		dev.wildcatter.kinetic.Sounding {
 	private static final Conductor[] PHASES = {Conductor.A, Conductor.B, Conductor.C};
 
@@ -898,7 +898,7 @@ public abstract class BessInverterBlockEntity extends BlockEntity implements Cir
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putInt("whine", whine);
 		return tag;

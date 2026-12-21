@@ -4,12 +4,12 @@ import dev.wildcatter.Tuning;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.WildcatterSounds;
 import dev.wildcatter.energy.Inspectable;
+import dev.wildcatter.mc.McBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -18,7 +18,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * The starter plant's boiler: it holds water and makes steam while a lit campfire or a burning firebox is under it. A turbine
  * next to it takes the steam. Big steam comes from the 1 MW steam plant's drum (docs/multiblocks/steam-plant.md).
  */
-public class BoilerBlockEntity extends BlockEntity implements Inspectable, dev.wildcatter.multiblock.BigPartEntity, dev.wildcatter.control.Measurable {
+public class BoilerBlockEntity extends McBlockEntity implements Inspectable, dev.wildcatter.multiblock.BigPartEntity, dev.wildcatter.control.Measurable {
 	@Override
 	public double measure(Quantity quantity) {
 		return quantity == Quantity.LEVEL ? waterLevel() * 100 : Double.NaN;
@@ -192,7 +192,7 @@ public class BoilerBlockEntity extends BlockEntity implements Inspectable, dev.w
 
 	/** Only what the client draws: the valve. */
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putBoolean("lifting", lifting);
 		return tag;

@@ -8,6 +8,7 @@ import dev.wildcatter.energy.Voltage;
 import dev.wildcatter.kinetic.Kinetic;
 import dev.wildcatter.kinetic.RotorBlock;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import dev.wildcatter.well.Reservoir;
 import dev.wildcatter.well.ReservoirData;
@@ -22,7 +23,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  * it gets allows: {@link Tuning#LAND_RIG_TICKS_PER_BLOCK} a block at full power, a 15 s connection after each 27 m stand. On a
  * strike it sets the wellhead in the hole cell under its floor and stops.
  */
-public class RigSubstructureBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, Kinetic, dev.wildcatter.control.ControlDevice, dev.wildcatter.kinetic.DrawnRuns {
+public class RigSubstructureBlockEntity extends McBlockEntity implements Inspectable, BigPartEntity, Kinetic, dev.wildcatter.control.ControlDevice, dev.wildcatter.kinetic.DrawnRuns {
 	private final dev.wildcatter.control.Remote remote = new dev.wildcatter.control.Remote(1);
 
 	@Override
@@ -1949,7 +1949,7 @@ public class RigSubstructureBlockEntity extends BlockEntity implements Inspectab
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putInt("phase", phase.ordinal());
 		tag.putBoolean("topDrive", topDrive);

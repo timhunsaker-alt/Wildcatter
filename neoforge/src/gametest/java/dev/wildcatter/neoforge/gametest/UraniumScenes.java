@@ -427,7 +427,7 @@ final class UraniumScenes {
 				log(scene, "running:" + chain);
 				// the trailer carried: its drop keeps its loading; set down against the central columns, eluted
 				java.util.List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(helper.getLevel().getBlockState(abs(helper, 28, U, 0)), helper.getLevel(),
-						abs(helper, 28, U, 0), trailer);
+						abs(helper, 28, U, 0), trailer, null, net.minecraft.world.item.ItemStack.EMPTY);
 				double carried = drops.isEmpty() ? 0 : drops.get(0).getOrDefault(dev.wildcatter.WildcatterComponents.RESIN_U3O8, 0.0);
 				check(helper, carried >= Tuning.RESIN_TRAILER_U3O8_KG - 0.5, "the trailer's item should carry its loading: " + drops);
 				place(helper, WildcatterBlocks.RESIN_TRAILER, 18, 10);                                     // x 18-19, z 10-15, against the central columns

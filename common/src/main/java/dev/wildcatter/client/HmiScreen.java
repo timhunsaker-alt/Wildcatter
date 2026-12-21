@@ -1,6 +1,8 @@
 package dev.wildcatter.client;
 
 import dev.wildcatter.control.PlcNet;
+import dev.wildcatter.mc.McScreen;
+import dev.wildcatter.mc.McWidgets;
 import dev.wildcatter.platform.Platform;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -23,7 +24,7 @@ import net.minecraft.network.chat.Component;
  * An operator's HMI screen, in the ISA-101 manner: greys for normal, colour kept for what is abnormal. RUN shows the layout; EDIT lays it out from tags;
  * ALARMS holds the live list, its acknowledgements and shelving, and the history (docs/multiblocks/plc.md).
  */
-public class HmiScreen extends Screen {
+public class HmiScreen extends McScreen {
 	private enum Tab {
 		RUN, EDIT, ALARMS
 	}
@@ -253,12 +254,12 @@ public class HmiScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	protected void drawBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		graphics.fill(0, 0, width, height, BACK);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		String head = plcs == 0 ? "NO PLC ON THE NETWORK" : plcs + " PLC(s)";
 		graphics.text(font, head, width - 8 - font.width(head), 8, plcs == 0 ? ALARM : MUTED, false);
 		long up = states.stream().filter(s -> s.equals("UNACKED") || s.equals("RETURNED_UNACKED")).count();
@@ -281,7 +282,7 @@ public class HmiScreen extends Screen {
 		for (int i = Math.max(0, notes.size() - 2); i < notes.size(); i++) {
 			graphics.text(font, notes.get(i), 8, height - 12 - (notes.size() - 1 - i) * 10, WARN, false);
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, partial);
+		super.draw(graphics, mouseX, mouseY, partial);
 	}
 
 	private void drawLayout(GuiGraphicsExtractor g) {
@@ -432,7 +433,7 @@ public class HmiScreen extends Screen {
 
 	public int[] buttonForTest(String text) {
 		for (var child : children()) {
-			if (child instanceof Button b && b.getMessage().getString().equals(text) && b.visible && b.active) {
+			if (child instanceof Button b && b.getMessage().getString().equals(text) && McWidgets.isVisible(b) && b.active) {
 				return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
 			}
 		}

@@ -812,7 +812,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			for (var widget : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(opened[0])) {
 				if (widget instanceof net.minecraft.client.gui.components.CycleButton<?> cycle && cycle.getMessage().getString().startsWith("Grid")) {
-					cycle.onPress(new net.minecraft.client.input.KeyEvent(0, 0, 0));
+					cycle.onPress(TestLine.key(0, 0, 0));
 				}
 			}
 		});
@@ -835,7 +835,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			for (var widget : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(opened[0])) {
 				if (widget instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().startsWith("World Rules")) {
-					b.onPress(new net.minecraft.client.input.KeyEvent(0, 0, 0));
+					b.onPress(TestLine.key(0, 0, 0));
 				}
 			}
 		});
@@ -853,7 +853,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			}
 			int lowest = 0;
 			for (var widget : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(rules)) {
-				if (widget.visible && widget instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().contains(": O")) {
+				if (dev.wildcatter.mc.McWidgets.isVisible(widget) && widget instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().contains(": O")) {
 					lowest = Math.max(lowest, b.getY() + b.getHeight());
 				}
 			}
@@ -887,7 +887,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 				if (widget instanceof net.minecraft.client.gui.components.Button b) {
 					String text = b.getMessage().getString();
 					if (text.equals("20:1") || text.equals("mudGel: ON")) {
-						b.onPress(new net.minecraft.client.input.KeyEvent(0, 0, 0));
+						b.onPress(TestLine.key(0, 0, 0));
 						out.append(text).append(' ');
 					}
 				}
@@ -12425,7 +12425,7 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 		// each ore drops its mineral
 		for (dev.wildcatter.ore.Ore ore : dev.wildcatter.ore.Ore.values()) {
 			boolean drops = server.computeOnServer(srv -> net.minecraft.world.level.block.Block.getDrops(dev.wildcatter.ore.OreBlocks.block(ore).defaultBlockState(),
-					srv.overworld(), new BlockPos(60, up, z), null).stream().anyMatch(stack -> stack.is(dev.wildcatter.ore.OreBlocks.MINERALS.get(ore))));
+					srv.overworld(), new BlockPos(60, up, z), null, null, net.minecraft.world.item.ItemStack.EMPTY).stream().anyMatch(stack -> stack.is(dev.wildcatter.ore.OreBlocks.MINERALS.get(ore))));
 			check(drops, ore.blockName + " should drop " + ore.mineralName);
 		}
 

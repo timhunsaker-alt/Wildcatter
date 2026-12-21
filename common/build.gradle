@@ -42,9 +42,12 @@ configurations {
 }
 
 // The line's own code and data (settings.gradle): what differs between Minecraft lines lives in common/src/mc26_x, compiled beside
-// src/main, so the shared code stays plain Java written for 26.3 (MULTIVERSION-PLAN.md in the workspace root).
-sourceSets.main.java.srcDir("src/${mc_line_dir}/java")
-sourceSets.main.resources.srcDir("src/${mc_line_dir}/resources")
+// src/main, so the shared code stays plain Java written for 26.3 (MULTIVERSION-PLAN.md in the workspace root). What several lines
+// share lives once, in a folder named for them (mc26_1to26_3).
+mc_line_dirs.each {
+	sourceSets.main.java.srcDir("src/${it}/java")
+	sourceSets.main.resources.srcDir("src/${it}/resources")
+}
 
 // the loaders compile common's sources themselves: hand them every source folder, the line's among them
 artifacts {

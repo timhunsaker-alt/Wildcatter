@@ -11,6 +11,12 @@ sourceSets {
 	}
 }
 
+// The line's own code for this loader (settings.gradle), beside src/main and src/gametest
+mc_line_dirs.each {
+	sourceSets.main.java.srcDir("src/${it}/java")
+	sourceSets.gametest.java.srcDir("src/gametest_${it}/java")
+}
+
 neoForge {
 	version = neoforge_version
 	runs {

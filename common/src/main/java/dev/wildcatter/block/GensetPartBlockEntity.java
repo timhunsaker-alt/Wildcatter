@@ -8,6 +8,7 @@ import dev.wildcatter.kinetic.Kinetic;
 import dev.wildcatter.kinetic.RotorBlock;
 import dev.wildcatter.kinetic.Sounding;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,7 +21,6 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * A genset part. It remembers which control panel runs it (sent to the client, which reads the shaft speed from the panel to turn
  * the fan, pulley and coupling and to play the engine). The fuel tank also holds the diesel, in litres.
  */
-public class GensetPartBlockEntity extends BlockEntity implements Kinetic, Sounding, Inspectable, dev.wildcatter.multiblock.BigPartEntity {
+public class GensetPartBlockEntity extends McBlockEntity implements Kinetic, Sounding, Inspectable, dev.wildcatter.multiblock.BigPartEntity {
 	private static final Spin STILL = new Spin();
 
 	private @Nullable BlockPos controller;
@@ -244,7 +244,7 @@ public class GensetPartBlockEntity extends BlockEntity implements Kinetic, Sound
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		return saveCustomOnly(registries);
 	}
 

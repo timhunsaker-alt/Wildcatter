@@ -64,7 +64,7 @@ public class Bfs01Films extends TrailerClientGameTest {
 	// ---- scout ---------------------------------------------------------------------------------------------------------------------
 
 	private static String biome(ServerLevel level, int x, int z) {
-		Holder<Biome> b = level.getUncachedNoiseBiome(x >> 2, 64 >> 2, z >> 2);
+		Holder<Biome> b = TestLine.biome(level, x, 64, z);
 		return b.unwrapKey().map(k -> k.identifier().getPath()).orElse("?");
 	}
 
@@ -77,7 +77,7 @@ public class Bfs01Films extends TrailerClientGameTest {
 			ServerLevel level = srv.overworld();
 			var gen = level.getChunkSource().getGenerator();
 			var rs = level.getChunkSource().randomState();
-			java.util.function.IntBinaryOperator h = (px, pz) -> gen.getBaseHeight(px, pz, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+			java.util.function.IntBinaryOperator h = (px, pz) -> gen.getFirstFreeHeight(px, pz, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
 			BlockPos spawn = level.getRespawnData().pos();
 			List<double[]> found = new ArrayList<>();
 			for (int cx = spawn.getX() - 960; cx <= spawn.getX() + 960; cx += 32) {

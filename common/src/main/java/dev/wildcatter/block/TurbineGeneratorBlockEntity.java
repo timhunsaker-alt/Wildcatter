@@ -16,6 +16,7 @@ import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
 import dev.wildcatter.fluid.Product;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -41,7 +41,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * (3.3 kV on IEC worlds) for the GSU. Without a cooling tower on the condenser's water the back pressure takes a third more steam,
  * so the plant makes at most three quarters of its rating. A low drum level trips it.
  */
-public class TurbineGeneratorBlockEntity extends BlockEntity implements CircuitPart, Generator, Inspectable, dev.wildcatter.multiblock.BigPartEntity, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable, dev.wildcatter.kinetic.DrawnRuns {
+public class TurbineGeneratorBlockEntity extends McBlockEntity implements CircuitPart, Generator, Inspectable, dev.wildcatter.multiblock.BigPartEntity, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable, dev.wildcatter.kinetic.DrawnRuns {
 	private final dev.wildcatter.control.Remote remote = new dev.wildcatter.control.Remote(1);
 
 	@Override
@@ -529,7 +529,7 @@ public class TurbineGeneratorBlockEntity extends BlockEntity implements CircuitP
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		CompoundTag tag = new CompoundTag();
 		tag.putFloat("rpm", spin.rpm());
 		tag.putDouble("firing", firing);

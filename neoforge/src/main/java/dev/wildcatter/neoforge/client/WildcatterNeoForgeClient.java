@@ -7,7 +7,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -22,17 +21,7 @@ public final class WildcatterNeoForgeClient {
 
 	public static void init(IEventBus modBus) {
 		modBus.addListener(FMLClientSetupEvent.class, event -> WildcatterClient.init());
-		modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> WildcatterClient.renderers(event::registerBlockEntityRenderer));
-		// a long readout wrapped onto several lines and held long enough to read (ReadoutOverlay); a short one is the game's own line
-		modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class, event -> event.wrapLayer(net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE,
-				old -> (graphics, delta) -> dev.wildcatter.client.ReadoutOverlay.draw(graphics, () -> old.render(graphics, delta))));
-		modBus.addListener(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent.class,
-				event -> {
-					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.STEAM_PLUME, dev.wildcatter.client.SteamPlumeParticle.Provider::new);
-					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.BLOWOUT_SPRAY, dev.wildcatter.client.BlowoutSprayParticle.Provider::new);
-					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.ARC_FLASH, dev.wildcatter.client.ArcFlashParticle.Provider::new);
-					event.registerSpriteSet(dev.wildcatter.WildcatterParticles.ARC_CHANNEL, dev.wildcatter.client.ArcChannelParticle.Provider::new);
-				});
+		ClientLine.init(modBus);
 		// The PLC payload goes both ways. This NeoForge wants the client's handler for a clientbound payload registered here as well, or a
 		// client refuses to start: "Some clientbound payloads are missing client-side handlers: [wildcatter:plc]" (found by Farmings, 2026-11-12).
 		modBus.addListener(net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent.class,

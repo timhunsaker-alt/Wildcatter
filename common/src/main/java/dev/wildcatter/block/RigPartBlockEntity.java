@@ -6,13 +6,13 @@ import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.kinetic.Kinetic;
 import dev.wildcatter.kinetic.RotorBlock;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -22,7 +22,7 @@ import org.joml.Vector3f;
  * A land rig part with no logic of its own (docs/multiblocks/land-rig.md): the mast, the drawworks, a mud pump or the mud tanks.
  * The pumps' sheaves turn while the rig pumps mud and the drawworks drum turns in a connection; a click reads the rig.
  */
-public class RigPartBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, Kinetic {
+public class RigPartBlockEntity extends McBlockEntity implements Inspectable, BigPartEntity, Kinetic {
 	private final Spin spin = new Spin();
 	private boolean grown;
 
@@ -120,7 +120,7 @@ public class RigPartBlockEntity extends BlockEntity implements Inspectable, BigP
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putFloat("rpm", spin.rpm());
 		return tag;

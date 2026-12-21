@@ -4,9 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.wildcatter.Rules.Rule;
+import dev.wildcatter.mc.McCommands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -18,16 +18,16 @@ public final class RulesCommand {
 	}
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-		dispatcher.register(Commands.literal(Wildcatter.MOD_ID).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+		dispatcher.register(Commands.literal(Wildcatter.MOD_ID).requires(McCommands.gamemasters())
 				.then(Commands.literal("rule").executes(c -> list(c.getSource()))
 						.then(Commands.literal("timeScale").executes(c -> readScale(c.getSource()))
-								.then(Commands.argument("scale", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 50))
-										.suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(TimeScale.PRESETS).mapToObj(Integer::toString), b))
+								.then(Commands.argument("scale", McCommands.integer(1, 50))
+										.suggests(McCommands.suggest(() -> java.util.Arrays.stream(TimeScale.PRESETS).mapToObj(Integer::toString)))
 										.executes(c -> setScale(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "scale")))))
-						.then(Commands.argument("name", StringArgumentType.word())
-								.suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Rule.values()).map(r -> r.key), b))
+						.then(Commands.argument("name", McCommands.word())
+								.suggests(McCommands.suggest(() -> java.util.Arrays.stream(Rule.values()).map(r -> r.key)))
 								.executes(c -> read(c.getSource(), StringArgumentType.getString(c, "name")))
-								.then(Commands.argument("value", BoolArgumentType.bool())
+								.then(Commands.argument("value", McCommands.bool())
 										.executes(c -> set(c.getSource(), StringArgumentType.getString(c, "name"), BoolArgumentType.getBool(c, "value")))))));
 	}
 

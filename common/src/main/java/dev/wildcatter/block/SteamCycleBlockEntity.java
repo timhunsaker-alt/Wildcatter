@@ -3,11 +3,11 @@ package dev.wildcatter.block;
 import dev.wildcatter.Tuning;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.energy.Inspectable;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * the acid plant's waste heat boiler (to which it returns the condensate). It makes 0.87 MW a kg/s less its throttle's part-load loss,
  * and trips on LOW STEAM TEMPERATURE if the superheater passes saturated steam.
  */
-public class SteamCycleBlockEntity extends BlockEntity implements Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding {
+public class SteamCycleBlockEntity extends McBlockEntity implements Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding {
 	private final dev.wildcatter.kinetic.RunningSound running = new dev.wildcatter.kinetic.RunningSound();
 	private double speed;
 	private String status = "starting";
@@ -156,7 +156,7 @@ public class SteamCycleBlockEntity extends BlockEntity implements Inspectable, B
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		return running.tag();
 	}
 }

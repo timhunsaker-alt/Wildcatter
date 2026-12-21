@@ -2,6 +2,7 @@ package dev.wildcatter.block;
 
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.energy.Inspectable;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigParts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -11,14 +12,13 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A guy anchor's one guy: the pole cell it is clamped to and that pole's foot. Saved here; the pole keeps the anchor's place. */
-public class GuyAnchorBlockEntity extends BlockEntity implements Inspectable {
+public class GuyAnchorBlockEntity extends McBlockEntity implements Inspectable {
 	private @Nullable BlockPos attach;
 	private @Nullable BlockPos pole;
 
@@ -79,7 +79,7 @@ public class GuyAnchorBlockEntity extends BlockEntity implements Inspectable {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		return saveCustomOnly(registries);
 	}
 

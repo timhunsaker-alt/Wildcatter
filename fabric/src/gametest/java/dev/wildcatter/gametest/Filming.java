@@ -443,7 +443,7 @@ public final class Filming {
 		grabbed++;
 		frameCount = grabbed;
 		GpuBuffer buffer = buffers[i];
-		RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(texture, buffer, 0L, () -> {
+		TestLine.copy(texture, buffer, () -> {
 			try {
 				if (!closed) {
 					byte[] frame;
@@ -465,7 +465,7 @@ public final class Filming {
 					buffers[i] = null;
 				}
 			}
-		}, 0);
+		});
 	}
 
 	private void enqueue(byte[] frame) {

@@ -1,10 +1,10 @@
 package dev.wildcatter;
 
+import dev.wildcatter.mc.BlockSounds;
 import static dev.wildcatter.BlockFactory.*;
 
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 
 /** The nuclear island and the boron plant. Reached through {@link WildcatterBlocks}, which registers them. */
 public interface NuclearBlocks {
@@ -28,9 +28,9 @@ public interface NuclearBlocks {
 	Block RCCA_BENCH = boronPart(dev.wildcatter.block.BoronPartBlock.Part.RCCA_BENCH);
 	// 19a: containment and protection (docs/multiblocks/reactor-extensions.md)
 	Block CONTAINMENT_CONCRETE = block("containment_concrete", props -> new Block(props.mapColor(MapColor.STONE).strength(50.0F, 1200.0F)
-			.sound(SoundType.STONE).requiresCorrectToolForDrops()));
+			.sound(BlockSounds.STONE).requiresCorrectToolForDrops()));
 	Block HYDROGEN_IGNITER = block("hydrogen_igniter", props -> new dev.wildcatter.block.LoadBlock(props.mapColor(MapColor.METAL)
-			.strength(1.0F).sound(SoundType.METAL).lightLevel(state -> state.getValue(dev.wildcatter.block.LoadBlock.LIT) ? 5 : 0), dev.wildcatter.Tuning.IGNITER_WATTS));
+			.strength(1.0F).sound(BlockSounds.METAL).lightLevel(state -> state.getValue(dev.wildcatter.block.LoadBlock.LIT) ? 5 : 0), dev.wildcatter.Tuning.IGNITER_WATTS));
 	Block EQUIPMENT_HATCH = containmentPart(dev.wildcatter.block.ContainmentPartBlock.Part.EQUIPMENT_HATCH);
 	Block PERSONNEL_AIRLOCK = containmentPart(dev.wildcatter.block.ContainmentPartBlock.Part.PERSONNEL_AIRLOCK);
 	Block HYDROGEN_RECOMBINER = containmentPart(dev.wildcatter.block.ContainmentPartBlock.Part.HYDROGEN_RECOMBINER);
@@ -42,5 +42,5 @@ public interface NuclearBlocks {
 	Block NEW_FUEL_INSPECTION_STAND = fuelStoragePart(dev.wildcatter.block.FuelStoragePartBlock.Part.NEW_FUEL_INSPECTION_STAND);
 	Block PERSONNEL_MONITOR = fuelStoragePart(dev.wildcatter.block.FuelStoragePartBlock.Part.PERSONNEL_MONITOR);
 	Block FUEL_ASSEMBLY = block("fuel_assembly", props -> new dev.wildcatter.block.FuelAssemblyBlock(props.mapColor(MapColor.METAL)
-			.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+			.strength(3.0F, 6.0F).sound(BlockSounds.METAL).noOcclusion()));
 }

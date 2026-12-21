@@ -9,6 +9,7 @@ import dev.wildcatter.circuit.CircuitPart;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.safety.Bondable;
 import dev.wildcatter.safety.Grounding;
 import java.util.List;
@@ -18,7 +19,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -28,7 +28,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * has some resistance of its own), and it only draws as much steam from the boiler as the circuit is actually using. If the boiler
  * cannot keep up, the voltage falls: a brownout, not a blackout. Big power comes from the 1 MW steam plant (TurbineGeneratorBlockEntity).
  */
-public class SteamTurbineBlockEntity extends BlockEntity implements CircuitPart, dev.wildcatter.circuit.Generator, Inspectable, Bondable, dev.wildcatter.kinetic.Sounding, dev.wildcatter.kinetic.Kinetic {
+public class SteamTurbineBlockEntity extends McBlockEntity implements CircuitPart, dev.wildcatter.circuit.Generator, Inspectable, Bondable, dev.wildcatter.kinetic.Sounding, dev.wildcatter.kinetic.Kinetic {
 	/** A two-pole generator on the turbine's shaft: 120 f / 2 rpm (3,600 at 60 Hz). */
 	private static final int POLES = 2;
 	private final dev.wildcatter.kinetic.Spin spin = new dev.wildcatter.kinetic.Spin();
@@ -208,7 +208,7 @@ public class SteamTurbineBlockEntity extends BlockEntity implements CircuitPart,
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.putFloat("rpm", spin.rpm());
 		tag.putFloat("load", shownLoad);

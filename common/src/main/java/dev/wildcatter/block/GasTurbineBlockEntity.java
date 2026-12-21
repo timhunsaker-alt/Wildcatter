@@ -11,6 +11,7 @@ import dev.wildcatter.circuit.Motor;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
 import dev.wildcatter.fluid.Product;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * lights off, and it runs up to full speed; at speed its generator synchronizes. It burns pipeline gas, diesel or kerosene off its
  * fuel nozzle at its heat rate, and hands its exhaust heat to an HRSG.
  */
-public class GasTurbineBlockEntity extends BlockEntity implements CircuitPart, Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable, PipePorts {
+public class GasTurbineBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, BigPartEntity, dev.wildcatter.kinetic.Sounding, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable, PipePorts {
 	private final dev.wildcatter.control.Remote remote = new dev.wildcatter.control.Remote(1);
 
 	@Override
@@ -559,7 +560,7 @@ public class GasTurbineBlockEntity extends BlockEntity implements CircuitPart, I
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		return running.tag();
 	}
 }

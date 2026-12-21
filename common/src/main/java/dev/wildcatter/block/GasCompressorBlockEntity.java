@@ -284,7 +284,7 @@ public class GasCompressorBlockEntity extends PlantUnitBlockEntity implements Ci
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = running.tag();
 		tag.putFloat("rpm", spin.rpm());
 		return tag;

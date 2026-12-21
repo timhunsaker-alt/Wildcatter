@@ -2,6 +2,8 @@ package dev.wildcatter.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.wildcatter.control.PlcNet;
+import dev.wildcatter.mc.McScreen;
+import dev.wildcatter.mc.McWidgets;
 import dev.wildcatter.platform.Platform;
 import dev.wildcatter.plc.CpuSpec;
 import dev.wildcatter.plc.TextBuffer;
@@ -32,7 +34,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -45,7 +46,7 @@ import net.minecraft.network.chat.Component;
  * The engineering station at a PLC cabinet: the project in a real editor, the terminals, online values and forces, and the fault buffer
  * (docs/multiblocks/plc.md). The game keeps running behind it, as a plant does.
  */
-public class PlcScreen extends Screen {
+public class PlcScreen extends McScreen {
 	private enum Tab {
 		CODE, TERMINALS, ONLINE, DIAGNOSTICS, PROJECT, NET
 	}
@@ -1261,12 +1262,12 @@ public class PlcScreen extends Screen {
 	// ---- drawing ----------------------------------------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	protected void drawBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		graphics.fill(0, 0, width, height, BACK);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		String status = state.getStringOr("status", "");
 		int colour = status.startsWith("RUN") ? GOOD : status.startsWith("STOP") ? 0xFFE0C060 : ERROR;
 		graphics.text(font, state.getStringOr("cpu", "No CPU"), 8, 8, TEXT, false);
@@ -1287,13 +1288,13 @@ public class PlcScreen extends Screen {
 			case PROJECT -> drawProject(graphics);
 			case NET -> drawNetwork(graphics);
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, partial);   // the widgets last, over the panels
+		super.draw(graphics, mouseX, mouseY, partial);   // the widgets last, over the panels
 	}
 
 	/** For the game test: the middle of a labelled button, in GUI pixels, or null if none is there to click. */
 	public int[] buttonForTest(String label) {
 		for (var child : children()) {
-			if (child instanceof Button b && b.getMessage().getString().equals(label) && b.visible && b.active) {
+			if (child instanceof Button b && b.getMessage().getString().equals(label) && McWidgets.isVisible(b) && b.active) {
 				return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
 			}
 		}

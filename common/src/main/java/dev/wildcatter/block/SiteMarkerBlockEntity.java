@@ -6,6 +6,7 @@ import dev.wildcatter.blueprint.Blueprint;
 import dev.wildcatter.blueprint.BlueprintLibrary;
 import dev.wildcatter.blueprint.Surveys;
 import dev.wildcatter.energy.Inspectable;
+import dev.wildcatter.mc.McBlockEntity;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,7 +18,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  * A blueprint's site (docs/blueprints.md, "Site marker"): the blueprint's origin is here, turned the way it was placed. Every few
  * seconds it counts what of it stands and names the next lift; the client draws its ghost until it is built.
  */
-public class SiteMarkerBlockEntity extends BlockEntity implements Inspectable {
+public class SiteMarkerBlockEntity extends McBlockEntity implements Inspectable {
 	/** The markers the client has loaded, for the ghost. */
 	public static final Set<SiteMarkerBlockEntity> CLIENT = ConcurrentHashMap.newKeySet();
 	/** The markers the server has loaded, for the cranes to find. */
@@ -417,7 +417,7 @@ public class SiteMarkerBlockEntity extends BlockEntity implements Inspectable {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		return saveWithoutMetadata(registries);
 	}
 }

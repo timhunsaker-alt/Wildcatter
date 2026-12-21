@@ -398,7 +398,7 @@ final class ReactorExtensionScenes {
 			java.util.List<net.minecraft.world.item.ItemStack> drops = new java.util.ArrayList<>();
 			for (BlockPos at : placed) {
 				BlockPos m = dev.wildcatter.multiblock.BigParts.main(at, level.getBlockState(at));
-				drops.addAll(net.minecraft.world.level.block.Block.getDrops(level.getBlockState(m), level, m, level.getBlockEntity(m)));
+				drops.addAll(net.minecraft.world.level.block.Block.getDrops(level.getBlockState(m), level, m, level.getBlockEntity(m), null, net.minecraft.world.item.ItemStack.EMPTY));
 				level.destroyBlock(m, false);
 			}
 			GridSceneKit.check(helper, drops.size() == 2, "each assembly should drop itself: " + drops);

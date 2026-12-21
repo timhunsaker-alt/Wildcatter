@@ -14,6 +14,7 @@ import dev.wildcatter.kinetic.BeamLinkage;
 import dev.wildcatter.kinetic.Kinetic;
 import dev.wildcatter.kinetic.RotorBlock;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.multiblock.BigPartEntity;
 import dev.wildcatter.safety.Bondable;
 import dev.wildcatter.safety.Grounding;
@@ -25,7 +26,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
  * 480 V three-phase motor runs only while there is oil and flowline room, and the pump slows as the field loses pressure. The crank turns at
  * {@link Tuning#PUMPJACK_SPM} and the beam, pitmans and polished rod follow it through {@link BeamLinkage}.
  */
-public class PumpjackBlockEntity extends BlockEntity implements CircuitPart, Inspectable, Bondable, BigPartEntity, Kinetic, dev.wildcatter.kinetic.Sounding, WellSource {
+public class PumpjackBlockEntity extends McBlockEntity implements CircuitPart, Inspectable, Bondable, BigPartEntity, Kinetic, dev.wildcatter.kinetic.Sounding, WellSource {
 	/** The carrier bar's height with the beam level: 2.1 m, so at the bottom of the stroke it clears the stuffing box. */
 	private static final float CARRIER_Y = 2.1F;
 
@@ -326,7 +326,7 @@ public class PumpjackBlockEntity extends BlockEntity implements CircuitPart, Ins
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = running.tag();
 		tag.putFloat("rpm", spin.rpm());
 		return tag;

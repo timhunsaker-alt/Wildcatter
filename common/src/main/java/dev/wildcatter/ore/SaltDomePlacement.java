@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
@@ -51,6 +52,14 @@ public final class SaltDomePlacement implements PlacementModifier {
 		for (BlockPos p : next) {
 			legacy(context, random, p, index + 1, output);
 		}
+	}
+
+	/**
+	 * How far the positions can lie from the chunk's origin: up to 15 blocks, the old placement's random spot in the chunk. 26.4 asks for
+	 * it; before that the interface has no such method, so there is no {@code @Override}.
+	 */
+	public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> in) {
+		return new InclusiveRange<>(in.minInclusive(), in.maxInclusive() + 15);
 	}
 
 	@Override

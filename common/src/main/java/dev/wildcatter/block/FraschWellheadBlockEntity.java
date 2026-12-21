@@ -4,6 +4,7 @@ import dev.wildcatter.Tuning;
 import dev.wildcatter.WildcatterBlocks;
 import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.fluid.Product;
+import dev.wildcatter.mc.McBlockEntity;
 import dev.wildcatter.ore.Ore;
 import dev.wildcatter.ore.OreBlocks;
 import java.util.ArrayList;
@@ -28,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * put down must come out: a disposal wellhead on another hole into the same caprock within 16 blocks is its bleed water well; without one
  * the rate falls to a third over 10 minutes (NO BLEED). NO HOT WATER, NO AIR, CAPROCK SPENT.
  */
-public class FraschWellheadBlockEntity extends BlockEntity implements FluidNode, Inspectable, dev.wildcatter.kinetic.Sounding {
+public class FraschWellheadBlockEntity extends McBlockEntity implements FluidNode, Inspectable, dev.wildcatter.kinetic.Sounding {
 	private double molten;      // litres held for the pipe
 	private double melted;      // kg of the block now melting
 	private double lifted;      // kg lifted in all
@@ -276,7 +277,7 @@ public class FraschWellheadBlockEntity extends BlockEntity implements FluidNode,
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	protected net.minecraft.nbt.CompoundTag updateTag(net.minecraft.core.HolderLookup.Provider registries) {
 		return running.tag();
 	}
 }

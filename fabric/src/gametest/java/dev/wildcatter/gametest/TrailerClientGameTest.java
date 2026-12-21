@@ -142,7 +142,7 @@ public class TrailerClientGameTest implements FabricClientGameTest {
 			ServerLevel level = srv.overworld();
 			var gen = level.getChunkSource().getGenerator();
 			var rs = level.getChunkSource().randomState();
-			java.util.function.IntBinaryOperator h = (px, pz) -> gen.getBaseHeight(px, pz, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+			java.util.function.IntBinaryOperator h = (px, pz) -> gen.getFirstFreeHeight(px, pz, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
 			int[] best = {0, 0, 0, Integer.MAX_VALUE};
 			for (int r = 0; r <= 30; r++) {
 				for (int i = -r; i <= r; i++) {

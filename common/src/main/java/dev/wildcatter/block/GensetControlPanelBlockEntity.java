@@ -16,6 +16,7 @@ import dev.wildcatter.energy.Inspectable;
 import dev.wildcatter.energy.Voltage;
 import dev.wildcatter.fluid.Product;
 import dev.wildcatter.kinetic.Spin;
+import dev.wildcatter.mc.McBlockEntity;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -39,7 +39,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * output breaker and the readout, burns the fuel, and makes 480Y/277 V three-phase (400Y/230 V on IEC worlds) at its terminals
  * (every face but the front). Right-click starts and stops the set: it cranks to rated speed in 10 s, then closes its breaker.
  */
-public class GensetControlPanelBlockEntity extends BlockEntity implements CircuitPart, Generator, Inspectable, dev.wildcatter.multiblock.BigPartEntity, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable {
+public class GensetControlPanelBlockEntity extends McBlockEntity implements CircuitPart, Generator, Inspectable, dev.wildcatter.multiblock.BigPartEntity, dev.wildcatter.control.ControlDevice, dev.wildcatter.control.Measurable {
 	private final dev.wildcatter.control.Remote remote = new dev.wildcatter.control.Remote(4);
 	private double appliedTrim = 1.0;
 
@@ -791,7 +791,7 @@ public class GensetControlPanelBlockEntity extends BlockEntity implements Circui
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	protected CompoundTag updateTag(HolderLookup.Provider registries) {
 		return saveCustomOnly(registries);
 	}
 
