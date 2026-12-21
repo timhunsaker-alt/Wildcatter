@@ -187,6 +187,11 @@ public class SpentFuelPoolRenderer implements BlockEntityRenderer<SpentFuelPoolB
 		return true;
 	}
 
+	/** NeoForge culls by this box, one block unless it is given: this draws well past its own block. No @Override: only NeoForge has it. */
+	public net.minecraft.world.phys.AABB getRenderBoundingBox(SpentFuelPoolBlockEntity entity) {
+		return WildcatterClient.EVERYWHERE;
+	}
+
 	@Override
 	public boolean shouldRender(SpentFuelPoolBlockEntity entity, Vec3 cameraPos) {
 		return true;

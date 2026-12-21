@@ -103,6 +103,11 @@ public class SpanRenderer implements BlockEntityRenderer<InsulatorBlockEntity, S
 		return true;
 	}
 
+	/** NeoForge culls by this box, one block unless it is given: this draws well past its own block. No @Override: only NeoForge has it. */
+	public net.minecraft.world.phys.AABB getRenderBoundingBox(InsulatorBlockEntity entity) {
+		return WildcatterClient.EVERYWHERE;
+	}
+
 	@Override
 	public int getViewDistance() {
 		return 320;

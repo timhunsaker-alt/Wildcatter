@@ -66,6 +66,11 @@ public class TerminalRenderer<T extends BlockEntity> implements BlockEntityRende
 		return entity.getLevel() == null ? 0 : WireShape.terminals(entity.getLevel(), entity.getBlockPos(), entity.getBlockState());
 	}
 
+	/** NeoForge culls by this box: the run is carried on across the next cell to gear mounted there. No @Override: only NeoForge has it. */
+	public net.minecraft.world.phys.AABB getRenderBoundingBox(T entity) {
+		return new net.minecraft.world.phys.AABB(entity.getBlockPos()).inflate(1);
+	}
+
 	@Override
 	public boolean shouldRender(T entity, Vec3 cameraPos) {
 		return Vec3.atCenterOf(entity.getBlockPos()).closerThan(cameraPos, getViewDistance()) && terminals(entity) != 0;

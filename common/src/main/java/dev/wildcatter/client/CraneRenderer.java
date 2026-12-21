@@ -492,6 +492,11 @@ public class CraneRenderer implements BlockEntityRenderer<CraneBlockEntity, Cran
 		return true;
 	}
 
+	/** NeoForge culls by this box, one block unless it is given: this draws well past its own block. No @Override: only NeoForge has it. */
+	public net.minecraft.world.phys.AABB getRenderBoundingBox(CraneBlockEntity entity) {
+		return WildcatterClient.EVERYWHERE;
+	}
+
 	@Override
 	public int getViewDistance() {
 		return 384;   // the ring crane's 160.5 m boom

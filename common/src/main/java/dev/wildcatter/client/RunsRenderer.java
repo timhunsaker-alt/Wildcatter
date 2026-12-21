@@ -57,6 +57,11 @@ public class RunsRenderer<T extends BlockEntity & DrawnRuns> implements BlockEnt
 		return true;
 	}
 
+	/** NeoForge culls by this box, one block unless it is given: this draws well past its own block. No @Override: only NeoForge has it. */
+	public net.minecraft.world.phys.AABB getRenderBoundingBox(T entity) {
+		return WildcatterClient.EVERYWHERE;
+	}
+
 	/** Draws the runs in the machine's frame, turned to its facing about the controller block's centre (as KineticRenderer turns). */
 	static void draw(List<DrawnRuns.Run> runs, Direction facing, int light, PoseStack pose, SubmitNodeCollector collector) {
 		if (runs.isEmpty()) {

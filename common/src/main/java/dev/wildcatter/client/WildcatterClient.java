@@ -24,6 +24,10 @@ import org.jspecify.annotations.Nullable;
  * ghost outline. Each loader's client entry point calls these from its own events.
  */
 public final class WildcatterClient {
+	/** The box of a renderer that draws well past its own block: NeoForge never culls an all-infinite one (its AABB.INFINITE, which common code can't name). */
+	public static final net.minecraft.world.phys.AABB EVERYWHERE = new net.minecraft.world.phys.AABB(Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY,
+			Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
+
 	private WildcatterClient() {
 	}
 
