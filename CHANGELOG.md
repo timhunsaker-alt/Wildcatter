@@ -6,10 +6,6 @@
 - **Builds for Minecraft 26.4 and 26.4.1**, on Fabric and NeoForge (NeoForge for 26.4 is still in beta). The mod plays the same as on 26.3.
   Use the jar made for your Minecraft version.
 
-### NeoForge: big machines and wires stay drawn
-- **On NeoForge, cooling towers, overhead lines, guy wires, cranes and other large moving parts no longer vanish** when the one block that
-  runs them is off the screen. Fabric never had this problem.
-
 ### Thin wires and real conductor colours
 - **Thin wires for 120 V and 240 V circuits.** Low-voltage cable, single-phase cable and branch cable carrying one hot are drawn as
   three small wires side by side (the hot, the neutral and the ground); on a North American world a 240 V circuit shows its two hots
@@ -146,6 +142,14 @@
 - **Fixed:** the sales-gas regulator skid draws its arm; instrument air tubing draws to air-actuated valves.
 - **Cap and unplug:** the pipe wrench caps a side of instrument air tubing; the terminal screwdriver unplugs a network cable's port.
 - The oil and gas wellhead, mud tank (water suction and diesel fill), genset gas engine, genset fuel tank, burner, compressor, 24 V supply and valve models show where their ports are.
+
+## v0.11.2 (2026-12-21): big machines and wires stay drawn on NeoForge
+
+- **On NeoForge, cooling towers, overhead lines, guy wires, cranes and other large moving parts no longer vanish** when the one block that
+  runs them is off the screen. Earlier NeoForge versions have this fault too.
+- Fabric never had it. The Fabric file of this version plays the same as 0.11.1.
+
+Worlds from 0.11.1 load as they are.
 
 ## v0.11.1 (2026-12-17): a quicker start, working keys, and a server crash fixed
 
