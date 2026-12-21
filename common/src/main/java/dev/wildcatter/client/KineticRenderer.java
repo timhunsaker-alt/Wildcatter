@@ -102,4 +102,9 @@ public class KineticRenderer<T extends BlockEntity & Kinetic> implements BlockEn
 	public boolean shouldRenderOffScreen() {
 		return true;
 	}
+
+	/** NeoForge culls by this box, one block unless it is given: this draws well past its own block. No @Override: only NeoForge has it. */
+	public net.minecraft.world.phys.AABB getRenderBoundingBox(T entity) {
+		return WildcatterClient.EVERYWHERE;
+	}
 }

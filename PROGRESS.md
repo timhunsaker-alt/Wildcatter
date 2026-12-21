@@ -3222,5 +3222,10 @@ switch; no line but 26.3 builds yet.
 - **Build:** `mc_shared_dirs` in `versions/<line>.properties` names folders a line shares with others; `fabric/` and `neoforge/` have line folders
   (`src/mc26_x`, `src/gametest_mc26_x`). `neoforge_version_min` lets the 26.4 jar load on 26.4's own NeoForge (26.4.0.34-beta and later).
 - **Data:** no recipe, loot table, worldgen, quest or tag file needed a change. The kit datapack's `max_format` is 129 (26.4).
+- **NeoForge culling, on every line (found by driving the 26.4.1 NeoForge client, seen on 26.3 too):** NeoForge skips a block entity whose
+  renderer's bounding box is out of view, and the default box is one block. The eight renderers with `shouldRenderOffScreen` (cooling tower, spans,
+  guys, kinetic parts, runs, cranes, fuel pool, reactor console) now give `WildcatterClient.EVERYWHERE`, TerminalRenderer its block and the ones
+  round it: `getRenderBoundingBox`, without `@Override` because only NeoForge has it (as Tailings' PlantRenderer). `RendererBoxTest` fails for a
+  renderer that reaches past its block and gives no box. The game tests can't see this: NeoForge's run no client.
 - **Adding code that differs between lines:** put it behind one of these classes, or a new one with a copy in each folder; `-Pmc=26.4` shows at
   once what doesn't compile.

@@ -90,6 +90,11 @@ public class ReactorConsoleRenderer implements BlockEntityRenderer<ReactorConsol
 		return true;
 	}
 
+	/** NeoForge culls by this box, one block unless it is given: this draws well past its own block. No @Override: only NeoForge has it. */
+	public net.minecraft.world.phys.AABB getRenderBoundingBox(ReactorConsoleBlockEntity entity) {
+		return WildcatterClient.EVERYWHERE;
+	}
+
 	@Override
 	public boolean shouldRender(ReactorConsoleBlockEntity entity, Vec3 cameraPos) {
 		return true;

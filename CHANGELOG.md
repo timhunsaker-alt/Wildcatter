@@ -6,6 +6,10 @@
 - **Builds for Minecraft 26.4 and 26.4.1**, on Fabric and NeoForge (NeoForge for 26.4 is still in beta). The mod plays the same as on 26.3.
   Use the jar made for your Minecraft version.
 
+### NeoForge: big machines and wires stay drawn
+- **On NeoForge, cooling towers, overhead lines, guy wires, cranes and other large moving parts no longer vanish** when the one block that
+  runs them is off the screen. Fabric never had this problem.
+
 ### Thin wires and real conductor colours
 - **Thin wires for 120 V and 240 V circuits.** Low-voltage cable, single-phase cable and branch cable carrying one hot are drawn as
   three small wires side by side (the hot, the neutral and the ground); on a North American world a 240 V circuit shows its two hots
