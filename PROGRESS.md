@@ -3229,3 +3229,9 @@ switch; no line but 26.3 builds yet.
   renderer that reaches past its block and gives no box. The game tests can't see this: NeoForge's run no client.
 - **Adding code that differs between lines:** put it behind one of these classes, or a new one with a copy in each folder; `-Pmc=26.4` shows at
   once what doesn't compile.
+- **Full suites on this branch (2026-12-21):** NeoForge 220 of 220 on 26.3, on 26.4.1, and on plain 26.4 with the jar built on 26.4.1. Fabric, on 26.3
+  and on 26.4.1: the full run stopped at busProtection's 50BF step; that scene and the 14 after it passed in a second run (11 min), so every scene has
+  passed on both. The two lines' pictures match but for the menu background, wrapped tooltips and particles.
+- **Why busProtection's 50BF step fails 1 run in 4** (not load, as the groundwork's note above guessed; on master too): circuits are solved every 4 ticks and
+  at once on a change. At 19.7x its rating the stator limit runs out in 0.097 s (2 ticks), 50BF in 0.15 s (3 ticks), so the stator trips first when the
+  next scheduled solve is exactly 2 ticks after the fault. Shown by placing the fault on each of the four ticks. `W-busprot-race` in the workspace BACKLOG.md.
