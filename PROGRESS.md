@@ -2703,3 +2703,11 @@ keyboard, as it was not the front app. Still to do: a line typed by hand.
   `shortcutKey()` (the layout's letter) with Ctrl or Cmd of either side.
 - **Tests:** NeoForge `pipe_shapes` (every state of every pipe block against a box-by-box rebuild, and shapes shared); Fabric client
   `keys` (presses the keys through `KeyboardHandler.keyPress` in all three screens).
+
+## 0.11.2: NeoForge culling (2026-12-21; branch `release-0.11.2`, from tag v0.11.1; Tim: "Yes" to a release with only this fix)
+- NeoForge skips a block entity whose renderer's bounding box is out of view, and the default box is one block. The eight renderers with
+  `shouldRenderOffScreen` (cooling tower, spans, guys, kinetic parts, runs, cranes, fuel pool, reactor console) now give
+  `WildcatterClient.EVERYWHERE`, TerminalRenderer its block and the ones round it: `getRenderBoundingBox`, without `@Override` because only
+  NeoForge has it. The day tank's glass, the PLC rack and the valve indicators draw within their own block.
+- `RendererBoxTest` fails for a renderer that reaches past its block and gives no box. The game tests can't see this: NeoForge's run no client.
+- The same change as `60b61099` on branch `mc26_4`, where it was found (the Minecraft 26.4 work).

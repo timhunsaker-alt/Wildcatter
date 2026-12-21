@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.2 (2026-12-21): big machines and wires stay drawn on NeoForge
+
+- **On NeoForge, cooling towers, overhead lines, guy wires, cranes and other large moving parts no longer vanish** when the one block that
+  runs them is off the screen. Earlier NeoForge versions have this fault too.
+- Fabric never had it. The Fabric file of this version plays the same as 0.11.1.
+
+Worlds from 0.11.1 load as they are.
+
 ## v0.11.1 (2026-12-17): a quicker start, working keys, and a server crash fixed
 
 ### A server crash fixed

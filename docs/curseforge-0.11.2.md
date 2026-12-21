@@ -1,9 +1,9 @@
-<!-- For the CurseForge file page of 0.11.1: paste everything below this line as Markdown, for both files. The last version there is 0.10.2,
-so this joins CHANGELOG.md's 0.11.1 and 0.11.0 sections for players who never had 0.11.0. If either section changes, change this too. -->
+<!-- For the CurseForge file page of 0.11.2: paste everything below this line as Markdown, for both files. The last version there is 0.10.2,
+so this joins CHANGELOG.md's 0.11.2, 0.11.1 and 0.11.0 sections for players who never had 0.11.0. If one of them changes, change this too. -->
 
-## Wildcatter 0.11.1: real ports, the pipe wrench, working keys and a server crash fixed
+## Wildcatter 0.11.2: real ports, the pipe wrench, working keys and a server crash fixed
 
-This version also has everything from 0.11.0, which was not on CurseForge. Farmings 0.3.2 and Tailings 0.3.2 go with it.
+This version also has everything from 0.11.0 and 0.11.1, which were not on CurseForge. Farmings 0.3.2 and Tailings 0.3.2 go with it.
 
 ### In a world from 0.10.2
 - **Some pipes and cables need moving.** Several machines now take pipes only at their real nozzles and cables only at their terminal box,
@@ -27,6 +27,10 @@ This version also has everything from 0.11.0, which was not on CurseForge. Farmi
 - **A busy server no longer crashes when a substation, a switchgear lineup or a bus relay panel changes while its power is being worked
   out.** A relay could ask for the current of a breaker or of grounded cables that were no longer part of the circuit being solved. It
   now reads 0 A from them until the next solve.
+
+### Big machines and wires stay drawn on NeoForge
+- **On NeoForge, cooling towers, overhead lines, guy wires, cranes and other large moving parts no longer vanish** when the one block that
+  runs them is off the screen. Fabric never had this fault.
 
 ### Keys
 Minecraft 26.3 numbers its keys differently, and three screens still used the old numbers. Keys did nothing there, or the wrong key worked.
