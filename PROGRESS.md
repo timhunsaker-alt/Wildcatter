@@ -2711,3 +2711,10 @@ keyboard, as it was not the front app. Still to do: a line typed by hand.
   NeoForge has it. The day tank's glass, the PLC rack and the valve indicators draw within their own block.
 - `RendererBoxTest` fails for a renderer that reaches past its block and gives no box. The game tests can't see this: NeoForge's run no client.
 - The same change as `60b61099` on branch `mc26_4`, where it was found (the Minecraft 26.4 work).
+- **Tests on `7ad1c4e1`, the commit both jars were built from (2026-12-21):**
+  - Unit tests: 490 run, 2 skipped, 0 failed. NeoForge: all 187 game tests passed.
+  - Fabric: not the full suite, but the twelve scenes that draw these parts or read the keyboard, all passed (coolingTower, spans,
+    overheadThreePhase, guyWire, steamPlant, cranes, heavyLift, drives, fuelHandling, reactorSafety, wireLook, keys). The full suite
+    passed on 0.11.1, and the jars differ from it only in the nine renderers, `WildcatterClient` and the version.
+  - By eye on NeoForge, the real jars of 0.11.1 and 0.11.2 from the same viewpoints: with 0.11.1 the tower's shell, an overhead line, a guy
+    wire and a crane vanish when their block is off the screen; with 0.11.2 all four stay.
