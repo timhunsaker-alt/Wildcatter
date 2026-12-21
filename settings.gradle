@@ -35,6 +35,8 @@ if (!mcFile.isFile()) {
 }
 def mcProps = new Properties()
 mcFile.withInputStream { mcProps.load(it) }
+// the oldest NeoForge the jar accepts: the one it is built with, unless the line names an older one it also runs on
+mcProps.putIfAbsent('neoforge_version_min', mcProps.neoforge_version)
 gradle.beforeProject { p ->
 	mcProps.each { k, v -> p.ext.set(k as String, v as String) }
 	p.ext.set('mc_line', mcLine)
