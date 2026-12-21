@@ -3204,3 +3204,23 @@ switch; no line but 26.3 builds yet.
 - **Still to do for the other lines:** the changes themselves (the plan's steps 2 to 4), the test code, the Fabric and NeoForge parts,
   and the data kit (`dist/wildcatter_kit/pack.mcmeta` has one pack format). NeoForge declares `[<the build's NeoForge>,)`, so a 26.1.x jar
   built on 26.1.2's NeoForge would not load on 26.1 or 26.1.1's NeoForge (beta only): to be settled in the 26.1.x step.
+
+## Minecraft 26.4.x (2026-12-21, branch `mc26_4`; plan `MULTIVERSION-26.4-WILDCATTER.md` in the workspace root, approved by Tim 2026-12-21)
+`./gradlew -Pmc=26.4 build` makes Fabric and NeoForge jars for 26.4 and 26.4.1 from the same code as 26.3. No feature or value changes.
+- **Per-line classes** (`dev.wildcatter.mc`, shared code calls them; one copy for 26.1 to 26.3 in `common/src/mc26_1to26_3`, one for 26.4 in
+  `common/src/mc26_4`):
+  - `BlockSounds`: the 34 block sounds used. 26.4 made them a data registry. `Surveys.material` tells materials apart through it.
+  - `McBlockEntity`: the update tag's parameter type changed. Subclasses override `updateTag`, not `getUpdateTag` (34 block entities).
+  - `McScreen`: 26.4 no longer passes the mouse position to a screen's draw methods. Subclasses override `draw` and `drawBackground`.
+  - `McWidgets`: a widget's visibility.
+  - `McCommands`: argument types, suggestions, the operator check. **A command built from Brigadier's own argument types compiles on 26.4 and
+    then stops every world from loading**, so new commands go through this class (reading a value with Brigadier's getters is fine).
+- **`ClientLine`** in each loader's own line folder: block entity renderers, NeoForge's particles, and the readout over the hotbar.
+- **`TestLine`** (Fabric's gametest line folder): key events, drawing over a screen, the generator's biome, reading a frame back. Other test calls
+  moved to a form every line has (`Block.getDrops` with a tool, `performPrefixedCommand`, `getFirstFreeHeight`).
+- **`SaltDomePlacement.modifyXzDomain`**: 26.4 asks how far a placement spreads; unused before it, so without `@Override`.
+- **Build:** `mc_shared_dirs` in `versions/<line>.properties` names folders a line shares with others; `fabric/` and `neoforge/` have line folders
+  (`src/mc26_x`, `src/gametest_mc26_x`). `neoforge_version_min` lets the 26.4 jar load on 26.4's own NeoForge (26.4.0.34-beta and later).
+- **Data:** no recipe, loot table, worldgen, quest or tag file needed a change. The kit datapack's `max_format` is 129 (26.4).
+- **Adding code that differs between lines:** put it behind one of these classes, or a new one with a copy in each folder; `-Pmc=26.4` shows at
+  once what doesn't compile.
