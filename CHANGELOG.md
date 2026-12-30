@@ -8,11 +8,14 @@
   below, under "Real ports on the remaining machines" and "Real nozzles on the later plants".
 - **Decant tower:** towers already placed face north. Tails come in only at the spigot on the front, and the water leaves only out of the
   bottom, on a water pipe down through the liner. If your slurry line comes in from the top or another side, lead it to the spigot, or
-  break the tower and place it again facing the line.
+  break the tower and place it again facing the line. A tower placed again starts its count at 0 t, whatever the cell already holds, so
+  for a cell in use, lead the line round instead.
 - **Air compressor and 24 V supply:** ones already placed face north. The compressor's cable goes to the box on its right, the supply's to the
   terminals on its back.
 - **MV switchgear feeders** already placed get the new 51N ground element, set to 40 A and 0.5 s.
-- **Hot and neutral wires craft with other dyes:** black for every hot, white for every neutral. Wires you already have stay as they are.
+- **Hot and neutral wires craft with other dyes:** black for every hot, white for every neutral.
+- **Wires already placed change colour, not conductor.** In a North American world a hot that was red is now black and a neutral that was
+  black is now white, so don't take a black wire for the neutral. In an IEC world the hot is brown and the neutral blue.
 
 ### Minecraft 26.4
 - **Builds for Minecraft 26.4 and 26.4.1**, on Fabric and NeoForge (NeoForge for 26.4 is still in beta). The mod plays the same as on 26.3.
@@ -24,6 +27,7 @@
   with the neutral between them and the ground. Each wire is 1 to 2.5 pixels by its size, and where three runs meet there is a small
   junction box. A run takes its look from which hots are live; switched off it keeps the look it had. Three-phase runs and the 480 V
   cables stay one round cable. Nothing electrical changed.
+- **Single wires of every voltage are thinner too:** 1 to 2.5 pixels by size, where they were 2 to 5.
 - **Real conductor colours.** Wires, the thin runs, the lugs at machines, overhead spans and the wire items' names use the world's
   standard: North America black, red and blue hots, a white neutral, a green or bare ground; IEC brown, black and grey, a blue
   neutral, a green-and-yellow earth. The Field Manual's CONDUCTORS page says which. Wire outlines are at least 2 pixels, so thin wire
@@ -39,21 +43,14 @@
 - **Triplex service drops.** A house's hots and neutral strung between the same two poles are drawn as one twisted cable: the insulated
   hots wound round the bare neutral. Each span is still its own conductor: one that parts drops out of the bundle.
 
-### Quest book
-- **"Cable up the pole" now comes after "Cables" too.** Its terminations are made with cable that needs plastic sheet, so it opened long
-  before you could finish it.
-
 ### Tailings cell: thick slurry counts as thick
 - **The lined tailings cell now settles the solids its slurry really carries.** The thickened tails and paste that the Tailings mod makes used to fill
   it as if they were 40 % solids; now a 60 % underflow or a 78 % paste settles as that much, and gives back only the water it holds. The
   uranium mill's thickener sends its tails at 50 %, and the cell counts them so. Other tails are 40 % solids, as before.
 
-### New pictures for two tools, a nameplate and a lamp
+### Finished icons for two tools
 - **The pipe wrench and the terminal screwdriver have finished icons:** a red cast-iron wrench with a steel hook jaw, and a stout
   red-and-yellow insulated screwdriver.
-- **The delta-wye unit substation's nameplate** is brushed steel, marked with a delta and a wye.
-- **The ground detector's lamps glow a dull amber when dim,** as they do on a healthy system, so a dim lamp is easy to tell from a bright
-  one or a dark one.
 
 ### Floodlight and the flare's light
 - **Floodlight** (LED flood, 187 W): for plant yards, substations and pipe racks. Click it onto a wall, a ceiling, a floor or a steel
@@ -68,10 +65,10 @@
   the flame.
 
 ### Relays wait their full time
-- **Overcurrent and ground relays no longer trip early.** A relay counted the moment before a fault as if the fault had already been
-  there, longest on a busy server: an MV switchgear feeder's 51N ground element, set to 0.5 s, could open after 0.4 s. These elements now
-  count only from when the fault appears:
-  - MV switchgear: the 51N, the 51 time-overcurrent curve and the 50BF breaker-failure timer (0.15 s).
+- **Overcurrent relays no longer trip early.** A relay counted the moment before a fault as if the fault had already been
+  there, longest on a busy server, so a breaker could open sooner than its setting. These elements now count only from when the fault
+  appears:
+  - MV switchgear: the 51 time-overcurrent curve and the 50BF breaker-failure timer (0.15 s).
   - Generator bus relay panel (13.8 kV): the generators' 51V, the feeders' 51 and the 50BF.
   - Substation transformer: its 51, and the 51 of its feeder relay.
   - Breaker relay cabinet: the 51.
@@ -128,7 +125,7 @@
   It changes nothing electrically (insulated cable never shocks). Break a guarded cable, or use the pipe wrench on it, to get it back.
 - Spools now string a lead to a termination's top (at most 6 blocks), as to a cutout or pole transformer.
 - **Existing worlds:** nothing changes: cable ends against bare jumpers or insulator pins keep joining as before.
-- Field Manual: CABLE TERMINATIONS. Quests: "Cable up the pole" (distribution) and "HV cable terminations" (refining, after DIST and HV).
+- Field Manual: CABLE TERMINATIONS. Quests: "Cable up the pole" (distribution, after "Poles and lines" and "Cables") and "HV cable terminations" (refining, after DIST and HV).
 
 ### Ungrounded systems
 - **Delta-wye unit substation** (1,000 kVA, 5.75 %Z): the unit substation with a delta MV side. Fed backwards from a genset it makes
@@ -149,12 +146,14 @@
   front; the mud tanks' water suction (west side, near the south end) and, one cell over, their
   oil-mud diesel fill nozzle; the gas genset engine's gas train (the front of its block at the radiator end); the genset fuel tank's
   fill nozzle (the front, under the cap); the sides of the day tank and tower basin; the inlet and outlet faces
-  of the gas plant, refinery, petrochemical, turbine and sales gas parts; the LPG bullet's bottom-ring sides.
+  of the gas plant, refinery, petrochemical, turbine and sales gas parts (a cracking furnace still takes its water on any face); the LPG bullet's bottom-ring sides.
 - **Cables:** the air compressor (box on its right) and the 24 V supply (terminals on its back) now have a facing; ones already placed
   face north. A motor-operated valve takes its cable on its actuator: top of a level run, a free side of a riser.
 - **Decant tower:** a new model with a facing (spigot on its front; towers already placed face north). Tails come in only at the spigot,
   on steel or slurry pipe; the decant water leaves only out of its bottom, on a water pipe down through the liner (the liner may be
   cut for it under the tower), and no longer goes straight into a machine touching the tower.
+- **Fixed:** in a turned blueprint, the water pump, small steam turbine, firebox, and oil and disposal wellheads turn with it, so their
+  ports meet the pipes and cables.
 - **Fixed:** the sales-gas regulator skid draws its arm; instrument air tubing draws to air-actuated valves.
 - **Cap and unplug:** the pipe wrench caps a side of instrument air tubing; the terminal screwdriver unplugs a network cable's port.
 - The oil and gas wellhead, mud tank (water suction and diesel fill), genset gas engine, genset fuel tank, burner, compressor, 24 V supply and valve models show where their ports are.
