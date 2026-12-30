@@ -4165,6 +4165,12 @@ public class WildcatterClientGameTest implements FabricClientGameTest {
 			return f.inspect().getString();
 		});
 		check(relaySet.contains("[VI]"), "the feeder relay's curve should step to VI: " + relaySet);
+		// the fault always lands on tick 3 of the solve cycle (Tuning.SOLVE_INTERVAL): on tick 1 the generator's own stator trip runs out before the
+		// 0.15 s 50BF timer and the bus is dead before 50BF can act; on 0, 2 and 3 50BF is first (each tried, 2026-12-30)
+		for (int tries = 0; !server.computeOnServer(srv -> Math.floorMod(srv.overworld().getGameTime(), dev.wildcatter.Tuning.SOLVE_INTERVAL) == 3); tries++) {
+			check(tries < 8, "the game time should come round to the fault's tick");
+			context.waitTicks(1);
+		}
 		grounds.accept(pastFeeder);
 		context.waitTicks(40);
 		String bf = read(server, 27, up, z + 10);
