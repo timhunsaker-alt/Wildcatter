@@ -405,6 +405,18 @@ final class ThinWireScenes {
 					"A, N and B between the same racks should bundle as triplex: " + triplex.size());
 			check(helper, ServiceDrop.bundled(level, Conductor.A, a1, a2, low) && ServiceDrop.bundled(level, Conductor.B, b2, b1, low),
 					"both hots should be drawn in the neutral's bundle");
+			// a second circuit's A on the same racks: drawn once in the bundle, once on its own, and never left out
+			rack(helper, 2, -2, Conductor.A);
+			rack(helper, 14, -2, Conductor.A);
+			BlockPos a3 = abs(helper, 2, U + 1, -2);
+			BlockPos a4 = abs(helper, 14, U + 1, -2);
+			SpoolItem.Result second = SpoolItem.connect(level, a3, a4, Voltage.LOW, true, 1024);
+			check(helper, second.ok(), "the second circuit's A should string: " + second);
+			check(helper, ServiceDrop.bundled(level, Conductor.A, a1, a2, low) != ServiceDrop.bundled(level, Conductor.A, a3, a4, low),
+					"of two A spans beside one neutral, exactly one should be drawn in its bundle");
+			check(helper, ServiceDrop.hots(level, n1, n2, low).size() == 2, "the bundle still winds one A and one B");
+			entity(helper, 2, U + 1, -2, InsulatorBlockEntity.class).removeSpanTo(a4);
+			entity(helper, 14, U + 1, -2, InsulatorBlockEntity.class).removeSpanTo(a3);
 			// each span is still its own conductor, on its own insulators
 			for (int k = 0; k < 3; k++) {
 				InsulatorBlockEntity e = entity(helper, 2, U + 1, zs[k], InsulatorBlockEntity.class);

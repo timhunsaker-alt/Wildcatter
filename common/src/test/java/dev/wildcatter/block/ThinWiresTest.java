@@ -131,5 +131,11 @@ class ThinWiresTest {
 		ServiceDrop.Run medium = new ServiceDrop.Run(Conductor.N, Voltage.MEDIUM.ordinal(), new int[] {0, 8, 0}, new int[] {20, 4, 0});
 		assertTrue(ServiceDrop.hots(medium, List.of(a, b)).isEmpty());                // not a service drop
 		assertFalse(ServiceDrop.alongside(a, elsewhere));
+		// a second circuit's A beside the first is not the span the bundle draws
+		ServiceDrop.Run a2 = new ServiceDrop.Run(Conductor.A, low, new int[] {0, 8, -2}, new int[] {20, 4, -2});
+		assertEquals(List.of(a), ServiceDrop.hots(neutral, List.of(a, a2)));
+		assertTrue(ServiceDrop.alongside(a, a2));
+		assertFalse(ServiceDrop.same(a, a2));
+		assertTrue(ServiceDrop.same(b, new ServiceDrop.Run(Conductor.B, low, new int[] {0, 8, 1}, new int[] {20, 4, 1})));   // either way round
 	}
 }

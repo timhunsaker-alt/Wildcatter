@@ -3,6 +3,7 @@ package dev.wildcatter.block;
 import dev.wildcatter.circuit.Conductor;
 import dev.wildcatter.energy.Voltage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -90,7 +91,15 @@ public final class ServiceDrop {
 		return hots(new Run(Conductor.N, tier, xyz(from), xyz(to)), spansNear(level, from));
 	}
 
-	/** Whether a hot span is drawn in a neutral's bundle, so its own insulators leave it out. */
+	/** Whether two runs are the same span, either way round. */
+	static boolean same(Run one, Run two) {
+		return Arrays.equals(one.a(), two.a()) && Arrays.equals(one.b(), two.b()) || Arrays.equals(one.a(), two.b()) && Arrays.equals(one.b(), two.a());
+	}
+
+	/**
+	 * Whether a hot span is drawn in a neutral's bundle, so its own insulators leave it out. Only the very span the bundle draws counts: a
+	 * second circuit's hot of the same phase beside it is drawn on its own.
+	 */
 	public static boolean bundled(BlockGetter level, Conductor conductor, BlockPos from, BlockPos to, int tier) {
 		if (conductor != Conductor.A && conductor != Conductor.B || tier != Voltage.LOW.ordinal()) {
 			return false;
@@ -98,8 +107,12 @@ public final class ServiceDrop {
 		Run self = new Run(conductor, tier, xyz(from), xyz(to));
 		for (Run run : spansNear(level, from)) {
 			if (run.conductor() == Conductor.N && run.tier() == tier && alongside(run, self)) {
-				for (Run hot : hots(level, pos(run.a()), pos(run.b()), tier)) {
-					if (hot.conductor() == conductor && alongside(hot, self)) {
+				// from the end the neutral is drawn from (SpanRenderer), so both pick the same hots
+				BlockPos a = pos(run.a());
+				BlockPos b = pos(run.b());
+				boolean straight = a.asLong() < b.asLong();
+				for (Run hot : hots(level, straight ? a : b, straight ? b : a, tier)) {
+					if (hot.conductor() == conductor && same(hot, self)) {
 						return true;
 					}
 				}
