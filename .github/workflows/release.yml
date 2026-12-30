@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a tag such as v0.2.0 builds both jars and publishes them, with the kit datapack, as a GitHub Release for testers.
+# Pushing a tag such as v0.2.0 builds the jars for each Minecraft version and publishes them, with the kit datapack
+# and that version's section of CHANGELOG.md, as a GitHub Release for testers.
 on:
   push:
     tags:
@@ -24,25 +25,19 @@ jobs:
             25
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
-      - run: ./gradlew build --stacktrace
+      # the jars are named <version>+26.3 and <version>+26.4; the changelog section is checked first, so a missing one stops before the build
+      - name: Release notes from the changelog
+        run: python3 tools/release_notes.py "$GITHUB_REF_NAME" > notes.md
+      - run: ./gradlew -Pmc=26.3 build --stacktrace
+      - run: ./gradlew -Pmc=26.4 build --stacktrace
       - name: Zip the kit datapack
         run: cd dist && zip -r ../wildcatter_kit.zip wildcatter_kit
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
-          if [ -n "$prev" ]; then range="$prev..$GITHUB_REF_NAME"; else range="$GITHUB_REF_NAME"; fi
-          {
-            echo "Wildcatter $GITHUB_REF_NAME for Minecraft 26.3."
-            echo
-            echo "- **Fabric:** wildcatter-fabric-*.jar (with Fabric API; Tech Reborn optional)."
-            echo "- **NeoForge:** wildcatter-neoforge-*.jar."
-            echo "- **Kits:** unzip wildcatter_kit.zip into a world's datapacks folder and run /reload."
-            echo
-            echo "## Changes"
-            git log --pretty='- %s' "$range"
-          } > notes.md
+          v="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" --title "Wildcatter $GITHUB_REF_NAME" --notes-file notes.md \
-            $(ls fabric/build/libs/wildcatter-fabric-*.jar neoforge/build/libs/wildcatter-neoforge-*.jar | grep -v sources) \
+            "fabric/build/libs/wildcatter-fabric-$v+26.3.jar" "neoforge/build/libs/wildcatter-neoforge-$v+26.3.jar" \
+            "fabric/build/libs/wildcatter-fabric-$v+26.4.jar" "neoforge/build/libs/wildcatter-neoforge-$v+26.4.jar" \
             wildcatter_kit.zip

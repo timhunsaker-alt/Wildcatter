@@ -4,13 +4,14 @@ The latest build for testers, updated with each commit that changes the game. Ta
 There is one jar for each mod loader; use the one your instance runs, not both.
 
 ## Installing
-**Fabric:** put `wildcatter-fabric-0.2.0.jar` in your instance's `mods` folder next to:
-- Minecraft 26.3
+**Fabric:** put `wildcatter-fabric-<version>.jar` in your instance's `mods` folder next to:
+- Minecraft 26.3 (the jar ending in `+26.3`), or 26.4 and 26.4.1 (`+26.4`)
 - Fabric Loader 0.20.1 or newer
 - Fabric API
 - Java 25
 
-**NeoForge:** put `wildcatter-neoforge-0.2.0.jar` in `mods` with NeoForge 26.3.0.101 or newer and Java 25. On NeoForge plugs feed FE
+**NeoForge:** put `wildcatter-neoforge-<version>.jar` in `mods` with NeoForge 26.3.0.101 or newer (26.4.0.34-beta or newer on 26.4) and
+Java 25. On NeoForge plugs feed FE
 machines (Mekanism and others) at 1 W = 1 FE/t.
 
 Optional on Fabric: **Tech Reborn** 6.2.1 with RebornCore 6.2.0 (Fabric, 26.3). Set a plug adapter against its receptacle and put a Tech

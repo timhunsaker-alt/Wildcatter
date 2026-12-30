@@ -1,6 +1,6 @@
 # Wildcatter
 
-A Minecraft Java 26.3 mod (Java 25) for **Fabric and NeoForge**: a realistic power and industry mod. You find oil and gas, raise steam, build
+A Minecraft Java 26.3 and 26.4 mod (Java 25) for **Fabric and NeoForge**: a realistic power and industry mod. You find oil and gas, raise steam, build
 gensets, turbines and a real grid, and work up through the nuclear fuel chain to a pressurized water reactor. Every machine is a
 true-size multiblock of real parts, with real voltages, ratings and chemistry. The electrical model (three-phase phasor solve,
 frequency, protection) is in `docs/ELECTRICAL_MODEL.md`. What is built, phase by phase, is in `PROGRESS.md`. What comes next is in
@@ -72,9 +72,10 @@ frequency, protection) is in `docs/ELECTRICAL_MODEL.md`. What is built, phase by
 
 ## Install
 Testers get the jars from the GitHub **Releases** page (or `dist/`):
-- **Fabric:** `wildcatter-fabric-0.2.0.jar` in `mods/` with Fabric Loader 0.20.1+ and Fabric API for 26.3. Tech Reborn (6.2.1,
+- Take the jar for your Minecraft version: its name ends in `+26.3` (26.3) or `+26.4` (26.4 and 26.4.1).
+- **Fabric:** `wildcatter-fabric-<version>.jar` in `mods/` with Fabric Loader 0.20.1+ and Fabric API for your Minecraft version. Tech Reborn (6.2.1,
   with RebornCore 6.2.0) is optional: plugs feed its machines.
-- **NeoForge:** `wildcatter-neoforge-0.2.0.jar` in `mods/` with NeoForge 26.3.0.101 or newer.
+- **NeoForge:** `wildcatter-neoforge-<version>.jar` in `mods/` with NeoForge 26.3.0.101 or newer, or 26.4.0.34-beta or newer on 26.4.
 
 Use one jar, not both.
 Quality-of-life mods that work alongside it (Sodium, JEI, JourneyMap, WorldEdit and others) are listed in `docs/recommended-mods.md`.
@@ -144,8 +145,9 @@ WILDCATTER_ONLY=boron,reactor ./gradlew :fabric:runClientGameTest     # several 
 On a Mac, run `caffeinate -u -t 30` just before launching the test client: it needs the display awake. Screenshots land in
 `fabric/build/run/clientGameTest/screenshots/`.
 
-**A release for testers:** `git tag v0.2.0 && git push --tags`. GitHub Actions builds both jars and publishes them with the kit
-datapack (`wildcatter_kit.zip`) as a Release. Every push also builds and keeps the jars as a run artifact.
+**A release for testers:** `git tag v<version> && git push origin v<version>`. GitHub Actions builds the four jars (Fabric and NeoForge, for 26.3
+and for 26.4) and publishes them with the kit datapack (`wildcatter_kit.zip`) as a Release, with that version's section of `CHANGELOG.md` as
+its notes (`tools/release_notes.py`; no section, no release). Every push also builds and keeps the jars as a run artifact.
 
 **The game-test scenes**, by area:
 - **Other mods:** `teamRebornEnergy` (a plug fills a real Team Reborn Energy storage).

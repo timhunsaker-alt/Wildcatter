@@ -21,6 +21,8 @@ jobs:
       - run: ./gradlew build --stacktrace
       # the NeoForge smoke scenes run headless; the Fabric client game test needs a display and runs on the Mac
       - run: ./gradlew :neoforge:runGameTestServer --stacktrace
+      # the other Minecraft version's jars and unit tests (its game tests run on the Mac before each release)
+      - run: ./gradlew -Pmc=26.4 build --stacktrace
       - uses: actions/upload-artifact@v4
         if: success()
         with:
