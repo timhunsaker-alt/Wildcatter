@@ -325,9 +325,10 @@ final class DistributionScenes {
 	 * The limit on that median: a regression guard, not the tick budget. The per-tick budget (Tuning.SOLVE_BUDGET_NANOS, 10 ms) defers
 	 * other groups to the next tick but never splits one group, so a single 9,000-node group may take more than 10 ms by design. In game a
 	 * solve costs about 1 µs a node (8.6-11.0 ms medians here on the Mac, single solves up to 16.6 ms); 15 ms catches a real slowdown, such as 2x, without failing on
-	 * the normal spread (coordinator, 2026-12-02).
+	 * the normal spread (coordinator, 2026-12-02). GitHub's shared runners are slower and vary more (medians of 15 to 38 ms, 2026-12): 60 ms there
+	 * (Tim, 2026-12-30), so its build still fails on a blow-up; the real guard is the run on the Mac.
 	 */
-	private static final long SOLVE_LIMIT_NANOS = 15_000_000L;
+	private static final long SOLVE_LIMIT_NANOS = System.getenv("GITHUB_ACTIONS") != null ? 60_000_000L : 15_000_000L;
 
 	static void bigRadialGrid(GameTestHelper helper) {
 		String scene = "big_radial_grid_solves";
