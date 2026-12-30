@@ -64,7 +64,8 @@
       "icon": "wildcatter:termination_dist",
       "text": "Bring cable up a pole to a bare line: a cold-shrink termination on each phase, hung on the pole over its cable, a lead from each pin down to its lug, and a riser guard over the cable at the pole's foot.",
       "requires": [
-        "poles"
+        "poles",
+        "cables"
       ],
       "tasks": [
         {

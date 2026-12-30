@@ -33,7 +33,8 @@ import net.minecraft.world.item.Items;
  * <li>{@code quest_milestone}: a milestone reaches players within 64 blocks and not beyond, and a quest with no tasks follows;</li>
  * <li>{@code quest_reward_claim}: rewards are given once, only for a done quest;</li>
  * <li>{@code quest_book_given_once}: the tracker gives a joining player the book, and never a second;</li>
- * <li>{@code quests_valid}: every chapter the server has passes the check, and the check catches each kind of fault.</li>
+ * <li>{@code quests_valid}: every chapter the server has passes the check, and the check catches each kind of fault;</li>
+ * <li>{@code quest_items_reachable}: every item a quest asks for can be made with only its prerequisites done ({@link QuestReach}).</li>
  * </ul>
  */
 final class QuestScenes {
@@ -49,6 +50,7 @@ final class QuestScenes {
 		out.put("quest_reward_claim", QuestScenes::rewardClaim);
 		out.put("quest_book_given_once", QuestScenes::bookGivenOnce);
 		out.put("quests_valid", QuestScenes::questsValid);
+		out.put("quest_items_reachable", QuestScenes::itemsReachable);
 		return out;
 	}
 
@@ -345,6 +347,13 @@ final class QuestScenes {
 			leave(helper, player);
 			log("quest_reactor_milestone", "ok: " + GridSceneKit.read(helper, 0, u, 0));
 		});
+	}
+
+	static void itemsReachable(GameTestHelper helper) {
+		List<String> problems = QuestReach.problems(helper.getLevel());
+		check(helper, problems.isEmpty(), problems.size() + " quest items cannot be made in order: " + problems);
+		log("quest_items_reachable", "ok: " + QuestTracker.book(helper.getLevel().getServer()).quests().size() + " quests");
+		helper.succeed();
 	}
 
 	static void questsValid(GameTestHelper helper) {
