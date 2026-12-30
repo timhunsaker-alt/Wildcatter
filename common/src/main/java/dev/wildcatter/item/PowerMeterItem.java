@@ -27,9 +27,15 @@ public class PowerMeterItem extends Item {
 		// any cell of a big part reads the whole machine: the rig's or the pumpjack's terminal box, where the power lands, read nothing
 		// before (Built From Scratch ep 3: the click was taken and no readout sent)
 		if (!level.isClientSide() && dev.wildcatter.multiblock.BigParts.entity(level, pos) instanceof Inspectable machine) {
-			player.sendOverlayMessage(machine.inspect());
+			player.sendOverlayMessage(reading(machine));
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** The machine's readout, with its pipe ports named where it has them, as an empty hand reads it (docs/ports.md). */
+	public static net.minecraft.network.chat.Component reading(Inspectable machine) {
+		return machine instanceof net.minecraft.world.level.block.entity.BlockEntity entity
+				? dev.wildcatter.block.PipePorts.named(entity, machine.inspect()) : machine.inspect();
 	}
 
 	@Override
@@ -49,7 +55,7 @@ public class PowerMeterItem extends Item {
 		// any cell of a big part reads the whole machine (its main cell's entity)
 		if (dev.wildcatter.multiblock.BigParts.entity(context.getLevel(), context.getClickedPos()) instanceof Inspectable machine) {
 			if (!context.getLevel().isClientSide() && context.getPlayer() != null) {
-				context.getPlayer().sendOverlayMessage(machine.inspect());
+				context.getPlayer().sendOverlayMessage(reading(machine));
 			}
 			return InteractionResult.SUCCESS;
 		}

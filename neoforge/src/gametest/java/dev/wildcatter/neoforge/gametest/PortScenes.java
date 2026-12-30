@@ -278,6 +278,7 @@ final class PortScenes {
 		String named = dev.wildcatter.block.PipePorts.named(compressor, ((dev.wildcatter.energy.Inspectable) compressor).inspect()).getString();
 		log("slurry_nozzles", named);
 		check(helper, named.contains("ports: north inlet; south compressed gas"), "the gas compressor's readout names its ports: " + named);
+		check(helper, dev.wildcatter.item.PowerMeterItem.reading((dev.wildcatter.energy.Inspectable) compressor).getString().equals(named), "a Power Meter names them too");
 		log("slurry_nozzles", "ok");
 		helper.succeed();
 	}

@@ -39,7 +39,7 @@ public interface PipePorts {
 	 * Its readout with its pipe ports named (docs/ports.md), as the machines of Phase 24a name theirs: the main cell's readout, then
 	 * "; ports: ..." for a process part.
 	 */
-	static net.minecraft.network.chat.Component named(BlockEntity main, net.minecraft.network.chat.Component readout) {
+	static net.minecraft.network.chat.Component named(@org.jspecify.annotations.Nullable BlockEntity main, net.minecraft.network.chat.Component readout) {
 		String ports = main instanceof PlantUnitBlockEntity unit ? unit.portNames() : main instanceof AnyFace ? "pipes: any face" : "";
 		if (main instanceof WaterUser && !(main instanceof PlantUnitBlockEntity)) {
 			ports = "pump water: any face";
