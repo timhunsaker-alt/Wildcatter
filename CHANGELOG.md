@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## v0.12.0 (2026-12-30): Minecraft 26.4, real ports everywhere, thin wires and lights
+
+### In a world from 0.11.2
+- **Some pipes and cables need moving.** Most machines now take pipes and cables only at their real nozzles and terminal boxes, and a run on
+  any other face stops connecting. Right-click a machine with an empty hand or a Power Meter: most of them name their ports. The lists are
+  below, under "Real ports on the remaining machines" and "Real nozzles on the later plants".
+- **Decant tower:** towers already placed face north. Tails come in only at the spigot on the front, and the water leaves only out of the
+  bottom, on a water pipe down through the liner. If your slurry line comes in from the top or another side, lead it to the spigot, or
+  break the tower and place it again facing the line.
+- **Air compressor and 24 V supply:** ones already placed face north. The compressor's cable goes to the box on its right, the supply's to the
+  terminals on its back.
+- **MV switchgear feeders** already placed get the new 51N ground element, set to 40 A and 0.5 s.
+- **Hot and neutral wires craft with other dyes:** black for every hot, white for every neutral. Wires you already have stay as they are.
 
 ### Minecraft 26.4
 - **Builds for Minecraft 26.4 and 26.4.1**, on Fabric and NeoForge (NeoForge for 26.4 is still in beta). The mod plays the same as on 26.3.
@@ -26,6 +38,10 @@
 - A blueprint surveyed in a world of one standard is recognised as built in a world of the other, whatever its wires' colours.
 - **Triplex service drops.** A house's hots and neutral strung between the same two poles are drawn as one twisted cable: the insulated
   hots wound round the bare neutral. Each span is still its own conductor: one that parts drops out of the bundle.
+
+### Quest book
+- **"Cable up the pole" now comes after "Cables" too.** Its terminations are made with cable that needs plastic sheet, so it opened long
+  before you could finish it.
 
 ### Tailings cell: thick slurry counts as thick
 - **The lined tailings cell now settles the solids its slurry really carries.** The thickened tails and paste that the Tailings mod makes used to fill
