@@ -1,6 +1,7 @@
 package dev.wildcatter.blueprint;
 
 import dev.wildcatter.block.MultiCableBlockEntity;
+import dev.wildcatter.block.RiserCableBlock;
 import dev.wildcatter.block.WireBlockEntity;
 import dev.wildcatter.mc.BlockSounds;
 import dev.wildcatter.multiblock.BigPart;
@@ -102,7 +103,9 @@ public final class Surveys {
 		BlockState[] out = new BlockState[b.palette().size()];
 		for (int i = 0; i < out.length; i++) {
 			try {
-				out[i] = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, b.palette().get(i), false).blockState();
+				BlockState state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, b.palette().get(i), false).blockState();
+				// a riser guard is an item of its own on the cable, not part of it: a site is built with the plain cable, and the guard fitted after
+				out[i] = state.hasProperty(RiserCableBlock.GUARDED) ? state.setValue(RiserCableBlock.GUARDED, RiserCableBlock.Guard.NONE) : state;
 			} catch (Exception e) {
 				out[i] = null;
 			}
@@ -226,9 +229,11 @@ public final class Surveys {
 
 	/**
 	 * Left out when matching a survey: the sides (redrawn from the neighbours), a conductor's gauge (drawn from its size), its colours (the
-	 * world's standard's, so a North American survey stands in an IEC world) and a thin cable's look (drawn from which hots are live).
+	 * world's standard's, so a North American survey stands in an IEC world), a thin cable's look (drawn from which hots are live), whether a
+	 * light or a ground detector's lamp is lit (it changes by itself), and a riser cable's guard (fitted by hand, {@link #states}).
 	 */
-	private static final java.util.Set<String> SIDES = java.util.Set.of("north", "south", "east", "west", "up", "down", "gauge", "colours", "look");
+	private static final java.util.Set<String> SIDES = java.util.Set.of("north", "south", "east", "west", "up", "down", "gauge", "colours", "look", "lit",
+			"lamp_a", "lamp_b", "lamp_c", "guarded");
 
 	/**
 	 * Sets one lift of a site whose blueprint ({@code turned} already, with its turned {@code states}) has its origin at {@code origin}:

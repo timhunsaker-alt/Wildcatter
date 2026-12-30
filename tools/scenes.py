@@ -28,7 +28,7 @@ SYSTEMS = {
                "gensetParts", "gensetFrameRate", "statorLimit", "gasTurbine", "peaker", "salesGas", "acidSteam", "biogas",
                "teamRebornEnergy", "solverBudget"]),
     "motors": ([], ["plc_motor_faults"], ["motors", "motorControlCenter", "motorStarter", "drives", "filmClock"]),
-    "distribution": (["DistributionScenes", "CrossarmScenes", "DryTypeScenes", "ReadoutScenes", "StreetLightScenes"], ["guy_wire", "pole_unit_facing"],
+    "distribution": (["DistributionScenes", "CrossarmScenes", "DryTypeScenes", "ReadoutScenes", "StreetLightScenes", "BlueprintScenes"], ["guy_wire", "pole_unit_facing"],
                      ["distribution", "spans", "poleTransformer", "serviceDrop", "overheadThreePhase", "lineParts", "towerParts",
                       "substationParts", "guyWire", "dryType", "transformerChain", "streetLights"]),
     "cables": (["WireLookScenes", "CrossarmScenes", "ThinWireScenes", "TerminationScenes"], ["span_burns", "mv_span_flashover", "big_radial_grid_solves", "drawn_runs", "clamp_burn"],

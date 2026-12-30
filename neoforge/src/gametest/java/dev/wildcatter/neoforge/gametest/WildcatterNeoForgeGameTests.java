@@ -87,6 +87,7 @@ public class WildcatterNeoForgeGameTests {
 		GRID_SCENES.putAll(UngroundedScenes.scenes());   // Phase 24c (Tim, 2026-12-14)
 		GRID_SCENES.putAll(TerminationScenes.scenes()); // Phase 24b (Tim, 2026-12-14)
 		GRID_SCENES.putAll(ThinWireScenes.scenes());   // thin wires and the triplex service drop (docs/thin-wires-plan.md, Tim 2026-12-16)
+		GRID_SCENES.putAll(BlueprintScenes.scenes()); // 0.12.0's new blocks in a blueprint
 		GRID_SCENES.putAll(StreetLightScenes.scenes()); // docs/street-light.md (Tim, 2026-12-15)
 		GRID_SCENES.putAll(FloodlightScenes.scenes()); // docs/yard-light.md, the flare's light (Tim, 2026-12-15)
 	}

@@ -48,6 +48,17 @@ public class GroundDetectorBlock extends BaseEntityBlock {
 		builder.add(FACING, LAMP_A, LAMP_B, LAMP_C);
 	}
 
+	/** Turned with a blueprint, so it keeps to what holds or feeds it. */
+	@Override
+	protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
 	/** On the wall it was clicked on, facing out of it; clicked on a floor or ceiling, its front toward the player. */
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {

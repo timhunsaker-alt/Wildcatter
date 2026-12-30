@@ -48,6 +48,17 @@ public class TerminationBlock extends BaseEntityBlock {
 		builder.add(FACING, CONDUCTOR, WireShape.COLOURS);   // COLOURS: its phase tape in the world's standard (docs/thin-wires-plan.md §9)
 	}
 
+	/** Turned with a blueprint, so it keeps to what holds or feeds it. */
+	@Override
+	protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
 	/** Facing away from the pole beside it (its bracket on the pole), or the way the player looks if there is none. */
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {

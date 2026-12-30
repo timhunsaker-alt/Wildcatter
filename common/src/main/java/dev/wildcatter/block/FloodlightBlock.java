@@ -63,6 +63,17 @@ public class FloodlightBlock extends BaseEntityBlock {
 		builder.add(FACE, FACING, LIT);
 	}
 
+	/** Turned with a blueprint, so it keeps to what holds or feeds it. */
+	@Override
+	protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
 	/** The side of its cell it is fixed to: down on a floor, up on a ceiling, behind it on a wall. */
 	public static Direction support(BlockState state) {
 		return switch (state.getValue(FACE)) {
