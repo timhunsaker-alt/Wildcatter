@@ -3250,3 +3250,21 @@ switch; no line but 26.3 builds yet.
     passed on 0.11.1, and the jars differ from it only in the nine renderers, `WildcatterClient` and the version.
   - By eye on NeoForge, the real jars of 0.11.1 and 0.11.2 from the same viewpoints: with 0.11.1 the tower's shell, an overhead line, a guy
     wire and a crane vanish when their block is off the screen; with 0.11.2 all four stay.
+
+## 0.12.0: the release (2026-12-30; branch `release-0.12.0` from master `491f7f0c`; plan `WILDCATTER-0.12.0-PLAN.md` in the workspace root, approved by Tim 2026-12-30)
+Everything since 0.11.2, for Minecraft 26.3 and 26.4.x: four jars (`+26.3`, `+26.4`) under one tag. On this branch:
+- **Quests:** "Cable up the pole" also needs "Cables" (its termination takes plastic sheet). `quest_items_reachable` (`QuestReach`, as in the add-ons)
+  fails without that.
+- **busProtection's 50BF step** always sets its fault on tick 3 of the solve cycle. Each tick was tried: 0, 2 and 3 pass, 1 fails (the stator trip is first).
+  Test only; the protection's timing is as it was (Tim, 2026-12-30).
+- **`big_radial_grid_solves`:** 60 ms on GitHub's runners, 15 ms on the Mac.
+- **Release workflow:** builds both Minecraft versions; the notes are the tag's CHANGELOG section (`tools/release_notes.py`; none, no release).
+- **26.4.x builds on NeoForge 26.4.1.7-beta,** and still loads from 26.4.0.34-beta.
+- **Found by a review of everything since 0.11.2, all in features new in this release:**
+  - `ServiceDrop.bundled` hid any hot beside a bundle, so a second circuit's A was drawn nowhere. Now only the very span the bundle draws.
+  - A blueprint's crane set guarded riser cable for the price of the cable. `Surveys.states` now reads riser cable without its guard.
+  - `Surveys.standsAs` also leaves out `lit`, the ground detector's lamps and `guarded`.
+  - Floodlight, street light, termination and ground detector now have `rotate`/`mirror`. New: `blueprint_new_blocks`.
+  - The Power Meter's readout names the pipe ports (`PowerMeterItem.reading`).
+- **Released add-ons on 0.12.0 (26.3, NeoForge):** Farmings 0.3.2 294 of 294; Tailings 0.3.2 317 of 319, the two that pipe tails into the top of
+  the decant tower (`tails_to_cell`, `p7_tails`) fail, as its real spigot means. Run on the jars before the review's fixes.
