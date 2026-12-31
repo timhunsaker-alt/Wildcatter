@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.12.0 (2026-12-30): Minecraft 26.4, real ports everywhere, thin wires and lights
+## v0.12.0 (2026-12-31): Minecraft 26.4, real ports everywhere, thin wires and lights
 
 ### In a world from 0.11.2
 - **Some pipes and cables need moving.** Most machines now take pipes and cables only at their real nozzles and terminal boxes, and a run on
