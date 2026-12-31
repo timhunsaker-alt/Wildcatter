@@ -3268,3 +3268,9 @@ Everything since 0.11.2, for Minecraft 26.3 and 26.4.x: four jars (`+26.3`, `+26
   - The Power Meter's readout names the pipe ports (`PowerMeterItem.reading`).
 - **Released add-ons on 0.12.0 (26.3, NeoForge):** Farmings 0.3.2 294 of 294; Tailings 0.3.2 317 of 319, the two that pipe tails into the top of
   the decant tower (`tails_to_cell`, `p7_tails`) fail, as its real spigot means. Run on the jars before the review's fixes.
+- **Final runs (jars built from `b529691e`, 2026-12-30/31):** NeoForge 222 of 222 on 26.3 and on 26.4.1; every Fabric scene (81) on both; the released
+  26.4 NeoForge jar's own files 222 of 222 on plain 26.4 (NeoForge 26.4.0.34-beta). Both add-ons' `mc26_4` branches pass their cell, tower and quest
+  tests on 0.12.0; their full suites were not run again.
+- **Worlds from 0.11.2 opened in 0.12.0** (two test worlds, 19,965 Wildcatter blocks, 1,093 block entities; 26.3 and 26.4.1; Fabric server): no block or block
+  entity lost, no error of ours. Feeders get 51N at 40 A. The 24 V supplies whose cable is not on the back stop, and the steam turbine that fed only them
+  idles down, as a turbine with no load does. The same worlds opened in 0.11.2 as a control show the rest is not new.
